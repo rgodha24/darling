@@ -704,32 +704,36 @@ _check_groups(const char *function, int32_t ngroups)
 
 	/* only log once per process */
 #if __BLOCKS__
+	__block bool first = false;
 	dispatch_once(&once, ^(void) {
-		dispatch_queue_attr_t const attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_BACKGROUND, 0);
-		dispatch_queue_t queue = dispatch_queue_create("com.apple.system.libinfo.lookup.check_groups", attr);
-		dispatch_async(queue, ^{
-			const char *proc_name = getprogname();
-			if (strcmp(proc_name, "id") != 0 && strcmp(proc_name, "smbd") != 0 && strcmp(proc_name, "rpcsvchost") != 0) {
+		first = true;
+	});
+	if (!first) return;
+
+	// QUIRK: the notice is logged by the calling thread, not on a background queue. A thread of ours takes low
+	// descriptor numbers for moments (its darlingserver socket, a path lookup), which XNU does without one. Every
+	// bash gets here at its start and closes the ends of its pipes twice, so that the two threads closed each
+	// other's descriptors: "cannot duplicate fd 4 to fd 1: Bad file descriptor" in 1 of about 500 pipelines.
+	// Test: tests/shell-pipelines.sh
+	const char *proc_name = getprogname();
+	if (strcmp(proc_name, "id") != 0 && strcmp(proc_name, "smbd") != 0 && strcmp(proc_name, "rpcsvchost") != 0) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-				aslmsg msg = asl_new(ASL_TYPE_MSG);
-				char buffer[256];
+		aslmsg msg = asl_new(ASL_TYPE_MSG);
+		char buffer[256];
 
-				snprintf(buffer, sizeof(buffer), "%d", (ngroups == 0 ? INT_MAX : ngroups));
-				asl_set(msg, "com.apple.message.value", buffer);
+		snprintf(buffer, sizeof(buffer), "%d", (ngroups == 0 ? INT_MAX : ngroups));
+		asl_set(msg, "com.apple.message.value", buffer);
 
-				asl_set(msg, "com.apple.message.domain", "com.apple.system.libinfo");
-				asl_set(msg, "com.apple.message.result", "noop");
-				asl_set(msg, "com.apple.message.signature", function);
+		asl_set(msg, "com.apple.message.domain", "com.apple.system.libinfo");
+		asl_set(msg, "com.apple.message.result", "noop");
+		asl_set(msg, "com.apple.message.signature", function);
 
-				asl_log(NULL, msg, ASL_LEVEL_NOTICE, "%s called triggering group enumeration", function);
+		asl_log(NULL, msg, ASL_LEVEL_NOTICE, "%s called triggering group enumeration", function);
 
-				asl_free(msg);
+		asl_free(msg);
 #pragma clang diagnostic pop
-			}
-		});
-		dispatch_release(queue);
-	});
+	}
 #else
 	// (the ppc slice has no ASL yet, a known gap: the single notice about group enumeration is not logged)
 	if (libinfo_once_enter(&once)) {
