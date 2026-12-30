@@ -1613,8 +1613,10 @@ _pthread_exit(pthread_t self, void *exit_value)
 
 #ifdef DARLING
 	// A joiner may free our TSD as soon as _pthread_terminate publishes
-	// the exit. Release libsystem_kernel's lane before that point.
-	if (_pthread_getspecific_direct(__PTK_DARLING_RPC_RING)) {
+	// the exit. Release libsystem_kernel's lane and its stack for trapped
+	// system calls (found through KEY4, see sigexc.c) before that point.
+	if (_pthread_getspecific_direct(__PTK_DARLING_RPC_RING) ||
+			_pthread_getspecific_direct(__PTK_DARLING_KEY4)) {
 		__bsdthread_ctl(BSDTHREAD_CTL_DARLING_RPC_RING_CLEANUP, 0, 0, 0);
 	}
 #endif
