@@ -119,8 +119,8 @@
 #define TEXT_ENCODING_MAC_UNICODE 0x7e
 
 // bsd/sys/attr.h. These are the subset of ATTR_VOL_CAPABILITIES bits backed by
-// real emulation behavior. CLONE follows clonefileat()/fclonefileat() through
-// Linux FICLONE, ALLOCATE follows F_PREALLOCATE through fallocate(), and the
+// real emulation behavior. CLONE follows clonefileat()/fclonefileat(), which
+// work on the volumes reported as APFS, ALLOCATE follows F_PREALLOCATE through fallocate(), and the
 // rename variants follow renameatx_np() through renameat2(). An individual
 // host filesystem can still reject an operation with ENOTSUP.
 #define VOL_CAP_FMT_PERSISTENTOBJECTIDS 0x00000001
@@ -158,11 +158,13 @@ static void volume_capabilities(uint32_t caps[8], const char* fstype)
 		VOL_CAP_FMT_2TB_FILESIZE | VOL_CAP_FMT_64BIT_OBJECT_IDS | VOL_CAP_FMT_PATH_FROM_ID;
 	uint32_t interfaces = VOL_CAP_INT_ATTRLIST | VOL_CAP_INT_ALLOCATE | VOL_CAP_INT_ADVLOCK |
 		VOL_CAP_INT_FLOCK | VOL_CAP_INT_USERACCESS | VOL_CAP_INT_EXTENDED_ATTR |
-		VOL_CAP_INT_CLONE | VOL_CAP_INT_RENAME_SWAP | VOL_CAP_INT_RENAME_EXCL;
+		VOL_CAP_INT_RENAME_SWAP | VOL_CAP_INT_RENAME_EXCL;
 
 	// the object IDs (inode numbers), symbolic and hard links of an APFS or HFS+ volume
 	if (strcmp(fstype, "apfs") == 0 || strcmp(fstype, "hfs") == 0)
 		format |= VOL_CAP_FMT_PERSISTENTOBJECTIDS | VOL_CAP_FMT_SYMBOLICLINKS | VOL_CAP_FMT_HARDLINKS;
+	if (strcmp(fstype, "apfs") == 0)
+		interfaces |= VOL_CAP_INT_CLONE;
 
 	caps[0] = format;
 	caps[1] = interfaces;
