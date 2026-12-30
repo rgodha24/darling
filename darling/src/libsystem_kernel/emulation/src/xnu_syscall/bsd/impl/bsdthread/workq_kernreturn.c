@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <sys/queue.h>
 #include <sys/_types/_timespec.h>
+#include <sys/signal.h>
 #include <libsimple/lock.h>
 #include <pthread/tsd_private.h>
 #include <darling/emulation/common/tsd.h>
@@ -17,6 +18,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/misc/sysctl.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/conversion/signal/duct_signals.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/linux_premigration/ext/futex.h>
 #include <darling/emulation/common/simple.h>
@@ -263,12 +265,36 @@ static void untake_request_locked(const struct wq_assignment* a)
 		wq_pending[qos_bucket(a->flags)][pool_of(a->flags)]++;
 }
 
+// The signal mask of every workqueue thread: all signals are blocked but the ones a thread raises itself, and SIGPROF.
+// XNU gives it to a new worker instead of its creator's mask (~workq_threadmask, bsd/sys/signal.h and
+// bsd/kern/kern_fork.c), and again each time the worker returns (workq_thread_return(), bsd/pthread/pthread_workqueue.c).
+// A signal sent to the process therefore never runs its handler on a worker.
+static linux_sigset_t worker_signal_mask(void)
+{
+	const sigset_t unblocked = sigmask(SIGILL) | sigmask(SIGTRAP) | sigmask(SIGEMT) | sigmask(SIGFPE)
+		| sigmask(SIGBUS) | sigmask(SIGSEGV) | sigmask(SIGSYS) | sigmask(SIGPIPE) | sigmask(SIGKILL)
+		| sigmask(SIGSTOP) | sigmask(SIGPROF);
+	const sigset_t blocked = ~unblocked;
+	linux_sigset_t mask;
+
+	sigset_bsd_to_linux(&blocked, &mask);
+	return mask;
+}
+
+static void set_worker_signal_mask(void)
+{
+	const linux_sigset_t mask = worker_signal_mask();
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &mask, NULL, sizeof(linux_sigset_t));
+}
+
 // Entry point of a newly created workqueue thread. For a kevent delivery,
 // `item` is the wq_kevent_data; everything else gets no item.
 static void workq_thread_start(void* self, int thread_port, void* stackaddr,
 		void* item, int flags, int nevents)
 {
 	struct wq_kevent_data* ev = NULL;
+
+	set_worker_signal_mask();
 
 	if (flags & WQ_FLAG_THREAD_KEVENT)
 	{
@@ -285,8 +311,15 @@ static void workq_thread_start(void* self, int thread_port, void* stackaddr,
 
 static bool create_worker(const struct wq_assignment* a)
 {
+	// A new thread starts with its creator's mask. Until it sets its own, it must not take a signal that a worker
+	// blocks, so the creator blocks those as well for the time.
+	const linux_sigset_t mask = worker_signal_mask();
+	linux_sigset_t previous;
+
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 0 /* LINUX_SIG_BLOCK */, &mask, &previous, sizeof(linux_sigset_t));
 	void* pth = __darling_thread_create(512*1024, pthread_obj_size, workq_thread_start, 0,
 			(uintptr_t) a->kevent, a->flags, 0, &callbacks, NULL);
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &previous, NULL, sizeof(linux_sigset_t));
 	return pth != NULL;
 }
 
@@ -461,6 +494,8 @@ static void __attribute__((noreturn)) worker_return(void)
 	struct wq_assignment next;
 	struct parked_thread me;
 	struct timespec ts = { WQ_PARK_TIMEOUT, 0 };
+
+	set_worker_signal_mask();
 
 	if (my_flags == 0)
 	{
