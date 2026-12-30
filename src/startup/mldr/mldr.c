@@ -346,6 +346,10 @@ int main(int argc, char** argv, char** envp)
 
 	process_special_env(&mldr_load_results);
 
+	// for the host's ps, and for a guest that looks at /proc/<pid>/comm
+	const char* program = strrchr(filename, '/');
+	prctl(PR_SET_NAME, program != NULL ? program + 1 : filename, 0, 0, 0);
+
 	exec_path = filename;
 
 	// under an external emulator, the slice the outer mldr chose
