@@ -161,6 +161,12 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 				if (kernel_control_query(fd, &unit) == 0)
 					*(int *)optval = SOCK_DGRAM;
 			}
+			else if ((optname == BSD_SO_SNDBUF || optname == BSD_SO_RCVBUF) && optval && optlen && *optlen == sizeof(int))
+			{
+				// Linux doubles the size it is given, for its own bookkeeping, and returns the doubled value
+				// (socket(7)). Darwin returns the size that was set.
+				*(int*) optval /= 2;
+			}
 			else if (optname == BSD_SO_LINGER_TICKS)
 			{
 				struct xnu_linger* l = (struct xnu_linger*) optval;
