@@ -22,7 +22,8 @@ CLANG = os.environ.get('CLANG', 'clang')
 AE_INCLUDE = ROOT / 'src/frameworks/CoreServices/include'
 
 # Modules that only need the C headers.
-C_MODULES = ['Darwin', 'Darwin.MacTypes', 'Darwin.os.lock', 'Dispatch', 'os.log',
+C_MODULES = ['Darwin', 'Darwin.MacTypes', 'Darwin.os.lock', 'Darwin.C', 'Darwin.C.stdio',
+             'Darwin.POSIX.sys.stat', 'Darwin.Mach', 'Dispatch', 'os.log',
              'os.activity', 'os.signpost', 'XPC', 'CommonCrypto', 'simd']
 # Modules that need Foundation (and so the AE headers, see below).
 FOUNDATION_MODULES = ['CoreFoundation', 'Foundation', 'CoreGraphics', 'QuartzCore',

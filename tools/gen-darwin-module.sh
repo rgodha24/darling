@@ -7,6 +7,7 @@
 # Run from a checkout with the submodules the SDK's header symlinks point into.
 # Environment: CLANG (default: clang), SDK (default: the SDK in this checkout).
 set -u
+export LC_ALL=C # sort and comm have to agree, and the output not to depend on who runs this
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 CLANG=${CLANG:-clang}
@@ -22,15 +23,22 @@ wctype.h dirent.h sys/stat.h sys/mman.h sys/socket.h sys/un.h netinet/in.h arpa/
 mach/mach_time.h dlfcn.h sys/utsname.h termios.h poll.h sys/select.h sys/event.h spawn.h malloc/malloc.h fnmatch.h glob.h
 sys/wait.h sys/resource.h sys/ioctl.h sys/param.h sys/uio.h syslog.h sysexits.h setjmp.h pwd.h grp.h libgen.h utime.h sys/file.h
 sys/mount.h sys/xattr.h copyfile.h sched.h semaphore.h stdatomic.h libkern/OSByteOrder.h libkern/OSAtomic.h mach-o/dyld.h
-os/base.h os/availability.h os/lock.h"
+os/base.h os/availability.h os/lock.h
+ifaddrs.h net/if.h net/if_dl.h net/if_types.h net/route.h net/ethernet.h net/bpf.h netinet/in_systm.h netinet/tcp.h netinet/udp.h
+netinet/ip.h netinet/ip6.h netinet/ip_icmp.h netinet/icmp6.h netinet/if_ether.h aio.h cpio.h crt_externs.h err.h execinfo.h
+fenv.h float.h fmtmsg.h fts.h ftw.h getopt.h langinfo.h libproc.h membership.h monetary.h nl_types.h paths.h printf.h
+readpassphrase.h regex.h removefile.h search.h tar.h ucontext.h ulimit.h util.h utmpx.h uuid/uuid.h vis.h wordexp.h asl.h
+sys/acct.h sys/attr.h sys/clonefile.h sys/filio.h sys/ipc.h sys/kern_control.h sys/msg.h sys/proc_info.h sys/quota.h
+sys/random.h sys/sem.h sys/shm.h sys/sockio.h sys/statvfs.h sys/sys_domain.h sys/times.h sys/ttycom.h sys/vsock.h"
 : > "$W/umbrella.txt"
 for h in $curated; do
 	[ -e "$I/$h" ] || continue
-	printf '#include <%s>\nint darling_probe;\n' "$h" > "$W/probe.c"
+	# Some of the BSD headers need these two first, as their manual pages say. The umbrella has them first.
+	printf '#include <sys/types.h>\n#include <netinet/in.h>\n#include <%s>\nint darling_probe;\n' "$h" > "$W/probe.c"
 	if "$CLANG" -target arm64-apple-macosx26.0 -isysroot "$S" -fsyntax-only -w "$W/probe.c" > /dev/null 2>&1; then
 		echo "$h" >> "$W/umbrella.txt"
 	else
-		echo "skip (doesn't compile standalone): $h" >> "$log"
+		echo "skip (doesn't compile): $h" >> "$log"
 	fi
 done
 
@@ -76,6 +84,27 @@ grep -E "$owned" "$W/closure.txt" | sed 's/^/closure reaches module-owned header
 	echo '    }'
 	echo '  }'
   fi
+  # The umbrella header declares everything. These are the names an import of one part of Darwin uses: `import Darwin.C`,
+  # `Darwin.Mach`, or the name of a standard C or POSIX header (Darwin.C.stdio, Darwin.POSIX.sys.stat).
+  python3 - <<'NAMES'
+c = """assert complex ctype errno fenv float inttypes iso646 limits locale math setjmp signal stdarg stdatomic stdbool stddef
+stdint stdio stdlib string tgmath time wchar wctype"""
+posix = """aio arpa.inet cpio dirent dlfcn fcntl fmtmsg fnmatch ftw glob grp iconv ifaddrs langinfo libgen monetary ndbm net.if
+netdb netinet.in netinet.tcp nl_types poll pthread pwd regex sched search semaphore spawn strings sys.ipc sys.mman sys.msg
+sys.resource sys.select sys.sem sys.shm sys.socket sys.stat sys.statvfs sys.time sys.times sys.types sys.uio sys.un
+sys.utsname sys.wait syslog tar termios ulimit unistd utime utmpx wordexp"""
+def emit(modules, indent):
+    for name, children in modules.items():
+        print(f"{indent}module {name} {{")
+        emit(children, indent + "  ")
+        print(f"{indent}  export Darwin\n{indent}}}")
+modules = {}
+for path in ["C." + n for n in c.split()] + ["POSIX." + n for n in posix.split()] + ["Mach"]:
+    level = modules
+    for part in path.split("."):
+        level = level.setdefault(part, {})
+emit(modules, "  ")
+NAMES
   comm -23 "$W/all.txt" "$W/closure.txt" | grep -vx MacTypes.h | sed 's/.*/  exclude header "&"/'
   echo '  export *'
   echo '}'
