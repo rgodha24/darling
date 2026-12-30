@@ -121,63 +121,6 @@ static int _NSFileManagerStat(NSString *path, struct stat *s, BOOL followLinks)
 // Declared in the header; the accessors are the methods of this class.
 @dynamic currentDirectoryPath, ubiquityIdentityToken;
 
-static void initializeDirectories(NSMutableSet *paths, NSSearchPathDirectory directory)
-{
-    [paths addObjectsFromArray:NSSearchPathForDirectoriesInDomains(directory, NSAllDomainsMask, YES)];
-}
-
-- (id)init
-{
-    self = [super init];
-    if (self)
-    {
-        static pthread_mutex_t lock = PTHREAD_RECURSIVE_MUTEX_INITIALIZER;
-        static BOOL initialized = NO;
-        pthread_mutex_lock(&lock);
-        if (!initialized)
-        {
-            initialized = YES;
-            NSMutableSet *paths = [[NSMutableSet alloc] init];
-            initializeDirectories(paths, NSApplicationDirectory);
-            initializeDirectories(paths, NSDemoApplicationDirectory);
-            initializeDirectories(paths, NSDeveloperApplicationDirectory);
-            initializeDirectories(paths, NSAdminApplicationDirectory);
-            initializeDirectories(paths, NSLibraryDirectory);
-            initializeDirectories(paths, NSDeveloperDirectory);
-            initializeDirectories(paths, NSUserDirectory);
-            initializeDirectories(paths, NSDocumentationDirectory);
-            initializeDirectories(paths, NSDocumentDirectory);
-            initializeDirectories(paths, NSCoreServiceDirectory);
-            initializeDirectories(paths, NSAutosavedInformationDirectory);
-            initializeDirectories(paths, NSDesktopDirectory);
-            initializeDirectories(paths, NSCachesDirectory);
-            initializeDirectories(paths, NSApplicationSupportDirectory);
-            initializeDirectories(paths, NSDownloadsDirectory);
-            initializeDirectories(paths, NSInputMethodsDirectory);
-            initializeDirectories(paths, NSMoviesDirectory);
-            initializeDirectories(paths, NSMusicDirectory);
-            initializeDirectories(paths, NSPicturesDirectory);
-            initializeDirectories(paths, NSPrinterDescriptionDirectory);
-            initializeDirectories(paths, NSSharedPublicDirectory);
-            initializeDirectories(paths, NSPreferencePanesDirectory);
-            initializeDirectories(paths, NSApplicationScriptsDirectory);
-            initializeDirectories(paths, NSItemReplacementDirectory);
-            for (NSString *path in paths)
-            {
-                BOOL isDir = NO;
-                BOOL exists = [self fileExistsAtPath:path isDirectory:&isDir];
-                if (!exists)
-                {
-                    [self createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:NULL];
-                }
-            }
-            [paths release];
-        }
-        pthread_mutex_unlock(&lock);
-    }
-    return self;
-}
-
 + (NSFileManager *)defaultManager
 {
     static NSFileManager *defaultManager = nil;
