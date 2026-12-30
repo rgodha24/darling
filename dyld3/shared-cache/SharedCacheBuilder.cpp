@@ -1013,8 +1013,7 @@ void SharedCacheBuilder::build(const std::vector<LoadedMachO>& dylibs,
     // rebase all dylibs for new location in cache
 
     _aslrTracker.setDataRegion(firstDataRegion()->buffer, dataRegionsTotalSize());
-    if ( !_options.cacheSupportsASLR )
-        _aslrTracker.disable();
+    // even without slide info, the fixup tracker remembers which weak binds were written
     adjustAllImagesForNewSegmentLocations(_archLayout->sharedMemoryStart, _aslrTracker,
                                           &_lohTracker, &_coalescedText);
     if ( _diagnostics.hasError() )
