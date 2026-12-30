@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 
 import Darwin
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 import System
 
 // Archive creation. Darling's C library only reads archives, so the AA01 record stream is written here: each entry

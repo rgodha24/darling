@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 
 import Compression
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 
 @available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *)
 public enum ArchiveError: Hashable, Error {

@@ -105,12 +105,22 @@ file(GLOB_RECURSE openswiftuicore_swift_sources "${OSUI_STAGE}/Sources/OpenSwift
 list(SORT openswiftuicore_swift_sources)
 list(LENGTH openswiftuicore_swift_sources openswiftuicore_swift_count)
 file(GLOB_RECURSE openswiftui_swift_sources "${OSUI_STAGE}/Sources/OpenSwiftUI/*.swift")
-# Darling builds the runtime framework without OpenSwiftUIMacros, its compiler plugin.
-# Finding DeveloperToolsSupport is insufficient to provide the Preview macro.
-list(REMOVE_ITEM openswiftui_swift_sources "${OSUI_STAGE}/Sources/OpenSwiftUI/Macro/PreviewMacro.swift")
 list(SORT openswiftui_swift_sources)
 list(LENGTH openswiftui_swift_sources openswiftui_swift_count)
 message(STATUS "OpenSwiftUI: ${openswiftuicore_swift_count} SwiftUICore and ${openswiftui_swift_count} SwiftUI Swift files staged as the module SwiftUI")
+
+# The compiler plugin of the macros has to be built with the toolchain that will load it: the sources are installed with the
+# script that does it. Their expansions name the module SwiftUI.
+file(GLOB osui_macro_sources CONFIGURE_DEPENDS "${OSUI_SRC}/Sources/OpenSwiftUIMacros/*Macro.swift")
+foreach(source IN LISTS osui_macro_sources)
+	get_filename_component(name "${source}" NAME)
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
+	file(READ "${source}" text)
+	string(REGEX REPLACE "OpenSwiftUI(Core)?(::|\\.|\")" "SwiftUI\\2" text "${text}")
+	_darling_swift_write_if_different("${CMAKE_CURRENT_BINARY_DIR}/openswiftui-macros/${name}" "${text}")
+endforeach()
+install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-macros/" DESTINATION libexec/darling/usr/libexec/darling/swiftui-macros)
+install(PROGRAMS "${OPENSWIFTUI_DIR}/build-swiftui-macros.sh" DESTINATION libexec/darling/usr/libexec/darling/swiftui-macros)
 
 # --- Flags shared by the C-family compiles ------------------------------------------------------------------------------
 
@@ -523,10 +533,11 @@ list(APPEND openswiftui_swift_sources "${OPENSWIFTUI_DIR}/darling/SharedStyles.s
 set(osui_modules Logging OpenObservation AttributeGraph OpenAttributeGraphShims OpenRenderBox OpenRenderBoxShims
 	OpenCoreGraphicsShims OpenQuartzCoreShims ${osui_native_observation_module})
 add_darling_swift_object(SwiftUI
+	INTERFACE /System/Library/Frameworks/SwiftUI.framework/Modules
 	OBJECT_PER_SOURCE
 	SOURCES ${openswiftuicore_swift_sources} ${openswiftui_swift_sources}
 	MODULES ${osui_modules} AppKit CoreTransferable Symbols
-	FLAGS ${osui_swiftui_flags} -enable-library-evolution -module-link-name swiftSwiftUI
+	FLAGS ${osui_swiftui_flags} -enable-library-evolution
 		-define-availability "SwiftStdlib 5.7:macOS 13.0")
 list(SUBLIST SwiftUI_OBJECT 0 ${openswiftuicore_swift_count} osui_core_objects)
 list(SUBLIST SwiftUI_OBJECT ${openswiftuicore_swift_count} -1 osui_ui_objects)

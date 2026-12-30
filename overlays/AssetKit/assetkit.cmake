@@ -60,6 +60,7 @@ set(lzfse_map "${CMAKE_CURRENT_BINARY_DIR}/assetkit-lzfse.modulemap")
 _darling_swift_write_if_different("${lzfse_map}" "module CLZFSE { header \"${lzfse_header}\" export * }\n")
 file(GLOB_RECURSE assetkit_sources "${adapted}/Sources/AssetKit/*.swift")
 add_darling_swift_library(AssetKit
+    NO_INTERFACE
     SOURCES ${assetkit_sources}
     MODULES PNG LZ77 CRC Base16 BaseDigits Foundation Dispatch CoreFoundation ObjectiveC Darwin
     OBJECTS "${PNG_OBJECT}" "${LZ77_OBJECT}" "${CRC_OBJECT}" "${Base16_OBJECT}" "${BaseDigits_OBJECT}"

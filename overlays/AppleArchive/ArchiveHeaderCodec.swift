@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 
 import Darwin
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 import System
 
 // Reading fields goes through Darling's AAHeader getters. Darling's library has no header setters, so a changed

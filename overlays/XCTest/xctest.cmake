@@ -26,6 +26,7 @@ set(xctest_link_file "${CMAKE_CURRENT_BINARY_DIR}/swiftXCTest-undefined.rsp")
 _darling_swift_write_if_different("${xctest_link_file}" "${xctest_link_options}")
 
 add_darling_swift_library(XCTest
+	NO_INTERFACE
 	SOURCES
 		"${xctest_overlay}/XCTest.swift"
 		"${xctest_overlay}/XCTestAssertions.swift"

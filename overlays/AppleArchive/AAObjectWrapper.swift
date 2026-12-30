@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Lubos Dolezel
 
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 
 // The generic wrappers the Apple Archive classes derive from. A wrapper owns (or borrows) one C object and its
 // traits type says how to destroy it; the public classes (ArchiveHeader, ArchiveByteStream, ...) specialise them.

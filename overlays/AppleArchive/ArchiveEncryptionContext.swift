@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 
 import CryptoKit
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 import Foundation
 
 /// The settings of an encryption context. Darling's C library has no context type, only the decryption of a

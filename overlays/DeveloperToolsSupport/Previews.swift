@@ -43,10 +43,12 @@ extension LibraryContentProvider {
     public func modifiers(base: Self.ModifierBase) -> [LibraryItem] { [] }
 }
 
-// The interface has no public initialiser.
 @available(macOS 14.0, iOS 17.0, tvOS 17.0, watchOS 10.0, *)
 @MainActor public struct Preview {
     nonisolated init() {}
+
+    // What the expansion of SwiftUI's #Preview calls (OpenSwiftUIMacros); the SDK's interface has no public initialiser.
+    public init<Content>(_ name: String? = nil, traits: PreviewTrait<ViewTraits>..., body: @escaping @MainActor () -> Content) {}
 }
 
 @available(macOS 14.0, iOS 17.0, tvOS 17.0, watchOS 10.0, *)

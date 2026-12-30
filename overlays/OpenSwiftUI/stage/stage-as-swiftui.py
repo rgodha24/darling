@@ -22,6 +22,9 @@ QUAL = re.compile(r'(?<![\w.])OpenSwiftUI(?:Core)?\.(?=\w)')
 # SwiftUI is neither built after Darling's Accessibility module nor linked to it. canImport would turn on the code that
 # needs both as soon as that module, or only a module map for its headers, is found, so it stays off here.
 ACCESSIBILITY = re.compile(r'^(\s*#if\s+)canImport\(Accessibility\)\s*$')
+# These modules only re-export the frameworks. The textual interface of SwiftUI names what a public import names, and the
+# SDK has the frameworks alone.
+SHIM = re.compile(r'\bimport Open(CoreGraphics|QuartzCore)Shims\b')
 ANY_ACCESSIBILITY = re.compile(r'^\s*#(?:if|elseif)\b.*\bcanImport\s*\(\s*Accessibility\b')
 
 if os.path.exists(DST):
@@ -64,6 +67,7 @@ for target in ('OpenSwiftUICore', 'OpenSwiftUI'):
                 disabled += count
                 if ANY_ACCESSIBILITY.match(line):
                     sys.exit(f'{s}: cannot turn off this condition: {line.strip()}')
+                line = SHIM.sub(r'import \1', line)
                 line, count = QUAL.subn('SwiftUI.', line)
                 requalified += count
                 out.append(line)

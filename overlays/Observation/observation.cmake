@@ -14,7 +14,7 @@ set(observation_generated "${CMAKE_CURRENT_BINARY_DIR}/observation-generated")
 configure_file("${observation_runtime_headers}/include/swift/Runtime/CMakeConfig.h.in"
     "${observation_generated}/swift/Runtime/CMakeConfig.h" @ONLY)
 
-add_darling_swift_library(Observation INTERFACE
+add_darling_swift_library(Observation
     SOURCES
         "${observation_directory}/Locking.swift"
         "${observation_directory}/Observable.swift"

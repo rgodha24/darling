@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Lubos Dolezel
 
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 
 @available(macOS 11.0, iOS 14.0, tvOS 14.0, watchOS 7.0, *)
 final class _FieldKeySetStorage {

@@ -32,7 +32,7 @@ add_custom_command(
 	VERBATIM
 )
 
-add_darling_swift_library(System INTERFACE
+add_darling_swift_library(System
 	SOURCES ${system_sources} "${mach_port_adapted}"
 	MODULES Darwin
 	FLAGS ${overlay_shims} -D SYSTEM_PACKAGE_DARWIN)

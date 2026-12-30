@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Lubos Dolezel
 
-add_darling_swift_library(OSLog INTERFACE
+add_darling_swift_library(OSLog
 	SOURCES "${CMAKE_CURRENT_LIST_DIR}/OSLog.swift"
 	MODULES os Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin XPC
 	WEAK_MODULES Combine

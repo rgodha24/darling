@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 
 import Darwin
-import DarlingAppleArchive
+internal import DarlingAppleArchive
 import System
 
 // Streams implemented by a Swift object: the C stream is a DarlingByteStream / DarlingArchiveStream (see

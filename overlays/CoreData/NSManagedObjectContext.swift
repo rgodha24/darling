@@ -8,7 +8,7 @@
 //===----------------------------------------------------------------------===//
 @_exported import CoreData
 import Foundation
-import _SwiftCoreDataOverlayShims
+@_implementationOnly import _SwiftCoreDataOverlayShims
 
 extension NSManagedObjectContext {
     public func fetch<T>(_ request: NSFetchRequest<T>) throws -> [T]

@@ -16,7 +16,7 @@ add_darling_swift_library(Charts
 		"${charts_dir}/Chart.swift"
 		"${charts_dir}/Layout.swift"
 		"${charts_dir}/Render.swift"
-	MODULES SwiftUI Foundation
+	MODULES SwiftUI CoreTransferable Foundation
 	FLAGS ${osui_swiftui_test_flags} -package-name darling_private_swiftui
 	LIBRARIES Foundation)
 add_dependencies(openswiftui swiftCharts)

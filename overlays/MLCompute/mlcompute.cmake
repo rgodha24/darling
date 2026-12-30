@@ -22,6 +22,7 @@ set(mlc_link_file "${CMAKE_CURRENT_BINARY_DIR}/swiftMLCompute-undefined.rsp")
 _darling_swift_write_if_different("${mlc_link_file}" "${mlc_link_options}")
 
 add_darling_swift_library(MLCompute
+	NO_INTERFACE
 	SOURCES "${mlc_overlay}/MLCompute.swift" "${mlc_overlay}/Layers.swift"
 		"${mlc_overlay}/InitializingEntryPoints.swift"
 	MODULES Foundation CoreGraphics Dispatch CoreFoundation ObjectiveC Darwin

@@ -9,6 +9,7 @@
 set(cmio_overlay "${CMAKE_CURRENT_LIST_DIR}")
 
 add_darling_swift_library(CoreMediaIO
+	NO_INTERFACE
 	SOURCES "${cmio_overlay}/CoreMediaIO.swift"
 	MODULES CoreMedia Foundation Dispatch CoreFoundation ObjectiveC Darwin
 	FLAGS ${overlay_shims} -Xcc "-fmodule-map-file=${cmio_overlay}/shims/module.modulemap"

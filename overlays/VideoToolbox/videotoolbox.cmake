@@ -44,6 +44,7 @@ set(vt_link_file "${CMAKE_CURRENT_BINARY_DIR}/swiftVideoToolbox-corevideo-undefi
 _darling_swift_write_if_different("${vt_link_file}" "${vt_link_options}")
 
 add_darling_swift_library(VideoToolbox
+	NO_INTERFACE
 	SOURCES "${vt_overlay}/VideoToolbox.swift" "${vt_overlay}/FrameProcessor.swift" "${vt_overlay}/Sessions.swift"
 		"${vt_overlay}/RAWProcessing.swift"
 	MODULES CoreVideo CoreMedia Foundation CoreGraphics CoreText UniformTypeIdentifiers Dispatch CoreFoundation ObjectiveC Darwin

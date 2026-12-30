@@ -5,7 +5,7 @@
 // what is asked (a migration, a store without files) the methods throw instead of pretending.
 @_exported import CoreData
 import Foundation
-import _SwiftCoreDataOverlayShims
+@_implementationOnly import _SwiftCoreDataOverlayShims
 
 // MARK: store and attribute types
 

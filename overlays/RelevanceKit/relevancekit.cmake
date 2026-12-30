@@ -14,6 +14,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 		set(relevancekit_corelocation CoreLocation)
 	endif()
 	add_darling_swift_library(RelevanceKit
+		NO_INTERFACE
 		FRAMEWORK
 		SOURCES "${CMAKE_CURRENT_LIST_DIR}/RelevantContext.swift"
 		NATIVE_SOURCES "${CMAKE_CURRENT_LIST_DIR}/RelevantContextClasses.m"
