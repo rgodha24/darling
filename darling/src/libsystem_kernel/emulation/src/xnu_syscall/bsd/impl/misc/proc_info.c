@@ -8,6 +8,7 @@
 #include <sys/un.h>
 #include <netinet/in.h>
 #include <sys/proc_info.h>
+#include <mach/policy.h>
 #include <mach/vm_prot.h>
 #include <stdbool.h>
 #include <sys/proc.h>
@@ -1615,6 +1616,64 @@ static long _proc_pidinfo_pathinfo(int32_t pid, void* buffer, int32_t bufsize)
 	return 0;
 }
 
+#ifndef isdigit
+#	define isdigit(x) ((x) >= '0' && (x) <= '9')
+#endif
+
+// Adds up what /proc has for each thread and not for the process: the time of the threads that still run, the context
+// switches and the number of threads that run at the moment.
+static void add_up_threads(int32_t pid, long ticks_per_sec, struct proc_taskinfo* ti)
+{
+	char path[64], dents[256], line[1024];
+	uint64_t user = 0, system = 0, switches = 0;
+	long basep = 0, size;
+
+	__simple_sprintf(path, "/proc/%d/task", pid);
+	int fd = sys_open_nocancel(path, BSD_O_RDONLY | BSD_O_DIRECTORY, 0);
+	if (fd < 0)
+		return;
+
+	while ((size = sys_getdirentries(fd, dents, sizeof(dents), &basep)) > 0)
+	{
+		struct bsd_dirent* dent;
+		for (long pos = 0; pos < size; pos += dent->d_reclen)
+		{
+			dent = (struct bsd_dirent*) &dents[pos];
+			if (!isdigit(dent->d_name[0]))
+				continue;
+			const int tid = __simple_atoi(dent->d_name, NULL);
+
+			__simple_sprintf(path, "/proc/%d/task/%d/stat", pid, tid);
+			if (!read_string(path, line, sizeof(line)))
+				continue; // it has ended
+			char* fields = line;
+			skip_stat_elems(&fields, 2);
+			const char* elem = next_stat_elem(&fields);
+			if (elem != NULL && elem[0] == 'R')
+				ti->pti_numrunning++;
+			skip_stat_elems(&fields, 10); // skip until utime
+			if ((elem = next_stat_elem(&fields)) != NULL)
+				user += __simple_atoi(elem, NULL);
+			if ((elem = next_stat_elem(&fields)) != NULL)
+				system += __simple_atoi(elem, NULL);
+
+			// the time it ran, the time it waited for a CPU and how many times it was given one
+			__simple_sprintf(path, "/proc/%d/task/%d/schedstat", pid, tid);
+			if (!read_string(path, line, sizeof(line)))
+				continue;
+			const char* number = line;
+			__simple_atoi(number, &number);
+			__simple_atoi(number + 1, &number);
+			switches += __simple_atoi(number + 1, &number);
+		}
+	}
+	close_internal(fd);
+
+	ti->pti_threads_user = darling_ns_to_mach((user * 1000000000ULL) / ticks_per_sec);
+	ti->pti_threads_system = darling_ns_to_mach((system * 1000000000ULL) / ticks_per_sec);
+	ti->pti_csw = switches < INT32_MAX ? switches : INT32_MAX;
+}
+
 static long _proc_pidinfo_taskinfo(int32_t pid, void* buffer, int32_t bufsize)
 {
 	if (!buffer)
@@ -1638,11 +1697,11 @@ static long _proc_pidinfo_taskinfo(int32_t pid, void* buffer, int32_t bufsize)
 	statptr = stat;
 	skip_stat_elems(&statptr, 9); // skip until minflt
 	READELEM();
-	int32_t minflt = __simple_atoi(elem, NULL);
+	uint64_t minflt = __simple_atoi(elem, NULL);
 
 	skip_stat_elems(&statptr, 1); // skip until majflt
 	READELEM();
-	int32_t majflt = __simple_atoi(elem, NULL);
+	uint64_t majflt = __simple_atoi(elem, NULL);
 
 	skip_stat_elems(&statptr, 1); // skip until utime
 	READELEM();
@@ -1651,12 +1710,10 @@ static long _proc_pidinfo_taskinfo(int32_t pid, void* buffer, int32_t bufsize)
 	READELEM();
 	uint64_t stime = __simple_atoi(elem, NULL);
 
-	skip_stat_elems(&statptr, 2); // skip until priority
+	skip_stat_elems(&statptr, 3); // skip until nice
 	READELEM();
-	// Can be negative, according to docs.
-	int32_t priority = (elem[0] == '-') ? -__simple_atoi(elem + 1, NULL) : __simple_atoi(elem, NULL);
+	int32_t nice = (elem[0] == '-') ? -(int32_t)__simple_atoi(elem + 1, NULL) : (int32_t)__simple_atoi(elem, NULL);
 
-	skip_stat_elems(&statptr, 1); // skip until num_threads
 	READELEM();
 	int32_t num_threads = __simple_atoi(elem, NULL);
 
@@ -1665,30 +1722,33 @@ static long _proc_pidinfo_taskinfo(int32_t pid, void* buffer, int32_t bufsize)
 	uint64_t vsize = __simple_atoi(elem, NULL);
 
 	READELEM();
-	uint64_t rss = __simple_atoi(elem, NULL);
+	uint64_t rss = __simple_atoi(elem, NULL); // in pages
 
+	long page_size = native_sysconf(LINUX_SC_PAGESIZE);
+	if (page_size <= 0)
+		page_size = 4096;
+
+	// the fields of XNU's fill_taskprocinfo() (osfmk/kern/bsd_kern.c)
 	ti->pti_virtual_size = vsize;
-	ti->pti_resident_size = rss;
+	ti->pti_resident_size = rss * page_size;
 	// in mach absolute time units, like proc_pid_rusage()
 	long ticks_per_sec = native_sysconf(LINUX_SC_CLK_TCK);
 	if (ticks_per_sec <= 0)
 		ticks_per_sec = 100;
 	ti->pti_total_user = darling_ns_to_mach((utime * 1000000000ULL) / ticks_per_sec);
 	ti->pti_total_system = darling_ns_to_mach((stime * 1000000000ULL) / ticks_per_sec);
-	// ti->pti_threads_user
-	// ti->pti_threads_system
-	// ti->pti_policy
-	ti->pti_faults = minflt + majflt;
-	// ti->pti_pageins
+	add_up_threads(pid, ticks_per_sec, ti);
+	ti->pti_policy = POLICY_TIMESHARE;
+	ti->pti_faults = minflt + majflt < INT32_MAX ? minflt + majflt : INT32_MAX;
+	ti->pti_pageins = majflt < INT32_MAX ? majflt : INT32_MAX;
 	// ti->pti_cow_faults
 	// ti->pti_messages_sent
 	// ti->pti_messages_received
 	// ti->pti_syscalls_mach
 	// ti->pti_syscalls_unix
-	// ti->pti_csw
 	ti->pti_threadnum = num_threads;
-	// ti->pti_numrunning
-	ti->pti_priority = priority;
+	// BASEPRI_DEFAULT (osfmk/kern/sched.h), which nice() lowers
+	ti->pti_priority = 31 - nice;
 
 	return sizeof(struct proc_taskinfo);
 reterr:
@@ -1714,10 +1774,6 @@ static long _proc_pidinfo_taskallinfo(int32_t pid, void* buffer, int32_t bufsize
 	
 	return sizeof(struct proc_taskallinfo);
 }
-
-#ifndef isdigit
-#	define isdigit(c) (c >= '0' && c <= '9')
-#endif
 #ifndef DT_DIR
 #	define DT_DIR	4
 #endif
