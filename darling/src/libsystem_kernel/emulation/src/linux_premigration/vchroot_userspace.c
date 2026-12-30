@@ -131,8 +131,8 @@ struct icase_cache_entry {
 	uint64_t nlink;
 	uint32_t hash;
 	uint32_t last_used;
+	uint32_t generation; // valid while it is icase_cache_generation
 	uint16_t stored_len;
-	bool valid;
 	bool found;
 	char key_name[ICASE_NAME_MAX];
 	char stored_name[ICASE_NAME_MAX];
@@ -141,6 +141,7 @@ struct icase_cache_entry {
 static struct icase_cache_entry icase_cache[ICASE_CACHE_SETS][ICASE_CACHE_WAYS];
 static volatile int icase_cache_lock = 0;
 static uint32_t icase_cache_clock = 0;
+static uint32_t icase_cache_generation = 1;
 
 static inline bool icase_trylock_bounded(void)
 {
@@ -460,10 +461,8 @@ static bool icase_index_build(const char* parent_dir, const stat_t* dir_st)
 
 void vchroot_icase_postfork_child(void)
 {
-	for (int s = 0; s < ICASE_CACHE_SETS; s++) {
-		for (int w = 0; w < ICASE_CACHE_WAYS; w++)
-			icase_cache[s][w].valid = false;
-	}
+	// Forget every entry without writing to it: that would give each forked child its own copy of the whole table.
+	icase_cache_generation++;
 	icase_cache_clock = 0;
 	icase_index_reset_locked();
 	memset(icase_scan_counts, 0, sizeof(icase_scan_counts));
@@ -492,12 +491,12 @@ static bool icase_cache_lookup(const stat_t* dir_st, const char* comp,
 	}
 	for (int w = 0; w < ICASE_CACHE_WAYS; w++) {
 		struct icase_cache_entry* e = &icase_cache[set][w];
-		if (!e->valid || e->hash != hash || e->dev != dev || e->ino != ino)
+		if (e->generation != icase_cache_generation || e->hash != hash || e->dev != dev || e->ino != ino)
 			continue;
 		if (e->mtime_sec != m_sec || e->mtime_nsec != m_nsec ||
 		    e->ctime_sec != c_sec || e->ctime_nsec != c_nsec ||
 		    e->size != size || e->nlink != nlink) {
-			e->valid = false;
+			e->generation = 0;
 			continue;
 		}
 		if (darling_names_equivalent(e->key_name, comp)) {
@@ -550,7 +549,7 @@ static void icase_cache_insert(const stat_t* dir_st, const char* comp, size_t co
 	uint32_t oldest = UINT32_MAX;
 	for (int w = 0; w < ICASE_CACHE_WAYS; w++) {
 		struct icase_cache_entry* e = &icase_cache[set][w];
-		if (!e->valid) {
+		if (e->generation != icase_cache_generation) {
 			victim = w;
 			break;
 		}
@@ -576,7 +575,7 @@ static void icase_cache_insert(const stat_t* dir_st, const char* comp, size_t co
 	dst->nlink = nlink;
 	dst->hash = hash;
 	dst->last_used = ++icase_cache_clock;
-	dst->valid = true;
+	dst->generation = icase_cache_generation;
 	dst->found = found;
 	memcpy(dst->key_name, comp, comp_len + 1);
 	if (found) {
