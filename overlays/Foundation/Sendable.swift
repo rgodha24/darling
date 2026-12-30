@@ -27,3 +27,12 @@ extension JSONDecoder : @unchecked Sendable {}
 extension JSONEncoder : @unchecked Sendable {}
 extension PropertyListDecoder : @unchecked Sendable {}
 extension PropertyListEncoder : @unchecked Sendable {}
+
+// NSLocking.withLock, from Foundation's Swift API.
+extension NSLocking {
+    public func withLock<Result>(_ body: () throws -> Result) rethrows -> Result {
+        lock()
+        defer { unlock() }
+        return try body()
+    }
+}

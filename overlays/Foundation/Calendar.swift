@@ -34,7 +34,7 @@
 import ObjectiveC
 
 /// Holds the calendar reference; `Calendar` copies it on write.
-private final class _CalendarBox {
+private final class _CalendarBox : @unchecked Sendable {
     let reference: NSCalendar
     init(_ reference: NSCalendar) { self.reference = reference }
 }
@@ -42,14 +42,14 @@ private final class _CalendarBox {
 /**
  `Calendar` encapsulates information about systems of reckoning time in which the beginning, length, and divisions of a year are defined. It provides information about the calendar and support for calendrical computations such as determining the range of a given calendrical unit and adding units to a given absolute time.
 */
-public struct Calendar : Hashable, Equatable, ReferenceConvertible {
+public struct Calendar : Hashable, Equatable, ReferenceConvertible, Sendable {
     public typealias ReferenceType = NSCalendar
 
     private var _autoupdating: Bool
     private var _box: _CalendarBox
 
     /// Calendar supports many different kinds of calendars. Each is identified by an identifier here.
-    public enum Identifier {
+    public enum Identifier : Sendable {
         /// The common calendar in Europe, the Western Hemisphere, and elsewhere.
         case gregorian
 
@@ -104,7 +104,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
     /// Several `Calendar` APIs use either a single unit or a set of units as input to a search algorithm.
     ///
     /// - seealso: `DateComponents`
-    public enum Component {
+    public enum Component : Sendable {
         case era
         case year
         case month
