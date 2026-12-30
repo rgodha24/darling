@@ -46,7 +46,7 @@ endfunction(add_shims)
 add_shims(0
 	BuildStrings CpMac DeRez GetFileInfo MergePef MvMac
 	ResMerger Rez RezDet RezWack SetFile SplitForks UnRezWack
-	ar as asa bison clang clang++ cmpdylib codesign_allocate
+	ar as asa bison clang clang++ cmpdylib
 	cpp ctags ctf_insert dsymutil dwarfdump flex flex++ g++
 	gatherheaderdoc gcc gcov git git-cvsserver git-receive-pack
 	git-shell git-upload-archive git-upload-pack gm4 gnumake
