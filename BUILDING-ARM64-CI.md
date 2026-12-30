@@ -114,8 +114,11 @@ The changes came with about 280 small tests. Their last full run was on an earli
 
 - Only arm64 hosts with a 4 KB page kernel were tried. i386 programs are not built.
 - x86-64 programs run through FEX and are less stable: Go programs often panic, as they do with the unchanged Darling.
+- A universal program started by an x86-64 one runs as arm64, where macOS keeps x86-64: `arch -x86_64 bash -c 'uname -m'` prints arm64. `arch -x86_64 uname -m` prints x86_64, and programs that are only x86-64 are not affected.
 - Users inside the guest look and behave as on macOS (owners, modes, sudo, password checks), but they are not kept apart for security: every program runs as the host user that started Darling and can become root in the guest. Isolate jobs from each other on the host.
 - AES, CAST, Blowfish, RC2 and RSA operations with a private key are not constant time: another program on the same machine could learn a key from their timing. Signing on elliptic curves is written to be constant time, but nobody outside has checked it. Don't use this build with keys that matter.
+- darlingserver can run out of memory. Seen once in about a day of jobs, on an earlier build: it went from normal (under 250 MB) to 27 GB, probably within half a minute, and the kernel killed it, which ends every program inside Darling. It happened with the tests of folly, the Chrome tests of dioxus and the updater tests of lapce side by side. The cause is not known, and repeating the same jobs twice did not bring it back. Start Darling fresh for each job, or watch darlingserver's memory and restart it above 2 GB.
+- Each program that ends in a sandbox (`sandbox-exec`, SwiftPM) leaves one dead helper process on the host, because darlingserver never waits for it: about 1,600 after 90 minutes of jobs. Restarting Darling clears them.
 - No Metal device is offered on a host without a GPU; set DARLING_METAL_SOFTWARE_DEVICE=1 to get the software one.
 - WKWebView shows no pages. The default build has no engine for it; built with the component `webkit` (`-DCOMPONENTS="stock;webkit"`) the engine compiles and links, but its web content process did not start in our test.
 - Nothing here was compared with a real Mac.
