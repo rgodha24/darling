@@ -67,19 +67,20 @@ target_link_libraries(dd util)
 target_link_libraries(du util)
 target_link_libraries(truncate util)
 
-install(TARGETS chmod cksum cp dd df du
-	ln ls mkdir mknod mv
-	pax rm rmdir stat
+install(TARGETS chmod cp dd df
+	ln ls mkdir mv
+	pax rm rmdir
 	DESTINATION libexec/darling/bin)
+install(TARGETS mknod DESTINATION libexec/darling/sbin)
 install(TARGETS gzip pathchk compress chflags ipcrm
-	mkfifo touch truncate
+	cksum du mkfifo stat touch truncate
 	DESTINATION libexec/darling/usr/bin)
 
 install(PROGRAMS $<TARGET_FILE:install-bin> RENAME install DESTINATION libexec/darling/usr/bin)
 	install(FILES gzip/zdiff gzip/zmore gzip/znew gzip/zforce gzip/gzexe
 		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 		                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-		DESTINATION libexec/darling/bin)
+		DESTINATION libexec/darling/usr/bin)
 install(FILES base64/base64.sh RENAME base64
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
@@ -87,7 +88,7 @@ install(FILES base64/base64.sh RENAME base64
 install(FILES shar/shar.sh RENAME shar
 	PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
 	                GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
-	DESTINATION libexec/darling/bin)
+	DESTINATION libexec/darling/usr/bin)
 
 install(TARGETS gzip DESTINATION libexec/darling/usr/bin)
 
@@ -95,15 +96,16 @@ install(TARGETS chown DESTINATION libexec/darling/usr/sbin)
 InstallSymlink(../sbin/chown libexec/darling/usr/bin/chgrp)
 InstallSymlink(rm libexec/darling/bin/unlink)
 InstallSymlink(ln libexec/darling/bin/link)
-InstallSymlink(stat libexec/darling/bin/readlink)
-InstallSymlink(../../bin/stat libexec/darling/usr/bin/stat)
+InstallSymlink(ln libexec/darling/bin/link)
+InstallSymlink(stat libexec/darling/usr/bin/readlink)
+InstallSymlink(cksum libexec/darling/usr/bin/sum)
 
 InstallSymlink(gzip libexec/darling/usr/bin/gunzip)
 InstallSymlink(gzip libexec/darling/usr/bin/gzcat)
 InstallSymlink(gzip libexec/darling/usr/bin/zcat)
 InstallSymlink(gzip libexec/darling/usr/bin/gunzip)
 InstallSymlink(zdiff libexec/darling/usr/bin/zcmp)
-InstallSymlink(zless libexec/darling/usr/bin/zmore)
+InstallSymlink(zmore libexec/darling/usr/bin/zless)
 
 # Manpages
 install(FILES
