@@ -9,6 +9,8 @@
 #include <pthread.h>
 #include <unistd.h>
 #include "dirhelper_priv.h"
+#include "dirhelper_msg.h"
+#include "user_folder.h"
 
 static const char* dir_suffix = NULL;
 static pthread_mutex_t dir_suffix_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -39,30 +41,6 @@ void _libcoreservices_fork_child(void)
 	 * `fork()` does NOT reset the directory suffix
 	 */
 	//dir_suffix = NULL;
-}
-
-// The directory of a user below /var/folders, as in Apple's published _dirhelper.c (Libc-997.90.3, encode_uuid_uid()):
-// the user's UUID and uid, five bits a character, with a slash after the second. The UUID is the one macOS gives a uid
-// without a directory record (mbr_uid_to_uuid(3) returns it for every system account), so root's directory is the one
-// it has on a Mac, zz/zyxvpxvq6csfxvn_n0000000000000, and no lookup is needed: opendirectoryd itself comes here.
-static void user_folder(uid_t uid, char out[34])
-{
-	static const char encode[] = "0123456789_bcdfghjklmnpqrstvwxyz";
-	unsigned char bytes[20] = { 0xff, 0xff, 0xee, 0xee, 0xdd, 0xdd, 0xcc, 0xcc, 0xbb, 0xbb, 0xaa, 0xaa };
-
-	for (int i = 0; i < 4; i++)
-		bytes[12 + i] = bytes[16 + i] = (unsigned char) (uid >> (24 - 8 * i));
-
-	for (int i = 0; i < 32; i++)
-	{
-		const int bit = i * 5;
-		const unsigned pair = bytes[bit / 8] << 8 | (bit / 8 + 1 < 20 ? bytes[bit / 8 + 1] : 0);
-
-		if (i == 2)
-			*out++ = '/';
-		*out++ = encode[(pair >> (11 - bit % 8)) & 31];
-	}
-	*out = '\0';
 }
 
 // Creates the directories of the path that do not exist yet, each with the mode given. The mode
@@ -103,6 +81,37 @@ static bool create_directories(const char* path, mode_t mode)
 		chmod(partial, mode);
 	}
 	return true;
+}
+
+// Only root can make a directory in /var/folders. dirhelper, which launchd starts for the first message, makes
+// the one of the sender with 0, T and C in it.
+static bool ask_dirhelper(void)
+{
+	mach_port_t server;
+	mach_port_t reply_port = mig_get_reply_port();
+	union {
+		struct dirhelper_request request;
+		struct { struct dirhelper_reply reply; mach_msg_trailer_t trailer; } answer;
+	} message;
+
+	if (bootstrap_look_up2(bootstrap_port, DIRHELPER_BOOTSTRAP_NAME, &server, 0, BOOTSTRAP_PRIVILEGED_SERVER) != KERN_SUCCESS)
+		return false;
+	memset(&message, 0, sizeof(message));
+	message.request.header.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE);
+	message.request.header.msgh_size = sizeof(message.request);
+	message.request.header.msgh_remote_port = server;
+	message.request.header.msgh_local_port = reply_port;
+	message.request.header.msgh_id = DIRHELPER_CREATE;
+
+	kern_return_t result = mach_msg(&message.request.header, MACH_SEND_MSG | MACH_RCV_MSG, sizeof(message.request),
+		sizeof(message.answer), reply_port, MACH_MSG_TIMEOUT_NONE, MACH_PORT_NULL);
+	mach_port_deallocate(mach_task_self(), server);
+	if (result != KERN_SUCCESS)
+	{
+		mig_dealloc_reply_port(reply_port);
+		return false;
+	}
+	return message.answer.reply.header.msgh_id == DIRHELPER_CREATE + 100 && message.answer.reply.error == 0;
 }
 
 // The suffix set with _set_user_dir_suffix(), or else the one in the environment. An empty
@@ -162,7 +171,7 @@ char* _dirhelper(int which, char* p, size_t limit)
 	// the ones above it are open to everybody
 	char parent[sizeof(VAR_FOLDERS_PATH) + sizeof(folder)];
 	snprintf(parent, sizeof(parent), "%s%s", VAR_FOLDERS_PATH, folder);
-	if (!create_directories(parent, 0755) || !create_directories(p, which == DIRHELPER_USER_LOCAL ? 0755 : 0700))
+	if ((!create_directories(parent, 0755) && !ask_dirhelper()) || !create_directories(p, which == DIRHELPER_USER_LOCAL ? 0755 : 0700))
 	{
 		errno = EIO;
 		return NULL;
