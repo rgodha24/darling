@@ -1066,6 +1066,12 @@ void ImageLoaderMachO::UnmapSegments()
 {
 	// usually unmap image when done
 	if ( ! this->leaveMapped() && (this->getState() >= dyld_image_state_mapped) ) {
+#if DARLING && __arm64__
+		if ( fTSDVeneersLength != 0 ) {
+			munmap((void*)fTSDVeneers, fTSDVeneersLength);
+			fTSDVeneersLength = 0;
+		}
+#endif
 		if ( fHostPageLength != 0 ) {
 			// mapped by mapSegments() as one anonymous range of host pages: per-segment munmap() at 4K would fail or hit a neighbour
 			// segSize() reads the load commands inside the mapped TEXT, so total the sizes before unmapping it
@@ -3115,8 +3121,13 @@ void ImageLoaderMachO::segProtect(unsigned int segIndex, const ImageLoader::Link
 // TPIDRRO_EL0 at zero (see dyld_tsd_rewrite.h). The same goes for the Darwin system call
 // instruction. Pages without a hit are only read.
 // Images loaded from memory (NSCreateObjectFileImageFromMemory) are not covered.
+//
+// A read with the mask right after it is rewritten in place. Any other read
+// (code can compare or store the register as it is, as a thread identifier)
+// becomes a branch to a veneer near the image.
 void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 {
+	size_t loneReads = 0;
 	const unsigned long slot = sys_thread_get_native_tsd_slot_offset();
 	const bool slotValid = dyld_tsd_slot_offset_valid(slot);
 	if ( machHeader()->cputype != CPU_TYPE_ARM64 )
@@ -3141,29 +3152,149 @@ void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 			for (insn = (uint32_t*)dyld_tsd_next_read(insn, end); insn + 1 < end; insn = (uint32_t*)dyld_tsd_next_read(insn + 1, end)) {
 				uint32_t dest;
 				const bool systemCall = (insn[0] == DYLD_A64_SVC_DARWIN);
-				if ( !systemCall && !(slotValid && dyld_tsd_read_pair(insn[0], insn[1], &dest)) )
+				if ( !systemCall && !(slotValid && dyld_tsd_is_tpidrro_read(insn[0], &dest)) )
 					continue;
-				// one host page, or two when the pair crosses a border
-				const uintptr_t page = (uintptr_t)insn & -pageSize;
-				const size_t length = (((uintptr_t)(insn + 2) + pageSize - 1) & -pageSize) - page;
-				// segments can share a host page: restore the union of their protections
-				int protection = 0;
-				for (unsigned int j = 0; j < e; ++j) {
-					if ( (segActualLoadAddress(j) < page + length) && (segActualLoadAddress(j) + segSize(j) > page) )
-						protection |= protectionForSegIndex(this, j);
+				if ( !systemCall && !dyld_tsd_read_pair(insn[0], insn[1], &dest) ) {
+					++loneReads;
+					continue;
 				}
-				if ( ::mprotect((void*)page, length, PROT_READ | PROT_WRITE) != 0 )
-					dyld::throwf("cannot make instruction at %p writable, errno=%d, in %s", insn, errno, this->getPath());
+				this->darlingProtectRewrittenText((uintptr_t)insn, (uintptr_t)(insn + 2), pageSize, true);
 				if ( systemCall )
 					insn[0] = DYLD_A64_UDF_SVC_TRAP;
 				else
 					dyld_tsd_patch_pair(insn, dest, slot);
 				sys_icache_invalidate(insn, 2 * sizeof(uint32_t));
-				if ( ::mprotect((void*)page, length, protection) != 0 )
-					dyld::throwf("cannot restore protection after rewrite at %p, errno=%d, in %s", insn, errno, this->getPath());
+				this->darlingProtectRewrittenText((uintptr_t)insn, (uintptr_t)(insn + 2), pageSize, false);
+			}
+			uint32_t reg;
+			if ( slotValid && (insn < end) && dyld_tsd_is_tpidrro_read(insn[0], &reg) )
+				++loneReads;
+		}
+	}
+	if ( loneReads == 0 )
+		return;
+
+	// No TPIDRRO_EL0 read followed by the mask is left, so every one found now is alone.
+	uint32_t* const veneers = this->darlingMapTSDVeneers(loneReads * DYLD_TSD_VENEER_WORDS * sizeof(uint32_t));
+	uint32_t* veneer = veneers;
+	for (unsigned int i = 0, e = segmentCount(); i < e; ++i) {
+		if ( !segExecutable(i) || !segReadable(i) )
+			continue;
+		const struct macho_segment_command* seg = segLoadCommand(i);
+		const struct macho_section* const sectionsStart = (struct macho_section*)((char*)seg + sizeof(struct macho_segment_command));
+		const struct macho_section* const sectionsEnd = &sectionsStart[seg->nsects];
+		for (const struct macho_section* sect = sectionsStart; sect < sectionsEnd; ++sect) {
+			if ( !(sect->flags & (S_ATTR_PURE_INSTRUCTIONS | S_ATTR_SOME_INSTRUCTIONS)) )
+				continue;
+			const uint64_t offset = sect->addr - seg->vmaddr;
+			if ( (sect->addr < seg->vmaddr) || (offset >= seg->filesize) || (sect->addr & 3) )
+				continue;
+			const uint64_t size = (sect->size < seg->filesize - offset) ? sect->size : seg->filesize - offset;
+			uint32_t* insn = (uint32_t*)(sect->addr + fSlide);
+			uint32_t* const end = insn + size / sizeof(uint32_t);
+			uint32_t* first = NULL;
+			uint32_t* last = NULL;
+			for (; insn < end; ++insn) {
+				uint32_t reg;
+				if ( !dyld_tsd_is_tpidrro_read(*insn, &reg) )
+					continue;
+				if ( first == NULL ) {
+					first = insn;
+					this->darlingProtectRewrittenText((uintptr_t)first, (uintptr_t)end, pageSize, true);
+				}
+				last = insn;
+				uint32_t branch;
+				if ( reg == 31 )
+					*insn = DYLD_A64_NOP;	// nothing receives the value
+				else if ( (veneer != NULL) && dyld_tsd_branch((uintptr_t)insn, (uintptr_t)veneer, &branch)
+					   && dyld_tsd_build_veneer(veneer, (uintptr_t)veneer, (uintptr_t)(insn + 1), reg, slot) ) {
+					*insn = branch;
+					veneer += DYLD_TSD_VENEER_WORDS;
+				}
+				else
+					*insn = DYLD_A64_UDF_TSD_TRAP | reg;	// out of reach: the kernel library emulates the read
+			}
+			if ( first != NULL ) {
+				sys_icache_invalidate(first, (size_t)((uintptr_t)(last + 1) - (uintptr_t)first));
+				this->darlingProtectRewrittenText((uintptr_t)first, (uintptr_t)end, pageSize, false);
 			}
 		}
 	}
+	if ( veneers != NULL ) {
+		sys_icache_invalidate(veneers, (size_t)((uintptr_t)veneer - (uintptr_t)veneers));
+		if ( ::mprotect((void*)fTSDVeneers, fTSDVeneersLength, PROT_READ | PROT_EXEC) != 0 )
+			dyld::throwf("cannot make TSD veneers executable, errno=%d, for %s", errno, this->getPath());
+	}
+}
+
+// Makes the host pages that hold [start, end) writable, or gives them back the protection of their segments.
+// Segments can share a host page, which then has the union of their protections.
+void ImageLoaderMachO::darlingProtectRewrittenText(uintptr_t start, uintptr_t end, uintptr_t pageSize, bool writable)
+{
+	uintptr_t page = start & -pageSize;
+	end = (end + pageSize - 1) & -pageSize;
+	while ( page < end ) {
+		int protection = PROT_READ | PROT_WRITE;
+		uintptr_t next = end;
+		if ( !writable ) {
+			// the protection holds up to the next page on which another segment starts or ends
+			protection = 0;
+			for (unsigned int j = 0, e = segmentCount(); j < e; ++j) {
+				const uintptr_t segStart = segActualLoadAddress(j) & -pageSize;
+				const uintptr_t segEnd = (segActualLoadAddress(j) + segSize(j) + pageSize - 1) & -pageSize;
+				if ( (segStart <= page) && (segEnd > page) )
+					protection |= protectionForSegIndex(this, j);
+				if ( (segStart > page) && (segStart < next) )
+					next = segStart;
+				if ( (segEnd > page) && (segEnd < next) )
+					next = segEnd;
+			}
+		}
+		if ( ::mprotect((void*)page, next - page, protection) != 0 )
+			dyld::throwf("cannot change protection of 0x%08lX for the TSD rewrite, errno=%d, in %s", page, errno, this->getPath());
+		page = next;
+	}
+}
+
+// Writable memory for `length` bytes of veneers that branches from the whole image reach (+-128 MiB), or NULL.
+uint32_t* ImageLoaderMachO::darlingMapTSDVeneers(size_t length)
+{
+	const uintptr_t kReach = 1UL << 27;
+	const uintptr_t kStep = 1UL << 20;
+	uintptr_t imageStart = UINTPTR_MAX;
+	uintptr_t imageEnd = 0;
+	for (unsigned int i = 0, e = segmentCount(); i < e; ++i) {
+		if ( segSize(i) == 0 )
+			continue;
+		if ( segActualLoadAddress(i) < imageStart )
+			imageStart = segActualLoadAddress(i);
+		if ( segActualEndAddress(i) > imageEnd )
+			imageEnd = segActualEndAddress(i);
+	}
+	imageStart &= -(uintptr_t)dyld_page_size;
+	imageEnd = (imageEnd + dyld_page_size - 1) & -(uintptr_t)dyld_page_size;
+	length = (length + dyld_page_size - 1) & -(size_t)dyld_page_size;
+	if ( (imageEnd <= imageStart) || (imageEnd - imageStart >= kReach) || (length >= kReach - (imageEnd - imageStart)) )
+		return NULL;
+	const uintptr_t room = kReach - (imageEnd - imageStart) - length;
+	for (uintptr_t distance = 0; distance <= room; distance += kStep) {
+		const uintptr_t candidates[2] = { imageEnd + distance, imageStart - length - distance };
+		for (int side = 0; side < 2; ++side) {
+			if ( (side == 1) && (imageStart <= length + distance) )
+				continue;
+			// a hint, never MAP_FIXED: what is already there stays
+			void* const wanted = (void*)candidates[side];
+			void* const mapped = ::mmap(wanted, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+			if ( mapped == wanted ) {
+				fTSDVeneers = (uintptr_t)mapped;
+				fTSDVeneersLength = length;
+				return (uint32_t*)mapped;
+			}
+			if ( mapped != MAP_FAILED )
+				::munmap(mapped, length);
+		}
+	}
+	return NULL;
 }
 #endif
 

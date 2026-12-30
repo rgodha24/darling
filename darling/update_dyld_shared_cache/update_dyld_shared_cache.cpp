@@ -73,7 +73,7 @@ static bool needsRewrite(const dyld3::MachOAnalyzer* image)
 		const uint32_t* const end = insn + section.sectSize / sizeof(uint32_t);
 		for (insn = dyld_tsd_next_read(insn, end); insn + 1 < end; insn = dyld_tsd_next_read(insn + 1, end)) {
 			uint32_t dest;
-			if (insn[0] == DYLD_A64_SVC_DARWIN || dyld_tsd_read_pair(insn[0], insn[1], &dest)) {
+			if (insn[0] == DYLD_A64_SVC_DARWIN || dyld_tsd_is_tpidrro_read(insn[0], &dest)) {
 				result = true;
 				stop = true;
 				return;

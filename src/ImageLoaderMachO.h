@@ -245,6 +245,8 @@ protected:
 			void		darlingSealSegments();
 #if __arm64__
 			void		darlingRewriteTSDReads(uintptr_t pageSize);
+			uint32_t*	darlingMapTSDVeneers(size_t length);
+			void		darlingProtectRewrittenText(uintptr_t start, uintptr_t end, uintptr_t pageSize, bool writable);
 #endif
 #endif
 			void		UnmapSegments();
@@ -272,6 +274,10 @@ protected:
 	uintptr_t								fSlide;
 	uintptr_t								fHostPageBase = 0;	// set when mapSegments() backed the image with one anonymous
 	uintptr_t								fHostPageLength = 0;	// range (HostPageMapping.h), which UnmapSegments() unmaps in one piece
+#if defined(DARLING) && __arm64__
+	uintptr_t								fTSDVeneers = 0;		// code outside the image that darlingRewriteTSDReads() branches to
+	uintptr_t								fTSDVeneersLength = 0;
+#endif
 	uint32_t								fEHFrameSectionOffset;
 	uint32_t								fUnwindInfoSectionOffset;
 	uint32_t								fDylibIDOffset;
