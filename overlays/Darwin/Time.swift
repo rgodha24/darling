@@ -17,6 +17,25 @@ import SwiftOverlayShims
 // time.h
 //===----------------------------------------------------------------------===//
 
+// The clocks of clock_gettime(3). <time.h> defines these names as macros for enumerators, which the compiler does not
+// import (lib/ClangImporter/ImportMacro.cpp).
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_REALTIME: clockid_t { _CLOCK_REALTIME }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_MONOTONIC: clockid_t { _CLOCK_MONOTONIC }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_MONOTONIC_RAW: clockid_t { _CLOCK_MONOTONIC_RAW }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_MONOTONIC_RAW_APPROX: clockid_t { _CLOCK_MONOTONIC_RAW_APPROX }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_UPTIME_RAW: clockid_t { _CLOCK_UPTIME_RAW }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_UPTIME_RAW_APPROX: clockid_t { _CLOCK_UPTIME_RAW_APPROX }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_PROCESS_CPUTIME_ID: clockid_t { _CLOCK_PROCESS_CPUTIME_ID }
+@available(macOS 10.12, iOS 10.0, watchOS 3.0, tvOS 10.0, *)
+public var CLOCK_THREAD_CPUTIME_ID: clockid_t { _CLOCK_THREAD_CPUTIME_ID }
+
 #if os(macOS) || os(iOS) || os(watchOS) || os(tvOS) || os(visionOS) || os(Linux)
 
 @available(SwiftStdlib 5.7, *)
