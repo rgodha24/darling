@@ -117,6 +117,7 @@ extern "C" int __fork();
 #include <vector>
 
 
+#include "SystemLibraryAliases.h"
 #include "dyld2.h"
 #include "ImageLoader.h"
 #include "ImagePathIndex.h"
@@ -4097,6 +4098,13 @@ static ImageLoader* loadPhase5load(const char* path, const char* orgPath, const 
 		}
 	}
 
+#ifdef DARLING
+	if ( !existsOnDisk && (statErrNo == ENOENT) ) {
+		if ( const char* aliasedPath = systemLibraryAlias(path) )
+			return loadPhase5load(aliasedPath, orgPath, context, cacheIndex, exceptions);
+	}
+#endif
+
 	// just return NULL if file not found, but record any other errors
 	if ( (statErrNo != ENOENT) && (statErrNo != 0) ) {
 		if ( (statErrNo == EPERM) && sandboxBlockedStat(path) )
@@ -4219,6 +4227,10 @@ static bool searchDirDefinitelyAbsent(const char* dir, const char* relPath, cons
 		return false;
 	if ( !sDylibOverrides.empty() )
 		return false;
+#ifdef DARLING
+	if ( systemLibraryAlias(fullPath) != nullptr )
+		return false;
+#endif
 	const char* comp = NULL;
 	size_t compLen = 0;
 	bool hasSlash = false;

@@ -1481,6 +1481,7 @@ bool _dyld_all_twolevel_modules_prebound(void)
 #include <pthread.h>
 #include <stdlib.h>
 #include <mach-o/dyld.h>
+#include "SystemLibraryAliases.h"
 #include "dyldLibSystemInterface.h"
 
 
@@ -2453,7 +2454,11 @@ const char* _dyld_shared_cache_real_path(const char* path)
         if ( cache != nullptr )
             return cache->getCanonicalPath(path);
     }
+#ifdef DARLING
+    return systemLibraryAlias(path);
+#else
     return nullptr;
+#endif
 }
 
 bool _dyld_shared_cache_contains_path(const char* path)
