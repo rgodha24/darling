@@ -1,0 +1,4 @@
+module XCTestPrivate {
+  header "XCTestPrivate.h"
+  export *
+}
