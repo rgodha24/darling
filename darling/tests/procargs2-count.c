@@ -35,6 +35,8 @@ int main(int argc, char** argv) {
 	CHECK(strcmp(next, "FIRST=1") == 0, "the first variable is \"%s\"", next);
 	next += strlen(next) + 1;
 	CHECK(strcmp(next, "LAST=2") == 0, "the last variable is \"%s\"", next);
+	// XNU aligns the end and has more strings there: a reader that stops at an empty string or at the end finds all of them
+	CHECK(next + strlen(next) + 1 < data + size, "nothing follows the last variable");
 
 	printf("%s arguments and environment of a process\n", failures ? "FAIL" : "PASS");
 	return failures != 0;

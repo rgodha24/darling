@@ -803,6 +803,11 @@ static int procargs_write_all(struct procargs_output* out, int pid, bool is_64_b
 		procargs_write_strings(out, pid, "environ", true, -1);
 	if (argc < 0)
 		return -EINVAL;
+	// XNU aligns the end of the environment (exec_extract_strings() in bsd/kern/kern_exec.c), and strings of the kernel
+	// for the loader follow it. They are not reported here, but a reader still finds something after the last variable.
+	do
+		procargs_write(out, "", 1);
+	while (out->length % sizeof(uint64_t) != 0);
 	return started_with >= 0 ? started_with : argc;
 }
 
