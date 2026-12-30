@@ -1003,7 +1003,7 @@ Classes:
 - Name: NSTextCheckingResult
   Methods:
   - Selector: 'rangeAtIndex:'
-    SwiftName: rangeAt(_:)
+    SwiftName: range(at:)
     MethodKind: Instance
   - Selector: 'resultByAdjustingRangesWithOffset:'
     SwiftName: resultByAdjustingRangesWithOffset(_:)

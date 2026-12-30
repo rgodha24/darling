@@ -44,6 +44,7 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterRoundingMode) {
 
 typedef struct __CFNumberFormatter* CFNumberFormatterRef;
 
+NS_SWIFT_SENDABLE
 @interface NSNumberFormatter : NSFormatter
 {
     NSMutableDictionary *_attributes;
