@@ -16,6 +16,9 @@
 #include <darling/emulation/conversion/stat/dev.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
 
+// What Linux reports for an ID that the user namespace doesn't map (the default of kernel.overflowuid and overflowgid)
+#define LINUX_OVERFLOW_ID 65534
+
 static unsigned int mapped_namespace_root(const char* path)
 {
 	char map[64];
@@ -52,7 +55,7 @@ static unsigned int mapped_namespace_root(const char* path)
 
 static unsigned int stat_id_linux_to_bsd(unsigned int id, const char* mapping, unsigned int* cached)
 {
-	if (id != 0)
+	if (id != 0 && id != LINUX_OVERFLOW_ID)
 		return id;
 
 	// Rootless Darling maps the invoking user to Linux namespace ID 0.
@@ -62,6 +65,10 @@ static unsigned int stat_id_linux_to_bsd(unsigned int id, const char* mapping, u
 		outside = mapped_namespace_root(mapping);
 		__atomic_store_n(cached, outside, __ATOMIC_RELAXED);
 	}
+	// Every other user is one such a namespace has no ID for. The system is installed by one of them, and its
+	// owner has to be root: launchctl loads no jobs of others.
+	if (id != 0)
+		return outside != 0 ? 0 : id;
 	return outside;
 }
 
@@ -77,13 +84,22 @@ unsigned int stat_gid_linux_to_bsd(unsigned int gid)
 	return stat_id_linux_to_bsd(gid, "/proc/self/gid_map", &cached);
 }
 
-// Preserve the legacy caller ownership mapping, but read both IDs together.
-static void stat_caller_owner(unsigned int* uid, unsigned int* gid)
+// The host user a process runs as stands for whoever the guest process is at the time (sudo, setuid(2) and the
+// service accounts exist only in the guest), so what that user owns belongs to the caller. Other owners are reported
+// as they are. The host ids of a process never change.
+static void stat_owner_linux_to_bsd(unsigned int linux_uid, unsigned int linux_gid, unsigned int* uid, unsigned int* gid)
 {
+	static unsigned int host_uid = (unsigned int)-1, host_gid = (unsigned int)-1;
 	int32_t caller_uid, caller_gid;
+
+	if (__atomic_load_n(&host_gid, __ATOMIC_ACQUIRE) == (unsigned int)-1) {
+		__atomic_store_n(&host_uid, (unsigned int)LINUX_SYSCALL(__NR_geteuid), __ATOMIC_RELAXED);
+		__atomic_store_n(&host_gid, (unsigned int)LINUX_SYSCALL(__NR_getegid), __ATOMIC_RELEASE);
+	}
+
 	__getuidgid(&caller_uid, &caller_gid);
-	*uid = (uint32_t)caller_uid;
-	*gid = (uint32_t)caller_gid;
+	*uid = linux_uid == __atomic_load_n(&host_uid, __ATOMIC_RELAXED) ? (uint32_t)caller_uid : stat_uid_linux_to_bsd(linux_uid);
+	*gid = linux_gid == __atomic_load_n(&host_gid, __ATOMIC_RELAXED) ? (uint32_t)caller_gid : stat_gid_linux_to_bsd(linux_gid);
 }
 
 void stat_linux_to_bsd(const struct linux_stat* lstat, struct stat* stat)
@@ -93,7 +109,7 @@ void stat_linux_to_bsd(const struct linux_stat* lstat, struct stat* stat)
 	stat->st_mode = lstat->st_mode;
 	stat->st_nlink = lstat->st_nlink;
 	stat->st_ino = lstat->st_ino;
-	stat_caller_owner(&stat->st_uid, &stat->st_gid);
+	stat_owner_linux_to_bsd(lstat->st_uid, lstat->st_gid, &stat->st_uid, &stat->st_gid);
 	if (S_ISCHR(lstat->st_mode) || S_ISBLK(lstat->st_mode))
 		stat->st_rdev = dev_linux_to_bsd(lstat->st_rdev);
 	else
@@ -116,7 +132,7 @@ void stat_linux_to_bsd64(const struct linux_stat* lstat, darling_stat64_t* stat)
 	stat->st_mode = lstat->st_mode;
 	stat->st_nlink = lstat->st_nlink;
 	stat->st_ino = lstat->st_ino;
-	stat_caller_owner(&stat->st_uid, &stat->st_gid);
+	stat_owner_linux_to_bsd(lstat->st_uid, lstat->st_gid, &stat->st_uid, &stat->st_gid);
 	if (S_ISCHR(lstat->st_mode) || S_ISBLK(lstat->st_mode))
 		stat->st_rdev = dev_linux_to_bsd(lstat->st_rdev);
 	else
