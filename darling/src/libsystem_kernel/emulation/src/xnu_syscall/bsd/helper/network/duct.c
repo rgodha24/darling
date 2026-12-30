@@ -19,6 +19,7 @@
 #include <sys/errno.h>
 
 extern char *strrchr(const char *str, int character);
+extern void *memchr(const void *s, int c, __SIZE_TYPE__ n);
 
 #ifndef LINUX_O_PATH
 #define LINUX_O_PATH 010000000
@@ -128,8 +129,7 @@ int sockaddr_fixup_from_bsd_for_call(struct sockaddr_fixup* out, const void* bsd
 				return errno_linux_to_bsd(dfd);
 			int length = __simple_snprintf(out->sun_path, sizeof(out->sun_path), "/proc/self/fd/%d%s", dfd, slash);
 			if (length < 0 || length >= (int) sizeof(out->sun_path)) {
-				// The name alone is too long as well: the socket itself through a descriptor. A name that is
-				// not there yet is ENOENT, which bind() takes as its turn (see bind_long_name).
+				// The name alone is too long as well: the socket itself through a descriptor.
 				LINUX_SYSCALL(__NR_close, dfd);
 				dfd = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, vc.path, LINUX_O_PATH | LINUX_O_CLOEXEC, 0);
 				if (dfd < 0)
@@ -153,6 +153,48 @@ int sockaddr_fixup_from_bsd_for_call(struct sockaddr_fixup* out, const void* bsd
 	return ret;
 }
 
+void sockaddr_fixup_encode_local_name(char out[SOCKADDR_FIXUP_LINUX_PATH_MAX + 1], const char* name, int length, int zeros) {
+	const char* slash = strrchr(name, '/');
+	const int directory = slash == NULL ? 0 : (int) (slash - name);
+	unsigned char separator = '.';
+
+	if (slash != NULL) {
+		for (separator = 2; separator == '\n' || separator == '.' || separator == '/' || memchr(name, separator, length) != NULL;)
+			separator++;
+	}
+
+	*out++ = 1;
+	*out++ = 16 + zeros + (16 + zeros >= '/');
+	*out++ = separator;
+	for (int i = 0; i < directory; i++)
+		*out++ = name[i] == '/' ? separator : name[i];
+	*out++ = '/';
+	strcpy(out, slash == NULL ? name : slash + 1);
+}
+
+int sockaddr_fixup_decode_local_name(char out[SOCKADDR_FIXUP_BSD_PATH_MAX], const char* linux_name) {
+	if (linux_name[0] == 1 && linux_name[1] >= 16 && linux_name[2] != '\0') {
+		const char separator = linux_name[2];
+		const int zeros = linux_name[1] - 16 - (linux_name[1] > '/');
+		const char* name = linux_name + (separator == '.' ? 4 : 3);
+		const int length = strlen(name);
+
+		memset(out, 0, SOCKADDR_FIXUP_BSD_PATH_MAX);
+		for (int i = 0; i < length && i < SOCKADDR_FIXUP_BSD_PATH_MAX; i++)
+			out[i] = separator != '.' && name[i] == separator ? '/' : name[i];
+		return length + zeros;
+	}
+
+	struct vchroot_unexpand_args vc;
+	strncpy(vc.path, linux_name, sizeof(vc.path) - 1);
+	vc.path[sizeof(vc.path) - 1] = '\0';
+	if (vc.path[0] == '/')
+		vchroot_unexpand(&vc);
+	strncpy(out, vc.path, SOCKADDR_FIXUP_BSD_PATH_MAX - 1);
+	out[SOCKADDR_FIXUP_BSD_PATH_MAX - 1] = '\0';
+	return strlen(out) + 1;
+}
+
 int sockaddr_fixup_from_linux(struct sockaddr_fixup* out, const void* linux_sockaddr, int linux_sockaddr_len, int out_capacity) {
 	struct sockaddr_fixup bsd;
 	int in_len, ret;
@@ -160,8 +202,6 @@ int sockaddr_fixup_from_linux(struct sockaddr_fixup* out, const void* linux_sock
 	if (out_capacity < 0)
 		out_capacity = 0;
 
-	/* The kernel reports the full address length but stores no more than
-	 * the caller's buffer holds, so only that much of the input is there. */
 	in_len = linux_sockaddr_len < out_capacity ? linux_sockaddr_len : out_capacity;
 	ret = linux_sockaddr_len;
 
@@ -186,23 +226,15 @@ int sockaddr_fixup_from_linux(struct sockaddr_fixup* out, const void* linux_sock
 	}
 
 	if (out->bsd_family == PF_LOCAL) {
-		struct vchroot_unexpand_args vc;
+		char name[SOCKADDR_FIXUP_LINUX_PATH_MAX + 1];
 
-		copy_path(vc.path, sizeof(vc.path), out, in_len);
-
-		ret = vchroot_unexpand(&vc);
-		if (ret < 0)
-			return errno_linux_to_bsd(ret);
+		copy_path(name, sizeof(name), linux_sockaddr, linux_sockaddr_len);
 
 		/* Build the Darwin struct sockaddr_un aside and copy out only what
-		 * the caller's buffer holds: the translated path can be longer than
-		 * the host one, and the buffer can be shorter than a full
-		 * sockaddr_un. As on macOS, the returned length is still the full
-		 * address length. */
+		 * the caller's buffer holds. As on macOS, the returned length is still
+		 * the full address length. */
 		bsd.bsd_family = PF_LOCAL;
-		strncpy(bsd.bsd_sun_path, vc.path, sizeof(bsd.bsd_sun_path) - 1);
-		bsd.bsd_sun_path[sizeof(bsd.bsd_sun_path) - 1] = '\0';
-		ret = (int) (offsetof(struct sockaddr_fixup, bsd_sun_path) + strlen(bsd.bsd_sun_path) + 1);
+		ret = (int) offsetof(struct sockaddr_fixup, bsd_sun_path) + sockaddr_fixup_decode_local_name(bsd.bsd_sun_path, name);
 		bsd.bsd_length = ret;
 
 		memcpy(out, &bsd, ret < out_capacity ? ret : out_capacity);

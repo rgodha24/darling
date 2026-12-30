@@ -33,16 +33,19 @@ long sys_accept_nocancel(int fd, void* from, int* socklen)
 static long sys_accept_common(int fd, void* from, int* socklen, bool cancelable)
 {
 	int ret;
-	struct sockaddr_fixup* fixed;
 	int capacity = (from != NULL && socklen != NULL) ? *socklen : 0;
+	char local[SOCKADDR_FIXUP_LINUX_MAX];
+	void* address = socklen != NULL ? sockaddr_fixup_receive_buffer(from, capacity, local) : from;
+	int length = address == local ? (int) sizeof(local) : capacity;
+	int* linux_socklen = socklen != NULL ? &length : NULL;
 
 #ifdef __NR_socketcall
-	ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_ACCEPT, fd, from, socklen);
+	ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_ACCEPT, fd, address, linux_socklen);
 #elif defined(__NR_accept4)
 	/* Android's arm64 seccomp filter blocks accept(202) and allows accept4(242). */
-	ret = LINUX_SYSCALL_C(cancelable, __NR_accept4, fd, from, socklen, 0);
+	ret = LINUX_SYSCALL_C(cancelable, __NR_accept4, fd, address, linux_socklen, 0);
 #else
-	ret = LINUX_SYSCALL_C(cancelable, __NR_accept, fd, from, socklen);
+	ret = LINUX_SYSCALL_C(cancelable, __NR_accept, fd, address, linux_socklen);
 #endif
 
 	if (ret < 0)
@@ -53,8 +56,7 @@ static long sys_accept_common(int fd, void* from, int* socklen, bool cancelable)
 
 		if (from != NULL && socklen != NULL)
 		{
-			fixed = (struct sockaddr_fixup*) from;
-			int conv = sockaddr_fixup_from_linux(fixed, from, *socklen, capacity);
+			int conv = sockaddr_fixup_from_linux((struct sockaddr_fixup*) from, address, length, capacity);
 			if (conv < 0)
 			{
 				// the caller never sees the new descriptor, so don't leak it

@@ -7,17 +7,23 @@
 #include <darling/emulation/common/simple.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/duct_errno.h>
+#include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/conversion/fcntl/open.h>
+#include <darling/emulation/conversion/signal/duct_signals.h>
 #include <darling/emulation/conversion/network/duct.h>
 #include <darling/emulation/conversion/network/getsockopt.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/network/setsockopt.h>
+#include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/linux_premigration/resources/dserver-rpc-defs.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/sockopt_extra.h>
 
 extern void *memcpy(void *dest, const void *src, __SIZE_TYPE__ n);
 extern __SIZE_TYPE__ strlen(const char* src);
 extern char* strcpy(char* dest, const char* src);
+extern char* strrchr(const char* str, int character);
+extern int strcmp(const char* a, const char* b);
 extern char *strncpy(char *dest, const char *src, __SIZE_TYPE__ n);
 
 // Must be included after strncpy
@@ -78,51 +84,101 @@ static int v6_wildcard(const struct sockaddr_fixup* a, int len)
 #	define LINUX_O_PATH 0x200000
 #endif
 
-// Binds to a path whose last component does not fit a Linux socket address even below its directory's descriptor: under
-// a short name, which is then changed to the real one. The kernel keeps the inode, not the name, for connect().
-static long bind_long_name(int fd, const void* name, int socklen)
-{
-	const struct sockaddr_fixup* bsd = (const struct sockaddr_fixup*) name;
-	const int path_off = (int) offsetof(struct sockaddr_fixup, sun_path);
-	struct vchroot_expand_args vc;
-	struct sockaddr_fixup addr;
-	int len = socklen - path_off;
+__attribute__((visibility("hidden")))
+int linux_bind_in_directory(int directory, int fd, const void* addr, int len, int* result);
 
-	if (len <= 0 || bsd->bsd_family != PF_LOCAL)
+// Binds with `link`, a link to `target`, in the working directory, which is one made for this next to darlingserver's
+// socket: a place on the host that is the user's and out of the guest's sight.
+static long bind_through_link(int fd, const struct sockaddr_fixup* addr, int len, const char* link, const char* target)
+{
+	const char* server = ((const struct linux_sockaddr_un*) dserver_rpc_hooks_get_server_address())->sun_path;
+	char path[SOCKADDR_FIXUP_LINUX_PATH_MAX * 2 + 64];
+	const int root = (int) (strrchr(server, '/') - server);
+	const int tid = (int) LINUX_SYSCALL0(__NR_gettid);
+	int directory, result;
+	long ret;
+
+	memcpy(path, server, root);
+	// one left by a thread that was killed halfway has the name
+	for (int i = 0; i < 64; i++)
+	{
+		__simple_snprintf(path + root, sizeof(path) - root, "/.bind.%d.%d", tid, i);
+		ret = LINUX_SYSCALL(__NR_mkdirat, LINUX_AT_FDCWD, path, 0700);
+		if (ret != -LINUX_EEXIST)
+			break;
+	}
+	if (ret < 0)
+		return ret;
+
+	directory = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, path, LINUX_O_PATH | LINUX_O_DIRECTORY | LINUX_O_CLOEXEC, 0);
+	ret = directory;
+	if (directory >= 0)
+	{
+		ret = LINUX_SYSCALL(__NR_symlinkat, target, directory, link);
+		if (ret >= 0)
+		{
+			ret = linux_bind_in_directory(directory, fd, addr, len, &result);
+			if (ret >= 0)
+				ret = result;
+			LINUX_SYSCALL(__NR_unlinkat, directory, link, 0);
+		}
+		LINUX_SYSCALL(__NR_close, directory);
+	}
+	LINUX_SYSCALL(__NR_unlinkat, LINUX_AT_FDCWD, path, LINUX_AT_REMOVEDIR);
+	return ret;
+}
+
+// See sockaddr_fixup_encode_local_name() for the name the kernel gets, and why.
+// Test: darling/tests/unix-socket-names.c
+static long bind_local(int fd, const struct sockaddr_fixup* bsd, int socklen)
+{
+	const int path_off = (int) offsetof(struct sockaddr_fixup, sun_path);
+	const int given = socklen - path_off;
+	char name[SOCKADDR_FIXUP_LOCAL_NAME_MAX + 1], link[SOCKADDR_FIXUP_LINUX_PATH_MAX + 1];
+	struct sockaddr_fixup addr;
+	struct vchroot_expand_args vc;
+	int length = 0;
+
+	if (given <= 0)
+		return -EINVAL;
+	while (length < given && bsd->bsd_sun_path[length] != '\0')
+	{
+		if (length == SOCKADDR_FIXUP_LOCAL_NAME_MAX)
+			return -ENAMETOOLONG;
+		name[length] = bsd->bsd_sun_path[length];
+		length++;
+	}
+	name[length] = '\0';
+
+	const char* slash = strrchr(name, '/');
+	const char* last = slash == NULL ? name : slash + 1;
+	if (*last == '\0')
 		return -ENOENT;
-	if (len > (int) sizeof(bsd->sun_path))
-		len = sizeof(bsd->sun_path);
-	memcpy(vc.path, bsd->sun_path, len);
-	vc.path[len] = '\0';
+
 	vc.flags = VCHROOT_FOLLOW;
 	vc.dfd = get_perthread_wd();
+	strcpy(vc.path, name);
 	long ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
+	char* host_slash = strrchr(vc.path, '/');
+	// the lookup changes the last component only to that of a file that is there
+	if (host_slash == NULL || strcmp(host_slash + 1, last) != 0)
+		return -EADDRINUSE;
+	*host_slash = '\0';
 
-	char* slash = strrchr(vc.path, '/');
-	if (slash == NULL || strlen(slash + 1) < 64)
-		return -ENOENT;
-	*slash = '\0';
-	int dfd = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, slash == vc.path ? "/" : vc.path,
-		LINUX_O_PATH | LINUX_O_DIRECTORY | LINUX_O_CLOEXEC, 0);
-	if (dfd < 0)
-		return errno_linux_to_bsd(dfd);
-
-	int prefix = __simple_snprintf(addr.sun_path, sizeof(addr.sun_path), "/proc/self/fd/%d/", dfd);
-	__simple_snprintf(addr.sun_path + prefix, sizeof(addr.sun_path) - prefix, ".sock.%d.%d",
-		(int) LINUX_SYSCALL0(__NR_getpid), fd);
+	sockaddr_fixup_encode_local_name(link, name, length,
+		(given < SOCKADDR_FIXUP_BSD_PATH_MAX ? given : SOCKADDR_FIXUP_BSD_PATH_MAX) - length);
+	const int linux_length = strlen(link);
 	addr.linux_family = linux_le16(LINUX_PF_LOCAL);
-	ret = linux_bind(fd, &addr, path_off + strlen(addr.sun_path) + 1);
-	if (ret >= 0)
-	{
-		ret = LINUX_SYSCALL(__NR_renameat2, dfd, addr.sun_path + prefix, dfd, slash + 1, 1 /* RENAME_NOREPLACE */);
-		if (ret == -LINUX_EEXIST)
-			ret = -LINUX_EADDRINUSE;
-		if (ret < 0)
-			LINUX_SYSCALL(__NR_unlinkat, dfd, addr.sun_path + prefix, 0);
-	}
-	LINUX_SYSCALL(__NR_close, dfd);
+	memcpy(addr.sun_path, link, linux_length);
+	*strrchr(link, '/') = '\0';
+
+	// also keeps a handler from leaving the directory behind with longjmp()
+	linux_sigset_t all = ~(linux_sigset_t) 0, saved;
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 0 /* SIG_BLOCK */, &all, &saved, sizeof(all));
+	ret = bind_through_link(fd, &addr, path_off + linux_length, link, host_slash == vc.path ? "/" : vc.path);
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* SIG_SETMASK */, &saved, NULL, sizeof(saved));
 	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
 }
 
@@ -134,11 +190,14 @@ long sys_bind(int fd, const void* name, int socklen)
 	if (socklen > 512)
 		return -EINVAL;
 
+#if !defined(__ppc__)
+	if (socklen >= 2 && ((const struct sockaddr_fixup*) name)->bsd_family == PF_LOCAL)
+		return bind_local(fd, name, socklen);
+#endif
+
 	fixed = __builtin_alloca(sockaddr_fixup_size_from_bsd(name, socklen));
 	int dir_fd;
 	ret = sockaddr_fixup_from_bsd_for_call(fixed, name, socklen, &dir_fd);
-	if (ret == -ENOENT)
-		return bind_long_name(fd, name, socklen);
 	if (ret < 0)
 		return ret;
 	socklen = ret;

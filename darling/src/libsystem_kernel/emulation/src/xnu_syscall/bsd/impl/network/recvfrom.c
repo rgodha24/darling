@@ -32,26 +32,25 @@ static long sys_recvfrom_common(int fd, void* buf, unsigned long len,
 		int flags, void* from, int* socklen, bool cancelable)
 {
 	int ret, linux_flags;
-	struct sockaddr_fixup* fixed;
 	int capacity = (from != NULL && socklen != NULL) ? *socklen : 0;
+	char local[SOCKADDR_FIXUP_LINUX_MAX];
+	void* address = socklen != NULL ? sockaddr_fixup_receive_buffer(from, capacity, local) : from;
+	int length = address == local ? (int) sizeof(local) : capacity;
+	int* linux_socklen = socklen != NULL ? &length : NULL;
 
 	linux_flags = msgflags_bsd_to_linux(flags);
 
 #ifdef __NR_socketcall
 	ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_RECVFROM, fd, buf, len,
-			linux_flags, from, socklen);
+			linux_flags, address, linux_socklen);
 #else
-	ret = LINUX_SYSCALL_C(cancelable, __NR_recvfrom, fd, buf, len, linux_flags, from, socklen);
+	ret = LINUX_SYSCALL_C(cancelable, __NR_recvfrom, fd, buf, len, linux_flags, address, linux_socklen);
 #endif
 
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
-	else if (from != NULL)
-	{
-		fixed = (struct sockaddr_fixup*) from;
-		if ((*socklen = sockaddr_fixup_from_linux(fixed, from, *socklen, capacity)) < 0)
-			ret = *socklen;
-	}
+	else if (from != NULL && socklen != NULL)
+		*socklen = sockaddr_fixup_from_linux((struct sockaddr_fixup*) from, address, length, capacity);
 
 	return ret;
 }

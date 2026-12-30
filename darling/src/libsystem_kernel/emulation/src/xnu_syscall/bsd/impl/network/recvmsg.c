@@ -41,11 +41,12 @@ static long sys_recvmsg_common(int socket, struct bsd_msghdr* msg, int flags, bo
 	void* heap_control = NULL;
 	char stack_control[RECVMSG_STACK_CONTROL] __attribute__((aligned(sizeof(size_t))));
 	size_t lcontrollen;
+	char local[SOCKADDR_FIXUP_LINUX_MAX];
 
 	if (msg->msg_name != NULL)
 	{
-		lmsg.msg_name = msg->msg_name;
-		lmsg.msg_namelen = msg->msg_namelen;
+		lmsg.msg_name = sockaddr_fixup_receive_buffer(msg->msg_name, msg->msg_namelen, local);
+		lmsg.msg_namelen = lmsg.msg_name == local ? (int) sizeof(local) : msg->msg_namelen;
 	}
 	else
 	{
@@ -114,7 +115,7 @@ static long sys_recvmsg_common(int socket, struct bsd_msghdr* msg, int flags, bo
 		if (msg->msg_name != NULL)
 		{
 			int namelen = sockaddr_fixup_from_linux((struct sockaddr_fixup*) msg->msg_name,
-					msg->msg_name, lmsg.msg_namelen, msg->msg_namelen);
+					lmsg.msg_name, lmsg.msg_namelen, msg->msg_namelen);
 			// The data (and any descriptors) has been received by now;
 			// failing the call would lose it, so report no address instead.
 			msg->msg_namelen = (namelen < 0) ? 0 : namelen;

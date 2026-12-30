@@ -68,4 +68,28 @@ void sockaddr_fixup_release(int dir_fd);
 // written past it.
 int sockaddr_fixup_from_linux(struct sockaddr_fixup* out, const void* linux_sockaddr, int linux_sockaddr_len, int out_capacity);
 
+/* The name of a local socket belongs to the host's kernel: it keeps the string bind() was given, and tells it to
+ * everyone who has the socket, is connected to it or gets a datagram from it. So that string is the guest's own name, not
+ * the host path it stands for. It is written as a relative path, which bind() looks up in a directory made for the
+ * occasion (see bind.c):
+ *
+ *     <1> <length> <separator> <directory of the name, "/" replaced by the separator> "/" <last component>
+ *
+ * <length> is 16 plus the number of NULs the program counted after its path, plus 1 from '/' on. <separator> is a byte
+ * the name does not have, or '.' for a name without a directory. It takes at most 4 bytes more than the name, which is
+ * what Linux's sun_path has over Darwin's. */
+#define SOCKADDR_FIXUP_LOCAL_NAME_MAX 104
+void sockaddr_fixup_encode_local_name(char out[SOCKADDR_FIXUP_LINUX_PATH_MAX + 1], const char* name, int length, int zeros);
+/* The guest's name for a NUL-terminated name from the host's kernel. Returns the length that belongs to the address: all
+ * of the name and the NULs after it. A name the guest did not bind is a host path. */
+int sockaddr_fixup_decode_local_name(char out[SOCKADDR_FIXUP_BSD_PATH_MAX], const char* linux_name);
+
+/* The largest address Linux returns (struct sockaddr_storage). An address in the kernel's form can be longer than in the
+ * guest's, so a call that returns one writes to `local` if the guest's buffer is too small for every kind. */
+#define SOCKADDR_FIXUP_LINUX_MAX 128
+static inline void* sockaddr_fixup_receive_buffer(void* guest, int guest_capacity, void* local)
+{
+	return guest == NULL || guest_capacity >= SOCKADDR_FIXUP_LINUX_MAX ? guest : local;
+}
+
 #endif // NETWORK_DUCT_H

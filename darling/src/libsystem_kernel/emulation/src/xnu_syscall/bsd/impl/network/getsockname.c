@@ -15,21 +15,22 @@ extern char *strncpy(char *dest, const char *src, __SIZE_TYPE__ n);
 long sys_getsockname(int fd, void* asa, int* socklen)
 {
 	int ret;
-	struct sockaddr_fixup* fixed;
 	int capacity = *socklen;
+	char local[SOCKADDR_FIXUP_LINUX_MAX];
+	void* address = sockaddr_fixup_receive_buffer(asa, capacity, local);
+	int length = address == local ? (int) sizeof(local) : capacity;
 
 #ifdef __NR_socketcall
-	ret = LINUX_SOCKETCALL(LINUX_SYS_GETSOCKNAME, fd, asa, socklen);
+	ret = LINUX_SOCKETCALL(LINUX_SYS_GETSOCKNAME, fd, address, &length);
 #else
-	ret = LINUX_SYSCALL(__NR_getsockname, fd, asa, socklen);
+	ret = LINUX_SYSCALL(__NR_getsockname, fd, address, &length);
 #endif
 
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
 	else
 	{
-		fixed = (struct sockaddr_fixup*) asa;
-		ret = *socklen = sockaddr_fixup_from_linux(fixed, asa, *socklen, capacity);
+		ret = *socklen = sockaddr_fixup_from_linux((struct sockaddr_fixup*) asa, address, length, capacity);
 		if (ret > 0)
 			ret = 0;
 	}

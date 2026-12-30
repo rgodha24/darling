@@ -34,6 +34,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/signal/kill.h>
 #include <sys/signal.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_proc.h>
@@ -1353,19 +1354,14 @@ static bool _proc_net_lookup_unix(int32_t pid, uint64_t inode, struct socket_inf
 		if (_proc_parse_hex(tok[5], NULL, 2) == 3) // SS_CONNECTED
 			si->soi_state |= SOI_S_ISCONNECTED;
 
-		upath = _proc_next_token(&p);
-		if (upath && upath[0] == '/')
+		// the rest of the line; an abstract name is written with a '@' in front
+		for (upath = p; upath && *upath == ' ';)
+			upath++;
+		if (upath && upath[0] != '\0' && upath[0] != '@')
 		{
-			struct vchroot_unexpand_args un;
-			strncpy(un.path, upath, sizeof(un.path) - 1);
-			un.path[sizeof(un.path) - 1] = '\0';
-			if (vchroot_unexpand(&un) != 0)
-				strncpy(un.path, upath, sizeof(un.path) - 1);
-			si->soi_proto.pri_un.unsi_addr.ua_sun.sun_family = AF_UNIX;
-			strncpy(si->soi_proto.pri_un.unsi_addr.ua_sun.sun_path, un.path,
-					sizeof(si->soi_proto.pri_un.unsi_addr.ua_sun.sun_path) - 1);
-			si->soi_proto.pri_un.unsi_addr.ua_sun.sun_len =
-					sizeof(struct sockaddr_un);
+			struct sockaddr_un* un = &si->soi_proto.pri_un.unsi_addr.ua_sun;
+			un->sun_family = AF_UNIX;
+			un->sun_len = offsetof(struct sockaddr_un, sun_path) + sockaddr_fixup_decode_local_name(un->sun_path, upath);
 		}
 		found = true;
 	}

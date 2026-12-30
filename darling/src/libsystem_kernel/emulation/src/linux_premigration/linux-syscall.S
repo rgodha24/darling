@@ -118,3 +118,145 @@ ___linux_syscall_kernel:
 #	error Missing assembly!
 
 #endif
+
+// int linux_bind_in_directory(int directory, int fd, const void* addr, int len, int* result)
+//
+// Binds `fd` with `directory` as the working directory. That belongs to the whole process, so it takes a thread that does
+// not share it (clone without CLONE_FS), and which lives for these two calls. It runs on the stack of its creator, which
+// waits (CLONE_VFORK), so it must not touch the stack, and signals have to be blocked. Returns a negative error if there
+// is no such thread.
+// CLONE_VM | CLONE_FILES | CLONE_SIGHAND | CLONE_VFORK | CLONE_THREAD | CLONE_SYSVSEM
+#define BIND_CLONE_FLAGS 0x54d00
+
+.globl _linux_bind_in_directory
+.private_extern _linux_bind_in_directory
+
+#if defined(__aarch64__) || defined(__arm64__)
+.p2align 2
+#endif
+_linux_bind_in_directory:
+
+#if defined(__x86_64__)
+
+	push	%rbx
+	push	%rbp
+	push	%r12
+	push	%r13
+	push	%r14
+	movl	%edi, %ebx
+	movl	%esi, %ebp
+	movq	%rdx, %r12
+	movl	%ecx, %r13d
+	movq	%r8, %r14
+	movl	$56, %eax	// clone
+	movl	$BIND_CLONE_FLAGS, %edi
+	xorl	%esi, %esi
+	xorl	%edx, %edx
+	xorl	%r10d, %r10d
+	xorl	%r8d, %r8d
+	syscall
+	testl	%eax, %eax
+	jz		1f
+	pop		%r14
+	pop		%r13
+	pop		%r12
+	pop		%rbp
+	pop		%rbx
+	ret
+1:
+	movl	$81, %eax	// fchdir
+	movl	%ebx, %edi
+	syscall
+	testl	%eax, %eax
+	jnz		2f
+	movl	$49, %eax	// bind
+	movl	%ebp, %edi
+	movq	%r12, %rsi
+	movl	%r13d, %edx
+	syscall
+2:
+	movl	%eax, (%r14)
+	movl	$60, %eax	// exit
+	xorl	%edi, %edi
+	syscall
+	ud2
+
+#elif defined(__i386__)
+
+	push	%ebx
+	push	%esi
+	push	%edi
+	push	%ebp
+	movl	$120, %eax	// clone
+	movl	$BIND_CLONE_FLAGS, %ebx
+	xorl	%ecx, %ecx
+	xorl	%edx, %edx
+	xorl	%esi, %esi
+	xorl	%edi, %edi
+	int		$0x80
+	testl	%eax, %eax
+	jz		1f
+	pop		%ebp
+	pop		%edi
+	pop		%esi
+	pop		%ebx
+	ret
+1:
+	movl	$133, %eax	// fchdir
+	movl	20(%esp), %ebx
+	int		$0x80
+	testl	%eax, %eax
+	jnz		2f
+	movl	$361, %eax	// bind
+	movl	24(%esp), %ebx
+	movl	28(%esp), %ecx
+	movl	32(%esp), %edx
+	int		$0x80
+2:
+	movl	36(%esp), %ebx
+	movl	%eax, (%ebx)
+	movl	$1, %eax	// exit
+	xorl	%ebx, %ebx
+	int		$0x80
+	ud2
+
+#elif defined(__aarch64__)
+
+	mov		w9, w0
+	mov		w10, w1
+	mov		x11, x2
+	mov		w12, w3
+	mov		x13, x4
+	mov		w0, #(BIND_CLONE_FLAGS & 0xffff)
+	movk	w0, #(BIND_CLONE_FLAGS >> 16), lsl #16
+	mov		x1, #0
+	mov		x2, #0
+	mov		x3, #0
+	mov		x4, #0
+	mov		x8, #220	// clone
+	svc		#0
+	cbz		x0, 1f
+	ret
+1:
+	mov		w0, w9
+	mov		x8, #50		// fchdir
+	svc		#0
+	cbnz	x0, 2f
+	mov		w0, w10
+	mov		x1, x11
+	mov		w2, w12
+	mov		x8, #200	// bind
+	svc		#0
+2:
+	str		w0, [x13]
+	mov		x0, #0
+	mov		x8, #93		// exit
+	svc		#0
+	brk		#0
+
+#elif defined(__ppc__)
+
+	li		r3, -38		// ENOSYS: mldr's ppc backend has no clone that shares the stack
+	blr
+
+#endif
