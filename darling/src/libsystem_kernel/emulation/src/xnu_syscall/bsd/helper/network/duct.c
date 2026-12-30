@@ -128,8 +128,13 @@ int sockaddr_fixup_from_bsd_for_call(struct sockaddr_fixup* out, const void* bsd
 				return errno_linux_to_bsd(dfd);
 			int length = __simple_snprintf(out->sun_path, sizeof(out->sun_path), "/proc/self/fd/%d%s", dfd, slash);
 			if (length < 0 || length >= (int) sizeof(out->sun_path)) {
+				// The name alone is too long as well: the socket itself through a descriptor. A name that is
+				// not there yet is ENOENT, which bind() takes as its turn (see bind_long_name).
 				LINUX_SYSCALL(__NR_close, dfd);
-				return -ENAMETOOLONG;
+				dfd = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, vc.path, LINUX_O_PATH | LINUX_O_CLOEXEC, 0);
+				if (dfd < 0)
+					return errno_linux_to_bsd(dfd);
+				__simple_snprintf(out->sun_path, sizeof(out->sun_path), "/proc/self/fd/%d", dfd);
 			}
 			*dir_fd = dfd;
 			return (int) (offsetof(struct sockaddr_fixup, sun_path) + strlen(out->sun_path) + 1);

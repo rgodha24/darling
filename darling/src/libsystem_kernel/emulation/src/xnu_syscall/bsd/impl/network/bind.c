@@ -4,8 +4,10 @@
 #include <sys/socket.h>
 
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/common/simple.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/duct_errno.h>
+#include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/conversion/network/duct.h>
 #include <darling/emulation/conversion/network/getsockopt.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/network/setsockopt.h>
@@ -72,6 +74,58 @@ static int v6_wildcard(const struct sockaddr_fixup* a, int len)
 	return 1;
 }
 
+#ifndef LINUX_O_PATH
+#	define LINUX_O_PATH 0x200000
+#endif
+
+// Binds to a path whose last component does not fit a Linux socket address even below its directory's descriptor: under
+// a short name, which is then changed to the real one. The kernel keeps the inode, not the name, for connect().
+static long bind_long_name(int fd, const void* name, int socklen)
+{
+	const struct sockaddr_fixup* bsd = (const struct sockaddr_fixup*) name;
+	const int path_off = (int) offsetof(struct sockaddr_fixup, sun_path);
+	struct vchroot_expand_args vc;
+	struct sockaddr_fixup addr;
+	int len = socklen - path_off;
+
+	if (len <= 0 || bsd->bsd_family != PF_LOCAL)
+		return -ENOENT;
+	if (len > (int) sizeof(bsd->sun_path))
+		len = sizeof(bsd->sun_path);
+	memcpy(vc.path, bsd->sun_path, len);
+	vc.path[len] = '\0';
+	vc.flags = VCHROOT_FOLLOW;
+	vc.dfd = get_perthread_wd();
+	long ret = vchroot_expand(&vc);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
+	char* slash = strrchr(vc.path, '/');
+	if (slash == NULL || strlen(slash + 1) < 64)
+		return -ENOENT;
+	*slash = '\0';
+	int dfd = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, slash == vc.path ? "/" : vc.path,
+		LINUX_O_PATH | LINUX_O_DIRECTORY | LINUX_O_CLOEXEC, 0);
+	if (dfd < 0)
+		return errno_linux_to_bsd(dfd);
+
+	int prefix = __simple_snprintf(addr.sun_path, sizeof(addr.sun_path), "/proc/self/fd/%d/", dfd);
+	__simple_snprintf(addr.sun_path + prefix, sizeof(addr.sun_path) - prefix, ".sock.%d.%d",
+		(int) LINUX_SYSCALL0(__NR_getpid), fd);
+	addr.linux_family = linux_le16(LINUX_PF_LOCAL);
+	ret = linux_bind(fd, &addr, path_off + strlen(addr.sun_path) + 1);
+	if (ret >= 0)
+	{
+		ret = LINUX_SYSCALL(__NR_renameat2, dfd, addr.sun_path + prefix, dfd, slash + 1, 1 /* RENAME_NOREPLACE */);
+		if (ret == -LINUX_EEXIST)
+			ret = -LINUX_EADDRINUSE;
+		if (ret < 0)
+			LINUX_SYSCALL(__NR_unlinkat, dfd, addr.sun_path + prefix, 0);
+	}
+	LINUX_SYSCALL(__NR_close, dfd);
+	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
+}
+
 long sys_bind(int fd, const void* name, int socklen)
 {
 	int ret;
@@ -82,9 +136,12 @@ long sys_bind(int fd, const void* name, int socklen)
 
 	fixed = __builtin_alloca(sockaddr_fixup_size_from_bsd(name, socklen));
 	int dir_fd;
-	ret = socklen = sockaddr_fixup_from_bsd_for_call(fixed, name, socklen, &dir_fd);
+	ret = sockaddr_fixup_from_bsd_for_call(fixed, name, socklen, &dir_fd);
+	if (ret == -ENOENT)
+		return bind_long_name(fd, name, socklen);
 	if (ret < 0)
 		return ret;
+	socklen = ret;
 
 	ret = linux_bind(fd, fixed, socklen);
 	if (ret == -LINUX_EADDRINUSE && v6_wildcard(fixed, socklen))
