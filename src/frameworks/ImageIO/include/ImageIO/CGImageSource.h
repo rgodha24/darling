@@ -32,6 +32,8 @@ IMAGEIO_EXTERN CGImageSourceRef CGImageSourceCreateWithURL(CFURLRef url, CFDicti
 
 IMAGEIO_EXTERN CFStringRef CGImageSourceGetType(CGImageSourceRef self);
 
+IMAGEIO_EXTERN OSStatus CGImageSourceSetAllowableTypes(CFArrayRef allowableTypes) API_AVAILABLE(macos(14.2));
+
 IMAGEIO_EXTERN size_t CGImageSourceGetCount(CGImageSourceRef self);
 
 IMAGEIO_EXTERN CGImageRef CGImageSourceCreateImageAtIndex(CGImageSourceRef self, size_t index, CFDictionaryRef options);

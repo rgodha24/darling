@@ -29,6 +29,7 @@ extern const CFStringRef kCVImageBufferAmbientViewingEnvironmentKey;
 
 extern const CFStringRef kCVImageBufferCGColorSpaceKey;
 
+extern const CFStringRef kCVImageBufferChromaLocationBottomFieldKey;
 extern const CFStringRef kCVImageBufferChromaLocationTopFieldKey;
 extern const CFStringRef kCVImageBufferChromaLocation_Left;
 extern const CFStringRef kCVImageBufferChromaLocation_Bottom;

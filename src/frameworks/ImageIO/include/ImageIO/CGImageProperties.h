@@ -43,6 +43,7 @@ IMAGEIO_EXTERN const CFStringRef kCGImagePropertyHasAlpha;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGAuthor;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGDescription;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGDictionary;
+IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGGamma;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGXPixelsPerMeter;
 IMAGEIO_EXTERN const CFStringRef kCGImagePropertyPNGYPixelsPerMeter;
 
