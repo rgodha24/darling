@@ -40,12 +40,14 @@ static long sys_recvfrom_common(int fd, void* buf, unsigned long len,
 
 	linux_flags = msgflags_bsd_to_linux(flags);
 
+	do
 #ifdef __NR_socketcall
-	ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_RECVFROM, fd, buf, len,
-			linux_flags, address, linux_socklen);
+		ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_RECVFROM, fd, buf, len,
+				linux_flags, address, linux_socklen);
 #else
-	ret = LINUX_SYSCALL_C(cancelable, __NR_recvfrom, fd, buf, len, linux_flags, address, linux_socklen);
+		ret = LINUX_SYSCALL_C(cancelable, __NR_recvfrom, fd, buf, len, linux_flags, address, linux_socklen);
 #endif
+	while (local_stream_was_reset(fd, ret));
 
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);

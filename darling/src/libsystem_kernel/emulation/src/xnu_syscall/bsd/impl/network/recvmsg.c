@@ -82,11 +82,13 @@ static long sys_recvmsg_common(int socket, struct bsd_msghdr* msg, int flags, bo
 
 	linux_flags = msgflags_bsd_to_linux(flags);
 
+	do
 #ifdef __NR_socketcall
-	ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_RECVMSG, socket, &lmsg, linux_flags);
+		ret = LINUX_SOCKETCALL_C(cancelable, LINUX_SYS_RECVMSG, socket, &lmsg, linux_flags);
 #else
-	ret = LINUX_SYSCALL_C(cancelable, __NR_recvmsg, socket, &lmsg, linux_flags);
+		ret = LINUX_SYSCALL_C(cancelable, __NR_recvmsg, socket, &lmsg, linux_flags);
 #endif
+	while (local_stream_was_reset(socket, ret));
 	iovec_linux_release(&iov_copy);
 
 	if (ret < 0)

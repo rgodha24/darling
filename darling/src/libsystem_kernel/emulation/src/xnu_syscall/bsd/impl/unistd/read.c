@@ -8,6 +8,7 @@
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/conversion/ioctl/termios.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bpf/bpf_device.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 
 #define LINUX_TCGETA 0x5405
 
@@ -51,7 +52,9 @@ static long sys_read_common(int fd, void* mem, size_t len, bool cancelable)
 	if (bpf_device_fd_count && bpf_device_read(fd, mem, len, &bpf_ret))
 		return bpf_ret;
 
-	ret = LINUX_SYSCALL_C(cancelable, __NR_read, fd, mem, len);
+	do
+		ret = LINUX_SYSCALL_C(cancelable, __NR_read, fd, mem, len);
+	while (local_stream_was_reset(fd, ret));
 	if (ret < 0)
 	{
 		if (ret == -LINUX_EIO && eio_means_eof(fd))

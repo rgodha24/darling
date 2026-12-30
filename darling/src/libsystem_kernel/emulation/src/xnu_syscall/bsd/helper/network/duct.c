@@ -43,6 +43,12 @@ bool socket_is_local_datagram(int fd)
 		linux_socket_option(fd, LINUX_SO_DOMAIN) == LINUX_PF_LOCAL;
 }
 
+bool local_stream_was_reset(int fd, long ret)
+{
+	return ret == -LINUX_ECONNRESET && linux_socket_option(fd, LINUX_SO_TYPE) == LINUX_SOCK_STREAM &&
+		linux_socket_option(fd, LINUX_SO_DOMAIN) == LINUX_PF_LOCAL;
+}
+
 unsigned long sockaddr_fixup_size_from_bsd(const void* bsd_sockaddr, int bsd_sockaddr_len) {
 	unsigned long size = bsd_sockaddr_len;
 

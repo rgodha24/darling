@@ -54,6 +54,11 @@ _Static_assert(sizeof(struct sockaddr_fixup) == SOCKADDR_FIXUP_LINUX_PATH_MAX + 
 // Local datagram sends fail on queue overflow on Darwin.
 bool socket_is_local_datagram(int fd);
 
+/* Whether a read has to be repeated after the Linux error `ret`. When the other end of a local stream socket is closed
+ * with data it has not read, or while the connection is still in a listener's queue, Linux reports ECONNRESET once and
+ * the end of the file after that. XNU has only the end of the file (unp_disconnect() in bsd/kern/uipc_usrreq.c). */
+bool local_stream_was_reset(int fd, long ret);
+
 unsigned long sockaddr_fixup_size_from_bsd(const void* bsd_sockaddr, int bsd_sockaddr_len);
 int sockaddr_fixup_from_bsd(struct sockaddr_fixup* out, const void* bsd_sockaddr, int bsd_sockaddr_len);
 

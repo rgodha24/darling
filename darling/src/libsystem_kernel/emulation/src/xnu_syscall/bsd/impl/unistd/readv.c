@@ -5,6 +5,7 @@
 #include <darling/emulation/conversion/iovec.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 
 static long sys_readv_common(int fd, struct iovec* iovp, unsigned int len, bool cancelable);
 
@@ -30,7 +31,9 @@ static long sys_readv_common(int fd, struct iovec* iovp, unsigned int len, bool 
 	if (ret < 0)
 		return ret;
 
-	ret = LINUX_SYSCALL_C(cancelable, __NR_readv, fd, liov, len);
+	do
+		ret = LINUX_SYSCALL_C(cancelable, __NR_readv, fd, liov, len);
+	while (local_stream_was_reset(fd, ret));
 	iovec_linux_release(&copy);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

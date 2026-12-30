@@ -169,7 +169,9 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 			else if (optname == BSD_SO_ERROR)
 			{
 				int* err = (int*) optval;
-				if (err && *err)
+				if (err && local_stream_was_reset(fd, -*err))
+					*err = 0;
+				else if (err && *err)
 					*err = errno_linux_to_bsd(*err);
 			}
 			else if ((optname == BSD_SO_RCVTIMEO || optname == BSD_SO_SNDTIMEO)
