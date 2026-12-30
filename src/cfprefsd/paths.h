@@ -12,6 +12,9 @@
 // False when the request has no usable domain (missing, empty, "." / "..", or containing '/').
 bool prefs_layer_path(xpc_object_t request, uid_t uid, char* out, size_t size);
 
+// whether the request is about the layer an administrator manages
+bool prefs_layer_is_managed(xpc_object_t request);
+
 // True for the layers every user shares: the any-user layer (no CFPreferencesUser key) and the managed layer.
 bool prefs_layer_is_shared(xpc_object_t request);
 

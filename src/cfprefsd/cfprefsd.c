@@ -46,6 +46,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pwd.h>
+#include <sandbox.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -269,11 +270,19 @@ static xpc_object_t handle_one(const caller_t* caller, xpc_object_t request, boo
 		reply_error(reply, "cfprefsd stand-in: request does not name a valid preferences layer");
 		return reply;
 	}
+	// This process reads and writes the file, so it is the one that has to ask whether the caller's sandbox allows that. "managed-preference-read"
+	// and "user-preference-read"/"user-preference-write" with (preference-domain ...) are in published profiles (WebKit's com.apple.WebProcess.sb.in).
+	bool writes = op != OP_PATH && xpc_dictionary_get_value(request, KEY_WRITE_KEY) != NULL;
+	const char* access = writes ? "user-preference-write" : prefs_layer_is_managed(request) ? "managed-preference-read" : "user-preference-read";
+	if (sandbox_check(caller->pid, access, SANDBOX_FILTER_PREFERENCE_DOMAIN, xpc_dictionary_get_string(request, "CFPreferencesDomain")) != 0) {
+		reply_error(reply, "cfprefsd stand-in: the caller's sandbox does not allow this");
+		return reply;
+	}
 	if (op == OP_PATH) {
 		xpc_dictionary_set_string(reply, KEY_PATH, path);
 		return reply;
 	}
-	if (xpc_dictionary_get_value(request, KEY_WRITE_KEY) != NULL) {
+	if (writes) {
 		// The any-user and managed layers are shared by every user: only a verified root may change them.
 		if (prefs_layer_is_shared(request) && caller->uid != 0) {
 			reply_slot(reply, path);

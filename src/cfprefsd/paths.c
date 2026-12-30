@@ -59,8 +59,12 @@ static bool by_host_identifier(char* out, size_t size) {
 	return true;
 }
 
+bool prefs_layer_is_managed(xpc_object_t request) {
+	return flag(request, KEY_MANAGED);
+}
+
 bool prefs_layer_is_shared(xpc_object_t request) {
-	return xpc_dictionary_get_value(request, KEY_USER) == NULL || flag(request, KEY_MANAGED);
+	return xpc_dictionary_get_value(request, KEY_USER) == NULL || prefs_layer_is_managed(request);
 }
 
 bool prefs_layer_path(xpc_object_t request, uid_t uid, char* out, size_t size) {
