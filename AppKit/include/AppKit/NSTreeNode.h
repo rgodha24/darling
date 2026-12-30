@@ -39,7 +39,7 @@
 // and leaves its previous parent; a removed node has no parent.
 - (NSMutableArray *) mutableChildNodes;
 - (void) sortWithSortDescriptors: (NSArray *) sortDescriptors recursively: (BOOL) recursively;
-- (BOOL) isLeaf;
+@property (readonly, getter=isLeaf) BOOL leaf;
 - (NSIndexPath *) indexPath;
 - (NSTreeNode *) descendantNodeAtIndexPath: (NSIndexPath *) indexPath;
 

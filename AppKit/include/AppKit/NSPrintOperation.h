@@ -88,7 +88,7 @@ typedef NS_ENUM(NSInteger, NSPrintRenderingQuality) {
                                      toData: (NSMutableData *) data
                                   printInfo: (NSPrintInfo *) printInfo;
 
-- (BOOL) isCopyingOperation;
+@property (readonly, getter=isCopyingOperation) BOOL copyingOperation;
 
 - (void) setAccessoryView: (NSView *) view;
 

@@ -41,7 +41,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - dataSource;
 - (BOOL) usesDataSource;
-- (BOOL) isButtonBordered;
+@property (getter=isButtonBordered) BOOL buttonBordered;
 - (CGFloat) itemHeight;
 - (BOOL) hasVerticalScroller;
 - (NSSize) intercellSpacing;
@@ -50,7 +50,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - (void) setDataSource: value;
 - (void) setUsesDataSource: (BOOL) value;
-- (void) setButtonBordered: (BOOL) value;
 - (void) setItemHeight: (CGFloat) value;
 - (void) setHasVerticalScroller: (BOOL) value;
 - (void) setIntercellSpacing: (NSSize) value;

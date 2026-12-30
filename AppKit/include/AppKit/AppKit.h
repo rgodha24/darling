@@ -85,6 +85,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSMediaLibraryBrowserController.h>
 #import <AppKit/NSDrawer.h>
 #import <AppKit/NSEPSImageRep.h>
+#import <AppKit/NSErrors.h>
 #import <AppKit/NSEvent.h>
 #import <AppKit/NSFileWrapperExtensions.h>
 #import <AppKit/NSFont.h>

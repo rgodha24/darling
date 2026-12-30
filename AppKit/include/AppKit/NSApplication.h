@@ -79,6 +79,57 @@ APPKIT_EXPORT NSString *const NSApplicationLaunchUserNotificationKey;
 typedef double NSAppKitVersion NS_TYPED_EXTENSIBLE_ENUM;
 APPKIT_EXPORT const NSAppKitVersion NSAppKitVersionNumber;
 
+// The value NSAppKitVersionNumber has on each macOS release
+static const NSAppKitVersion NSAppKitVersionNumber10_0 = 577;
+static const NSAppKitVersion NSAppKitVersionNumber10_1 = 620;
+static const NSAppKitVersion NSAppKitVersionNumber10_2 = 663;
+static const NSAppKitVersion NSAppKitVersionNumber10_2_3 = 663.6;
+static const NSAppKitVersion NSAppKitVersionNumber10_3 = 743;
+static const NSAppKitVersion NSAppKitVersionNumber10_3_2 = 743.14;
+static const NSAppKitVersion NSAppKitVersionNumber10_3_3 = 743.2;
+static const NSAppKitVersion NSAppKitVersionNumber10_3_5 = 743.24;
+static const NSAppKitVersion NSAppKitVersionNumber10_3_7 = 743.33;
+static const NSAppKitVersion NSAppKitVersionNumber10_3_9 = 743.36;
+static const NSAppKitVersion NSAppKitVersionNumber10_4 = 824;
+static const NSAppKitVersion NSAppKitVersionNumber10_4_1 = 824.1;
+static const NSAppKitVersion NSAppKitVersionNumber10_4_3 = 824.23;
+static const NSAppKitVersion NSAppKitVersionNumber10_4_4 = 824.33;
+static const NSAppKitVersion NSAppKitVersionNumber10_4_7 = 824.41;
+static const NSAppKitVersion NSAppKitVersionNumber10_5 = 949;
+static const NSAppKitVersion NSAppKitVersionNumber10_5_2 = 949.27;
+static const NSAppKitVersion NSAppKitVersionNumber10_5_3 = 949.33;
+static const NSAppKitVersion NSAppKitVersionNumber10_6 = 1038;
+static const NSAppKitVersion NSAppKitVersionNumber10_7 = 1138;
+static const NSAppKitVersion NSAppKitVersionNumber10_7_2 = 1138.23;
+static const NSAppKitVersion NSAppKitVersionNumber10_7_3 = 1138.32;
+static const NSAppKitVersion NSAppKitVersionNumber10_7_4 = 1138.47;
+static const NSAppKitVersion NSAppKitVersionNumber10_8 = 1187;
+static const NSAppKitVersion NSAppKitVersionNumber10_9 = 1265;
+static const NSAppKitVersion NSAppKitVersionNumber10_10 = 1343;
+static const NSAppKitVersion NSAppKitVersionNumber10_10_2 = 1344;
+static const NSAppKitVersion NSAppKitVersionNumber10_10_3 = 1347;
+static const NSAppKitVersion NSAppKitVersionNumber10_10_4 = 1348;
+static const NSAppKitVersion NSAppKitVersionNumber10_10_5 = 1348;
+static const NSAppKitVersion NSAppKitVersionNumber10_10_Max = 1349;
+static const NSAppKitVersion NSAppKitVersionNumber10_11 = 1404;
+static const NSAppKitVersion NSAppKitVersionNumber10_11_1 = 1404.13;
+static const NSAppKitVersion NSAppKitVersionNumber10_11_2 = 1404.34;
+static const NSAppKitVersion NSAppKitVersionNumber10_11_3 = 1404.34;
+static const NSAppKitVersion NSAppKitVersionNumber10_12 = 1504;
+static const NSAppKitVersion NSAppKitVersionNumber10_12_1 = 1504.60;
+static const NSAppKitVersion NSAppKitVersionNumber10_12_2 = 1504.76;
+static const NSAppKitVersion NSAppKitVersionNumber10_13 = 1561;
+static const NSAppKitVersion NSAppKitVersionNumber10_13_1 = 1561.1;
+static const NSAppKitVersion NSAppKitVersionNumber10_13_2 = 1561.2;
+static const NSAppKitVersion NSAppKitVersionNumber10_13_4 = 1561.4;
+static const NSAppKitVersion NSAppKitVersionNumber10_14 = 1671;
+static const NSAppKitVersion NSAppKitVersionNumber10_14_1 = 1671.1;
+static const NSAppKitVersion NSAppKitVersionNumber10_14_2 = 1671.2;
+static const NSAppKitVersion NSAppKitVersionNumber10_14_3 = 1671.3;
+static const NSAppKitVersion NSAppKitVersionNumber10_14_4 = 1671.4;
+static const NSAppKitVersion NSAppKitVersionNumber10_14_5 = 1671.5;
+static const NSAppKitVersion NSAppKitVersionNumber10_15 = 1894;
+
 typedef id NSModalSession;
 
 // The values of NSModalResponseStop, NSModalResponseAbort and NSModalResponseContinue: those are const variables,
@@ -334,7 +385,7 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 // is told, on a later pass of the main run loop, that it failed.
 - (void) registerForRemoteNotifications;
 - (void) unregisterForRemoteNotifications;
-- (BOOL) isRegisteredForRemoteNotifications;
+@property (readonly, getter=isRegisteredForRemoteNotifications) BOOL registeredForRemoteNotifications;
 - (void) registerForRemoteNotificationTypes: (NSRemoteNotificationType) types;
 - (NSRemoteNotificationType) enabledRemoteNotificationTypes;
 
@@ -446,6 +497,14 @@ APPKIT_EXPORT __kindof NSApplication *NSApp;
 
 APPKIT_EXPORT int NSApplicationMain(int argc, const char *_Nonnull argv[_Nonnull]);
 APPKIT_EXPORT BOOL NSApplicationLoad(void);
+
+// What an object returned by -validRequestorForSendType:returnType: does with the pasteboard of a service.
+@protocol NSServicesMenuRequestor <NSObject>
+@optional
+- (BOOL) writeSelectionToPasteboard: (NSPasteboard *) pboard
+                              types: (NSArray<NSString *> *) types;
+- (BOOL) readSelectionFromPasteboard: (NSPasteboard *) pboard;
+@end
 
 APPKIT_EXPORT void NSUpdateDynamicServices(void);
 APPKIT_EXPORT BOOL NSPerformService(NSString *itemName,

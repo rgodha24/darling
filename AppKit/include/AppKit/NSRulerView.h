@@ -92,6 +92,12 @@ typedef NS_ENUM(NSUInteger, NSRulerOrientation) {
 
 @end
 
+@interface NSRulerView (NSRulerViewDocumented)
+
+@property (readonly, getter=isFlipped) BOOL flipped;
+
+@end
+
 @interface NSView (NSRulerMarker_clientView)
 
 - (void) rulerView: (NSRulerView *) rulerView

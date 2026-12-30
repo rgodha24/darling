@@ -155,4 +155,10 @@ enum {
 - (IBAction) _cancel: (null_unspecified id) sender;
 @end
 
+@interface NSSavePanel (NSSavePanelDocumented)
+
+- (NSString *)requiredFileType;
+
+@end
+
 NS_ASSUME_NONNULL_END

@@ -37,6 +37,12 @@ typedef NS_ENUM(NSInteger, NSScrubberAlignment) {
 }
 @end
 
+@interface NSScrubber (NSScrubberDocumented)
+
+@property (copy, nullable) NSColor *backgroundColor;
+
+@end
+
 @interface NSScrubberLayout : NSObject {
     NS_LEGACY_IVAR_PAD(_NSScrubberLayoutReserved, 8)
 }

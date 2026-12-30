@@ -168,6 +168,12 @@ typedef NS_OPTIONS(NSUInteger, NSMenuProperties) {
 
 @end
 
+@interface NSMenu (NSMenuDocumented)
+
+- (instancetype) initWithCoder:(NSCoder *)coder;
+
+@end
+
 // The view that displays the menu, as older SDKs declared it. Applications that look at it expect nil when the menu
 // is not shown by such a view.
 @interface NSMenu (NSMenuRepresentation)

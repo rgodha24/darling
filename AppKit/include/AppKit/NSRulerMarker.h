@@ -48,21 +48,19 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSPoint) imageOrigin;
 
 - (id<NSCopying>) representedObject;
-- (BOOL) isRemovable;
-- (BOOL) isMovable;
+@property (getter=isRemovable) BOOL removable;
+@property (getter=isMovable) BOOL movable;
 
 - (void) setMarkerLocation: (CGFloat) location;
 - (void) setImage: (NSImage *) image;
 - (void) setImageOrigin: (NSPoint) point;
 
 - (void) setRepresentedObject: (id<NSCopying>) object;
-- (void) setRemovable: (BOOL) flag;
-- (void) setMovable: (BOOL) flag;
 
 - (CGFloat) thicknessRequiredInRuler;
 - (NSRect) imageRectInRuler;
 - (void) drawRect: (NSRect) rect;
-- (BOOL) isDragging;
+@property (readonly, getter=isDragging) BOOL dragging;
 - (BOOL) trackMouse: (NSEvent *) event adding: (BOOL) adding;
 
 @end

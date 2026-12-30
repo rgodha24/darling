@@ -481,6 +481,12 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 
 @end
 
+@interface NSTextView (NSTextViewDocumented)
+
+- (void) updateFontPanel;
+
+@end
+
 @protocol NSTextViewDelegate <NSTextDelegate>
 @optional
 - (BOOL) textView: (NSTextView *) textView clickedOnLink: (id) link atIndex: (NSUInteger) charIndex;

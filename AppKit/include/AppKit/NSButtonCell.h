@@ -148,7 +148,7 @@ typedef NS_ENUM(NSUInteger, NSGradientType) {
     NS_EXTRA_IVARS_END(NSButtonCell)
 }
 
-- (BOOL) isTransparent;
+@property (getter=isTransparent) BOOL transparent;
 - (NSString *) keyEquivalent;
 - (NSCellImagePosition) imagePosition;
 - (NSString *) title;
@@ -166,12 +166,11 @@ typedef NS_ENUM(NSUInteger, NSGradientType) {
 - (nullable NSSound *) sound;
 - (NSGradientType) gradientType;
 - (NSImageScaling) imageScaling;
-- (BOOL) isOpaque;
+@property (readonly, getter=isOpaque) BOOL opaque;
 - (nullable NSFont *) keyEquivalentFont;
 - (nullable NSColor *) backgroundColor;
 - (void) getPeriodicDelay: (float *) delay interval: (float *) interval;
 
-- (void) setTransparent: (BOOL) flag;
 - (void) setKeyEquivalent: (NSString *) keyEquivalent;
 - (void) setImagePosition: (NSCellImagePosition) position;
 - (void) setTitle: (nullable NSString *) title;

@@ -74,6 +74,21 @@ static const NSCompositingOperation NSCompositeXOR = NSCompositingOperationXOR;
 static const NSCompositingOperation NSCompositePlusDarker = NSCompositingOperationPlusDarker;
 static const NSCompositingOperation NSCompositeHighlight = NSCompositingOperationHighlight;
 static const NSCompositingOperation NSCompositePlusLighter = NSCompositingOperationPlusLighter;
+static const NSCompositingOperation NSCompositeDifference = NSCompositingOperationDifference;
+static const NSCompositingOperation NSCompositeExclusion = NSCompositingOperationExclusion;
+static const NSCompositingOperation NSCompositeMultiply = NSCompositingOperationMultiply;
+static const NSCompositingOperation NSCompositeScreen = NSCompositingOperationScreen;
+static const NSCompositingOperation NSCompositeOverlay = NSCompositingOperationOverlay;
+static const NSCompositingOperation NSCompositeDarken = NSCompositingOperationDarken;
+static const NSCompositingOperation NSCompositeLighten = NSCompositingOperationLighten;
+static const NSCompositingOperation NSCompositeColorDodge = NSCompositingOperationColorDodge;
+static const NSCompositingOperation NSCompositeColorBurn = NSCompositingOperationColorBurn;
+static const NSCompositingOperation NSCompositeSoftLight = NSCompositingOperationSoftLight;
+static const NSCompositingOperation NSCompositeHardLight = NSCompositingOperationHardLight;
+static const NSCompositingOperation NSCompositeHue = NSCompositingOperationHue;
+static const NSCompositingOperation NSCompositeSaturation = NSCompositingOperationSaturation;
+static const NSCompositingOperation NSCompositeColor = NSCompositingOperationColor;
+static const NSCompositingOperation NSCompositeLuminosity = NSCompositingOperationLuminosity;
 
 typedef NS_ENUM(NSInteger, NSWindowOrderingMode) {
     NSWindowBelow = -1,

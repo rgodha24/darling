@@ -147,6 +147,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @end
 
+@interface NSDocumentController (NSDocumentControllerDocumented)
+
+- (NSDocument *)makeUntitledDocumentOfType:(NSString *)typeName error:(NSError **)outError;
+
+@end
+
 @interface NSDocumentController (NSDocumentDuplication)
 // Opens the contents as a new untitled document (added and shown), or returns
 // nil with an error. The contents are read into memory, so copying makes no

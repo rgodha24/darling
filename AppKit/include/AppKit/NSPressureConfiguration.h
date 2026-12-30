@@ -36,3 +36,11 @@
 - (void) set;
 
 @end
+
+@interface NSPressureConfiguration (NSPressureConfigurationDocumented)
+
+- (instancetype) initWithPressureBehavior:(NSPressureBehavior)pressureBehavior;
+- (void) set;
+@property (readonly) NSPressureBehavior pressureBehavior;
+
+@end

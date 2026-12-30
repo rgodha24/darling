@@ -109,7 +109,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nullable, nonatomic, retain) NSMenu *submenu;
 
 @property(nonatomic, getter=isSeparatorItem, readonly) BOOL separatorItem;
-- (BOOL) isSectionHeader;
+@property (readonly, getter=isSectionHeader) BOOL sectionHeader;
 @property(nonatomic, getter=isEnabled) BOOL enabled;
 @property(nonatomic, getter=isHidden) BOOL hidden;
 
@@ -123,6 +123,12 @@ NS_ASSUME_NONNULL_BEGIN
 // Private: shown in place of -image while the item is highlighted.
 - (nullable NSImage *) _highlightedImage;
 - (void) _setHighlightedImage: (nullable NSImage *) image;
+
+@end
+
+@interface NSMenuItem (NSMenuItemDocumented)
+
+- (instancetype) initWithCoder:(NSCoder *)coder;
 
 @end
 

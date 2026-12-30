@@ -107,6 +107,13 @@ typedef enum {
 
 @end
 
+@interface NSGraphicsContext (NSGraphicsContextDocumented)
+
+@property (readonly, getter=isFlipped) BOOL flipped;
+@property (readonly, getter=isDrawingToScreen) BOOL drawingToScreen;
+
+@end
+
 @interface NSGraphicsContext (QuartzDebugging)
 
 + (void) setQuartzDebuggingEnabled: (BOOL) enabled;

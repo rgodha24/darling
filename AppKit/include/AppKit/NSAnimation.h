@@ -108,7 +108,7 @@ APPKIT_EXPORT NSString *NSAnimationTriggerOrderOut;
 
 - (NSAnimationProgress) currentProgress;
 - (float) currentValue;
-- (BOOL) isAnimating;
+@property (readonly, getter=isAnimating) BOOL animating;
 - (NSArray *) runLoopModesForAnimating;
 
 - (void) setCurrentProgress: (NSAnimationProgress) progress;

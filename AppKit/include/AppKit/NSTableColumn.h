@@ -88,4 +88,10 @@ typedef NS_OPTIONS(NSUInteger, NSTableColumnResizingOptions) {
 
 @end
 
+@interface NSTableColumn (NSTableColumnDocumented)
+
+- (instancetype) initWithCoder:(NSCoder *)coder;
+
+@end
+
 NS_ASSUME_NONNULL_END

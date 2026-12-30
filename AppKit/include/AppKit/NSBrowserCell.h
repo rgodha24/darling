@@ -32,12 +32,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 + (NSImage *) branchImage;
 + (NSImage *) highlightedBranchImage;
 
-- (BOOL) isLeaf;
-- (BOOL) isLoaded;
+@property (getter=isLeaf) BOOL leaf;
+@property (getter=isLoaded) BOOL loaded;
 - (NSImage *) alternateImage;
 
-- (void) setLeaf: (BOOL) value;
-- (void) setLoaded: (BOOL) value;
 - (void) setImage: (NSImage *) value;
 - (void) setAlternateImage: (NSImage *) value;
 

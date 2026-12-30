@@ -53,7 +53,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSPredicate *) fetchPredicate;
 - (NSManagedObjectContext *) managedObjectContext;
 - (BOOL) usesLazyFetching;
-- (BOOL) isEditable;
+@property (getter=isEditable) BOOL editable;
 - (BOOL) automaticallyPreparesContent;
 
 - (void) setObjectClass: (Class) objectClass;
@@ -61,7 +61,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) setFetchPredicate: (NSPredicate *) predicate;
 - (void) setManagedObjectContext: (NSManagedObjectContext *) context;
 - (void) setUsesLazyFetching: (BOOL) flag;
-- (void) setEditable: (BOOL) flag;
 - (void) setAutomaticallyPreparesContent: (BOOL) flag;
 
 //-(void)addObject:object;

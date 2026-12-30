@@ -620,6 +620,15 @@ APPKIT_EXPORT NSDefinitionPresentationType const NSDefinitionPresentationTypeDic
 
 @end
 
+@interface NSView (NSViewDocumented)
+
+@property (readonly, getter=isFlipped) BOOL flipped;
+@property (readonly, getter=isHiddenOrHasHiddenAncestor) BOOL hiddenOrHasHiddenAncestor;
+@property (readonly, getter=isOpaque) BOOL opaque;
+- (void) showDefinitionForAttributedString:(NSAttributedString *)attrString range:(NSRange)targetRange options:(NSDictionary<NSString *, id> *)options baselineOriginProvider:(NSPoint (^)(NSRange adjustedRange))originProvider;
+
+@end
+
 @interface NSView (NSAccessibility) <NSAccessibility, NSAccessibilityElement>
 @end
 

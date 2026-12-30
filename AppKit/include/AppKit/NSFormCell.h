@@ -29,7 +29,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - initTextCell: (NSString *) value;
 
-- (BOOL) isOpaque;
+@property (readonly, getter=isOpaque) BOOL opaque;
 - (CGFloat) titleWidth;
 - (CGFloat) titleWidth: (NSSize) size;
 - (NSString *) title;

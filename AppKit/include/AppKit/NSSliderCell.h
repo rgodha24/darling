@@ -82,8 +82,7 @@ enum {
 - (void) setAllowsTickMarkValuesOnly: (BOOL) valuesOnly;
 - (void) setKnobThickness: (CGFloat) thickness;
 
-- (NSInteger) isVertical;
-- (void) setVertical: (BOOL) vertical API_AVAILABLE(macos(10.12));
+@property (readwrite, getter=isVertical) BOOL vertical;
 
 - (NSInteger) indexOfTickMarkAtPoint: (NSPoint) point;
 

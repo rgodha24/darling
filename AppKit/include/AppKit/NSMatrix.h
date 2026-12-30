@@ -196,6 +196,12 @@ typedef NS_ENUM(NSUInteger, NSMatrixMode) {
 
 @end
 
+@interface NSMatrix (NSMatrixDocumented)
+
+- (void) sendDoubleAction;
+
+@end
+
 // Sent by the field editor. Some are implemented in NSControl.
 @interface NSMatrix (NSMatrix_fieldEditor)
 - (void) textDidBeginEditing: (NSNotification *) notification;

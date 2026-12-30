@@ -50,6 +50,15 @@ enum {
     NSFontPanelAllModesMask = NSFontPanelModesMaskAllModes,
 };
 
+@class NSFontManager, NSFontPanel;
+
+@protocol NSFontChanging <NSObject>
+@optional
+- (void) changeFont: (nullable NSFontManager *) sender;
+// The panel offers all modes and does not ask.
+- (NSFontPanelModeMask) validModesForFontPanel: (NSFontPanel *) fontPanel;
+@end
+
 @interface NSFontPanel : NSPanel {
     NSTextField *_sampleTextField;
     NSMatrix *_familyMatrix;
@@ -66,10 +75,9 @@ enum {
 + (BOOL) sharedFontPanelExists;
 + (NSFontPanel *) sharedFontPanel;
 
-- (BOOL) isEnabled;
+@property (getter=isEnabled) BOOL enabled;
 - (NSView *) accessoryView;
 
-- (void) setEnabled: (BOOL) value;
 - (void) setAccessoryView: (NSView *) view;
 
 - (BOOL) worksWhenModal;

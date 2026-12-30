@@ -17,6 +17,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
+#import <AppKit/NSUserActivity.h>
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSEvent.h>
 #import <Foundation/Foundation.h>
@@ -30,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 #define _NS_SIDE_NSResponder 0, 1,
 // Legacy ObjC ABI (i386): instance size must stay 0x8, Apple's (only
 // _nextResponder, at 0x4). Add new state to the extra struct, never as an ivar.
-@interface NSResponder : NSObject <NSCoding> {
+@interface NSResponder : NSObject <NSCoding, NSUserActivityRestoring> {
     id _nextResponder;
     NS_EXTRA_IVARS_BEGIN(NSResponder)
         NSTouchBar *_touchBar;

@@ -123,8 +123,8 @@ typedef NS_ENUM(NSInteger, NSPaperOrientation) {
 - (CGFloat) leftMargin;
 - (CGFloat) rightMargin;
 
-- (BOOL) isHorizontallyCentered;
-- (BOOL) isVerticallyCentered;
+@property (getter=isHorizontallyCentered) BOOL horizontallyCentered;
+@property (getter=isVerticallyCentered) BOOL verticallyCentered;
 
 - (NSString *) localizedPaperName;
 - (NSRect) imageablePageBounds;
@@ -144,8 +144,6 @@ typedef NS_ENUM(NSInteger, NSPaperOrientation) {
 - (void) setLeftMargin: (CGFloat) value;
 - (void) setRightMargin: (CGFloat) value;
 
-- (void) setHorizontallyCentered: (BOOL) value;
-- (void) setVerticallyCentered: (BOOL) value;
 
 @property CGFloat scalingFactor;
 

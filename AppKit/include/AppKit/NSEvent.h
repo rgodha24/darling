@@ -99,37 +99,36 @@ typedef NS_ENUM(NSUInteger, NSEventType) {
     NSEventTypeDirectTouch = 37,
 };
 
-// Names used before the modern spellings; plain constants, so Swift does not see them.
-enum {
-    NSLeftMouseDown = 1,
-    NSLeftMouseUp = 2,
-    NSRightMouseDown = 3,
-    NSRightMouseUp = 4,
-    NSMouseMoved = 5,
-    NSLeftMouseDragged = 6,
-    NSRightMouseDragged = 7,
-    NSMouseEntered = 8,
-    NSMouseExited = 9,
-    NSKeyDown = 10,
-    NSKeyUp = 11,
-    NSFlagsChanged = 12,
-    NSAppKitDefined = 13,
-    NSSystemDefined = 14,
-    NSApplicationDefined = 15,
-    NSPeriodic = 16,
-    NSCursorUpdate = 17,
-    NSScrollWheel = 22,
-    NSTabletPoint = 23,
-    NSTabletProximity = 24,
-    NSOtherMouseDown = 25,
-    NSOtherMouseUp = 26,
-    NSOtherMouseDragged = 27,
+// Names used before the modern spellings. They are constants of the type (not members of an unnamed enum),
+// so that they can be passed where an NSEventType is expected in C++ as well.
+static const NSEventType NSLeftMouseDown = NSEventTypeLeftMouseDown;
+static const NSEventType NSLeftMouseUp = NSEventTypeLeftMouseUp;
+static const NSEventType NSRightMouseDown = NSEventTypeRightMouseDown;
+static const NSEventType NSRightMouseUp = NSEventTypeRightMouseUp;
+static const NSEventType NSMouseMoved = NSEventTypeMouseMoved;
+static const NSEventType NSLeftMouseDragged = NSEventTypeLeftMouseDragged;
+static const NSEventType NSRightMouseDragged = NSEventTypeRightMouseDragged;
+static const NSEventType NSMouseEntered = NSEventTypeMouseEntered;
+static const NSEventType NSMouseExited = NSEventTypeMouseExited;
+static const NSEventType NSKeyDown = NSEventTypeKeyDown;
+static const NSEventType NSKeyUp = NSEventTypeKeyUp;
+static const NSEventType NSFlagsChanged = NSEventTypeFlagsChanged;
+static const NSEventType NSAppKitDefined = NSEventTypeAppKitDefined;
+static const NSEventType NSSystemDefined = NSEventTypeSystemDefined;
+static const NSEventType NSApplicationDefined = NSEventTypeApplicationDefined;
+static const NSEventType NSPeriodic = NSEventTypePeriodic;
+static const NSEventType NSCursorUpdate = NSEventTypeCursorUpdate;
+static const NSEventType NSScrollWheel = NSEventTypeScrollWheel;
+static const NSEventType NSTabletPoint = NSEventTypeTabletPoint;
+static const NSEventType NSTabletProximity = NSEventTypeTabletProximity;
+static const NSEventType NSOtherMouseDown = NSEventTypeOtherMouseDown;
+static const NSEventType NSOtherMouseUp = NSEventTypeOtherMouseUp;
+static const NSEventType NSOtherMouseDragged = NSEventTypeOtherMouseDragged;
 
-    // Cocotron-private; numbered where AppKit defines no event type.
-    NSAppKitSystem = 100,
-    NSPlatformSpecific = 21,
-    NSPlatformSpecificDisplayEvent = 28,
-};
+// Cocotron-private; numbered where AppKit defines no event type.
+static const NSEventType NSAppKitSystem = (NSEventType)100;
+static const NSEventType NSPlatformSpecific = (NSEventType)21;
+static const NSEventType NSPlatformSpecificDisplayEvent = (NSEventType)28;
 
 typedef NS_OPTIONS(unsigned long long, NSEventMask) {
     NSEventMaskLeftMouseDown = 1ULL << NSEventTypeLeftMouseDown,
@@ -388,8 +387,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                                       handler: (void (^)(NSEvent *_Nonnull event)) block;
 #endif /* __BLOCKS__ */
 + (void) removeMonitor: (id) eventMonitor;
-+ (void) setMouseCoalescingEnabled: (BOOL) flag;
-+ (BOOL) isMouseCoalescingEnabled;
+@property (class, getter=isMouseCoalescingEnabled) BOOL mouseCoalescingEnabled;
 - (NSSet *) touchesMatchingPhase: (NSUInteger) phase inView: (nullable NSView *) view;
 // Touch events only: the fingers down in the window, each in the phase this
 // event left it in, or those that went to a view or one of its subviews.
@@ -506,7 +504,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 @property(nonatomic, readonly) CGFloat scrollingDeltaX;
 @property(nonatomic, readonly) CGFloat scrollingDeltaY;
 @property(nonatomic, getter=isDirectionInvertedFromDevice, readonly) BOOL directionInvertedFromDevice;
-+ (BOOL) isSwipeTrackingFromScrollEventsEnabled;
+@property (class, readonly, getter=isSwipeTrackingFromScrollEventsEnabled) BOOL swipeTrackingFromScrollEventsEnabled;
 
 - (nullable CGEventRef) CGEvent;
 + (nullable NSEvent *) eventWithCGEvent: (CGEventRef) cgEvent;

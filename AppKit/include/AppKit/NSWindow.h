@@ -33,7 +33,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class NSWindowTabGroup;
+@class NSWindowTabGroup, NSWindowTab;
 @class CADisplayLink, NSView, NSEvent, NSColor, NSColorSpace, NSCursor, NSImage, NSScreen,
         NSText, NSTextView, CGWindow, NSPasteboard, NSSheetContext,
         NSTitlebarAccessoryViewController,
@@ -544,7 +544,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 @property(nonatomic) BOOL acceptsMouseMovedEvents;
 @property(nonatomic, getter=isExcludedFromWindowsMenu) BOOL excludedFromWindowsMenu;
 @property(nonatomic, getter=isAutodisplay) BOOL autodisplay;
-- (BOOL) isFlushWindowDisabled;
+@property (readonly, getter=isFlushWindowDisabled) BOOL flushWindowDisabled;
 - (NSWindowFrameAutosaveName) frameAutosaveName;
 @property(nonatomic) BOOL hasShadow;
 @property(nonatomic) BOOL ignoresMouseEvents;
@@ -805,6 +805,18 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (void) toggleToolbarShown: (nullable id) sender;
 - (void) runToolbarCustomizationPalette: (nullable id) sender;
 - (void) toggleFullScreen: (nullable id) sender;
+
+@end
+
+@interface NSWindow (NSWindowDocumented)
+
+@property (readonly, nullable) id contentLayoutGuide;
+@property (strong, readonly) NSWindowTab *tab;
+@property (readonly) BOOL hasCloseBox;
+@property (readonly) BOOL hasTitleBar;
+@property (readonly, getter=isResizable) BOOL resizable;
+@property (readonly, getter=isMiniaturizable) BOOL miniaturizable;
+- (void) setIsMiniaturized:(BOOL)flag;
 
 @end
 

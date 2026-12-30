@@ -39,7 +39,7 @@ APPKIT_EXPORT NSString *const NSColorListDidChangeNotification;
 
 + (NSColorList *) colorListNamed: (NSString *) name;
 
-- (BOOL) isEditable;
+@property (readonly, getter=isEditable) BOOL editable;
 - (NSString *) name;
 - (NSArray *) allKeys;
 - (NSColor *) colorWithKey: (NSString *) key;

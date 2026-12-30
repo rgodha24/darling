@@ -52,7 +52,7 @@ typedef NS_ENUM(NSInteger, NSColorWellStyle) {
 
 - (NSColor *) color;
 - (BOOL) isBordered;
-- (BOOL) isActive;
+@property (readonly, getter=isActive) BOOL active;
 
 // Which of the styles the well uses; stored only. Starts as NSColorWellStyleDefault.
 @property NSColorWellStyle colorWellStyle API_AVAILABLE(macos(13.0));

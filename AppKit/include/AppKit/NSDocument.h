@@ -118,7 +118,7 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
 - (void) setDisplayName: (NSString *) displayNameOrNil;
 - (NSWindow *) windowForSheet;
 
-- (BOOL) isDocumentEdited;
+@property (readonly, getter=isDocumentEdited) BOOL documentEdited;
 @property(nonatomic, getter=isDraft) BOOL draft;
 - (void) updateChangeCount: (NSDocumentChangeType) changeType;
 - (id) changeCountTokenForSaveOperation: (NSSaveOperationType) saveOperation;
@@ -350,6 +350,12 @@ completionHandler: (void (^)(NSError *errorOrNil)) completionHandler;
                                        state: (NSCoder *) state
                            completionHandler: (void (^)(NSWindow *window, NSError *error)) completionHandler;
 #endif /* __BLOCKS__ */
+
+@end
+
+@interface NSDocument (NSDocumentDocumented)
+
+@property (readonly, getter=isInViewingMode) BOOL inViewingMode;
 
 @end
 

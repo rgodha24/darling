@@ -124,7 +124,7 @@ typedef NS_OPTIONS(NSUInteger, NSCollectionViewScrollPosition) {
 - (void) setAllowsMultipleSelection: (BOOL) value;
 - (void) setSelectionIndexes: (NSIndexSet *) value;
 
-- (BOOL) isFirstResponder;
+@property (readonly, getter=isFirstResponder) BOOL firstResponder;
 - (NSCollectionViewItem *) newItemForRepresentedObject: object;
 
 @property(assign) id<NSCollectionViewDataSource> dataSource;

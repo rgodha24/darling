@@ -55,7 +55,7 @@ APPKIT_EXPORT const NSPasteboardType NSSoundPboardType;
 - (BOOL) pause;
 - (BOOL) resume;
 - (BOOL) stop;
-- (BOOL) isPlaying;
+@property (readonly, getter=isPlaying) BOOL playing;
 
 // Seconds
 @property(readonly) NSTimeInterval duration;

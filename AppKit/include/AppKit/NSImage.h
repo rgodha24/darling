@@ -268,6 +268,17 @@ struct OpaqueIconRef;
 
 @end
 
+@interface NSImage (NSImageDocumented)
+
+#ifdef __cplusplus // where template is a keyword
+- (BOOL) isTemplate;
+- (void) setTemplate: (BOOL) isTemplate;
+#else
+@property (getter=isTemplate) BOOL template;
+#endif
+
+@end
+
 typedef NS_ENUM(NSInteger, NSImageSymbolScale) {
     NSImageSymbolScaleSmall = 1,
     NSImageSymbolScaleMedium = 2,

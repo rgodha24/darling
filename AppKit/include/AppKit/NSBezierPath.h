@@ -151,7 +151,7 @@ enum {
                count: (NSInteger) count
                phase: (CGFloat) phase;
 
-- (BOOL) isEmpty;
+@property (readonly, getter=isEmpty) BOOL empty;
 - (NSRect) bounds;
 - (NSRect) controlPointBounds;
 - (BOOL) containsPoint: (NSPoint) point;
@@ -208,6 +208,12 @@ enum {
 
 - (void) addClip;
 - (void) setClip;
+
+@end
+
+@interface NSBezierPath (NSBezierPathDocumented)
+
++ (NSBezierPath *)bezierPathWithCGPath:(CGPathRef)cgPath;
 
 @end
 

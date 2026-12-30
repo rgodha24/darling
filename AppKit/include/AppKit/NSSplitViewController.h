@@ -55,3 +55,11 @@ APPKIT_EXPORT const CGFloat NSSplitViewControllerAutomaticDimension;
     ofDividerAtIndex: (NSInteger) index;
 
 @end
+
+@interface NSSplitViewController (NSSplitViewControllerDocumented)
+
+- (BOOL) splitView:(NSSplitView *)splitView shouldHideDividerAtIndex:(NSInteger)dividerIndex;
+- (NSRect) splitView:(NSSplitView *)splitView additionalEffectiveRectOfDividerAtIndex:(NSInteger)dividerIndex;
+- (BOOL) splitView:(NSSplitView *)splitView canCollapseSubview:(NSView *)subview;
+
+@end

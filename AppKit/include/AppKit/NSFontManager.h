@@ -124,9 +124,8 @@ typedef NS_OPTIONS(NSUInteger, NSFontCollectionOptions) {
 
 - (BOOL) sendAction;
 
-- (BOOL) isEnabled;
-- (void) setEnabled: (BOOL) flag;
-- (BOOL) isMultiple;
+@property (getter=isEnabled) BOOL enabled;
+@property (readonly, getter=isMultiple) BOOL multiple;
 - (nullable NSFont *) selectedFont;
 
 - (void) setSelectedFont: (NSFont *) font isMultiple: (BOOL) isMultiple;

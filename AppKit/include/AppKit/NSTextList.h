@@ -66,3 +66,11 @@ typedef NSString *NSTextListMarkerFormat;
 @property NSInteger startingItemNumber;
 
 @end
+
+@interface NSTextList (NSTextListDocumented)
+
+- (instancetype) initWithMarkerFormat:(NSTextListMarkerFormat)markerFormat options:(NSTextListOptions)options startingItemNumber:(NSInteger)startingItemNumber;
+@property (readonly, getter=isOrdered) BOOL ordered;
+@property (class, readonly) BOOL includesTextListMarkers;
+
+@end

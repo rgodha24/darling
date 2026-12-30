@@ -198,7 +198,7 @@ typedef NS_ENUM(NSInteger, NSCorrectionResponse) {
                              inString: (NSString *) string
                              language: (NSString *) language
                inSpellDocumentWithTag: (NSInteger) tag;
-+ (BOOL) isAutomaticSpellingCorrectionEnabled;
+@property (class, readonly, getter=isAutomaticSpellingCorrectionEnabled) BOOL automaticSpellingCorrectionEnabled;
 
 #if defined(NS_BLOCKS) || defined(__BLOCKS__)
 - (void) showCorrectionIndicatorOfType: (NSCorrectionIndicatorType) type
@@ -220,17 +220,17 @@ typedef NS_ENUM(NSInteger, NSCorrectionResponse) {
 #pragma mark -
 #pragma mark Automatic Text Replacement
 
-+ (BOOL) isAutomaticTextReplacementEnabled;
+@property (class, readonly, getter=isAutomaticTextReplacementEnabled) BOOL automaticTextReplacementEnabled;
 
 #pragma mark -
 #pragma mark Automatic Substitution Settings
 
 // The user's settings (NSGlobalDomain keys such as
 // NSAutomaticQuoteSubstitutionEnabled); NO when unset.
-+ (BOOL) isAutomaticQuoteSubstitutionEnabled;
-+ (BOOL) isAutomaticDashSubstitutionEnabled;
-+ (BOOL) isAutomaticCapitalizationEnabled;
-+ (BOOL) isAutomaticPeriodSubstitutionEnabled;
-+ (BOOL) isAutomaticTextCompletionEnabled;
+@property (class, readonly, getter=isAutomaticQuoteSubstitutionEnabled) BOOL automaticQuoteSubstitutionEnabled;
+@property (class, readonly, getter=isAutomaticDashSubstitutionEnabled) BOOL automaticDashSubstitutionEnabled;
+@property (class, readonly, getter=isAutomaticCapitalizationEnabled) BOOL automaticCapitalizationEnabled;
+@property (class, readonly, getter=isAutomaticPeriodSubstitutionEnabled) BOOL automaticPeriodSubstitutionEnabled;
+@property (class, readonly, getter=isAutomaticTextCompletionEnabled) BOOL automaticTextCompletionEnabled;
 
 @end

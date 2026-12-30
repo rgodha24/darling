@@ -79,3 +79,9 @@ typedef NS_OPTIONS(NSUInteger, NSTouchTypeMask) {
 - (NSPoint) previousLocationInView: (NSView *) view;
 
 @end
+
+@interface NSTouch (NSTouchDocumented)
+
+@property (readonly, getter=isResting) BOOL resting;
+
+@end

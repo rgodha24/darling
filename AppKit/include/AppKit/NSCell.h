@@ -355,4 +355,12 @@ void NSDrawThreePartImage(NSRect frame, NSImage *startCap, NSImage *centerFill,
                           NSCompositingOperation operation, CGFloat alpha,
                           BOOL flipped);
 
+void NSDrawNinePartImage(NSRect frame, NSImage *topLeftCorner, NSImage *topEdgeFill,
+                         NSImage *topRightCorner, NSImage *leftEdgeFill,
+                         NSImage *centerFill, NSImage *rightEdgeFill,
+                         NSImage *bottomLeftCorner, NSImage *bottomEdgeFill,
+                         NSImage *bottomRightCorner,
+                         NSCompositingOperation operation, CGFloat alpha,
+                         BOOL flipped);
+
 NS_ASSUME_NONNULL_END

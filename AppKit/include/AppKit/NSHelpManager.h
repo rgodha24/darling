@@ -37,8 +37,7 @@ APPKIT_EXPORT NSString *const NSHelpManagerSystemBook;
 
 @property(class, readonly, retain, nonnull) NSHelpManager *sharedHelpManager;
 
-+ (BOOL) isContextHelpModeActive;
-+ (void) setContextHelpModeActive: (BOOL) flag;
+@property (class, getter=isContextHelpModeActive) BOOL contextHelpModeActive;
 
 - (NSAttributedString *) contextHelpForObject: object;
 - (void) setContextHelp: (NSAttributedString *) text forObject: object;
