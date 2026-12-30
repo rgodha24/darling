@@ -177,11 +177,11 @@ typedef struct {
 } AuthorizationItemSet;
 
 
-#if defined(__clang__)
+#if defined(__cplusplus)
 static const size_t kAuthorizationExternalFormLength = 32;
 #else
-/* a const variable is not a constant expression in C other than for clang: it is the bound of an array below */
-#define kAuthorizationExternalFormLength ((size_t)32)
+/* a const variable is not a constant expression in C, and this is the bound of an array below and in other people's code */
+enum { kAuthorizationExternalFormLength = 32 };
 #endif
 /*!
 	@typedef AuthorizationExternalForm
@@ -195,16 +195,7 @@ static const size_t kAuthorizationExternalFormLength = 32;
 	potential attackers since it would authorize rights to them.
 */
 typedef struct {
-#if defined(DARLING) && defined(__clang__)
-	// this warning is useless and repeated throughout MANY compilation units if left enabled
-	// it's easier to disable it here than to disable in each and every CMakeLists.txt
-	#pragma GCC diagnostic push
-	#pragma GCC diagnostic ignored "-Wgnu-folding-constant"
-#endif
 	char bytes[kAuthorizationExternalFormLength];
-#if defined(DARLING) && defined(__clang__)
-	#pragma GCC diagnostic pop
-#endif
 } AuthorizationExternalForm;
 
 
