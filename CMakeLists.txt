@@ -65,6 +65,7 @@ target_include_directories(sort BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/sort"
 
 add_darling_executable(split split/split.c)
 add_darling_executable(tail tail/tail.c tail/forward.c tail/reverse.c tail/misc.c tail/read.c)
+target_link_libraries(tail util)
 add_darling_executable(tr tr/cmap.c  tr/cset.c  tr/str.c  tr/tr.c)
 add_darling_executable(ul ul/ul.c)
 target_link_libraries(ul ncurses)
