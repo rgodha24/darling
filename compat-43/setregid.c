@@ -35,6 +35,17 @@
 #include <unistd.h>
 #include <errno.h>
 
+#ifdef DARLING
+/* As setreuid(2) and setregid(2) document: both ids change. The BSD emulation below keeps the real one. */
+extern int __setregid(gid_t, gid_t);
+
+int
+setregid(gid_t rgid, gid_t egid)
+{
+	return __setregid(rgid, egid);
+}
+#else
+
 int
 setregid(rgid, egid)
 	gid_t rgid, egid;
@@ -57,3 +68,4 @@ setregid(rgid, egid)
 		return (-1);
 	return (0);
 }
+#endif
