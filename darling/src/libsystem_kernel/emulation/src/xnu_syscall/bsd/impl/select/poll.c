@@ -6,6 +6,10 @@
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
+
+#define DARWIN_FD_SETSIZE 1024
 
 struct ppoll_timespec {
     long    tv_sec;         /* seconds */
@@ -28,6 +32,10 @@ long sys_poll_nocancel(struct pollfd* fds, unsigned int nfds, int timeout)
 static long sys_poll_common(struct pollfd* fds, unsigned int nfds, int timeout, bool cancelable)
 {
 	int ret;
+
+	// the limits of poll_nocancel() in xnu's bsd/kern/sys_generic.c
+	if (nfds > DARWIN_OPEN_MAX || (nfds > 0 && nofile_limit_exceeded(nfds - 1) && (nfds > DARWIN_FD_SETSIZE || sys_geteuid() != 0)))
+		return -EINVAL;
 
 	#if defined(__NR_poll)
 	if (timeout <= 0)
