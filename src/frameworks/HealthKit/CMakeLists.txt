@@ -17,14 +17,17 @@ generate_sdk_framework(HealthKit
 set(DARLING_LIB_64BIT_ONLY TRUE)
 
 set(HealthKit_SOURCES
+	src/HKActivitySummary.m
 	src/HKCategorySample.m
 	src/HKDefines.m
 	src/HKHealthStore.m
 	src/HKObject.m
 	src/HKObjectType.m
+	src/HKQuantity.m
 	src/HKSample.m
 	src/HKStateOfMind.m
 	src/HKTypeIdentifiers.m
+	src/HKUnit.m
 )
 
 add_framework(HealthKit
