@@ -45,7 +45,19 @@
 
 #undef memcpy
 #include <darling/emulation/linux_premigration/resources/dserver-rpc-defs.h>
-extern bool isspace(char c);
+
+// IMG_SHSIZE in bsd/sys/imgact.h of xnu: how much of a script is looked at for its "#!" line
+#define SHEBANG_SIZE 512
+
+static bool shebang_is_space(char c)
+{
+	return c == ' ' || c == '\t';
+}
+
+static bool shebang_is_end(char c)
+{
+	return c == '\n' || c == '#';
+}
 
 extern void _xtrace_execve_inject(const char*** envp_ptr);
 
@@ -223,7 +235,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	char shebang[256];
+	char shebang[SHEBANG_SIZE];
 	int fd = sys_open_nocancel(fname, BSD_O_RDONLY, 0);
 	if (fd < 0)
 		return fd;
@@ -313,36 +325,36 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 
 	if (is_script)
 	{
-		char *nl, *interp, *arg;
+		char *interp, *end;
 		const char** modargvp;
 		int i, j;
 
-		nl = memchr(shebang, '\n', ret);
-		if (!nl)
+		// The line as exec_shell_imgact() in bsd/kern/kern_exec.c of xnu reads it: it ends at a newline or '#', only
+		// spaces and tabs separate (a carriage return is part of the name), and each word is an argument.
+		const char* limit = shebang + ret;
+		for (interp = shebang + 2; interp < limit && shebang_is_space(*interp); interp++)
+			continue;
+		if (interp >= limit || shebang_is_end(*interp))
 			return -ENOEXEC;
-
-		*nl = '\0';
-		for (i = 2; isspace(shebang[i]); i++)
+		for (end = interp; end < limit && !shebang_is_end(*end); end++)
 			continue;
+		if (end >= limit)
+			return -ENOEXEC;
+		while (shebang_is_space(end[-1]))
+			end--;
+		*end = '\0';
 
-		interp = &shebang[i];
-
-		for (i = 0; !isspace(interp[i]) && interp[i]; i++)
-			continue;
-
-		if (interp[i] == '\0')
-			arg = NULL;
-		else
-			arg = &interp[i];
-
-		if (arg != NULL)
+		// the words after the interpreter, each terminated in place
+		const char* interp_args[SHEBANG_SIZE / 2];
+		int interp_argc = 0;
+		for (char* c = interp; *c; )
 		{
-			*arg = '\0'; // terminate interp
-			arg++;
-			while (isspace(*arg) && *arg)
-				arg++;
-			if (*arg == '\0')
-				arg = NULL; // no argument, just whitespace
+			while (*c && !shebang_is_space(*c))
+				c++;
+			while (shebang_is_space(*c))
+				*c++ = '\0';
+			if (*c)
+				interp_args[interp_argc++] = c;
 		}
 
 		// Count original arguments
@@ -350,16 +362,16 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		while (argvp[orig_argc])
 			orig_argc++;
 
-		// Allocate a new argvp: mldr_path, interp (vc.path), [arg], fname,
-		// argvp[1..orig_argc-1], NULL. That is at most orig_argc + 4 entries,
-		// or 5 when the caller passed an empty argv.
-		modargvp = (const char**) __builtin_alloca(sizeof(void*) * (orig_argc + 5));
+		// Allocate a new argvp: mldr_path, interp (vc.path), the interpreter's
+		// arguments, fname, argvp[1..orig_argc-1], NULL. That is at most
+		// orig_argc + interp_argc + 3 entries, or 4 when the caller passed an empty argv.
+		modargvp = (const char**) __builtin_alloca(sizeof(void*) * (orig_argc + interp_argc + 4));
 
 		i = 0;
 		modargvp[i++] = mldr_path;
 		modargvp[i++] = vc.path; // expanded later
-		if (arg != NULL)
-			modargvp[i++] = arg;
+		for (j = 0; j < interp_argc; j++)
+			modargvp[i++] = interp_args[j];
 		modargvp[i++] = fname;
 
 		// Append original arguments (skipping argvp[0])
