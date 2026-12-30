@@ -1606,6 +1606,10 @@ int main(int argc, char** argv) {
 		}
 	}
 
+	if (runMode != DarlingServer::RunMode::Mode::NonRoot && !DarlingServer::PrefixSetup::fixSystemDirectoryOwners(prefixFd, userUID, userGID)) {
+		fprintf(stderr, "Cannot set the owners of the prefix's system directories\n");
+	}
+
 	if (runMode != DarlingServer::RunMode::Mode::NonRoot && !restoreProcMountPoint(prefixFd, userUID, userGID)) {
 		exit(1);
 	}

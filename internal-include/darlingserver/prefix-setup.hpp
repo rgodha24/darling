@@ -95,6 +95,15 @@ namespace DarlingServer::PrefixSetup {
 	// This does not make removal of an older file and its replacement atomic.
 	bool copyTree(int lowerFd, int upperFd, bool giveLowerOwners = true);
 
+	// Gives the system directories their owners as macOS has them: /, /private, /private/etc,
+	// /private/tmp, /private/var and /private/var/tmp root:wheel, /Users root:admin, and the /var, /tmp
+	// and /etc links root:wheel. The files stay the user's on the host; a record in the bsdflags attribute
+	// (helper/misc/ownership.h in libsystem_kernel) gives stat the owner, mode and flags of the guest, and
+	// the host permissions are the ones that record grants the user. This is called before the overlay
+	// is mounted, as root. The prefix root keeps its host mode for the server's control files and the
+	// bind helper directories. Returns false after a message on an error of the filesystem.
+	bool fixSystemDirectoryOwners(int prefixFd, uid_t userUid, gid_t userGid);
+
 	// Gives the tree at upperFd what it lacks of the tree below lowerFd (what a new account gets from the
 	// user template). Anything already there, a link included, is left alone and never followed or
 	// replaced, and only the missing entries are created, with the lower modes and times; the copy

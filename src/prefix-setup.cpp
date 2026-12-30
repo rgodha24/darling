@@ -23,6 +23,8 @@
 #include <climits>
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
+#include <cstddef>
 #include <dirent.h>
 #include <fcntl.h>
 #include <map>
@@ -660,6 +662,133 @@ bool copyBelow(int lowerFd, int upperFd, const std::string& path, CopiedLinks* l
 	return true;
 }
 
+}
+
+// struct darling_file_attributes of libsystem_kernel's helper/misc/bsdflags.h
+struct SystemOwnership {
+	uint32_t flags;
+	uint32_t birthNanoseconds;
+	int64_t birthSeconds;
+	uint32_t uid, gid, mode;
+	uint32_t known;
+};
+static_assert(sizeof(SystemOwnership) == 32, "struct darling_file_attributes layout");
+static const uint32_t systemOwnerKnown = 2;
+static const uint32_t systemBirthKnown = 1;
+
+// The permissions of the host user for a file whose guest owner and mode are these; the same rule as
+// host_mode() in libsystem_kernel's helper/misc/ownership.c.
+mode_t hostModeFor(uint32_t uid, uint32_t gid, mode_t mode, bool directory, uid_t userUid, gid_t userGid) {
+	static const uint32_t userGroups[] = { 12, 20, 61, 80, 98, 100 };
+	if (uid == userUid) {
+		return mode & 07777;
+	}
+	bool member = gid == userGid;
+	for (uint32_t group: userGroups) {
+		member = member || group == gid;
+	}
+	mode_t right = member ? mode >> 3 : mode;
+	if (directory) {
+		return (mode & 07077) | 0500 | ((right & 2) << 6);
+	}
+	return (mode & 07077) | ((right & 6) << 6) | ((mode & 0111) ? 0500 : 0);
+}
+
+int openRelativeDirectory(int rootFd, const char* rel) {
+	if (rel[0] == '\0') {
+		return fcntl(rootFd, F_DUPFD_CLOEXEC, 0);
+	}
+	int fd = fcntl(rootFd, F_DUPFD_CLOEXEC, 0);
+	std::string path(rel);
+	size_t start = 0;
+	while (fd >= 0 && start <= path.size()) {
+		size_t slash = path.find('/', start);
+		std::string part = path.substr(start, slash == std::string::npos ? std::string::npos : slash - start);
+		int next = openat(fd, part.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		close(fd);
+		fd = next;
+		if (slash == std::string::npos) {
+			break;
+		}
+		start = slash + 1;
+	}
+	return fd;
+}
+
+bool setSystemOwner(int rootFd, const char* rel, uint32_t uid, uint32_t gid, mode_t mode, uid_t userUid, gid_t userGid, bool setMode) {
+	static const char attribute[] = "user.darling.bsdflags";
+	SystemOwnership record = {};
+	struct stat st;
+	int fd = openRelativeDirectory(rootFd, rel);
+
+	if (fd < 0) {
+		if (errno == ENOENT) {
+			return true;
+		}
+		return failed("open", rel);
+	}
+	ssize_t got = fgetxattr(fd, attribute, &record, sizeof(record));
+	if (got == (ssize_t) sizeof(record)) {
+		record.known &= systemOwnerKnown | systemBirthKnown;
+	} else if (got == (ssize_t) offsetof(SystemOwnership, uid)) {
+		record.known = systemBirthKnown;
+	} else if (got == 4) {
+		uint32_t flags = record.flags;
+		record = {};
+		record.flags = flags;
+	} else {
+		record = {};
+	}
+	record.uid = uid;
+	record.gid = gid;
+	record.mode = mode & 07777;
+	record.known |= systemOwnerKnown;
+	if (fsetxattr(fd, attribute, &record, sizeof(record), 0) != 0) {
+		close(fd);
+		return failed("set the owner of", rel);
+	}
+	if (setMode) {
+		if (fstat(fd, &st) != 0 || !S_ISDIR(st.st_mode)) {
+			close(fd);
+			errno = ENOTDIR;
+			return failed("inspect", rel);
+		}
+		if (fchmod(fd, hostModeFor(uid, gid, mode, true, userUid, userGid)) != 0) {
+			close(fd);
+			return failed("set the permissions of", rel);
+		}
+	}
+	close(fd);
+	return true;
+}
+
+bool fixSystemDirectoryOwners(int prefixFd, uid_t userUid, gid_t userGid) {
+	static const struct { const char* path; uint32_t uid, gid; mode_t mode; } directories[] = {
+		{ "", 0, 0, 0755 },
+		{ "private", 0, 0, 0755 },
+		{ "private/etc", 0, 0, 0755 },
+		{ "private/tmp", 0, 0, 01777 },
+		{ "private/var", 0, 0, 0755 },
+		{ "private/var/tmp", 0, 0, 01777 },
+		{ "Users", 0, 80, 0755 },
+	};
+	static const char* const links[] = { "var", "tmp", "etc" };
+	bool ok = true;
+
+	for (const auto& entry: directories) {
+		// The root keeps its host permissions for the server's control files and the bind directories;
+		// libsystem_kernel enforces its recorded owner and mode.
+		ok = setSystemOwner(prefixFd, entry.path, entry.uid, entry.gid, entry.mode, userUid, userGid, entry.path[0] != '\0') && ok;
+	}
+	for (const char* name: links) {
+		struct stat st;
+		if (fstatat(prefixFd, name, &st, AT_SYMLINK_NOFOLLOW) == 0 && S_ISLNK(st.st_mode)) {
+			if (fchownat(prefixFd, name, 0, 0, AT_SYMLINK_NOFOLLOW) != 0) {
+				ok = failed("set the owner of", name) && ok;
+			}
+		}
+	}
+	return ok;
 }
 
 bool isPlainOptionPath(std::string_view path) {
