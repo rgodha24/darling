@@ -21,11 +21,18 @@
 #import "WKStubForwarding.h"
 
 // The new implementation is 64-bit only, like WebKit2 on macOS; the 32-bit slice keeps the stub.
+// No renderer is attached to this stub: settings whose engine hook is WPE's
+// webkit_settings_set_enable_media_stream or webkit_settings_set_javascript_can_access_clipboard
+// are stored here for a backend to read, not applied. WPE's public WebKitSettings has no DOM
+// paste setting, so DOMPasteAllowed has no engine hook even with a WPE renderer.
 #if __LP64__
 
 @implementation WKPreferences {
     BOOL _allowFileAccess;
     BOOL _developerExtrasEnabled;
+    BOOL _mediaDevicesEnabled;
+    BOOL _javaScriptCanAccessClipboard;
+    BOOL _domPasteAllowed;
 }
 
 @synthesize minimumFontSize = _minimumFontSize;
@@ -54,6 +61,17 @@
 - (void)_setAllowFileAccessFromFileURLs:(BOOL)flag { _allowFileAccess = flag; }
 - (BOOL)_developerExtrasEnabled { return _developerExtrasEnabled; }
 - (void)_setDeveloperExtrasEnabled:(BOOL)flag { _developerExtrasEnabled = flag; }
+- (BOOL)_fullScreenEnabled { return [self isElementFullscreenEnabled]; }
+- (void)_setFullScreenEnabled:(BOOL)flag { [self setElementFullscreenEnabled:flag]; }
+// WPE hook: webkit_settings_set_enable_media_stream; no engine in this stub.
+- (BOOL)_mediaDevicesEnabled { return _mediaDevicesEnabled; }
+- (void)_setMediaDevicesEnabled:(BOOL)flag { _mediaDevicesEnabled = flag; }
+// WPE hook: webkit_settings_set_javascript_can_access_clipboard; no engine in this stub.
+- (BOOL)_javaScriptCanAccessClipboard { return _javaScriptCanAccessClipboard; }
+- (void)_setJavaScriptCanAccessClipboard:(BOOL)flag { _javaScriptCanAccessClipboard = flag; }
+// No public WPE/WebKitSettings hook for DOM paste; stored only.
+- (BOOL)_domPasteAllowed { return _domPasteAllowed; }
+- (void)_setDOMPasteAllowed:(BOOL)flag { _domPasteAllowed = flag; }
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
@@ -67,7 +85,8 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 #pragma clang diagnostic ignored "-Wincomplete-implementation"
 #import <objc/runtime.h>
 
-static char kMinimumFontSize, kWindows, kJavaScript, kTabFocus, kAllowFileAccess, kDeveloperExtras;
+static char kMinimumFontSize, kWindows, kJavaScript, kTabFocus, kAllowFileAccess, kDeveloperExtras,
+    kMediaDevices, kClipboard, kDOMPaste;
 
 static void setFlag(id object, const void *key, BOOL value) {
     objc_setAssociatedObject(object, key, [NSNumber numberWithBool:value], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -98,6 +117,14 @@ static void setFlag(id object, const void *key, BOOL value) {
 - (void)_setAllowFileAccessFromFileURLs:(BOOL)flag { setFlag(self, &kAllowFileAccess, flag); }
 - (BOOL)_developerExtrasEnabled { return [objc_getAssociatedObject(self, &kDeveloperExtras) boolValue]; }
 - (void)_setDeveloperExtrasEnabled:(BOOL)flag { setFlag(self, &kDeveloperExtras, flag); }
+- (BOOL)_fullScreenEnabled { return [self isElementFullscreenEnabled]; }
+- (void)_setFullScreenEnabled:(BOOL)flag { [self setElementFullscreenEnabled:flag]; }
+- (BOOL)_mediaDevicesEnabled { return [objc_getAssociatedObject(self, &kMediaDevices) boolValue]; }
+- (void)_setMediaDevicesEnabled:(BOOL)flag { setFlag(self, &kMediaDevices, flag); }
+- (BOOL)_javaScriptCanAccessClipboard { return [objc_getAssociatedObject(self, &kClipboard) boolValue]; }
+- (void)_setJavaScriptCanAccessClipboard:(BOOL)flag { setFlag(self, &kClipboard, flag); }
+- (BOOL)_domPasteAllowed { return [objc_getAssociatedObject(self, &kDOMPaste) boolValue]; }
+- (void)_setDOMPasteAllowed:(BOOL)flag { setFlag(self, &kDOMPaste, flag); }
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 

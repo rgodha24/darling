@@ -26,6 +26,7 @@
 @implementation WKWebViewConfiguration {
     NSMutableDictionary<NSString *, id <WKURLSchemeHandler>> *_schemeHandlers;
     BOOL _allowUniversalAccess;
+    BOOL _drawsBackground;
 }
 
 @synthesize processPool = _processPool;
@@ -49,6 +50,7 @@
         _websiteDataStore = [WKWebsiteDataStore defaultDataStore];
         _defaultWebpagePreferences = [WKWebpagePreferences new];
         _allowsPictureInPictureMediaPlayback = YES;
+        _drawsBackground = YES;
         _schemeHandlers = [NSMutableDictionary new];
     }
     return self;
@@ -71,6 +73,7 @@
     copy.limitsNavigationsToAppBoundDomains = _limitsNavigationsToAppBoundDomains;
     [copy->_schemeHandlers addEntriesFromDictionary:_schemeHandlers];
     copy->_allowUniversalAccess = _allowUniversalAccess;
+    copy->_drawsBackground = _drawsBackground;
     return copy;
 }
 
@@ -91,6 +94,8 @@
 // only the underscored accessors exist. The value is only stored: the renderer is not told.
 - (BOOL)_allowUniversalAccessFromFileURLs { return _allowUniversalAccess; }
 - (void)_setAllowUniversalAccessFromFileURLs:(BOOL)flag { _allowUniversalAccess = flag; }
+- (BOOL)_drawsBackground { return _drawsBackground; }
+- (void)_setDrawsBackground:(BOOL)flag { _drawsBackground = flag; }
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
@@ -105,7 +110,7 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 #import <objc/runtime.h>
 
 static char kProcessPool, kPreferences, kContentController, kDataStore, kSchemeHandlers, kApplicationName,
-    kSuppresses, kAirPlay, kMediaTypes, kAppBound, kUniversalAccess;
+    kSuppresses, kAirPlay, kMediaTypes, kAppBound, kUniversalAccess, kDrawsBackground;
 
 #define WKR_SET(key, value, policy) objc_setAssociatedObject(self, &(key), (value), (policy))
 #define WKR_SET_NUMBER(key, number) WKR_SET(key, (number), OBJC_ASSOCIATION_RETAIN_NONATOMIC)
@@ -120,6 +125,7 @@ static char kProcessPool, kPreferences, kContentController, kDataStore, kSchemeH
         WKR_SET(kContentController, [[[WKUserContentController alloc] init] autorelease], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         // there is no data store object in this slice; the runner uses WebKit's default
         WKR_SET(kSchemeHandlers, [NSMutableDictionary dictionary], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        WKR_SET_NUMBER(kDrawsBackground, [NSNumber numberWithBool:YES]);
     }
     return self;
 }
@@ -146,6 +152,8 @@ static char kProcessPool, kPreferences, kContentController, kDataStore, kSchemeH
 // Only stored, see above.
 - (BOOL)_allowUniversalAccessFromFileURLs { return [WKR_GET(kUniversalAccess) boolValue]; }
 - (void)_setAllowUniversalAccessFromFileURLs:(BOOL)flag { WKR_SET_NUMBER(kUniversalAccess, [NSNumber numberWithBool:flag]); }
+- (BOOL)_drawsBackground { return [WKR_GET(kDrawsBackground) boolValue]; }
+- (void)_setDrawsBackground:(BOOL)flag { WKR_SET_NUMBER(kDrawsBackground, [NSNumber numberWithBool:flag]); }
 
 // A copy refers to the same process pool, preferences, content controller and data store.
 - (id)copyWithZone:(NSZone *)zone {
@@ -161,6 +169,7 @@ static char kProcessPool, kPreferences, kContentController, kDataStore, kSchemeH
     [copy setLimitsNavigationsToAppBoundDomains:[self limitsNavigationsToAppBoundDomains]];
     [objc_getAssociatedObject(copy, &kSchemeHandlers) addEntriesFromDictionary:WKR_GET(kSchemeHandlers)];
     [copy _setAllowUniversalAccessFromFileURLs:[self _allowUniversalAccessFromFileURLs]];
+    [copy _setDrawsBackground:[self _drawsBackground]];
     return copy;
 }
 

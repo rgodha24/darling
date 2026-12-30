@@ -74,6 +74,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)invalidate;
 
 @optional
+// Paint the page into the current graphics context of the view. The view has already
+// painted its own background (unless drawsBackground is off); a renderer whose page has
+// no CSS background must leave those pixels transparent rather than paint white, and
+// must honour drawsBackgroundDidChange: so a view with drawsBackground off shows through.
+- (void)drawRect:(NSRect)rect;
 // The view changed whether it draws its background; a backend that renders sends it on.
 - (void)drawsBackgroundDidChange:(BOOL)drawsBackground;
 

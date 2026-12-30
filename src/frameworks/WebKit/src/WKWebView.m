@@ -40,6 +40,10 @@ static BOOL handlesURLScheme(NSString *urlScheme) {
 
 static Class <WKWebViewBackend> gBackendClass;
 
+@interface WKWebViewConfiguration (WKRDrawsBackground)
+- (BOOL)_drawsBackground;
+@end
+
 @interface WKWebView () <WKWebViewBackendClient>
 @property (nullable, nonatomic, readwrite, copy) NSString *title;
 @property (nullable, nonatomic, readwrite, copy) NSURL *URL;
@@ -107,7 +111,7 @@ static Class <WKWebViewBackend> gBackendClass;
     _title = @"";
     _allowsLinkPreview = YES;
     _pageZoom = 1.0;
-    _drawsBackground = YES;
+    _drawsBackground = [(id)_configuration respondsToSelector:@selector(_drawsBackground)] ? [(id)_configuration _drawsBackground] : YES;
     Class cls = gBackendClass ?: [WKUnavailableWebViewBackend class];
     _backend = [[cls alloc] initWithClient:self configuration:_configuration];
 }
@@ -194,6 +198,31 @@ static Class <WKWebViewBackend> gBackendClass;
     if (_backgroundColor != color) {
         _backgroundColor = [color copy];
         [self setNeedsDisplay:YES];
+    }
+}
+
+- (nullable NSColor *)_backgroundColor {
+    return _backgroundColor;
+}
+
+- (void)_setBackgroundColor:(nullable NSColor *)color {
+    [self setBackgroundColor:color];
+}
+
+- (BOOL)isOpaque {
+    return _drawsBackground && (_backgroundColor == nil || [_backgroundColor alphaComponent] >= 1.0);
+}
+
+// The view paints its own background when it draws one; with drawsBackground off the
+// window or whatever is behind the view shows through.
+- (void)drawRect:(NSRect)rect {
+    if (_drawsBackground) {
+        NSColor *color = _backgroundColor ?: _underPageBackgroundColor ?: [NSColor whiteColor];
+        [color set];
+        NSRectFill(rect);
+    }
+    if ([_backend respondsToSelector:@selector(drawRect:)]) {
+        [(id)_backend drawRect:rect];
     }
 }
 
@@ -488,7 +517,7 @@ static Class <WKWebViewBackend> gBackendClass;
     state->title = @"";
     state->pageZoom = 1.0;
     state->allowsLinkPreview = YES;
-    state->drawsBackground = YES;
+    state->drawsBackground = [(id)state->configuration respondsToSelector:@selector(_drawsBackground)] ? [(id)state->configuration _drawsBackground] : YES;
     objc_setAssociatedObject(self, &kState, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (!cls && [WKRWebViewBackend isAvailable]) {
         cls = [WKRWebViewBackend class];
@@ -530,8 +559,11 @@ static Class <WKWebViewBackend> gBackendClass;
 }
 
 - (void)drawRect:(NSRect)rect {
-    [[NSColor whiteColor] set];
-    NSRectFill(rect);
+    if ([self _state]->drawsBackground) {
+        NSColor *color = [self _state]->backgroundColor ?: [self _state]->underPageBackgroundColor ?: [NSColor whiteColor];
+        [color set];
+        NSRectFill(rect);
+    }
     [[self _state]->backend drawRect:rect];
 }
 
@@ -608,13 +640,17 @@ static Class <WKWebViewBackend> gBackendClass;
     NSColor *copy = [color copy];
     [[self _state]->underPageBackgroundColor release];
     [self _state]->underPageBackgroundColor = copy;
+    [self setNeedsDisplay:YES];
 }
 - (nullable NSColor *)backgroundColor { return [[[self _state]->backgroundColor retain] autorelease]; }
 - (void)setBackgroundColor:(nullable NSColor *)color {
     NSColor *copy = [color copy];
     [[self _state]->backgroundColor release];
     [self _state]->backgroundColor = copy;
+    [self setNeedsDisplay:YES];
 }
+- (nullable NSColor *)_backgroundColor { return [self backgroundColor]; }
+- (void)_setBackgroundColor:(nullable NSColor *)color { [self setBackgroundColor:color]; }
 
 - (NSString *)customUserAgent { return [[[self _state]->customUserAgent retain] autorelease]; }
 - (void)setCustomUserAgent:(NSString *)userAgent {
