@@ -512,7 +512,9 @@ auto result = DynamicVK::vkEnumeratePhysicalDevices(globalInstance, &count, null
 		acceptedTypes.push_back(props.deviceType);
 	}
 
-	for (size_t index: orderDevices(acceptedTypes)) {
+	const char* software = std::getenv("DARLING_METAL_SOFTWARE_DEVICE");
+	const bool softwareDevices = software && (software[0] == '1' || software[0] == 't' || software[0] == 'T');
+	for (size_t index: orderDevices(acceptedTypes, softwareDevices)) {
 		// All clients, including shared_from_this(), use this control block.
 		// Release the instance after destruction even if weak device observers remain.
 		auto device = std::shared_ptr<PrivateDevice>(new PrivateDevice(accepted[index]),

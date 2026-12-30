@@ -28,13 +28,19 @@ namespace Indium {
 	 * offered, as indices into `types`. The first one is the default device.
 	 *
 	 * Devices are ranked by deviceTypeRank(), keeping the loader's order among devices of equal rank.
-	 * A Mac has no software Metal device, so a CPU rasterizer (llvmpipe, lavapipe, SwiftShader) is only
-	 * offered when there is no GPU at all.
+	 * A Mac without a usable GPU has no Metal device, so when every device is a CPU rasterizer
+	 * (llvmpipe, lavapipe, SwiftShader) none is offered unless softwareDevices is true.
 	 */
-	inline std::vector<size_t> orderDevices(const std::vector<VkPhysicalDeviceType>& types) {
+	inline std::vector<size_t> orderDevices(const std::vector<VkPhysicalDeviceType>& types, bool softwareDevices = false) {
 		const bool haveGPU = std::any_of(types.begin(), types.end(), [](VkPhysicalDeviceType type) {
 			return deviceTypeRank(type) > 0;
 		});
+		const bool onlyCPU = !types.empty() && std::all_of(types.begin(), types.end(), [](VkPhysicalDeviceType type) {
+			return type == VK_PHYSICAL_DEVICE_TYPE_CPU;
+		});
+		if (onlyCPU && !softwareDevices) {
+			return {};
+		}
 
 		std::vector<size_t> order;
 		for (size_t i = 0; i < types.size(); ++i) {

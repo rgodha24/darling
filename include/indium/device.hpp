@@ -425,7 +425,8 @@ namespace Indium {
 
 	/**
 	 * All devices Indium can use, the default one first. GPUs come before other devices, discrete GPUs
-	 * first; a CPU rasterizer is only listed when there is no GPU.
+	 * first. A host whose only devices are CPU rasterizers lists none, unless
+	 * DARLING_METAL_SOFTWARE_DEVICE is set to a value starting with 1, t or T.
 	 */
 	std::vector<std::shared_ptr<Device>> copyAllDevices();
 };
