@@ -74,6 +74,16 @@ devname_r(dev_t dev, mode_t type, char *buf, int len)
 	register struct dirent *dirp;
 	struct stat sb;
 	char _buf[sizeof(_PATH_DEV) + MAXNAMLEN];
+	unsigned int maj = ((unsigned int)dev >> 24) & 0xff;
+	unsigned int min = (unsigned int)dev & 0xffffff;
+
+	if (type == S_IFCHR && maj >= 136 && maj <= 143) {
+		unsigned int index = (maj - 136) * 256 + min;
+		if (len < (int)sizeof("ttys000"))
+			return (NULL);
+		snprintf(buf, len, "ttys%03u", index);
+		return (buf);
+	}
 
 	strcpy(_buf, _PATH_DEV);
 
