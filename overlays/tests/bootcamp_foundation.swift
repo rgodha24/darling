@@ -3,6 +3,7 @@
 import Foundation
 
 var failures = 0
+setvbuf(stdout, nil, _IONBF, 0)
 func check(_ condition: Bool, _ label: String) {
     print(condition ? "ok:" : "FAIL:", label)
     if !condition { failures += 1 }
@@ -22,17 +23,17 @@ check(emptyCount == 0, "for-in over an empty NSArray")
 
 // Dictionary literals, and enumerating keys through NSEnumerator.
 let literal: NSDictionary = ["one": 1, "two": "zwei", 3: [1, 2]]
-check(literal.count() == 3, "NSDictionary literal count")
+check(literal.count == 3, "NSDictionary literal count")
 check(literal.object(forKey: "one") as? Int == 1 && literal.object(forKey: "two") as? String == "zwei"
       && literal.object(forKey: 3) as? [Int] == [1, 2], "NSDictionary literal values")
 var keys: [String] = []
 for key in literal.keyEnumerator() { keys.append("\(key)") }
 check(Set(keys) == ["one", "two", "3"], "for-in over keyEnumerator (\(keys))")
 let emptyLiteral: NSDictionary = [:]
-check(emptyLiteral.count() == 0, "empty NSDictionary literal")
+check(emptyLiteral.count == 0, "empty NSDictionary literal")
 let mutableLiteral: NSMutableDictionary = ["a": 1]
 mutableLiteral.setObject(2, forKey: "b" as NSString)
-check(mutableLiteral.count() == 2 && mutableLiteral.object(forKey: "a") as? Int == 1
+check(mutableLiteral.count == 2 && mutableLiteral.object(forKey: "a") as? Int == 1
       && mutableLiteral.object(forKey: "b") as? Int == 2, "NSMutableDictionary literal stays mutable")
 
 // NSPredicate(format:) with variadic arguments.
@@ -43,7 +44,7 @@ check(NSPredicate(format: "name == %@ AND capacity < %d", "disk", 10).evaluate(w
 check(NSPredicate(format: "TRUEPREDICATE").evaluate(with: nil), "predicate without arguments")
 
 // CocoaError.
-let exists = NSError(domain: NSCocoaErrorDomain, code: 516, userInfo: nil)! as Error
+let exists = NSError(domain: NSCocoaErrorDomain, code: 516, userInfo: nil) as Error
 check(CocoaError.fileWriteFileExists.rawValue == 516 && CocoaError.Code.fileWriteFileExists == CocoaError.fileWriteFileExists,
       "CocoaError.fileWriteFileExists")
 do {
@@ -54,9 +55,9 @@ do {
     check(false, "catch CocoaError.fileWriteFileExists (got \(error))")
 }
 check((exists as? CocoaError)?.code == .fileWriteFileExists, "NSError as? CocoaError")
-let noPermission = NSError(domain: NSCocoaErrorDomain, code: 513, userInfo: nil)! as Error
+let noPermission = NSError(domain: NSCocoaErrorDomain, code: 513, userInfo: nil) as Error
 check((noPermission as? CocoaError)?.code != .fileWriteFileExists, "another Cocoa code doesn't match")
-check((NSError(domain: "other", code: 516, userInfo: nil)! as Error as? CocoaError) == nil, "another domain doesn't bridge")
+check((NSError(domain: "other", code: 516, userInfo: nil) as Error as? CocoaError) == nil, "another domain doesn't bridge")
 check(CocoaError(.fileWriteFileExists)._nsError._domain == NSCocoaErrorDomain
       && CocoaError(.fileWriteFileExists)._nsError._code == 516, "CocoaError(code) builds an NSError")
 
@@ -82,7 +83,7 @@ if let dirPointer = mkdtemp(&template) {
     check(all == ["a.txt", "sub", "b.txt"], "enumerator(at:) visits every item (\(all))")
     let withKeys = names(manager.enumerator(at: URL(fileURLWithPath: dir),
                                             includingPropertiesForKeys: [URLResourceKey(rawValue: "NSURLIsDirectoryKey")],
-                                            options: NSDirectoryEnumerationOptions(rawValue: 0),
+                                            options: FileManager.DirectoryEnumerationOptions(rawValue: 0),
                                             errorHandler: { _, _ in true }))
     check(withKeys == all, "enumerator(at:) with keys and an error handler (\(withKeys))")
 

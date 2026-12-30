@@ -106,7 +106,7 @@ private final class _FileHandleByteSource: _AsyncByteSource, @unchecked Sendable
 }
 
 /// Collects the body of a data task as it arrives.
-private final class _URLSessionByteSource: NSObject, _AsyncByteSource, NSURLSessionDataDelegate, @unchecked Sendable {
+private final class _URLSessionByteSource: NSObject, _AsyncByteSource, URLSessionDataDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var chunks: [Data] = []
     private var finished = false
@@ -141,7 +141,7 @@ private final class _URLSessionByteSource: NSObject, _AsyncByteSource, NSURLSess
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
-                    completionHandler: @escaping (NSURLSessionResponseDisposition) -> Void) {
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
         lock.lock()
         self.response = response
         let continuation = responseContinuation

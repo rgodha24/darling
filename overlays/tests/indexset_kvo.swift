@@ -40,7 +40,7 @@ do {
     check(false, "filteredIndexSet threw an unexpected error")
 }
 let ns = set as NSIndexSet
-check(ns.count() == 5 && ns.firstIndex() == 1, "IndexSet bridges to NSIndexSet")
+check(ns.count == 5 && ns.firstIndex == 1, "IndexSet bridges to NSIndexSet")
 check((ns as IndexSet) == set, "NSIndexSet bridges back and ==")
 
 // Key-value observing

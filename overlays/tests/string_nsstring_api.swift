@@ -17,7 +17,7 @@ check(latin1.withUnsafeBufferPointer { String(cString: $0.baseAddress!, encoding
 let french = Locale(identifier: "fr_FR")
 // Darling's -initWithFormat:locale:arguments: does not yet apply the locale's decimal separator, so compare with it.
 let formatted = String(format: "%.1f", locale: french, 1.5)
-let objcFormatted = withVaList([1.5]) { NSString(format: "%.1f", locale: french, arguments: $0)! as String }
+let objcFormatted = withVaList([1.5]) { NSString(format: "%.1f", locale: french, arguments: $0) as String }
 check(formatted == objcFormatted, "format:locale: forwards to -initWithFormat:locale:arguments: (\(formatted))")
 check(String(format: "%d-%@", locale: nil, arguments: [7, "x"]) == "7-x", "format:locale:arguments: with nil locale")
 

@@ -227,7 +227,7 @@ extension Float : CKRecordValueProtocol, CKObjCRecordValueConvertible {
 @available(macOS 10.10, iOS 8.0, watchOS 3.0, *)
 extension Array : CKRecordValueProtocol, CKObjCRecordValueConvertible where Element: CKRecordValueProtocol  {
     fileprivate func objcRecordValue() -> __CKRecordObjCValue {
-        let retVal: NSMutableArray = NSMutableArray()! // Darling: init imports as optional
+        let retVal: NSMutableArray = NSMutableArray()
         self.forEach { retVal.add($0.asObjCRecordValue()) }
         return retVal
     }

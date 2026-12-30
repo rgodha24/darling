@@ -21,7 +21,7 @@ extension FileManager {
     @nonobjc
     public func replaceItemAt(_ originalItemURL: URL, withItemAt newItemURL: URL,
                               backupItemName: String? = nil,
-                              options: NSFileManagerItemReplacementOptions = []) throws -> URL? {
+                              options: FileManager.ItemReplacementOptions = []) throws -> URL? {
         var result: NSURL?
         try replaceItem(at: originalItemURL, withItemAt: newItemURL, backupItemName: backupItemName,
                         options: options, resultingItemURL: &result)
@@ -31,15 +31,19 @@ extension FileManager {
     @available(macOS 10.6, iOS 4.0, *)
     @nonobjc
     public func enumerator(at url: URL, includingPropertiesForKeys keys: [URLResourceKey]?,
-                           options mask: NSDirectoryEnumerationOptions = NSDirectoryEnumerationOptions(rawValue: 0),
+                           options mask: FileManager.DirectoryEnumerationOptions = FileManager.DirectoryEnumerationOptions(rawValue: 0),
                            errorHandler handler: ((URL, Error) -> Bool)? = nil) -> FileManager.DirectoryEnumerator? {
-        return enumerator(at: url, includingPropertiesForKeys: keys.map { $0.map { $0.rawValue } },
-                          options: mask, errorHandler: { (url: URL?, error: Error?) -> Bool in
-            guard let h = handler else { return true }
-            guard let url = url, let error = error else {
-                fatalError("FileManager.enumerator(at:) error handler called without a URL or an error")
-            }
-            return h(url, error)
-        })
+        // The Objective-C method imports with this method's own signature, so a plain call would call this method.
+        typealias EnumeratorAtURL = @convention(c) (
+            FileManager, Selector, NSURL, NSArray?, UInt, (@convention(block) (NSURL, NSError) -> Bool)?
+        ) -> FileManager.DirectoryEnumerator?
+        let selector = Selector(("enumeratorAtURL:includingPropertiesForKeys:options:errorHandler:"))
+        let implementation = unsafeBitCast(method(for: selector), to: EnumeratorAtURL.self)
+        // Not handler.map: Swift 6.3 gives a block of the wrong representation there.
+        var block: (@convention(block) (NSURL, NSError) -> Bool)?
+        if let handler {
+            block = { url, error in handler(url as URL, error) }
+        }
+        return implementation(self, selector, url as NSURL, keys.map { $0 as NSArray }, mask.rawValue, block)
     }
 }

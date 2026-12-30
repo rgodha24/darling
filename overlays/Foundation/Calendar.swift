@@ -134,7 +134,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
     /// This calendar does not track changes that the user makes to their preferences.
     public static var current : Calendar {
         // Darling's CoreFoundation can't create every locale's calendar (+currentCalendar is then nil).
-        let reference = (NSCalendar.currentCalendar() as? NSCalendar) ?? Calendar._makeReference(.gregorian)
+        let reference = _unbridged(NSCalendar.self, #selector(getter: NSCalendar.current)) ?? Calendar._makeReference(.gregorian)
         return Calendar(adoptingReference: reference, autoupdating: false)
     }
 
@@ -144,11 +144,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
     ///
     /// - note: The autoupdating Calendar will only compare equal to another autoupdating Calendar.
     public static var autoupdatingCurrent : Calendar {
-        if let reference = NSCalendar.autoupdatingCurrentCalendar() as? NSCalendar, reference.calendarIdentifier != nil {
-            return Calendar(adoptingReference: reference, autoupdating: true)
-        }
-        // NSAutoCalendar wraps a nil calendar when +currentCalendar is nil.
-        return Calendar(adoptingReference: Calendar._makeReference(.gregorian), autoupdating: true)
+        return Calendar(adoptingReference: _unbridged(NSCalendar.self, #selector(getter: NSCalendar.autoupdatingCurrent))!, autoupdating: true)
     }
 
     // MARK: -
@@ -192,7 +188,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
 
     /// The identifier of the calendar.
     public var identifier : Identifier {
-        return Calendar._fromNSCalendarIdentifier(_ns.calendarIdentifier ?? "")
+        return Calendar._fromNSCalendarIdentifier(_ns.calendarIdentifier)
     }
 
     /// The locale of the calendar.
@@ -208,7 +204,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
     /// The time zone of the calendar.
     public var timeZone : TimeZone {
         get {
-            return _ns.timeZone ?? TimeZone.current
+            return _ns.timeZone
         }
         set {
             _applyMutation { $0.timeZone = newValue }
@@ -495,7 +491,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
             components.month = (components.month ?? 0) + 3 * quarter
             components.quarter = nil
         }
-        return _ns.date(byAdding: components._bridgeToObjectiveC(), to: date, options: wrappingComponents ? 1 /* NSCalendarWrapComponents */ : 0)
+        return _ns.date(byAdding: components, to: date, options: wrappingComponents ? .wrapComponents : [])
     }
 
     /// Returns a new `Date` representing the date calculated by adding an amount of a specific component to a given date.
@@ -532,7 +528,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
             guard let start = calendar.date(from: startOfYear) else { return nil }
             return calendar.date(byAdding: .day, value: dayOfYear - 1, to: start)
         }
-        return calendar._ns.date(from: components._bridgeToObjectiveC())
+        return calendar._ns.date(from: components)
     }
 
     /// Returns all the date components of a date, using the calendar time zone.
@@ -553,8 +549,8 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
         // As upstream, asking for the month also reports isLeapMonth: the recurrence code compares it with false.
         let wantsLeapMonth = units.remove(.isLeapMonth) != nil || units.contains(.month)
         let wantsRepeatedDay = units.remove(.isRepeatedDay) != nil
-        let flags = Int(bitPattern: Calendar._toCalendarUnit(units).rawValue)
-        var result = DateComponents._unconditionallyBridgeFromObjectiveC(_ns.components(flags, from: date))
+        let flags = Calendar._toCalendarUnit(units)
+        var result = _ns.components(flags, from: date)
         if wantsDayOfYear { result.dayOfYear = ordinality(of: .day, in: .year, for: date) }
         if wantsLeapMonth { result.isLeapMonth = _isLeapMonth(date) }
         if wantsRepeatedDay { result.isRepeatedDay = false }
@@ -593,8 +589,8 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
             units.remove(.quarter)
             units.insert(.month)
         }
-        let flags = Int(bitPattern: Calendar._toCalendarUnit(units).rawValue)
-        var result = DateComponents._unconditionallyBridgeFromObjectiveC(_ns.components(flags, from: start, to: end, options: 0))
+        let flags = Calendar._toCalendarUnit(units)
+        var result = _ns.components(flags, from: start, to: end, options: [])
         if components.contains(.quarter), let months = result.month {
             result.quarter = months / 3
             result.month = components.contains(.month) ? months % 3 : nil
@@ -1101,13 +1097,13 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible {
             gregorian.firstWeekday = 2
             gregorian.minimumDaysInFirstWeek = 4
         }
-        return gregorian ?? (NSCalendar.currentCalendar() as! NSCalendar)
+        return gregorian ?? _unbridged(NSCalendar.self, #selector(getter: NSCalendar.current))!
     }
 
     /// Copies a calendar with its settings; Darling's -copyWithZone: only keeps the identifier.
     private static func _copy(_ reference: NSCalendar) -> NSCalendar {
-        let copy = NSCalendar(calendarIdentifier: reference.calendarIdentifier ?? "")
-            ?? _makeReference(_fromNSCalendarIdentifier(reference.calendarIdentifier ?? ""))
+        let copy = NSCalendar(calendarIdentifier: reference.calendarIdentifier)
+            ?? _makeReference(_fromNSCalendarIdentifier(reference.calendarIdentifier))
         copy.locale = reference.locale
         copy.timeZone = reference.timeZone
         copy.firstWeekday = reference.firstWeekday

@@ -11,7 +11,7 @@ extension PersonNameComponents {
             case long
             case abbreviated
 
-            fileprivate var formatterStyle: NSPersonNameComponentsFormatterStyle {
+            fileprivate var formatterStyle: PersonNameComponentsFormatter.Style {
                 switch self {
                 case .short: return .short
                 case .medium: return .medium
@@ -38,7 +38,7 @@ extension PersonNameComponents {
         public func format(_ value: PersonNameComponents) -> String {
             let formatter = personNameFormatter(locale: locale)
             formatter.style = style.formatterStyle
-            return formatter.string(from: value._bridgeToObjectiveC())
+            return formatter.string(from: value)
         }
 
         public var parseStrategy: ParseStrategy {
@@ -58,7 +58,7 @@ extension PersonNameComponents {
             guard let components = formatter.personNameComponents(from: value) else {
                 throw CocoaError(.formatting)
             }
-            return PersonNameComponents._unconditionallyBridgeFromObjectiveC(components)
+            return components
         }
     }
 

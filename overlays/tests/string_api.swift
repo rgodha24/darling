@@ -13,7 +13,7 @@ check(trimmed == "Héllo, Wörld 🦀", "trimmingCharacters(in:) (\(trimmed))")
 check("a,b,,c".components(separatedBy: ",") == ["a", "b", "", "c"], "components(separatedBy: String)")
 check("a b\tc".components(separatedBy: .whitespaces) == ["a", "b", "c"], "components(separatedBy: CharacterSet)")
 check("one two one".replacingOccurrences(of: "one", with: "1") == "1 two 1", "replacingOccurrences")
-check("Hello".replacingOccurrences(of: "l", with: "L", options: NSStringCompareOptions(rawValue: 0), range: nil) == "HeLLo", "replacingOccurrences with options")
+check("Hello".replacingOccurrences(of: "l", with: "L", options: NSString.CompareOptions(rawValue: 0), range: nil) == "HeLLo", "replacingOccurrences with options")
 check("Color".range(of: "color", options: .caseInsensitive) != nil && "Color".range(of: "color") == nil, "range(of:options: .caseInsensitive)")
 check("a10".compare("a9", options: .numeric) == .orderedDescending, "compare(_:options: .numeric)")
 check(trimmed.contains("Wörld") && !trimmed.contains("world") && !trimmed.contains(""), "contains")
@@ -44,7 +44,7 @@ check("ab".padding(toLength: 5, withPad: "-", startingAt: 0) == "ab---", "paddin
 // Darling's -enumerateSubstringsInRange: decodes the enumeration kind as bit flags (by words also matches by
 // paragraphs), so compare with NSString directly and check that the ranges map back to the same substrings.
 let sentence = "héllo wörld 🦀 end"
-let byWords = NSStringEnumerationOptions(rawValue: 3)
+let byWords = NSString.EnumerationOptions(rawValue: 3)
 var swiftPieces: [String] = []
 var rangesMatch = true
 sentence.enumerateSubstrings(in: sentence.index(sentence.startIndex, offsetBy: 1)..., options: byWords) { piece, range, _, _ in
@@ -68,7 +68,7 @@ tail.enumerateSubstrings(in: tail.startIndex..., options: byWords) { piece, rang
 check(!tailPieces.isEmpty && tailPieces.joined().hasPrefix("wörld") && tailRangesMatch,
       "enumerateSubstrings on a Substring (\(tailPieces))")
 var stops = 0
-sentence.enumerateSubstrings(in: sentence.startIndex..., options: NSStringEnumerationOptions(rawValue: 2 /* byComposedCharacterSequences */)) { _, _, _, stop in
+sentence.enumerateSubstrings(in: sentence.startIndex..., options: NSString.EnumerationOptions(rawValue: 2 /* byComposedCharacterSequences */)) { _, _, _, stop in
     stops += 1
     stop = true
 }

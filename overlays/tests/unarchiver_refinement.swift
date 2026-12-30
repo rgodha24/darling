@@ -9,7 +9,7 @@ func check(_ condition: Bool, _ label: String) {
 }
 
 let original = NSNumber(value: 42)
-let data = NSKeyedArchiver.archivedData(withRootObject: original)!
+let data = NSKeyedArchiver.archivedData(withRootObject: original)
 
 // This is the exact call shape OpenSwiftUI's AccessibilityNumber.swift uses.
 let decoded = try NSKeyedUnarchiver.unarchivedObject(ofClass: NSNumber.self, from: data)

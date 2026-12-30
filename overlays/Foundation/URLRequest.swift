@@ -20,8 +20,8 @@ public typealias MutableURLRequest = NSMutableURLRequest
 
 public struct URLRequest : ReferenceConvertible, Equatable, Hashable {
     public typealias ReferenceType = NSURLRequest
-    public typealias CachePolicy = NSURLRequestCachePolicy
-    public typealias NetworkServiceType = NSURLRequestNetworkServiceType
+    public typealias CachePolicy = NSURLRequest.CachePolicy
+    public typealias NetworkServiceType = NSURLRequest.NetworkServiceType
 
     /*
      NSURLRequest has a fragile ivar layout that prevents the swift subclass approach here, so instead we keep an always mutable copy
@@ -43,7 +43,7 @@ public struct URLRequest : ReferenceConvertible, Equatable, Hashable {
     /// - parameter: cachePolicy The cache policy for the request. Defaults to `.useProtocolCachePolicy`.
     /// - parameter: timeoutInterval The timeout interval for the request. See the commentary for the `timeoutInterval` for more information on timeout intervals. Defaults to 60.0
     public init(url: URL, cachePolicy: CachePolicy = .useProtocolCachePolicy, timeoutInterval: TimeInterval = 60.0) {
-        let request = NSMutableURLRequest(url: url, cachePolicy: cachePolicy, timeoutInterval: timeoutInterval)!
+        let request = NSMutableURLRequest(url: url, cachePolicy: cachePolicy, timeoutInterval: timeoutInterval)
         _handle = _MutableHandle(adoptingReference: request)
     }
 

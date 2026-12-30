@@ -62,7 +62,7 @@ objc.givenName = "Changed"
 check(fromObjC.givenName == "Grace", "bridging from Objective-C copies")
 let objcPhonetic = NSPersonNameComponents()
 objcPhonetic.givenName = "GRAYS"
-objc.phoneticRepresentation = objcPhonetic
+objc.phoneticRepresentation = objcPhonetic as PersonNameComponents
 let fromObjCNested = PersonNameComponents._unconditionallyBridgeFromObjectiveC(objc)
 objc.phoneticRepresentation!.givenName = "X"
 check(fromObjCNested.phoneticRepresentation?.givenName == "GRAYS", "bridging from Objective-C copies phoneticRepresentation")

@@ -1,7 +1,8 @@
 import Foundation
 
 let bundle: Bundle = .main
-guard let path = bundle.bundlePath, !path.isEmpty else {
+let path = bundle.bundlePath
+guard !path.isEmpty else {
     fatalError("main bundle has no path")
 }
 

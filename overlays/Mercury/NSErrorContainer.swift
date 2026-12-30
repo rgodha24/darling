@@ -69,11 +69,7 @@ public struct NSErrorContainer: RawRepresentable, Codable {
 public extension NSError {
     convenience init(from decoder: Decoder) throws {
         let fields = try NSErrorContainer.decodeFields(from: decoder)
-        #if DARLING_MERCURY
-        self.init(domain: fields.domain, code: fields.code, userInfo: fields.userInfo)!
-        #else
         self.init(domain: fields.domain, code: fields.code, userInfo: fields.userInfo)
-        #endif
     }
 
     func encode(to encoder: Encoder) throws {

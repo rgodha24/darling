@@ -17,6 +17,18 @@
 
 @_exported import Foundation // Clang module
 
+// The result of a class getter as the Objective-C object itself: importing it bridges it to the Swift value type, whose
+// initializer asks for the autoupdating object again.
+internal func _unbridged<T : NSObject>(_ type: T.Type, _ getter: Selector) -> T? {
+    typealias Getter = @convention(c) (AnyClass, Selector) -> AnyObject?
+    let implementation = unsafeBitCast(type.method(for: getter), to: Getter.self)
+    return implementation(type, getter) as? T
+}
+
+private func _autoupdatingNSLocale() -> NSLocale {
+    return _unbridged(NSLocale.self, #selector(getter: NSLocale.autoupdatingCurrent))!
+}
+
 /**
  `Locale` encapsulates information about linguistic, cultural, and technological conventions and standards. Examples of information encapsulated by a locale include the symbol used for the decimal separator in numbers and the way dates are formatted.
 
@@ -25,7 +37,7 @@
 public struct Locale : Hashable, Equatable, ReferenceConvertible {
     public typealias ReferenceType = NSLocale
 
-    public typealias LanguageDirection = NSLocaleLanguageDirection
+    public typealias LanguageDirection = NSLocale.LanguageDirection
 
     fileprivate var _wrapped : NSLocale
     private var _autoupdating : Bool
@@ -36,12 +48,12 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     ///
     /// - note: The autoupdating Locale will only compare equal to another autoupdating Locale.
     public static var autoupdatingCurrent : Locale {
-        return Locale(adoptingReference: NSLocale.autoupdatingCurrent(), autoupdating: true)
+        return Locale(adoptingReference: _autoupdatingNSLocale(), autoupdating: true)
     }
 
     /// Returns the user's current locale.
     public static var current : Locale {
-        return Locale(adoptingReference: NSLocale.currentLocale() as! NSLocale, autoupdating: false)
+        return Locale(adoptingReference: _unbridged(NSLocale.self, #selector(getter: NSLocale.current))!, autoupdating: false)
     }
 
     // MARK: -
@@ -54,7 +66,7 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     }
 
     fileprivate init(reference: __shared NSLocale) {
-        _autoupdating = reference === NSLocale.autoupdatingCurrent()
+        _autoupdating = reference === (_autoupdatingNSLocale())
         _wrapped = _autoupdating ? reference : reference.copy() as! NSLocale
     }
 
@@ -133,7 +145,7 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
 
     /// Returns the identifier of the locale.
     public var identifier: String {
-        return _wrapped.localeIdentifier ?? ""
+        return _wrapped.localeIdentifier
     }
 
     /// Returns the language code of the locale, or nil if has none.
@@ -269,28 +281,28 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
 
     /// Returns a list of available `Locale` identifiers.
     public static var availableIdentifiers: [String] {
-        return _strings(NSLocale.availableLocaleIdentifiers())
+        return _strings(NSLocale.availableLocaleIdentifiers)
     }
 
     /// Returns a list of available `Locale` language codes.
     public static var isoLanguageCodes: [String] {
-        return _strings(NSLocale.isoLanguageCodes())
+        return _strings(NSLocale.isoLanguageCodes)
     }
 
     /// Returns a list of available `Locale` region codes.
     public static var isoRegionCodes: [String] {
         // This was renamed from Obj-C
-        return _strings(NSLocale.isoCountryCodes())
+        return _strings(NSLocale.isoCountryCodes)
     }
 
     /// Returns a list of available `Locale` currency codes.
     public static var isoCurrencyCodes: [String] {
-        return _strings(NSLocale.isoCurrencyCodes())
+        return _strings(NSLocale.isoCurrencyCodes)
     }
 
     /// Returns a list of common `Locale` currency codes.
     public static var commonISOCurrencyCodes: [String] {
-        return _strings(NSLocale.commonISOCurrencyCodes())
+        return _strings(NSLocale.commonISOCurrencyCodes)
     }
 
     /// Returns a list of the user's preferred languages.
@@ -299,33 +311,27 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     /// - seealso: `Bundle.preferredLocalizations(from:)`
     /// - seealso: `Bundle.preferredLocalizations(from:forPreferences:)`
     public static var preferredLanguages: [String] {
-        return _strings(NSLocale.preferredLanguages())
+        return _strings(NSLocale.preferredLanguages)
     }
 
     /// Returns a dictionary that splits an identifier into its component pieces.
     public static func components(fromIdentifier string: String) -> [String : String] {
-        var result: [String : String] = [:]
-        for (key, value) in NSLocale.components(fromLocaleIdentifier: string) ?? [:] {
-            if let key = key.base as? String, let value = value as? String {
-                result[key] = value
-            }
-        }
-        return result
+        return NSLocale.components(fromLocaleIdentifier: string)
     }
 
     /// Constructs an identifier from a dictionary of components.
     public static func identifier(fromComponents components: [String : String]) -> String {
-        return NSLocale.localeIdentifier(fromComponents: components) ?? ""
+        return NSLocale.localeIdentifier(fromComponents: components)
     }
 
     /// Returns a canonical identifier from the given string.
     public static func canonicalIdentifier(from string: String) -> String {
-        return NSLocale.canonicalLocaleIdentifier(from: string) ?? string
+        return NSLocale.canonicalLocaleIdentifier(from: string)
     }
 
     /// Returns a canonical language identifier from the given string.
     public static func canonicalLanguageIdentifier(from string: String) -> String {
-        return NSLocale.canonicalLanguageIdentifier(from: string) ?? string
+        return NSLocale.canonicalLanguageIdentifier(from: string)
     }
 
     /// Returns the `Locale` identifier from a given Windows locale code, or nil if it could not be converted.

@@ -14,12 +14,9 @@
 // Behaviour: `isAvailable` is false, as on a Mac without a Secure Enclave, and every initializer throws, so no key
 // exists and the members that need one are unreachable. The error is INFERRED, not observed: Apple documents no
 // error for this case, so it is `underlyingCoreCryptoError` carrying errSecUnimplemented (-4).
-//
-// LAContext comes from the _SwiftCryptoKitOverlayShims module (shims/CryptoKitOverlayShims.h), because the SDK has no
-// module map for LocalAuthentication.
 
 import Foundation
-import _SwiftCryptoKitOverlayShims
+import LocalAuthentication
 import Security
 
 @available(macOS 10.15, *)

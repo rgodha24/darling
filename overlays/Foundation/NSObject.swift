@@ -182,7 +182,7 @@ extension _KeyValueCodingAndObserving {
     }
     
     public func willChange<Value>(_ changeKind: NSKeyValueChange, valuesAt indexes: IndexSet, for keyPath: __owned KeyPath<Self, Value>) {
-        (self as! NSObject).willChange(changeKind, valuesAt: indexes._bridgeToObjectiveC(), forKey: _bridgeKeyPathToString(keyPath))
+        (self as! NSObject).willChange(changeKind, valuesAt: indexes, forKey: _bridgeKeyPathToString(keyPath))
     }
     
     public func willChangeValue<Value>(for keyPath: __owned KeyPath<Self, Value>, withSetMutation mutation: NSKeyValueSetMutationKind, using set: Set<Value>) -> Void {
@@ -194,7 +194,7 @@ extension _KeyValueCodingAndObserving {
     }
     
     public func didChange<Value>(_ changeKind: NSKeyValueChange, valuesAt indexes: IndexSet, for keyPath: __owned KeyPath<Self, Value>) {
-        (self as! NSObject).didChange(changeKind, valuesAt: indexes._bridgeToObjectiveC(), forKey: _bridgeKeyPathToString(keyPath))
+        (self as! NSObject).didChange(changeKind, valuesAt: indexes, forKey: _bridgeKeyPathToString(keyPath))
     }
     
     public func didChangeValue<Value>(for keyPath: __owned KeyPath<Self, Value>, withSetMutation mutation: NSKeyValueSetMutationKind, using set: Set<Value>) -> Void {

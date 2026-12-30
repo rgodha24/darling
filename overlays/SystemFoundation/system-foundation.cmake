@@ -6,7 +6,7 @@ endif()
 
 # Compile the extension in the cross-import module for its Swift ABI name.
 # Foundation.framework exposes the implementation through its existing Swift overlay re-export.
-add_darling_swift_object(_System_Foundation
+add_darling_swift_object(_System_Foundation INTERFACE
 	SOURCES "${CMAKE_CURRENT_LIST_DIR}/FilePath+URL.swift"
 	MODULES Foundation System
 	FLAGS ${overlay_shims} -enable-library-evolution -disable-cross-import-overlays
@@ -18,6 +18,8 @@ foreach (arch IN LISTS DARLING_ARCHS_64BIT)
 	configure_file("${CMAKE_CURRENT_LIST_DIR}/Foundation.swiftoverlay"
 		"${DARLING_SWIFT_MODULE_DIR}/${arch}/System.swiftcrossimport/Foundation.swiftoverlay" COPYONLY)
 endforeach ()
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/Foundation.swiftoverlay"
+	DESTINATION "${DARLING_SWIFT_SDK_DESTINATION}/usr/lib/swift/System.swiftcrossimport")
 
 # The macOS cross-import dylib has an empty export trie and re-exports Foundation.framework.
 set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswiftSystem_Foundation.dylib")

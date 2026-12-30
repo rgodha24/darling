@@ -101,9 +101,9 @@ extension NSDictionary {
   ///   found in `otherDictionary`.
   @objc(__swiftInitWithDictionary_NSDictionary:)
   public convenience init(dictionary otherDictionary: __shared NSDictionary) {
-    let keys: [Any] = otherDictionary.allKeys() ?? []
+    let keys: [Any] = otherDictionary.allKeys
     let values: [Any] = keys.map { otherDictionary.object(forKey: $0)! }
-    self.init(objects: values, forKeys: keys.map { duckCastToNSCopying($0) } as [Any])
+    self.init(objects: values, forKeys: keys.map { duckCastToNSCopying($0) })
   }
 }
 

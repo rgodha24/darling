@@ -40,6 +40,9 @@
 #    interfaces in stdlib-modules), whatever compiler builds them, and those have neither API. So the shims are needed with every
 #    toolchain: without the rewrite a Swift 6.4 build stops at "value of type 'H.Digest' has no member 'withBytes'".
 #    The declarations stay internal to CryptoKit and add nothing to the framework's or the overlays' public API.
+# 7. `import CryptoBoringWrapper` becomes `internal import CryptoBoringWrapper`: that module is linked into the framework
+#    and no client has it, so CryptoKit's interface must not import it. For the same reason the files that import it
+#    lose @inlinable and @usableFromInline, and an extension of one of its types has no public member: a client can't compile a body that uses the wrapper.
 #
 # Any other use of canImport(CryptoKit) on a #if or #elseif line (negated, combined, an #elseif) stops the build, since
 # the rewrite would not cover it. The numbers of changes are checked against the swift-crypto tag the lists were made
@@ -216,6 +219,15 @@ foreach(rel IN LISTS files)
 	endif()
 	get_filename_component(dir "${OUTPUT_DIR}/${rel}" DIRECTORY)
 	file(MAKE_DIRECTORY "${dir}")
+	# Rule 7
+	if (content MATCHES "\nimport CryptoBoringWrapper\n")
+		string(REPLACE "\nimport CryptoBoringWrapper\n" "\ninternal import CryptoBoringWrapper\n" content "${content}")
+		string(REGEX REPLACE "@(inlinable|usableFromInline)[ \n]" "" content "${content}")
+		# The members of an extension of the wrapper's BoringSSLAEAD
+		if (rel STREQUAL "AEADs/ChachaPoly/BoringSSL/ChaChaPoly_boring.swift")
+			string(REPLACE "    public func open(" "    func open(" content "${content}")
+		endif()
+	endif()
 	file(WRITE "${OUTPUT_DIR}/${rel}" "${content}")
 endforeach()
 foreach(site IN ITEMS open_site_in_place open_site_allocating)

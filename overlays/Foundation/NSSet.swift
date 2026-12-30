@@ -70,7 +70,7 @@ extension NSSet {
   ///   receiver.
   @nonobjc
   public convenience init(set anSet: __shared NSSet) {
-    self.init(array: anSet.allObjects())
+    self.init(array: anSet.allObjects)
   }
 }
 

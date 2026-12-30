@@ -30,7 +30,7 @@ private func __NSIndexSetRangeAtIndex(_ set: NSIndexSet, _ rangeIndex: Int, _ lo
         if i == rangeIndex {
             location.pointee = range.location
             length.pointee = range.length
-            stop?.pointee = true
+            stop.pointee = true
         }
         i += 1
     }
@@ -42,7 +42,7 @@ private func __NSIndexSetIndexOfRangeContainingIndex(_ set: NSIndexSet, _ index:
     set.enumerateRanges { range, stop in
         if index >= range.location && index < range.location + range.length {
             found = i
-            stop?.pointee = true
+            stop.pointee = true
         }
         i += 1
     }
@@ -377,7 +377,7 @@ public struct IndexSet : ReferenceConvertible, Equatable, BidirectionalCollectio
     
     /// Returns `true` if `self` contains all of the integers in `indexSet`.
     public func contains(integersIn indexSet: IndexSet) -> Bool {
-        return _handle.map { $0.contains(indexSet._bridgeToObjectiveC()) }
+        return _handle.map { $0.contains(indexSet) }
     }
     
     /// Returns `true` if `self` intersects any of the integers in `range`.
@@ -638,10 +638,10 @@ public struct IndexSet : ReferenceConvertible, Equatable, BidirectionalCollectio
         // Darling's -indexesInRange:options:passingTest: block isn't marked NS_NOESCAPE.
         return try withoutActuallyEscaping(includeInteger) { includeInteger in try _handle.map {
             var error: Error?
-            let result = $0.indexes(in: r, options: 0, passingTest: { (i, stop) -> Bool in
+            let result = $0.indexes(in: r, options: [], passingTest: { (i, stop) -> Bool in
                 // Darling's multi-range path only honors `stop` within the current range.
                 if error != nil {
-                    stop?.pointee = true
+                    stop.pointee = true
                     return false
                 }
                 do {
@@ -649,14 +649,14 @@ public struct IndexSet : ReferenceConvertible, Equatable, BidirectionalCollectio
                     return include
                 } catch let e {
                     error = e
-                    stop?.pointee = true
+                    stop.pointee = true
                     return false
                 }
             })
             if let e = error {
                 throw e
             } else {
-                return IndexSet._unconditionallyBridgeFromObjectiveC(result)
+                return result
             }
         } }
     }

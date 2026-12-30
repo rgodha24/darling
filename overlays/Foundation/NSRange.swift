@@ -53,7 +53,7 @@ extension NSRange {
         }
         var location = 0
         savedLocation = scanner.scanLocation
-        guard scanner.scanInteger(&location) else {
+        guard scanner.scanInt(&location) else {
             return nil
         }
         if scanner.isAtEnd {
@@ -79,7 +79,7 @@ extension NSRange {
         }
         var length = 0
         savedLocation = scanner.scanLocation
-        guard scanner.scanInteger(&length) else {
+        guard scanner.scanInt(&length) else {
             return nil
         }
         

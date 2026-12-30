@@ -19,16 +19,16 @@
 // TextChecking
 //===----------------------------------------------------------------------===//
 
-extension NSTextCheckingType {
-    public static var allSystemTypes : NSTextCheckingType {
-        return NSTextCheckingType(rawValue: 0xffffffff)
+extension NSTextCheckingResult.CheckingType {
+    public static var allSystemTypes : NSTextCheckingResult.CheckingType {
+        return NSTextCheckingResult.CheckingType(rawValue: 0xffffffff)
     }
     
-    public static var allCustomTypes : NSTextCheckingType {
-        return NSTextCheckingType(rawValue: 0xffffffff << 32)
+    public static var allCustomTypes : NSTextCheckingResult.CheckingType {
+        return NSTextCheckingResult.CheckingType(rawValue: 0xffffffff << 32)
     }
     
-    public static var allTypes : NSTextCheckingType {
-        return NSTextCheckingType(rawValue: UInt64.max)
+    public static var allTypes : NSTextCheckingResult.CheckingType {
+        return NSTextCheckingResult.CheckingType(rawValue: UInt64.max)
     }
 }

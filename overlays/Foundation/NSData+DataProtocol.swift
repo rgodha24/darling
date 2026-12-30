@@ -26,12 +26,12 @@ extension NSData : DataProtocol {
 
     @nonobjc
     public func lastRange<D, R>(of data: D, in r: R) -> Range<Int>? where D : DataProtocol, R : RangeExpression, NSData.Index == R.Bound {
-        return Range<Int>(range(of: Data(data), options: .backwards, range: NSRange(r)))
+        return Range<Int>(range(of: Data(data), options: .backwards, in: NSRange(r)))
     }
 
     @nonobjc
     public func firstRange<D, R>(of data: D, in r: R) -> Range<Int>? where D : DataProtocol, R : RangeExpression, NSData.Index == R.Bound {
-        return Range<Int>(range(of: Data(data), options: [], range: NSRange(r)))
+        return Range<Int>(range(of: Data(data), options: [], in: NSRange(r)))
     }
 
     @nonobjc

@@ -35,7 +35,7 @@ extension URLComponents : ReferenceConvertible, _ObjectiveCBridgeable {
     public typealias ReferenceType = NSURLComponents
 
     public func _bridgeToObjectiveC() -> NSURLComponents {
-        let components = NSURLComponents()!
+        let components = NSURLComponents()
         components.scheme = scheme
         components.percentEncodedUser = percentEncodedUser
         components.percentEncodedPassword = percentEncodedPassword

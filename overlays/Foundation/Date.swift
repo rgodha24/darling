@@ -11,15 +11,11 @@
 //===----------------------------------------------------------------------===//
 
 // Date, from release/5.4 stdlib/public/Darwin/Foundation/Date.swift.
-// Darling: TimeInterval and ComparisonResult are declared here (Darling's headers have no Swift names; they mangle
-// as Swift.Double and __C.NSComparisonResult either way), NSDate's accessors are methods, description(with:) and
+// Darling: description(with:) and
 // the playground quick look are omitted, and Date.now, advanced(by:) and distance(to:) from newer SDKs are added.
 
 @_exported import Foundation // Clang module
 import CoreFoundation
-
-public typealias TimeInterval = NSTimeInterval
-public typealias ComparisonResult = NSComparisonResult
 
 /**
  `Date` represents a single point in time.
@@ -210,13 +206,13 @@ extension Date : CustomDebugStringConvertible, CustomStringConvertible, CustomRe
      */
     public var description: String {
         // Defer to NSDate for description
-        return NSDate(timeIntervalSinceReferenceDate: _time).description()
+        return NSDate(timeIntervalSinceReferenceDate: _time).description
     }
 
     /// Returns a string representation of the `Date`, using the given locale, or, if the locale is `nil`, in the
     /// international format `YYYY-MM-DD HH:MM:SS ±HHMM`.
     public func description(with locale: Locale?) -> String {
-        return NSDate(timeIntervalSinceReferenceDate: _time).description(withLocale: locale)
+        return NSDate(timeIntervalSinceReferenceDate: _time).description(with: locale)
     }
 
     public var debugDescription: String {

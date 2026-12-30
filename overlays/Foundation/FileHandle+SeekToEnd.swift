@@ -3,7 +3,7 @@
 
 @_exported import Foundation // Clang module
 
-extension NSFileHandle {
+extension FileHandle {
     /// Moves to the end of the file and returns the new offset.
     @available(macOS 10.15.4, iOS 13.4, watchOS 6.2, tvOS 13.4, *)
     @nonobjc

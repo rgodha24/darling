@@ -87,7 +87,7 @@ public struct URL : ReferenceConvertible, Equatable {
             var relative = fileURL(isDirectory: p.hasSuffix("/"))
             // Like -initFileURLWithPath:relativeToURL:, ask the file system when there's no trailing slash.
             var info = stat()
-            if !p.hasSuffix("/"), stat(relative.fileSystemRepresentation(), &info) == 0, info.st_mode & S_IFMT == S_IFDIR {
+            if !p.hasSuffix("/"), stat(relative.fileSystemRepresentation, &info) == 0, info.st_mode & S_IFMT == S_IFDIR {
                 relative = fileURL(isDirectory: true)
             }
             storage = URL.filePathStorage(for: relative)
@@ -114,12 +114,13 @@ public struct URL : ReferenceConvertible, Equatable {
     ///
     /// If `baseURL` is nil, or if the receiver is itself absolute, this is the same as `absoluteString`.
     public var relativeString: String {
-        return _url.relativeString ?? ""
+        return _url.relativeString
     }
 
     private static func filePathStorage(for reference: NSURL) -> NSObject {
         let url = _converted(from: reference)
-        if let escaped = url.relativeString, let path = escaped.removingPercentEncoding, path != escaped {
+        let escaped = url.relativeString
+        if let path = escaped.removingPercentEncoding, path != escaped {
             return FilePathReference(url: url, originalData: Data(path.utf8))
         }
         return url
@@ -146,14 +147,14 @@ public struct URL : ReferenceConvertible, Equatable {
     ///
     /// If the URL is itself absolute, then this value is nil.
     public var baseURL: URL? {
-        return _url.base
+        return _url.baseURL
     }
 
     /// Returns the absolute URL.
     ///
     /// If the URL is itself absolute, this will return self.
     public var absoluteURL: URL {
-        if let url = _url.absolute {
+        if let url = _url.absoluteURL {
             return url
         } else {
             // This should never fail for non-file reference URLs
@@ -272,7 +273,7 @@ public struct URL : ReferenceConvertible, Equatable {
     /// Returns the path of the URL, optionally percent-encoded (macOS 13+ API).
     public func path(percentEncoded: Bool = true) -> String {
         // CFURLCopyPath keeps the trailing slash and the URL's own percent-encoding, which -[NSURL path] drops.
-        let absolute = unsafeBitCast(_url.absolute.map { $0 as NSURL } ?? _url, to: CFURL.self)
+        let absolute = unsafeBitCast(_url.absoluteURL.map { $0 as NSURL } ?? _url, to: CFURL.self)
         var encoded = CFURLCopyPath(absolute).map { $0 as String } ?? ""
         if let parameterString = CFURLCopyParameterString(absolute, nil) {
             encoded += ";" + (parameterString as String)
@@ -302,7 +303,7 @@ public struct URL : ReferenceConvertible, Equatable {
     /// File system representation is a null-terminated C string with canonical UTF-8 encoding.
     /// - note: The pointer is not valid outside the context of the block.
     public func withUnsafeFileSystemRepresentation<ResultType>(_ block: (UnsafePointer<Int8>?) throws -> ResultType) rethrows -> ResultType {
-        return try block(_url.fileSystemRepresentation())
+        return try block(_url.fileSystemRepresentation)
     }
 
     // MARK: -
@@ -640,8 +641,8 @@ extension URL : Codable {
 // Darling: adapted to Darling's NSURL accessors, which are methods.
 
 extension URL {
-    public typealias BookmarkResolutionOptions = NSURLBookmarkResolutionOptions
-    public typealias BookmarkCreationOptions = NSURLBookmarkCreationOptions
+    public typealias BookmarkResolutionOptions = NSURL.BookmarkResolutionOptions
+    public typealias BookmarkCreationOptions = NSURL.BookmarkCreationOptions
 
     /// Initializes a newly created file URL referencing the local file or directory at path, relative to a base URL.
     ///
@@ -662,7 +663,7 @@ extension URL {
     @available(swift, obsoleted: 4.2)
     public init?(resolvingBookmarkData data: __shared Data, options: BookmarkResolutionOptions = [], relativeTo url: __shared URL? = nil, bookmarkDataIsStale: inout Bool) throws {
         var stale : ObjCBool = false
-        storage = URL._converted(from: try NSURL(byResolvingBookmarkData: data, options: options, relativeTo: url, bookmarkDataIsStale: &stale))
+        storage = URL._converted(from: try NSURL(resolvingBookmarkData: data, options: options, relativeTo: url, bookmarkDataIsStale: &stale))
         bookmarkDataIsStale = stale.boolValue
     }
 
@@ -670,7 +671,7 @@ extension URL {
     @available(swift, introduced: 4.2)
     public init(resolvingBookmarkData data: __shared Data, options: BookmarkResolutionOptions = [], relativeTo url: __shared URL? = nil, bookmarkDataIsStale: inout Bool) throws {
         var stale : ObjCBool = false
-        storage = URL._converted(from: try NSURL(byResolvingBookmarkData: data, options: options, relativeTo: url, bookmarkDataIsStale: &stale))
+        storage = URL._converted(from: try NSURL(resolvingBookmarkData: data, options: options, relativeTo: url, bookmarkDataIsStale: &stale))
         bookmarkDataIsStale = stale.boolValue
     }
 
@@ -719,14 +720,8 @@ extension URL {
     ///
     /// Only the values for the keys specified in `keys` will be populated.
     public func resourceValues(forKeys keys: Set<URLResourceKey>) throws -> URLResourceValues {
-        let raw = try _url.resourceValues(forKeys: keys.map { $0.rawValue })
-        var values: [URLResourceKey: Any] = [:]
-        for (key, value) in raw {
-            if let name = key as? String {
-                values[URLResourceKey(rawValue: name)] = value
-            }
-        }
-        return URLResourceValues(keys: keys, values: values)
+        let raw = try _url.resourceValues(forKeys: Array(keys))
+        return URLResourceValues(keys: keys, values: raw)
     }
 
     /// Sets a temporary resource value on the URL object.
@@ -784,14 +779,8 @@ extension URL {
 
     /// Returns the resource values for properties identified by a specified array of keys contained in specified bookmark data. If the result dictionary does not contain a resource value for one or more of the requested resource keys, it means those resource properties are not available in the bookmark data.
     public static func resourceValues(forKeys keys: Set<URLResourceKey>, fromBookmarkData data: Data) -> URLResourceValues? {
-        guard let raw = NSURL.resourceValues(forKeys: keys.map { $0.rawValue }, fromBookmarkData: data) else { return nil }
-        var values: [URLResourceKey: Any] = [:]
-        for (key, value) in raw {
-            if let name = key as? String {
-                values[URLResourceKey(rawValue: name)] = value
-            }
-        }
-        return URLResourceValues(keys: keys, values: values)
+        guard let raw = NSURL.resourceValues(forKeys: Array(keys), fromBookmarkData: data) else { return nil }
+        return URLResourceValues(keys: keys, values: raw)
     }
 
     /// Creates an alias file on disk at a specified location with specified bookmark data. bookmarkData must have been created with the URLBookmarkCreationSuitableForBookmarkFile option. bookmarkFileURL must either refer to an existing file (which will be overwritten), or to location in an existing directory.
@@ -902,7 +891,6 @@ extension URL {
         let inner = isAbsolute
             ? NSURL(absoluteURLWithDataRepresentation: dataRepresentation, relativeTo: base)
             : NSURL(dataRepresentation: dataRepresentation, relativeTo: base)
-        guard let inner = inner else { return nil }
         storage = URL._converted(from: inner)
     }
 

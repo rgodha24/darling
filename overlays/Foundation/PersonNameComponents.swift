@@ -86,9 +86,9 @@ public struct PersonNameComponents : ReferenceConvertible, Hashable, Equatable, 
      */
     public var phoneticRepresentation: PersonNameComponents? {
         get {
-            return _handle.map { $0.phoneticRepresentation }.map { PersonNameComponents._unconditionallyBridgeFromObjectiveC($0) }
+            return _handle.map { $0.phoneticRepresentation }
         }
-        set { _applyMutation { $0.phoneticRepresentation = newValue?._bridgeToObjectiveC() } }
+        set { _applyMutation { $0.phoneticRepresentation = newValue } }
     }
 
     public func hash(into hasher: inout Hasher) {

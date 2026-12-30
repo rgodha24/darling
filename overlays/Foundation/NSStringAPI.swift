@@ -56,8 +56,8 @@ extension String {
     public static let utf32LittleEndian = Encoding(rawValue: 0x9c000100)
   }
 
-  public typealias EnumerationOptions = NSStringEnumerationOptions
-  public typealias CompareOptions = NSStringCompareOptions
+  public typealias EnumerationOptions = NSString.EnumerationOptions
+  public typealias CompareOptions = NSString.CompareOptions
 }
 
 extension StringProtocol {
@@ -68,7 +68,7 @@ extension StringProtocol {
       return Data(string.utf8)
     }
     guard let encoded = string._bridgeToObjectiveC().data(
-      usingEncoding: encoding.rawValue,
+      using: encoding.rawValue,
       allowLossyConversion: allowLossyConversion
     ) else {
       return nil
@@ -140,7 +140,7 @@ extension String {
     if encoding == .utf8 {
       return Data(self.utf8)
     }
-    guard let d = _bridgeToObjectiveC().data(usingEncoding: encoding.rawValue, allowLossyConversion: allowLossyConversion) else {
+    guard let d = _bridgeToObjectiveC().data(using: encoding.rawValue, allowLossyConversion: allowLossyConversion) else {
       return nil
     }
     return d
@@ -148,8 +148,8 @@ extension String {
 }
 
 // NSStringCompareOptions values (NSString.h), which Darling's NS_OPTIONS import as a raw-value struct.
-private let _caseInsensitiveSearch = NSStringCompareOptions(rawValue: 1)
-private let _diacriticInsensitiveSearch = NSStringCompareOptions(rawValue: 128)
+private let _caseInsensitiveSearch = NSString.CompareOptions(rawValue: 1)
+private let _diacriticInsensitiveSearch = NSString.CompareOptions(rawValue: 128)
 
 extension StringProtocol {
   //===--- Bridging helpers -----------------------------------------------===//
@@ -193,39 +193,39 @@ extension StringProtocol {
 
   /// A copy of the string with each word changed to its corresponding capitalized spelling.
   public var capitalized: String {
-    return _ns.capitalized()
+    return _ns.capitalized
   }
 
   /// A capitalized representation of the string that is produced using the current locale.
   public var localizedCapitalized: String {
-    return _ns.capitalizedString(with: Locale.current)
+    return _ns.capitalized(with: Locale.current)
   }
 
   /// A lowercase version of the string that is produced using the current locale.
   public var localizedLowercase: String {
-    return _ns.lowercaseString(with: Locale.current)
+    return _ns.lowercased(with: Locale.current)
   }
 
   /// An uppercase version of the string that is produced using the current locale.
   public var localizedUppercase: String {
-    return _ns.uppercaseString(with: Locale.current)
+    return _ns.uppercased(with: Locale.current)
   }
 
   /// Returns a version of the string with all letters converted to uppercase, taking into account the specified
   /// locale.
   public func uppercased(with locale: Locale?) -> String {
-    return _ns.uppercaseString(with: locale)
+    return _ns.uppercased(with: locale)
   }
 
   /// Returns a capitalized representation of the string using the specified locale.
   public func capitalized(with locale: Locale?) -> String {
-    return _ns.capitalizedString(with: locale)
+    return _ns.capitalized(with: locale)
   }
 
   /// Returns a version of the string with all letters converted to lowercase, taking into account the specified
   /// locale.
   public func lowercased(with locale: Locale?) -> String {
-    return _ns.lowercaseString(with: locale)
+    return _ns.lowercased(with: locale)
   }
 
   /// Applies the requested ICU text transform, returning nil if it cannot be applied.
@@ -286,7 +286,7 @@ extension StringProtocol {
 
   /// Finds and returns the range of the first occurrence of a given string, taking the current locale into account.
   public func localizedStandardRange<T : StringProtocol>(of string: T) -> Range<String.Index>? {
-    return range(of: string, options: NSStringCompareOptions(rawValue: _caseInsensitiveSearch.rawValue | _diacriticInsensitiveSearch.rawValue),
+    return range(of: string, options: NSString.CompareOptions(rawValue: _caseInsensitiveSearch.rawValue | _diacriticInsensitiveSearch.rawValue),
                  locale: Locale.current)
   }
 
@@ -321,12 +321,12 @@ extension StringProtocol {
 
   /// Returns an array containing substrings from the string that have been divided by the given separator.
   public func components<T : StringProtocol>(separatedBy separator: T) -> [String] {
-    return (_ns.components(separatedBy: String(separator)) ?? []).compactMap { $0 as? String }
+    return _ns.components(separatedBy: String(separator))
   }
 
   /// Returns an array containing substrings from the string that have been divided by characters in the given set.
   public func components(separatedBy separator: CharacterSet) -> [String] {
-    return (_ns.componentsSeparatedByCharacters(in: separator) ?? []).compactMap { $0 as? String }
+    return _ns.components(separatedBy: separator)
   }
 
   /// Returns a new string made by removing from both ends of the `String` characters contained in a given
@@ -350,7 +350,7 @@ extension StringProtocol {
   /// Returns a new string formed from the `String` by either removing characters from the end, or by appending as
   /// many occurrences as necessary of a given pad string.
   public func padding<T : StringProtocol>(toLength newLength: Int, withPad padString: T, startingAt padIndex: Int) -> String {
-    return _ns.padding(toLength: newLength, with: String(padString), startingAt: padIndex)
+    return _ns.padding(toLength: newLength, withPad: String(padString), startingAt: padIndex)
   }
 
   /// Enumerates the substrings of the specified type in the specified range of the string.
@@ -365,7 +365,7 @@ extension StringProtocol {
       var stop_ = false
       body(substring, self._range(substringRange)!, self._range(enclosingRange)!, &stop_)
       if stop_ {
-        stop?.pointee = true
+        stop.pointee = true
       }
     }
   }
@@ -374,7 +374,7 @@ extension StringProtocol {
 
   /// A string created by normalizing the string's contents using Form KD.
   public var decomposedStringWithCompatibilityMapping: String {
-    return _ns.decomposedStringWithCompatibilityMapping()
+    return _ns.decomposedStringWithCompatibilityMapping
   }
 
   /// An unsigned integer that can be used as a hash table address.
@@ -388,7 +388,7 @@ extension StringProtocol {
   public func cString(using encoding: String.Encoding) -> [CChar]? {
     let ns = _ns
     return withExtendedLifetime(ns) {
-      guard let p = ns.cString(usingEncoding: encoding.rawValue) else { return nil }
+      guard let p = ns.cString(using: encoding.rawValue) else { return nil }
       return Array(UnsafeBufferPointer(start: p, count: strlen(p) + 1))
     }
   }
@@ -439,42 +439,42 @@ extension StringProtocol {
 
   /// Returns the number of bytes required to store the string in the given encoding, without a terminator.
   public func lengthOfBytes(using encoding: String.Encoding) -> Int {
-    return _ns.lengthOfBytes(usingEncoding: encoding.rawValue)
+    return _ns.lengthOfBytes(using: encoding.rawValue)
   }
 
   /// The maximum number of bytes needed to store the string in the given encoding.
   public func maximumLengthOfBytes(using encoding: String.Encoding) -> Int {
-    return _ns.maximumLengthOfBytes(usingEncoding: encoding.rawValue)
+    return _ns.maximumLengthOfBytes(using: encoding.rawValue)
   }
 
   /// Returns whether the string can be converted to the given encoding without loss of information.
   public func canBeConverted(to encoding: String.Encoding) -> Bool {
-    return _ns.canBeConverted(toEncoding: encoding.rawValue)
+    return _ns.canBeConverted(to: encoding.rawValue)
   }
 
   /// The fastest encoding to which the string can be converted without loss of information.
   public var fastestEncoding: String.Encoding {
-    return String.Encoding(rawValue: _ns.fastestEncoding())
+    return String.Encoding(rawValue: _ns.fastestEncoding)
   }
 
   /// The smallest encoding to which the string can be converted without loss of information.
   public var smallestEncoding: String.Encoding {
-    return String.Encoding(rawValue: _ns.smallestEncoding())
+    return String.Encoding(rawValue: _ns.smallestEncoding)
   }
 
   /// A string made by normalizing the string's contents using Form D.
   public var decomposedStringWithCanonicalMapping: String {
-    return _ns.decomposedStringWithCanonicalMapping()
+    return _ns.decomposedStringWithCanonicalMapping
   }
 
   /// A string made by normalizing the string's contents using Form C.
   public var precomposedStringWithCanonicalMapping: String {
-    return _ns.precomposedStringWithCanonicalMapping()
+    return _ns.precomposedStringWithCanonicalMapping
   }
 
   /// A string made by normalizing the string's contents using Form KC.
   public var precomposedStringWithCompatibilityMapping: String {
-    return _ns.precomposedStringWithCompatibilityMapping()
+    return _ns.precomposedStringWithCompatibilityMapping
   }
 
   /// Parses the string as a property list and returns the resulting object.
@@ -593,9 +593,9 @@ extension StringProtocol {
   public func enumerateLines(invoking body: @escaping (_ line: String, _ stop: inout Bool) -> Void) {
     _ns.enumerateLines { line, stop in
       var stop_ = false
-      body(line ?? "", &stop_)
+      body(line, &stop_)
       if stop_ {
-        stop?.pointee = true
+        stop.pointee = true
       }
     }
   }
@@ -693,7 +693,7 @@ extension String {
   /// The encodings that NSString supports.
   public static var availableStringEncodings: [Encoding] {
     var result = [Encoding]()
-    guard var p = NSString.availableStringEncodings() else { return result }
+    var p = NSString.availableStringEncodings
     while p.pointee != 0 {
       result.append(Encoding(rawValue: p.pointee))
       p += 1
@@ -703,12 +703,12 @@ extension String {
 
   /// The default C string encoding.
   public static var defaultCStringEncoding: Encoding {
-    return Encoding(rawValue: NSString.defaultCStringEncoding())
+    return Encoding(rawValue: NSString.defaultCStringEncoding)
   }
 
   /// A human-readable name of the given encoding.
   public static func localizedName(of encoding: Encoding) -> String {
-    return NSString.localizedName(ofStringEncoding: encoding.rawValue)
+    return NSString.localizedName(of: encoding.rawValue)
   }
 }
 

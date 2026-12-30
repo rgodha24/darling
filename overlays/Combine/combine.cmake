@@ -60,7 +60,7 @@ add_custom_command(
 
 # The helpers header is only needed to build the framework: the module imports it implementation-only (patch 0003),
 # so clients of Combine do not need the module map.
-add_darling_swift_library(Combine
+add_darling_swift_library(Combine INTERFACE
 	FRAMEWORK
 	SOURCES ${COMBINE_SOURCES} ${COMBINE_EXTRA_SOURCES}
 	FLAGS -Xcc -fmodule-map-file=${OPENCOMBINE_HELPERS_INCLUDE}/module.modulemap

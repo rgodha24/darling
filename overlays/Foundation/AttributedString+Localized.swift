@@ -43,12 +43,12 @@ extension AttributedString {
     }
 
     public init<S : AttributeScope>(localized key: String.LocalizationValue, options: FormattingOptions = [], table: String? = nil, bundle: Bundle? = nil, locale: Locale? = nil, comment: StaticString? = nil, including scope: S.Type) {
-        let format = (bundle ?? Bundle.main).localizedString(forKey: key._key, value: key._key, table: table) ?? key._key
+        let format = (bundle ?? Bundle.main).localizedString(forKey: key._key, value: key._key, table: table)
         self = key._localizedAttributedString(format, options: options, locale: locale ?? .current, scope: scope)
     }
 
     public init<S : AttributeScope>(localized key: StaticString, defaultValue: String.LocalizationValue, options: FormattingOptions = [], table: String? = nil, bundle: Bundle? = nil, locale: Locale? = nil, comment: StaticString? = nil, including scope: S.Type) {
-        let format = (bundle ?? Bundle.main).localizedString(forKey: key.description, value: defaultValue._key, table: table) ?? defaultValue._key
+        let format = (bundle ?? Bundle.main).localizedString(forKey: key.description, value: defaultValue._key, table: table)
         self = defaultValue._localizedAttributedString(format, options: options, locale: locale ?? .current, scope: scope)
     }
 

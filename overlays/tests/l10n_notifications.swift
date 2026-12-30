@@ -105,7 +105,7 @@ func describe<T : CustomStringConvertible>(_ value: T) -> String { return value.
 check(describe(NSObject()).hasPrefix("<NSObject: "), "NSObject is CustomStringConvertible (\(describe(NSObject())))")
 
 let center = NotificationCenter.default
-let notificationName = NSNotificationName(rawValue: "org.darling.async-notification")
+let notificationName = NSNotification.Name(rawValue: "org.darling.async-notification")
 let sender = NSObject()
 let notifications = center.notifications(named: notificationName, object: sender)
 var iterator = notifications.makeAsyncIterator()

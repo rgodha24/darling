@@ -3,6 +3,7 @@
 
 import Foundation
 @_exported import OSLog
+@_exported import os // Logger, OSLog and the signposts
 
 extension OSLogEnumerator {
     public typealias Options = OSLogEnumeratorOptions

@@ -17,14 +17,14 @@ check(UUID(uuidString: "not-a-uuid") == nil, "invalid uuidString gives nil")
 let fixed = UUID(uuidString: "E621E1F8-C36C-495A-93FC-0C247A3E6E5F")!
 check(fixed.uuidString == "E621E1F8-C36C-495A-93FC-0C247A3E6E5F", "uuidString is uppercase")
 let ns = fixed as NSUUID
-check(ns.uuidString() == "E621E1F8-C36C-495A-93FC-0C247A3E6E5F", "UUID bridges to NSUUID")
+check(ns.uuidString == "E621E1F8-C36C-495A-93FC-0C247A3E6E5F", "UUID bridges to NSUUID")
 check((ns as UUID) == fixed, "NSUUID bridges back to UUID")
 check(Set([a, b, a]).count == 2, "UUID is Hashable")
 check(fixed.uuid.0 == 0xE6 && fixed.uuid.15 == 0x5F, "uuid bytes")
 check((a < b) != (b < a), "UUID is Comparable")
 
 // Notification
-let name = NSNotificationName(rawValue: "org.darling.probe")
+let name = NSNotification.Name(rawValue: "org.darling.probe")
 // Notification's == compares objects by identity, so use a class instance (a String would be boxed anew).
 let sender = NSObject()
 let note = Notification(name: name, object: sender, userInfo: ["count": 3])

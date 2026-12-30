@@ -40,7 +40,7 @@ check(coded._domain == "org.darling.probe" && coded._code == 42, "CustomNSError 
 check(((coded._userInfo as? [String: Any])?["detail"] as? String) == "custom", "CustomNSError user info")
 
 // NSError -> Error
-let objcError = NSError(domain: "org.darling.stored", code: 7, userInfo: nil)!
+let objcError = NSError(domain: "org.darling.stored", code: 7, userInfo: nil)
 let asError: Error = objcError
 check((asError as NSError) === objcError, "NSError as Error keeps identity")
 check(asError._domain == "org.darling.stored" && asError._code == 7, "NSError _domain/_code")
@@ -50,8 +50,7 @@ if let stored = asError as? ProbeStoredError {
     check(false, "NSError casts to a _BridgedStoredNSError")
 }
 // initWithDomain: accepts a nil domain; it must read as "", not trap.
-check(NSError(domain: nil, code: 1, userInfo: nil)!._domain == "", "NSError without a domain")
-check((NSError(domain: "other", code: 1, userInfo: nil)! as Error as? ProbeStoredError) == nil, "wrong domain doesn't bridge")
+check((NSError(domain: "other", code: 1, userInfo: nil) as Error as? ProbeStoredError) == nil, "wrong domain doesn't bridge")
 let nilError = _convertNSErrorToError(nil)
 check(String(describing: nilError).contains("nilError"), "nil NSError converts to a placeholder error")
 

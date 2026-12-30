@@ -146,7 +146,7 @@ internal enum _JSONSerialization {
 
         mutating func writeDictionary(_ dictionary: NSDictionary, depth: Int) throws {
             var entries: [(key: String, value: Any)] = []
-            for key in dictionary.allKeys() {
+            for key in dictionary.allKeys {
                 let value: Any = dictionary.object(forKey: key)!
                 guard let key = key as? String else {
                     throw Error.invalidValue("Invalid key in JSON write (\(type(of: key))).")
@@ -155,7 +155,7 @@ internal enum _JSONSerialization {
             }
             if options.sortedKeys {
                 // The order JSONSerialization's sortedKeys uses for apps built against these SDKs.
-                let order = NSStringCompareOptions([.numeric, .caseInsensitive, .forcedOrdering])
+                let order = NSString.CompareOptions([.numeric, .caseInsensitive, .forcedOrdering])
                 entries.sort { $0.key.compare($1.key, options: order) == .orderedAscending }
             }
             guard !entries.isEmpty else {
@@ -283,12 +283,13 @@ internal enum _JSONSerialization {
             let result = NSMutableDictionary()
             offset += 1
             skipWhitespace()
-            if current == UInt8(ascii: "}") {
-                offset += 1
-                return result
-            }
             while true {
                 skipWhitespace()
+                // One comma may come before the closing bracket (swift-foundation's JSONScanner says the same).
+                if current == UInt8(ascii: "}") {
+                    offset += 1
+                    return result
+                }
                 guard current == UInt8(ascii: "\"") else {
                     throw Error.invalidJSON("No string key for value in object", offset: offset)
                 }
@@ -315,15 +316,15 @@ internal enum _JSONSerialization {
         }
 
         mutating func parseArray(depth: Int) throws -> NSArray {
-            let result = NSMutableArray()!
+            let result = NSMutableArray()
             offset += 1
             skipWhitespace()
-            if current == UInt8(ascii: "]") {
-                offset += 1
-                return result
-            }
             while true {
                 skipWhitespace()
+                if current == UInt8(ascii: "]") {
+                    offset += 1
+                    return result
+                }
                 result.add(try parseValue(depth: depth + 1))
                 skipWhitespace()
                 switch current {

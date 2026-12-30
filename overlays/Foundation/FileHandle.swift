@@ -2,9 +2,7 @@
 
 import Foundation // Clang module
 
-public typealias FileHandle = NSFileHandle
-
-extension NSFileHandle {
+extension FileHandle {
     @available(macOS 10.15.4, iOS 13.4, tvOS 13.4, watchOS 6.2, *)
     @nonobjc
     public func read(upToCount count: Int) throws -> Data? {

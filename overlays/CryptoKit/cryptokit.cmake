@@ -125,7 +125,7 @@ _cryptokit_files(cryptokit_xkcp_shims_sources "${CRYPTOKIT_XKCP_SHIMS_DIR}" ${SW
 set(cryptokit_native_flags -fvisibility=hidden -DNDEBUG -Xarch_arm64 -march=armv8-a+crypto
 	-I${CRYPTOKIT_BORINGSSL_DIR}/include -I${CRYPTOKIT_XKCP_DIR}/include -I${CRYPTOKIT_XKCP_SHIMS_DIR}/include)
 
-add_darling_swift_library(CryptoKit
+add_darling_swift_library(CryptoKit INTERFACE
 	FRAMEWORK
 	SOURCES ${CRYPTOKIT_SWIFT_SOURCES} "${CRYPTOKIT_OVERLAY_DIR}/SecureEnclave.swift"
 	MODULES CryptoBoringWrapper Foundation Dispatch CoreFoundation ObjectiveC Darwin

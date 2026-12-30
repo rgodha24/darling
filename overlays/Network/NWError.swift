@@ -13,7 +13,7 @@
 import Darwin
 import Foundation
 import Security
-import _SwiftNetworkOverlayShims
+internal import _SwiftNetworkOverlayShims
 
 // nw_error_domain_wifi_aware, from <Network/error.h>. The constant itself is
 // gated on macOS 26 by the SDK, so it is spelled out for the domain check.

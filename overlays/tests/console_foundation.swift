@@ -31,11 +31,12 @@ check((("a" as NSString).appendingFormat("") as String) == "a", "appendingFormat
 
 // NSCoder.decodeObject(of:forKey:) on a keyed archive.
 let data = NSMutableData(capacity: 0)!
-let archiver = NSKeyedArchiver(forWritingWith: data)!
+let archiver = NSKeyedArchiver(forWritingWith: data)
 archiver.encode("value" as NSString, forKey: "name")
 archiver.encode(7 as NSNumber, forKey: "number")
 archiver.finishEncoding()
-if let unarchiver = NSKeyedUnarchiver(forReadingWith: data as Data) {
+do {
+    let unarchiver = NSKeyedUnarchiver(forReadingWith: data as Data)
     let name: NSString? = unarchiver.decodeObject(of: NSString.self, forKey: "name")
     check(name == "value", "decodeObject(of: NSString.self)")
     let wrongClass: NSNumber? = unarchiver.decodeObject(of: NSNumber.self, forKey: "name")
@@ -51,18 +52,15 @@ if let unarchiver = NSKeyedUnarchiver(forReadingWith: data as Data) {
     check(fromNilClasses as? Int == 7, "decodeObject(of: nil classes)")
     let missingFromClasses: Any? = unarchiver.decodeObject(of: [NSString.self] as [AnyClass]?, forKey: "missing")
     check(missingFromClasses == nil, "decodeObject(of: [classes]) for a missing key")
-} else {
-    check(false, "NSKeyedUnarchiver(forReadingWith:)")
 }
 
 // With secure coding on, Darling's unarchiver pushes the classes as the allowed set.
-if let secure = NSKeyedUnarchiver(forReadingWith: data as Data) {
+do {
+    let secure = NSKeyedUnarchiver(forReadingWith: data as Data)
     secure.requiresSecureCoding = true
     check(secure.requiresSecureCoding, "requiresSecureCoding is on")
     let secureName: Any? = secure.decodeObject(of: [NSString.self] as [AnyClass]?, forKey: "name")
     check(secureName as? String == "value", "decodeObject(of: [classes]) with secure coding")
-} else {
-    check(false, "NSKeyedUnarchiver(forReadingWith:) for secure coding")
 }
 
 // URL.resourceValues(forKeys:) and URLResourceValues.creationDate.

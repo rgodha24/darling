@@ -68,7 +68,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	if (DARLING_SWIFT_JOBS LESS 2)
 		set(DARLING_SWIFT_JOBS 2)
 	endif()
-	add_darling_swift_library(Darwin
+	add_darling_swift_library(Darwin INTERFACE
 		SOURCES ${DARWIN_SOURCES}
 		FLAGS ${overlay_shims})
 	unset(DARLING_SWIFT_WMO)
@@ -78,7 +78,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	include(overlays/System/system.cmake)
 	include(overlays/Observation/observation.cmake)
 
-	add_darling_swift_library(ObjectiveC
+	add_darling_swift_library(ObjectiveC INTERFACE
 		SOURCES "${OVERLAYS}/ObjectiveC/ObjectiveC.swift"
 		MODULES Darwin
 		FLAGS ${overlay_shims} -disable-objc-attr-requires-foundation-module)
@@ -98,7 +98,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	if (dispatch_swift_names)
 		list(APPEND dispatch_flags -DDARLING_DISPATCH_SWIFT_NAMES)
 	endif()
-	add_darling_swift_library(Dispatch
+	add_darling_swift_library(Dispatch INTERFACE
 		SOURCES ${DISPATCH_SOURCES}
 		MODULES ObjectiveC Darwin
 		WEAK_MODULES Combine
@@ -110,20 +110,20 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# module is built by then and the object autolinks libswiftDispatch: declared, so a parallel clean build compiles
 	# and links it after Dispatch every time (as Apple's libswiftCoreFoundation links libswiftDispatch).
 	file(GLOB COREFOUNDATION_SOURCES "${OVERLAYS}/CoreFoundation/*.swift")
-	add_darling_swift_library(CoreFoundation
+	add_darling_swift_library(CoreFoundation INTERFACE
 		SOURCES ${COREFOUNDATION_SOURCES}
 		MODULES Dispatch ObjectiveC Darwin
 		FLAGS ${overlay_shims}
 		LIBRARIES CoreFoundation)
 
-	add_darling_swift_library(XPC
+	add_darling_swift_library(XPC INTERFACE
 		SOURCES "${OVERLAYS}/XPC/XPC.swift"
 		MODULES Dispatch ObjectiveC Darwin
 		FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/XPC/shims/module.modulemap)
 
 	# Its objects autolink libswiftXPC (the os clang module imports XPC): declared, so a parallel clean
 	# build links it after XPC.
-	add_darling_swift_library(os
+	add_darling_swift_library(os INTERFACE
 		SOURCES "${OVERLAYS}/os/os.swift" "${OVERLAYS}/os/OSLogIntegerFormatting.swift"
 		MODULES XPC Dispatch ObjectiveC Darwin
 		FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/os/shims/module.modulemap)
@@ -133,7 +133,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	file(GLOB COREGRAPHICS_SOURCES "${OVERLAYS}/CoreGraphics/*.swift")
 	# Its objects autolink libswiftXPC (the CoreGraphics clang module imports XPC): declared, so a parallel clean
 	# build links it after XPC.
-	add_darling_swift_library(CoreGraphics
+	add_darling_swift_library(CoreGraphics INTERFACE
 		SOURCES ${COREGRAPHICS_SOURCES}
 		MODULES XPC CoreFoundation ObjectiveC Darwin
 		FLAGS ${overlay_shims}
@@ -199,7 +199,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	set(cmark_includes_1 "${SWIFT_CMARK_SOURCE_DIR}/extensions/include")
 
 	file(GLOB FOUNDATION_SOURCES CONFIGURE_DEPENDS "${OVERLAYS}/Foundation/*.swift")
-	add_darling_swift_library(Foundation
+	add_darling_swift_library(Foundation INTERFACE
 		SOURCES ${FOUNDATION_SOURCES} ${FOUNDATION_UPSTREAM_SOURCES}
 		MODULES _RopeModule InternalCollectionsUtilities CoreGraphics os XPC CoreFoundation Dispatch ObjectiveC Darwin
 		# Combine is linked weakly, as on macOS: a program that never uses its publishers does not need it.

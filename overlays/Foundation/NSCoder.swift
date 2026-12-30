@@ -36,8 +36,11 @@ extension NSCoder {
     of cls: DecodedObjectType.Type, forKey key: String
   ) -> DecodedObjectType?
     where DecodedObjectType : NSCoding, DecodedObjectType : NSObject {
-    let result: Any? = decodeObject(of: cls as AnyClass, forKey: key)
-    return result as? DecodedObjectType
+    // The Objective-C method is unavailable in Swift in favour of this one.
+    typealias DecodeObjectOfClass = @convention(c) (NSCoder, Selector, AnyClass, NSString) -> AnyObject?
+    let selector = Selector(("decodeObjectOfClass:forKey:"))
+    let decode = unsafeBitCast(method(for: selector), to: DecodeObjectOfClass.self)
+    return decode(self, selector, cls, key as NSString) as? DecodedObjectType
   }
 
   @nonobjc

@@ -103,11 +103,11 @@ extension Scanner {
     }
 
     public func scanInt32(representation: NumberRepresentation = .decimal) -> Int32? {
-        return _scan(representation: representation, scanDecimal: self.scanInt(_:), overflowingScanHexadecimal: self.scanHexInt(_:))
+        return _scan(representation: representation, scanDecimal: self.scanInt32(_:), overflowingScanHexadecimal: self.scanHexInt32(_:))
     }
 
     public func scanInt64(representation: NumberRepresentation = .decimal) -> Int64? {
-        return _scan(representation: representation, scanDecimal: self.scanLongLong(_:), overflowingScanHexadecimal: self.scanHexLongLong(_:))
+        return _scan(representation: representation, scanDecimal: self.scanInt64(_:), overflowingScanHexadecimal: self.scanHexInt64(_:))
     }
 
     public func scanFloat(representation: NumberRepresentation = .decimal) -> Float? {

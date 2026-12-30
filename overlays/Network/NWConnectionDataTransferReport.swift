@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 import Dispatch
 import Foundation
-import _SwiftNetworkOverlayShims
+internal import _SwiftNetworkOverlayShims
 
 @available(macOS 12.0, iOS 15.0, watchOS 8.0, tvOS 15.0, *)
 extension NWInterface.RadioType {

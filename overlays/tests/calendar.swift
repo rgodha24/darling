@@ -165,7 +165,7 @@ check(gregorian.firstWeekday != 2 && copy.firstWeekday == 2, "copy on write")
 check(copy != gregorian && Calendar(identifier: .gregorian) == Calendar(identifier: .gregorian), "equality")
 let bridged = gregorian as NSCalendar
 check((bridged as Calendar) == gregorian && (bridged as Calendar).timeZone == utc, "NSCalendar bridging keeps the time zone")
-check(Calendar.current.identifier == ((NSCalendar.currentCalendar() as! NSCalendar) as Calendar).identifier,
+check(Calendar.current.identifier == ((NSCalendar.current as! NSCalendar) as Calendar).identifier,
       "current matches +[NSCalendar currentCalendar] (\(Calendar.current.identifier))")
 check(Calendar.autoupdatingCurrent == Calendar.autoupdatingCurrent && (Calendar.autoupdatingCurrent as NSCalendar as Calendar) == Calendar.autoupdatingCurrent,
       "autoupdatingCurrent equality and bridging")

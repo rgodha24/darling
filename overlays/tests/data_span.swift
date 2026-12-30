@@ -92,7 +92,7 @@ check(part[500] == 0x55 && big[500] == pattern(100_000)[500], "writing to a slic
 
 // NSMutableData bridging: a Data made from an NSMutableData is a copy, so a write leaves the NSMutableData unchanged
 let source = pattern(100)
-let mutable = NSMutableData(bytes: Array(source), length: 100)!
+let mutable = NSMutableData(bytes: Array(source), length: 100)
 var bridged = mutable as Data
 writeViaMutableSpan(&bridged, at: 0, 0x99)
 check(bridged[0] == 0x99 && Data(referencing: mutable) == source && mutable.length == 100,

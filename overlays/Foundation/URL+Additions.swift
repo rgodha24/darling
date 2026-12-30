@@ -13,7 +13,7 @@ extension URL {
     private static func _directory(_ directory: FileManager.SearchPathDirectory) -> URL {
         // The user domain always has these directories; an empty answer is a broken FileManager.
         let urls = FileManager.default.urls(for: directory, in: .userDomainMask)
-        guard let url = urls?.first else { fatalError("FileManager has no user domain URL for \(directory)") }
+        guard let url = urls.first else { fatalError("FileManager has no user domain URL for \(directory)") }
         return url
     }
 
@@ -26,7 +26,7 @@ extension URL {
 
     /// The process's current directory.
     public static func currentDirectory() -> URL {
-        URL(filePath: FileManager.default.currentDirectoryPath ?? "/", directoryHint: .isDirectory)
+        URL(filePath: FileManager.default.currentDirectoryPath, directoryHint: .isDirectory)
     }
 
     /// Appends path components.
@@ -79,9 +79,7 @@ extension URL {
     /// Resource values of a promised item that the file provider has not yet downloaded.
     public func promisedItemResourceValues(forKeys keys: Set<URLResourceKey>) throws -> URLResourceValues {
         let values = try (self as NSURL).promisedItemResourceValues(forKeys: Array(keys))
-        var typed: [URLResourceKey: Any] = [:]
-        for (key, value) in values { if let key = key as? URLResourceKey { typed[key] = value } }
-        return URLResourceValues(keys: keys, values: typed)
+        return URLResourceValues(keys: keys, values: values)
     }
 }
 
@@ -173,7 +171,3 @@ extension URLCache {
     }
 }
 
-extension FileManager {
-    public typealias SearchPathDirectory = NSSearchPathDirectory
-    public typealias SearchPathDomainMask = NSSearchPathDomainMask
-}

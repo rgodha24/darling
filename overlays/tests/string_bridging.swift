@@ -12,10 +12,10 @@ let ns = swiftString as NSString
 check(ns.length == swiftString.utf16.count, "String as NSString keeps UTF-16 length (\(ns.length))")
 let back = ns as String
 check(back == swiftString, "NSString as String round-trips")
-let upper: String = ns.uppercase()
+let upper: String = ns.uppercased
 check(upper == swiftString.uppercased(), "NSString method result imported as String (\(upper))")
 // Darling's headers have no nullability, so initializers import as returning optionals.
-let created = NSString(string: "passed to ObjC as String")!
+let created = NSString(string: "passed to ObjC as String")
 check((created as String) == "passed to ObjC as String", "String argument bridged into -initWithString:")
 let fromCString = NSString(utf8String: "created in ObjC")!
 check((fromCString as String) == "created in ObjC", "NSString created by Foundation bridges to String")

@@ -70,7 +70,7 @@ extension NSItemProvider {
 	/// Loads a `T` from the first of its importing entries whose type the provider holds.
 	public func loadTransferable<T>(type transferableType: T.Type, completionHandler: @escaping @Sendable (Result<T, any Error>) -> Void) -> Progress where T: Transferable {
 		let progress = Progress(totalUnitCount: 1)
-		guard let entry = T._allEntries().first(where: { $0.importing != nil && hasItemConforming(toTypeIdentifier: $0.contentType.identifier) }) else {
+		guard let entry = T._allEntries().first(where: { $0.importing != nil && hasItemConformingToTypeIdentifier($0.contentType.identifier) }) else {
 			progress.completedUnitCount = 1
 			completionHandler(.failure(TransferableError.importFailed))
 			return progress

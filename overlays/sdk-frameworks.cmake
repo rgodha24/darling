@@ -36,7 +36,7 @@ add_darling_swift_library(CoreMIDI
 
 # UniformTypeIdentifiers: UTType and UTTagClass over the framework's Objective-C UTType
 # (imported as UTTypeReference through the framework's Clang module and API notes in the SDK). Written for Darling.
-add_darling_swift_library(UniformTypeIdentifiers
+add_darling_swift_library(UniformTypeIdentifiers INTERFACE
 	SOURCES "${OVERLAYS}/UniformTypeIdentifiers/UniformTypeIdentifiers.swift"
 		"${OVERLAYS}/UniformTypeIdentifiers/UTTypeDevices.swift"
 	MODULES Foundation Dispatch CoreFoundation ObjectiveC Darwin
@@ -216,7 +216,7 @@ endif()
 # shim module _SwiftNetworkOverlayShims (overlays/shims/NetworkOverlayShims.h, part of ${overlay_shims}) and needs the
 # SDK's Network Clang module.
 file(GLOB NETWORK_SOURCES CONFIGURE_DEPENDS "${OVERLAYS}/Network/*.swift")
-add_darling_swift_library(Network
+add_darling_swift_library(Network INTERFACE
 	SOURCES ${NETWORK_SOURCES}
 	MODULES Foundation Dispatch CoreFoundation ObjectiveC Darwin
 	FLAGS ${overlay_shims}
@@ -304,7 +304,7 @@ endif()
 
 # simd: the Equatable and Hashable conformances of simd_quatf and simd_quatd (the rest of the simd Swift API is inlined
 # from the SDK's headers and needs no library). Written from the public simd.swiftinterface.
-add_darling_swift_library(simd
+add_darling_swift_library(simd INTERFACE
 	SOURCES "${OVERLAYS}/simd/simd.swift" "${OVERLAYS}/simd/Quaternion.swift" "${OVERLAYS}/simd/QuaternionHashable.swift"
 	MODULES Dispatch CoreFoundation ObjectiveC Darwin
 	FLAGS ${overlay_shims})

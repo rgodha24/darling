@@ -48,11 +48,11 @@ import Builtin // Darling: the overlay is built without DEPLOYMENT_RUNTIME_SWIFT
 internal func __NSDataIsCompact(_ data: NSData) -> Bool {
     var compact = true
     let len = data.length
-    data.enumerateByteRanges { (_, byteRange, stop) in
+    data.enumerateBytes { (_, byteRange, stop) in
         if byteRange.length != len {
             compact = false
         }
-        stop?.pointee = true
+        stop.pointee = true
     }
     return compact
 }
@@ -523,7 +523,7 @@ internal final class __DataStorage : @unchecked Sendable {
     @usableFromInline // This is not @inlinable as a non-convience initializer.
     init(mutableReference: NSMutableData, offset: Int) {
         _offset = offset
-        _bytes = mutableReference.mutableBytes()
+        _bytes = mutableReference.mutableBytes
         _capacity = 0
         _needToZero = false
         _length = mutableReference.length
@@ -547,7 +547,7 @@ internal final class __DataStorage : @unchecked Sendable {
     @usableFromInline // This is not @inlinable as a non-convience initializer.
     init(customMutableReference: NSMutableData, offset: Int) {
         _offset = offset
-        _bytes = customMutableReference.mutableBytes()
+        _bytes = customMutableReference.mutableBytes
         _capacity = 0
         _needToZero = false
         _length = customMutableReference.length
@@ -615,7 +615,7 @@ internal class __NSSwiftData : NSData {
     }
 
     @objc override func mutableCopy(with zone: NSZone? = nil) -> Any {
-        return NSMutableData(bytes: bytes, length: length)!
+        return NSMutableData(bytes: bytes, length: length)
     }
 
 
@@ -636,11 +636,11 @@ internal class __NSSwiftData : NSData {
 public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessCollection, MutableCollection, RangeReplaceableCollection, MutableDataProtocol, ContiguousBytes, Sendable {
     public typealias ReferenceType = NSData
 
-    public typealias ReadingOptions = NSDataReadingOptions
-    public typealias WritingOptions = NSDataWritingOptions
-    public typealias SearchOptions = NSDataSearchOptions
-    public typealias Base64EncodingOptions = NSDataBase64EncodingOptions
-    public typealias Base64DecodingOptions = NSDataBase64DecodingOptions
+    public typealias ReadingOptions = NSData.ReadingOptions
+    public typealias WritingOptions = NSData.WritingOptions
+    public typealias SearchOptions = NSData.SearchOptions
+    public typealias Base64EncodingOptions = NSData.Base64EncodingOptions
+    public typealias Base64DecodingOptions = NSData.Base64DecodingOptions
 
     public typealias Index = Int
     public typealias Indices = Range<Int>
@@ -2030,7 +2030,7 @@ public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessColl
     /// - parameter options: Encoding options. Default value is `[]`.
     @inlinable // This is @inlinable as a convenience initializer.
     public init?(base64Encoded base64String: __shared String, options: Data.Base64DecodingOptions = Data.Base64DecodingOptions(rawValue: 0)) {
-        if let d = NSData(base64EncodedString: base64String, options: Base64DecodingOptions(rawValue: options.rawValue)) {
+        if let d = NSData(base64Encoded: base64String, options: Base64DecodingOptions(rawValue: options.rawValue)) {
             self.init(referencing: d)
         } else {
             return nil
@@ -2045,7 +2045,7 @@ public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessColl
     /// - parameter options: Decoding options. Default value is `[]`.
     @inlinable // This is @inlinable as a convenience initializer.
     public init?(base64Encoded base64Data: __shared Data, options: Data.Base64DecodingOptions = Data.Base64DecodingOptions(rawValue: 0)) {
-        if let d = NSData(base64EncodedData: base64Data, options: Base64DecodingOptions(rawValue: options.rawValue)) {
+        if let d = NSData(base64Encoded: base64Data, options: Base64DecodingOptions(rawValue: options.rawValue)) {
             self.init(referencing: d)
         } else {
             return nil
@@ -2394,7 +2394,7 @@ public struct Data : ReferenceConvertible, Equatable, Hashable, RandomAccessColl
             nsRange = NSRange(location: 0, length: count)
         }
         let result = _representation.withInteriorPointerReference {
-            $0.range(of: dataToFind, options: options, range: nsRange)
+            $0.range(of: dataToFind, options: options, in: nsRange)
         }
         if result.location == NSNotFound {
             return nil

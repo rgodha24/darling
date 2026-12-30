@@ -10,8 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-// From release/5.4 stdlib/public/Darwin/Foundation/NSDictionary.swift (the dictionary literal conformance). Darling
-// imports -initWithObjects:forKeys:count: with optional element pointers.
+// From release/5.4 stdlib/public/Darwin/Foundation/NSDictionary.swift (the dictionary literal conformance).
 
 @_exported import Foundation // Clang module
 
@@ -23,8 +22,8 @@ extension NSDictionary : ExpressibleByDictionaryLiteral {
   public required convenience init(
     dictionaryLiteral elements: (Any, Any)...
   ) {
-    let objects: [AnyObject?] = elements.map { $0.1 as AnyObject }
-    let keys: [NSCopying?] = elements.map { duckCastToNSCopying($0.0) }
+    let objects: [AnyObject] = elements.map { $0.1 as AnyObject }
+    let keys: [NSCopying] = elements.map { duckCastToNSCopying($0.0) }
     self.init(objects: objects, forKeys: keys, count: elements.count)
   }
 }

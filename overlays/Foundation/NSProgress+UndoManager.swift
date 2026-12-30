@@ -67,7 +67,7 @@ extension Progress {
 extension UndoManager {
     @preconcurrency @MainActor
     public func registerUndo<TargetType>(withTarget target: TargetType, handler: @escaping @MainActor (TargetType) -> Void) where TargetType : AnyObject {
-        __registerUndo(withTarget: target) { object in
+        __registerUndoWithTarget(target) { object in
             handler(object as! TargetType)
         }
     }

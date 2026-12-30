@@ -819,10 +819,7 @@ private extension __JSONEncoder {
             return NSString(string: string)
 
         case .formatted(let formatter):
-            guard let string = formatter.string(from: date) else {
-                throw EncodingError.invalidValue(date, EncodingError.Context(codingPath: self.codingPath, debugDescription: "The date formatter returned no string."))
-            }
-            return NSString(string: string)
+            return NSString(string: formatter.string(from: date))
 
         case .custom(let closure):
             let depth = self.storage.count
@@ -1244,7 +1241,7 @@ open class JSONDecoder {
             topLevel = try _JSONSerialization.object(with: data)
         } catch {
             // JSONSerialization reports NSCocoaErrorDomain code 3840 (NSPropertyListReadCorruptError) on macOS.
-            let underlying = NSError(domain: "NSCocoaErrorDomain", code: 3840, userInfo: ["NSDebugDescription": "\(error)"])! as Error
+            let underlying = NSError(domain: "NSCocoaErrorDomain", code: 3840, userInfo: ["NSDebugDescription": "\(error)"]) as Error
             throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: [], debugDescription: "The given data was not valid JSON.", underlyingError: underlying))
         }
 
@@ -2557,7 +2554,7 @@ private extension __JSONDecoder {
             throw DecodingError._typeMismatch(at: self.codingPath, expectation: type, reality: value)
         }
         let elementType = type.elementType
-        for key in dict.allKeys() {
+        for key in dict.allKeys {
             let value: Any = dict.object(forKey: key)!
             let key = key as! String
             self.codingPath.append(_JSONKey(stringValue: key, intValue: nil))

@@ -45,9 +45,9 @@ if let plusTwo = TimeZone(secondsFromGMT: 7200) {
 check(TimeZone(abbreviation: "GMT")?.secondsFromGMT(for: winter) == 0, "init(abbreviation:)")
 
 let current = TimeZone.current
-check(current.identifier == (NSTimeZone.default()?.identifier ?? ""), "current matches +[NSTimeZone defaultTimeZone] (\(current.identifier))")
-check(current.secondsFromGMT() == (NSTimeZone.default()?.secondsFromGMT() ?? -1), "current secondsFromGMT()")
-check((NSTimeZone.system() as TimeZone).identifier == (NSTimeZone.system()?.identifier ?? ""), "systemTimeZone bridges without touching +localTimeZone")
+check(current.identifier == NSTimeZone.default.identifier, "current matches +[NSTimeZone defaultTimeZone] (\(current.identifier))")
+check(current.secondsFromGMT() == NSTimeZone.default.secondsFromGMT(), "current secondsFromGMT()")
+check((NSTimeZone.system as TimeZone).identifier == NSTimeZone.system.identifier, "systemTimeZone bridges without touching +localTimeZone")
 // Darling's +localTimeZone dereferences getenv("TZ"), so only exercise autoupdatingCurrent when TZ is set.
 if getenv("TZ") != nil {
     check(TimeZone.autoupdatingCurrent == TimeZone.autoupdatingCurrent && TimeZone.autoupdatingCurrent != current, "autoupdatingCurrent equality")
