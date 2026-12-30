@@ -979,6 +979,158 @@ static void vch_prefix_fd_reset(void)
 	vch_prefix_fd = -1;
 }
 
+static bool vch_dev_digits(const char* s)
+{
+	if (*s == '\0')
+		return false;
+	for (; *s; s++)
+	{
+		if (*s < '0' || *s > '9')
+			return false;
+	}
+	return true;
+}
+
+static bool vch_dev_mac_disk(const char* name)
+{
+	const char* p = name;
+	if (strncmp(p, "rdisk", 5) == 0)
+		p += 5;
+	else if (strncmp(p, "disk", 4) == 0)
+		p += 4;
+	else
+		return false;
+	if (*p < '0' || *p > '9')
+		return false;
+	while (*p >= '0' && *p <= '9')
+		p++;
+	if (*p == 's')
+	{
+		p++;
+		if (*p < '0' || *p > '9')
+			return false;
+		while (*p >= '0' && *p <= '9')
+			p++;
+	}
+	return *p == '\0';
+}
+
+int vchroot_dev_name_visible(const char* name)
+{
+	static const char* exact[] = {
+		".", "..", "null", "zero", "random", "urandom", "tty", "ptmx",
+		"fd", "stdin", "stdout", "stderr", "console", "klog", NULL
+	};
+
+	for (size_t i = 0; exact[i] != NULL; i++)
+	{
+		if (strcmp(name, exact[i]) == 0)
+			return 1;
+	}
+	if (strncmp(name, "ttys", 4) == 0 && vch_dev_digits(name + 4))
+		return 1;
+	if (strncmp(name, "bpf", 3) == 0 && vch_dev_digits(name + 3))
+		return 1;
+	if (vch_dev_mac_disk(name))
+		return 1;
+	if (strncmp(name, "cu.", 3) == 0 && name[3] != '\0')
+		return 1;
+	if (strncmp(name, "tty.", 4) == 0 && name[4] != '\0')
+		return 1;
+	return 0;
+}
+
+static bool vch_dev_hidden_path(const char* path)
+{
+	if (strncmp(path, "/dev/", 5) != 0)
+		return false;
+	// The translated /dev/ttysNNN names point at these for Darling's own pty ioctls.
+	if (strncmp(path, "/dev/pts/", 9) == 0 && vch_dev_digits(path + 9))
+		return false;
+	const char* name = path + 5;
+	const char* slash = strchr(name, '/');
+	char buf[256];
+	size_t len = slash ? (size_t)(slash - name) : strlen(name);
+	if (len >= sizeof(buf))
+		return true;
+	memcpy(buf, name, len);
+	buf[len] = '\0';
+	return !vchroot_dev_name_visible(buf);
+}
+
+static bool vch_dev_ttys_map(const char* path, char* out, size_t outsize)
+{
+	const char* p = path;
+	if (strncmp(p, "/dev/ttys", 9) != 0)
+		return false;
+	p += 9;
+	if (*p < '0' || *p > '9')
+		return false;
+	unsigned int number = 0;
+	while (*p >= '0' && *p <= '9')
+	{
+		if (number > 1000000u)
+			return false;
+		number = number * 10 + (unsigned int)(*p - '0');
+		p++;
+	}
+	if (*p != '\0')
+		return false;
+	char digits[16];
+	size_t ndigits = 0;
+	do
+	{
+		digits[ndigits++] = (char)('0' + number % 10);
+		number /= 10;
+	} while (number != 0);
+	const char prefix[] = "/dev/pts/";
+	if (sizeof(prefix) - 1 + ndigits + 1 > outsize)
+		return false;
+	size_t len = 0;
+	for (size_t i = 0; i < sizeof(prefix) - 1; i++)
+		out[len++] = prefix[i];
+	while (ndigits > 0)
+		out[len++] = digits[--ndigits];
+	out[len] = '\0';
+	return true;
+}
+
+static bool vch_in_guest_dev_mount(struct context* ctxt)
+{
+	struct mount_frame* frame = vch_current_frame(ctxt);
+	return frame != NULL && frame->guest_parent_len == 1 && frame->guest_parent[0] == '/' &&
+		strcmp(frame->host_root, "/dev") == 0;
+}
+
+static bool vch_shortcut_dev_hidden(struct context* ctxt, bool in_prefix, const char* resolved)
+{
+	if (vch_current_frame(ctxt) != NULL)
+		return vch_in_guest_dev_mount(ctxt) && vch_dev_hidden_path(resolved);
+	if (in_prefix && ctxt->current_root_len > 0) {
+		const char* guest = resolved;
+		if (strncmp(resolved, prefix_path, prefix_path_len) == 0)
+			guest = resolved + prefix_path_len;
+		return vch_dev_hidden_path(guest);
+	}
+	return false;
+}
+
+int vchroot_is_dev_fd(int fd)
+{
+	char buf[50];
+	char link[64];
+	__simple_sprintf(buf, "/proc/self/fd/%d", fd);
+#if defined(__NR_readlink)
+	int rv = LINUX_SYSCALL(__NR_readlink, buf, link, sizeof(link) - 1);
+#else
+	int rv = LINUX_SYSCALL(__NR_readlinkat, LINUX_AT_FDCWD, buf, link, sizeof(link) - 1);
+#endif
+	if (rv < 0 || rv >= (int)sizeof(link))
+		return 0;
+	link[rv] = '\0';
+	return strcmp(link, "/dev") == 0;
+}
+
 // is `p` (at a component start, after a '/') "Volumes/SystemRoot" followed by '/' or the end
 static bool vch_is_exit_component(const char* p)
 {
@@ -1118,6 +1270,8 @@ static bool vchroot_fast(struct context* ctxt, const char* input_path, int* out_
 	// Resolve back into `path`: for a relative input, current_path is where the walk starts, so it must stay as it is
 	// unless the fast path succeeds.
 	int rv = vch_resolve(path, in_prefix, ctxt->follow, path, sizeof(path));
+	if (rv >= 0 && vch_shortcut_dev_hidden(ctxt, in_prefix, path))
+		return false;
 	if (rv >= 0 && in_prefix && !ctxt->follow && vch_is_dev_mount(path + prefix_path_len))
 		return false;
 	if (rv >= 0)
@@ -1388,6 +1542,22 @@ static int vchroot_run(const char* input_path, struct context* ctxt)
 				ctxt->current_path_len += len;
 				ctxt->depth++;
 				ctxt->current_path[ctxt->current_path_len] = '\0';
+				bool guest_dev = vch_in_guest_dev_mount(ctxt) ||
+					(ctxt->current_root_len > 0 &&
+					 strncmp(ctxt->current_path + ctxt->current_root_len, "/dev/", 5) == 0);
+				if (guest_dev)
+				{
+					const char* dev_path = ctxt->current_root_len > 0 ?
+						ctxt->current_path + ctxt->current_root_len : ctxt->current_path;
+					if (vch_dev_hidden_path(dev_path))
+						return -LINUX_ENOENT;
+					char mapped[32];
+					if (vch_dev_ttys_map(ctxt->current_path, mapped, sizeof(mapped)))
+					{
+						ctxt->current_path_len = strlen(mapped);
+						memcpy(ctxt->current_path, mapped, ctxt->current_path_len + 1);
+					}
+				}
 
 				// Only analyze the last path component if we haven't had an unresolvent ENOENT before
 				if (!ctxt->unknown_component)
@@ -1734,6 +1904,35 @@ int vchroot_fdpath(struct vchroot_fdpath_args* args)
 			rv -= 10;
 			link[rv] = '\0';
 		}
+	}
+
+	if (vch_top_linked("dev", 3) && strncmp(link, "/dev/pts/", 9) == 0 && vch_dev_digits(link + 9))
+	{
+		unsigned int number = 0;
+		for (const char* p = link + 9; *p; p++)
+		{
+			number = number * 10 + (unsigned int)(*p - '0');
+			if (number > 1000000u)
+				break;
+		}
+		char digits[16];
+		size_t n = 0;
+		do {
+			digits[n++] = (char)('0' + number % 10);
+			number /= 10;
+		} while (number != 0);
+		while (n < 3)
+			digits[n++] = '0';
+		char out[32];
+		size_t len = 0;
+		const char prefix[] = "/dev/ttys";
+		for (size_t i = 0; i < sizeof(prefix) - 1; i++)
+			out[len++] = prefix[i];
+		while (n > 0)
+			out[len++] = digits[--n];
+		out[len] = '\0';
+		memcpy(link, out, len + 1);
+		rv = (int)len;
 	}
 
 	if (rv >= prefix_path_len && strncmp(link, prefix_path, prefix_path_len) == 0 &&

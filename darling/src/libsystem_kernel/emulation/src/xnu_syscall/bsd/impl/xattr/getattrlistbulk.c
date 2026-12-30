@@ -3,6 +3,7 @@
 #include <darling/emulation/conversion/dirent/getdirentries.h>
 #include <darling/emulation/conversion/xattr/getattrlist.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/linux_premigration/vchroot_expand.h>
 
 #include <sys/errno.h>
 #include <stddef.h>
@@ -44,6 +45,7 @@ long sys_getattrlistbulk(int fd, struct xnu_attrlist* alist, void* attribute_buf
 	long bytes;
 	long count = 0;
 	long entry_offset;
+	int dev;
 
 	if (alist == NULL || attribute_buffer == NULL)
 		return -EFAULT;
@@ -64,6 +66,7 @@ long sys_getattrlistbulk(int fd, struct xnu_attrlist* alist, void* attribute_buf
 	entry_offset = LINUX_SYSCALL(__NR_lseek, fd, 0, LINUX_SEEK_CUR);
 	if (entry_offset < 0)
 		return errno_linux_to_bsd(entry_offset);
+	dev = vchroot_is_dev_fd(fd);
 
 read_next_batch:
 	bytes = LINUX_SYSCALL(__NR_getdents64, fd, entries, sizeof(entries));
@@ -94,7 +97,8 @@ read_next_batch:
 		if (name_length == 0 || name_length == name_size)
 			return -EIO;
 		cursor += entry->d_reclen;
-		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+		if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 ||
+			(dev && !vchroot_dev_name_visible(entry->d_name))) {
 			entry_offset = entry->d_off;
 			continue;
 		}

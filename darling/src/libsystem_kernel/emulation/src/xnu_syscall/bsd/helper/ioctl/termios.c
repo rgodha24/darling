@@ -268,7 +268,22 @@ int handle_termios(int fd, unsigned int cmd, void* arg, int* retval)
 			*retval = __real_ioctl(fd, LINUX_TIOCGPTN, &ptyno);
 			if (*retval == 0)
 			{
-				__simple_sprintf(buf, "/dev/pts/%d", ptyno);
+				unsigned int value = ptyno < 0 ? 0 : (unsigned int)ptyno;
+				char digits[16];
+				int ndigits = 0;
+				do {
+					digits[ndigits++] = (char)('0' + value % 10);
+					value /= 10;
+				} while (value != 0);
+				while (ndigits < 3)
+					digits[ndigits++] = '0';
+				int len = 0;
+				const char prefix[] = "/dev/ttys";
+				for (size_t i = 0; i < sizeof(prefix) - 1; i++)
+					buf[len++] = prefix[i];
+				while (ndigits > 0)
+					buf[len++] = digits[--ndigits];
+				buf[len] = '\0';
 			}
 
 			return IOCTL_HANDLED;

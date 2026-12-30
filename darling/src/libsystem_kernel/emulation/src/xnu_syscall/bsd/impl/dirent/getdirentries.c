@@ -4,6 +4,7 @@
 
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/dirent/getdirentries.h>
+#include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
@@ -85,6 +86,7 @@ long sys_getdirentries(int fd, char* ibuf, unsigned int len, long* basep)
 
 	// bounded, so this doesn't blow up the stack
 	char buf[GETDIRENTRIES_HOST_BUF_MAX];
+	int dev = vchroot_is_dev_fd(fd);
 
 	if (basep)
 		*basep = 0;
@@ -98,39 +100,53 @@ long sys_getdirentries(int fd, char* ibuf, unsigned int len, long* basep)
 			return errno_linux_to_bsd(start);
 	}
 
-	ret = LINUX_SYSCALL(__NR_getdents64, fd, buf, getdirentries_host_len(len));
-	if (ret < 0)
-		return errno_linux_to_bsd(ret);
-
-	while (bpos < ret && opos < len)
+	for (;;)
 	{
-		struct linux_dirent64* l64;
-		struct bsd_dirent* bsd;
-		int slen;
-
-		l64 = (struct linux_dirent64*) (buf + bpos);
-		bsd = (struct bsd_dirent*) (ibuf + opos);
-		slen = strlen(l64->d_name);
-
-		if (len-opos < ALIGN(sizeof(struct bsd_dirent) + slen + 1, 4))
+		ret = LINUX_SYSCALL(__NR_getdents64, fd, buf, getdirentries_host_len(len));
+		if (ret < 0)
+			return errno_linux_to_bsd(ret);
+		if (ret == 0)
 			break;
 
-		bsd->d_ino = l64->d_ino;
-		bsd->d_type = l64->d_type;
-		strcpy(bsd->d_name, l64->d_name);
+		bpos = 0;
+		while (bpos < ret && opos < len)
+		{
+			struct linux_dirent64* l64;
+			struct bsd_dirent* bsd;
+			int slen;
 
-		bsd->d_reclen = sizeof(struct bsd_dirent) + slen + 1;
-		bsd->d_namlen = slen;
+			l64 = (struct linux_dirent64*) (buf + bpos);
+			bsd = (struct bsd_dirent*) (ibuf + opos);
+			slen = strlen(l64->d_name);
 
-		round_to_4(&bsd->d_reclen);
+			if (dev && !vchroot_dev_name_visible(l64->d_name))
+			{
+				bpos += l64->d_reclen;
+				continue;
+			}
 
-		opos += bsd->d_reclen;
-		bpos += l64->d_reclen;
-		resume = l64->d_off;
+			if (len-opos < ALIGN(sizeof(struct bsd_dirent) + slen + 1, 4))
+				break;
+
+			bsd->d_ino = l64->d_ino;
+			bsd->d_type = l64->d_type;
+			strcpy(bsd->d_name, l64->d_name);
+
+			bsd->d_reclen = sizeof(struct bsd_dirent) + slen + 1;
+			bsd->d_namlen = slen;
+
+			round_to_4(&bsd->d_reclen);
+
+			opos += bsd->d_reclen;
+			bpos += l64->d_reclen;
+			resume = l64->d_off;
+		}
+
+		if (bpos < ret)
+			return getdirentries_unread(fd, opos, resume, start);
+		if (opos > 0)
+			break;
 	}
-
-	if (bpos < ret)
-		return getdirentries_unread(fd, opos, resume, start);
 
 	return opos;
 }
@@ -144,6 +160,7 @@ long sys_getdirentries64(int fd, char* ibuf, unsigned int len, long* basep)
 
 	// bounded, so this doesn't blow up the stack
 	char buf[GETDIRENTRIES_HOST_BUF_MAX];
+	int dev = vchroot_is_dev_fd(fd);
 
 	if (basep)
 		*basep = 0;
@@ -157,39 +174,53 @@ long sys_getdirentries64(int fd, char* ibuf, unsigned int len, long* basep)
 			return errno_linux_to_bsd(start);
 	}
 
-	ret = LINUX_SYSCALL(__NR_getdents64, fd, buf, getdirentries_host_len(len));
-	if (ret < 0)
-		return errno_linux_to_bsd(ret);
-
-	while (bpos < ret && opos < len)
+	for (;;)
 	{
-		struct linux_dirent64* l64;
-		struct bsd_dirent64* bsd;
-		int slen;
-		unsigned short reclen;
-
-		l64 = (struct linux_dirent64*) (buf + bpos);
-		bsd = (struct bsd_dirent64*) (ibuf + opos);
-		slen = strlen(l64->d_name);
-
-		reclen = ALIGN(__builtin_offsetof(struct bsd_dirent64, d_name) + slen + 1, 8);
-		if (len - opos < reclen)
+		ret = LINUX_SYSCALL(__NR_getdents64, fd, buf, getdirentries_host_len(len));
+		if (ret < 0)
+			return errno_linux_to_bsd(ret);
+		if (ret == 0)
 			break;
 
-		bsd->d_ino = l64->d_ino;
-		bsd->d_type = l64->d_type;
-		bsd->d_namlen = slen;
-		bsd->d_seekoff = 0;
-		bsd->d_reclen = reclen;
-		strcpy(bsd->d_name, l64->d_name);
+		bpos = 0;
+		while (bpos < ret && opos < len)
+		{
+			struct linux_dirent64* l64;
+			struct bsd_dirent64* bsd;
+			int slen;
+			unsigned short reclen;
 
-		opos += bsd->d_reclen;
-		bpos += l64->d_reclen;
-		resume = l64->d_off;
+			l64 = (struct linux_dirent64*) (buf + bpos);
+			bsd = (struct bsd_dirent64*) (ibuf + opos);
+			slen = strlen(l64->d_name);
+
+			if (dev && !vchroot_dev_name_visible(l64->d_name))
+			{
+				bpos += l64->d_reclen;
+				continue;
+			}
+
+			reclen = ALIGN(__builtin_offsetof(struct bsd_dirent64, d_name) + slen + 1, 8);
+			if (len - opos < reclen)
+				break;
+
+			bsd->d_ino = l64->d_ino;
+			bsd->d_type = l64->d_type;
+			bsd->d_namlen = slen;
+			bsd->d_seekoff = 0;
+			bsd->d_reclen = reclen;
+			strcpy(bsd->d_name, l64->d_name);
+
+			opos += bsd->d_reclen;
+			bpos += l64->d_reclen;
+			resume = l64->d_off;
+		}
+
+		if (bpos < ret)
+			return getdirentries_unread(fd, opos, resume, start);
+		if (opos > 0)
+			break;
 	}
-
-	if (bpos < ret)
-		return getdirentries_unread(fd, opos, resume, start);
 
 	return opos;
 }

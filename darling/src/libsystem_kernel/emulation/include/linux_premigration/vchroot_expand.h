@@ -16,6 +16,12 @@ struct vchroot_expand_args
 	int start_len; // set on return: length of dfd's path at the head of path, -1 if the lookup did not stay on it
 };
 
+// Whether a name directly in /dev is one macOS's devfs has; Linux-only devices are hidden.
+int vchroot_dev_name_visible(const char* name);
+
+// Whether `fd` is a directory descriptor for the guest's /dev.
+int vchroot_is_dev_fd(int fd);
+
 // Whether `fd` is a descriptor of the prefix that the path resolution (of libsystem_kernel or of dyld) keeps open.
 int vchroot_is_prefix_fd(int fd);
 
