@@ -6,6 +6,8 @@ Name: AppKit
 
 # Types that Swift nests in the class they belong to.
 Typedefs:
+- Name: NSMenuItemImageVisibility
+  SwiftName: NSMenuItem.ImageVisibility
 - Name: NSControlStateValue
   SwiftName: NSControl.StateValue
 - Name: NSFontWeight
@@ -145,6 +147,8 @@ Typedefs:
   SwiftName: NSAccessibility.Subrole
 
 Tags:
+- Name: NSImageSymbolScale
+  SwiftName: NSImage.SymbolScale
 - Name: NSAlertStyle
   SwiftName: NSAlert.Style
 - Name: NSAnimationBlockingMode
@@ -2184,6 +2188,10 @@ Globals:
   SwiftName: NSWorkspace.sessionDidResignActiveNotification
 - Name: NSWorkspaceWillPowerOffNotification
   SwiftName: NSWorkspace.willPowerOffNotification
+- Name: NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
+  SwiftName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification
+- Name: NSWorkspaceWillLaunchApplicationNotification
+  SwiftName: NSWorkspace.willLaunchApplicationNotification
 - Name: NSWorkspaceWillSleepNotification
   SwiftName: NSWorkspace.willSleepNotification
 - Name: NSWorkspaceWillUnmountNotification
@@ -3223,6 +3231,8 @@ Functions:
 
 # Method, property and initializer spellings of the classes (grouped by class).
 Classes:
+- Name: NSImageSymbolConfiguration
+  SwiftName: NSImage.SymbolConfiguration
 - Name: NSATSTypesetter
   Methods:
   - Selector: "getGlyphsInRange:glyphs:characterIndexes:glyphInscriptions:elasticBits:"
