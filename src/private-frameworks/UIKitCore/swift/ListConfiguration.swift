@@ -67,10 +67,10 @@ public struct UICollectionLayoutListConfiguration {
 extension NSCollectionLayoutSection {
     public static func list(using configuration: UICollectionLayoutListConfiguration,
                             layoutEnvironment: any NSCollectionLayoutEnvironment) -> NSCollectionLayoutSection {
-        let size = NSCollectionLayoutSize(widthDimension: NSCollectionLayoutDimension.fractionalWidthDimension(1)!,
-                                          heightDimension: NSCollectionLayoutDimension.estimatedDimension(44)!)
-        let group = NSCollectionLayoutGroup.verticalGroup(with: size, subitems: [NSCollectionLayoutItem(layoutSize: size)!])
-        let section = NSCollectionLayoutSection(group: group)!
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
+                                          heightDimension: .estimated(44))
+        let group = NSCollectionLayoutGroup.vertical(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
+        let section = NSCollectionLayoutSection(group: group)
         if configuration.appearance == .insetGrouped || configuration.appearance == .grouped {
             let side: CGFloat = configuration.appearance == .insetGrouped ? 16 : 0
             section.contentInsets = NSDirectionalEdgeInsets(top: 17, leading: side, bottom: 17, trailing: side)

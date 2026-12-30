@@ -58,7 +58,7 @@ foreach(tool swift swiftc swift-build swift-test swift-run swift-package swift-f
 		${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/bin/${tool})
 endforeach()
 # The driver looks for its libraries (lib/swift/host) next to the link it was started from.
-foreach(library swift sourcekitdInProc.framework)
+foreach(library swift clang swift_static swift-6.2 sourcekitdInProc.framework)
 	InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/lib/${library}"
 		${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/lib/${library})
 endforeach()

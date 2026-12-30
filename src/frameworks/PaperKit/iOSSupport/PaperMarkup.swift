@@ -128,7 +128,7 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 
 	func drawNow(in context: CGContext, dark: Bool) {
 		// What cannot be seen is left out. A context that does not know its area gives an empty box.
-		let box = CGContextGetClipBoundingBox(context)
+		let box = context.boundingBoxOfClipPath
 		let visible = box.isEmpty ? CGRect.infinite : box
 		for item in items where item.areas.contains(where: visible.intersects) {
 			for (stroke, area) in zip(item.drawing.strokes, item.areas) where area.intersects(visible) { stroke.draw(in: context, dark: dark) }

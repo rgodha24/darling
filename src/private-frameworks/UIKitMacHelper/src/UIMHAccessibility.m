@@ -125,7 +125,7 @@ static NSArray *buildElements(NSArray<UIMHAccessibilityNode *> *nodes, NSView *v
 		for (NSUInteger i = 0; i < node.actionNames.count; i++) {
 			BOOL (^handler)(void) = node.actionHandlers[i];
 			[actions addObject:[[NSAccessibilityCustomAction alloc] initWithName:node.actionNames[i]
-				handler:^BOOL(NSAccessibilityCustomAction *action) { return handler(); }]];
+				handler:handler]];
 		}
 		[element setAccessibilityCustomActions:actions];
 		[element setAccessibilityChildren:node.children != nil ? buildElements(node.children, view, element, cache) : nil];

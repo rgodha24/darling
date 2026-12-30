@@ -127,6 +127,24 @@ NAMES
 	echo '  export *'
 	echo '}'
   fi
+  cat <<-'MODULES'
+
+	module MachO [system] [extern_c] {
+	  header "_DarlingMachO.h"
+	  export *
+	}
+
+	module notify [system] [extern_c] {
+	  header "notify.h"
+	  export *
+	}
+
+	module SQLite3 [system] [extern_c] {
+	  header "sqlite3.h"
+	  link "sqlite3"
+	  export *
+	}
+	MODULES
 } > "$I/module.modulemap"
 echo "excluded headers: $(grep -c 'exclude header' "$I/module.modulemap")" >> "$log"
 echo "log: $log"
