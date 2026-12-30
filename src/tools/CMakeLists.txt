@@ -24,6 +24,9 @@ if (COMPONENT_cli)
 	target_link_libraries(system_profiler CoreFoundation IOKit)
 	target_link_libraries(derq CoreFoundation)
 	target_link_libraries(codesign CoreFoundation Security)
+
+	add_darling_executable(systemsetup systemsetup.c)
+	install(TARGETS systemsetup DESTINATION libexec/darling/usr/sbin)
 endif()
 
 if (COMPONENT_gui)
