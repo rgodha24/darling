@@ -585,6 +585,9 @@ static struct kinfo_proc_chain* load_proc(const char* name, int what, int flag)
 	kinfo->kinfo.kp_eproc.e_pcred.p_rgid = gid;
 	kinfo->kinfo.kp_eproc.e_pcred.p_svgid = gid;
 	kinfo->kinfo.kp_eproc.e_ucred.cr_uid = uid;
+	// the first group is the effective one (<sys/ucred.h>)
+	kinfo->kinfo.kp_eproc.e_ucred.cr_ngroups = 1;
+	kinfo->kinfo.kp_eproc.e_ucred.cr_groups[0] = gid;
 
 	switch (what)
 	{
