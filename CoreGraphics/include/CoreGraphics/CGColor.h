@@ -36,11 +36,12 @@ COREGRAPHICS_EXPORT void CGColorRelease(CGColorRef self);
 COREGRAPHICS_EXPORT CGColorRef CGColorCreate(CGColorSpaceRef colorSpace,
                                              const CGFloat *components)
     CF_SWIFT_NAME(CGColor.init(colorSpace:components:));
-COREGRAPHICS_EXPORT CGColorRef CGColorCreateGenericGray(CGFloat gray,
-                                                        CGFloat a);
+COREGRAPHICS_EXPORT CGColorRef _Nonnull CGColorCreateGenericGray(CGFloat gray,
+                                                        CGFloat a)
+    CF_SWIFT_NAME(CGColor.init(gray:alpha:));
 COREGRAPHICS_EXPORT CGColorRef CGColorCreateGenericRGB(CGFloat r, CGFloat g,
                                                        CGFloat b, CGFloat a);
-COREGRAPHICS_EXPORT CGColorRef CGColorCreateSRGB(CGFloat red, CGFloat green,
+COREGRAPHICS_EXPORT CGColorRef _Nonnull CGColorCreateSRGB(CGFloat red, CGFloat green,
                                                 CGFloat blue, CGFloat alpha)
     CF_SWIFT_NAME(CGColor.init(srgbRed:green:blue:alpha:));
 COREGRAPHICS_EXPORT CGColorRef CGColorCreateGenericCMYK(CGFloat c, CGFloat m,
