@@ -144,7 +144,7 @@ destinationBytesPerImage: (NSUInteger)destinationBytesPerImage
 - (void)resolveCounters: (id<MTLCounterSampleBuffer>)sampleBuffer
                 inRange: (NSRange)range
       destinationBuffer: (id<MTLBuffer>)destinationBuffer
-      destinationOffset: (NSUInteger)destinationOffset;
+      destinationOffset: (NSUInteger)destinationOffset NS_REFINED_FOR_SWIFT;
 
 - (void)copyFromTensor: (id<MTLTensor> _Nonnull)a0 sourceOrigin: (MTLTensorExtents * _Nonnull)a1 sourceDimensions: (MTLTensorExtents * _Nonnull)a2 toTensor: (id<MTLTensor> _Nonnull)a3 destinationOrigin: (MTLTensorExtents * _Nonnull)a4 destinationDimensions: (MTLTensorExtents * _Nonnull)a5;
 - (void)getTextureAccessCounters: (id<MTLTexture> _Nonnull)a0 region: (MTLRegion)a1 mipLevel: (NSUInteger)a2 slice: (NSUInteger)a3 resetCounters: (BOOL)a4 countersBuffer: (id<MTLBuffer> _Nonnull)a5 countersBufferOffset: (NSUInteger)a6;
