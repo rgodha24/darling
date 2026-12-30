@@ -114,6 +114,10 @@ extension CGContext {
   }
 }
 
+extension CGEvent {
+  public var data: CFData? { return CGEventCreateData(nil, self) }
+}
+
 extension CGColor {
   public static var white: CGColor { return CGColorGetConstantColor(kCGColorWhite)! }
   public static var black: CGColor { return CGColorGetConstantColor(kCGColorBlack)! }

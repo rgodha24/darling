@@ -433,6 +433,10 @@ extension CGPoint {
         guard CGPointMakeWithDictionaryRepresentation(dict, &value) else { return nil }
         self = value
     }
+
+    public var dictionaryRepresentation: CFDictionary {
+        return CGPointCreateDictionaryRepresentation(self).takeRetainedValue()
+    }
 }
 
 extension CGSize {
@@ -443,6 +447,10 @@ extension CGSize {
         guard CGSizeMakeWithDictionaryRepresentation(dict, &value) else { return nil }
         self = value
     }
+
+    public var dictionaryRepresentation: CFDictionary {
+        return CGSizeCreateDictionaryRepresentation(self).takeRetainedValue()
+    }
 }
 
 extension CGRect {
@@ -452,6 +460,10 @@ extension CGRect {
         var value = CGRect.zero
         guard CGRectMakeWithDictionaryRepresentation(dict, &value) else { return nil }
         self = value
+    }
+
+    public var dictionaryRepresentation: CFDictionary {
+        return CGRectCreateDictionaryRepresentation(self).takeRetainedValue()
     }
 }
 
