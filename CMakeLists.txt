@@ -358,6 +358,9 @@ add_separated_framework(Foundation
 		CoreAutoLayout_firstpass
 		# the attribute constants of NSMetadata are Metadata's, which Foundation re-exports (reexport_metadata.exp)
 		Metadata
+		# macOS's Foundation links CoreServices, so a dlsym() on a Foundation handle, which searches what the image links
+		# too, finds the functions of CarbonCore. CarbonCore links the finished Foundation.
+		CarbonCore_firstpass
 		xml2
 		compression
 	LINK_FLAGS " -Wl,-reexport_library,${CMAKE_BINARY_DIR}/src/external/corefoundation/CoreFoundation \
