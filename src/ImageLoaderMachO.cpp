@@ -214,6 +214,9 @@ void ImageLoaderMachO::sniffLoadCommands(const macho_header* mh, const char* pat
 				if ( cmd->cmdsize != sizeof(linkedit_data_command) )
 					dyld::throwMessage("malformed mach-o image: LC_DYLD_EXPORTS_TRIE size wrong");
 				exportsTrieCmd = (struct linkedit_data_command*)cmd;
+				// an image without fixups can have the trie alone: its exports are found in the trie, whatever the
+				// order of its symbol table
+				*compressed = true;
 				break;
 			case LC_SEGMENT_COMMAND:
 				segCmd = (struct macho_segment_command*)cmd;
@@ -436,8 +439,8 @@ void ImageLoaderMachO::sniffLoadCommands(const macho_header* mh, const char* pat
 	}
 
 	// validate linkedit content
-	if  ( (dyldInfoCmd == NULL) && (chainedFixupsCmd == NULL) && (symTabCmd == NULL) )
-		dyld::throwMessage("malformed mach-o image: missing LC_SYMTAB, LC_DYLD_INFO, or LC_DYLD_CHAINED_FIXUPS");
+	if  ( (dyldInfoCmd == NULL) && (chainedFixupsCmd == NULL) && (exportsTrieCmd == NULL) && (symTabCmd == NULL) )
+		dyld::throwMessage("malformed mach-o image: missing LC_SYMTAB, LC_DYLD_INFO, LC_DYLD_CHAINED_FIXUPS, or LC_DYLD_EXPORTS_TRIE");
 	if  ( dynSymbTabCmd == NULL )
 		dyld::throwMessage("malformed mach-o image: missing LC_DYSYMTAB");
 
