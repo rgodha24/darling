@@ -19,6 +19,7 @@
 
 #import <WebKit/WKWebView.h>
 #import <WebKit/WKBackForwardList.h>
+#import <AppKit/NSColor.h>
 #import <WebKit/WKError.h>
 #import "WKWebViewBackend.h"
 #import "WKStubForwarding.h"
@@ -55,6 +56,9 @@ static Class <WKWebViewBackend> gBackendClass;
     // The URL of the committed page, which is what URL reports once nothing is loading.
     NSURL *_committedURL;
     NSUInteger _pendingNavigationCount;
+    BOOL _drawsBackground;
+    NSColor *_underPageBackgroundColor;
+    NSColor *_backgroundColor;
 }
 
 @synthesize navigationDelegate = _navigationDelegate;
@@ -103,6 +107,7 @@ static Class <WKWebViewBackend> gBackendClass;
     _title = @"";
     _allowsLinkPreview = YES;
     _pageZoom = 1.0;
+    _drawsBackground = YES;
     Class cls = gBackendClass ?: [WKUnavailableWebViewBackend class];
     _backend = [[cls alloc] initWithClient:self configuration:_configuration];
 }
@@ -145,6 +150,51 @@ static Class <WKWebViewBackend> gBackendClass;
 
 - (SecTrustRef)serverTrust {
     return NULL;
+}
+
+- (BOOL)_drawsBackground {
+    return _drawsBackground;
+}
+
+- (BOOL)drawsBackground {
+    return _drawsBackground;
+}
+
+- (void)setDrawsBackground:(BOOL)flag {
+    if (_drawsBackground == flag) {
+        return;
+    }
+    _drawsBackground = flag;
+    if ([_backend respondsToSelector:@selector(drawsBackgroundDidChange:)]) {
+        [(id)_backend drawsBackgroundDidChange:flag];
+    }
+    [self setNeedsDisplay:YES];
+}
+
+- (void)_setDrawsBackground:(BOOL)flag {
+    [self setDrawsBackground:flag];
+}
+
+- (nullable NSColor *)underPageBackgroundColor {
+    return _underPageBackgroundColor;
+}
+
+- (void)setUnderPageBackgroundColor:(nullable NSColor *)color {
+    if (_underPageBackgroundColor != color) {
+        _underPageBackgroundColor = [color copy];
+        [self setNeedsDisplay:YES];
+    }
+}
+
+- (nullable NSColor *)backgroundColor {
+    return _backgroundColor;
+}
+
+- (void)setBackgroundColor:(nullable NSColor *)color {
+    if (_backgroundColor != color) {
+        _backgroundColor = [color copy];
+        [self setNeedsDisplay:YES];
+    }
 }
 
 #pragma mark - State
@@ -388,6 +438,9 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
     BOOL allowsLinkPreview;
     BOOL allowsMagnification;
     BOOL inspectable;
+    BOOL drawsBackground;
+    NSColor *underPageBackgroundColor;
+    NSColor *backgroundColor;
 }
 @end
 
@@ -401,6 +454,8 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
     [title release];
     [URL release];
     [customUserAgent release];
+    [underPageBackgroundColor release];
+    [backgroundColor release];
     [super dealloc];
 }
 
@@ -433,6 +488,7 @@ static Class <WKWebViewBackend> gBackendClass;
     state->title = @"";
     state->pageZoom = 1.0;
     state->allowsLinkPreview = YES;
+    state->drawsBackground = YES;
     objc_setAssociatedObject(self, &kState, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (!cls && [WKRWebViewBackend isAvailable]) {
         cls = [WKRWebViewBackend class];
@@ -539,6 +595,26 @@ static Class <WKWebViewBackend> gBackendClass;
 - (void)setAllowsMagnification:(BOOL)flag { [self _state]->allowsMagnification = flag; }
 - (BOOL)isInspectable { return [self _state]->inspectable; }
 - (void)setInspectable:(BOOL)flag { [self _state]->inspectable = flag; }
+- (BOOL)drawsBackground { return [self _state]->drawsBackground; }
+- (BOOL)_drawsBackground { return [self _state]->drawsBackground; }
+- (void)setDrawsBackground:(BOOL)flag {
+    [self _state]->drawsBackground = flag;
+    [[self _state]->backend hostViewGeometryDidChange];
+    [self setNeedsDisplay:YES];
+}
+- (void)_setDrawsBackground:(BOOL)flag { [self setDrawsBackground:flag]; }
+- (nullable NSColor *)underPageBackgroundColor { return [[[self _state]->underPageBackgroundColor retain] autorelease]; }
+- (void)setUnderPageBackgroundColor:(nullable NSColor *)color {
+    NSColor *copy = [color copy];
+    [[self _state]->underPageBackgroundColor release];
+    [self _state]->underPageBackgroundColor = copy;
+}
+- (nullable NSColor *)backgroundColor { return [[[self _state]->backgroundColor retain] autorelease]; }
+- (void)setBackgroundColor:(nullable NSColor *)color {
+    NSColor *copy = [color copy];
+    [[self _state]->backgroundColor release];
+    [self _state]->backgroundColor = copy;
+}
 
 - (NSString *)customUserAgent { return [[[self _state]->customUserAgent retain] autorelease]; }
 - (void)setCustomUserAgent:(NSString *)userAgent {

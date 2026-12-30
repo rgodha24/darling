@@ -73,6 +73,10 @@ NS_ASSUME_NONNULL_BEGIN
 // The web view is going away; drop anything pending and make no further client calls.
 - (void)invalidate;
 
+@optional
+// The view changed whether it draws its background; a backend that renders sends it on.
+- (void)drawsBackgroundDidChange:(BOOL)drawsBackground;
+
 @end
 
 #if !__LP64__

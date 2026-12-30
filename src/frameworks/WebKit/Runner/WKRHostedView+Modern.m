@@ -36,6 +36,10 @@ typedef void (^WKRPanelHandler)(BOOL ok, NSString *text);
 @interface WKRModernHostedView () <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler>
 @end
 
+@interface WKWebView (WKRPrivateDrawsBackground)
+- (void)_setDrawsBackground:(BOOL)flag;
+@end
+
 // WKUserContentController keeps its handlers alive; this one does not keep the view alive.
 @interface WKRScriptMessageForwarder : NSObject <WKScriptMessageHandler>
 @property (nonatomic, weak) id <WKScriptMessageHandler> target;
@@ -356,6 +360,14 @@ static NSArray<NSString *> *observedKeys(void)
         int32_t steps = WKRReadI32(r);
         if (!r->failed && steps != 0) {
             [self _navigation:(steps < 0 ? [_modern goBack] : [_modern goForward]) hasID:navigationID];
+        }
+        break;
+    }
+    case WKR_MSG_VIEW_DRAWS_BACKGROUND: {
+        BOOL draws = WKRReadU32(r) != 0;
+        if (!r->failed) {
+            [_modern _setDrawsBackground:draws];
+            [self setNeedsFrame];
         }
         break;
     }

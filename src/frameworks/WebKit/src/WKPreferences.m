@@ -25,6 +25,7 @@
 
 @implementation WKPreferences {
     BOOL _allowFileAccess;
+    BOOL _developerExtrasEnabled;
 }
 
 @synthesize minimumFontSize = _minimumFontSize;
@@ -51,6 +52,8 @@
 // the underscored accessors exist. The value is only stored: the renderer is not told.
 - (BOOL)_allowFileAccessFromFileURLs { return _allowFileAccess; }
 - (void)_setAllowFileAccessFromFileURLs:(BOOL)flag { _allowFileAccess = flag; }
+- (BOOL)_developerExtrasEnabled { return _developerExtrasEnabled; }
+- (void)_setDeveloperExtrasEnabled:(BOOL)flag { _developerExtrasEnabled = flag; }
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
@@ -64,7 +67,7 @@ WK_FORWARD_UNIMPLEMENTED_SELECTORS
 #pragma clang diagnostic ignored "-Wincomplete-implementation"
 #import <objc/runtime.h>
 
-static char kMinimumFontSize, kWindows, kJavaScript, kTabFocus, kAllowFileAccess;
+static char kMinimumFontSize, kWindows, kJavaScript, kTabFocus, kAllowFileAccess, kDeveloperExtras;
 
 static void setFlag(id object, const void *key, BOOL value) {
     objc_setAssociatedObject(object, key, [NSNumber numberWithBool:value], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -93,6 +96,8 @@ static void setFlag(id object, const void *key, BOOL value) {
 // Only stored, see above.
 - (BOOL)_allowFileAccessFromFileURLs { return [objc_getAssociatedObject(self, &kAllowFileAccess) boolValue]; }
 - (void)_setAllowFileAccessFromFileURLs:(BOOL)flag { setFlag(self, &kAllowFileAccess, flag); }
+- (BOOL)_developerExtrasEnabled { return [objc_getAssociatedObject(self, &kDeveloperExtras) boolValue]; }
+- (void)_setDeveloperExtrasEnabled:(BOOL)flag { setFlag(self, &kDeveloperExtras, flag); }
 
 WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
