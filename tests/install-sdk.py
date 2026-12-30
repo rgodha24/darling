@@ -170,6 +170,23 @@ InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX10.13.sdk")
         self.assertEqual((dest_sdks / 'MacOSX.sdk/usr/include/ext.h').read_text(), '// generated overlay\n')
         self.assertFalse((dest_sdks / 'MacOSX.sdk/usr/lib').exists())
 
+    def test_links_to_the_runtime_libraries(self):
+        runtime = self.root / 'prefix'
+        dst = runtime / 'Library/SDKs/MacOSX.sdk'
+        binary = runtime / 'System/Library/Frameworks/Foo.framework/Foo'
+        binary.parent.mkdir(parents=True)
+        binary.write_text('foo')
+        (runtime / 'usr/lib').mkdir(parents=True)
+        (runtime / 'usr/lib/libSystem.dylib').write_text('system')
+        command = [sys.executable, str(SCRIPT), str(dst), str(self.src), '--exclude-prefix', 'usr/lib',
+                   '--runtime-root', str(runtime)]
+        for _ in range(2):  # installing again keeps them
+            subprocess.run(command, check=True, stderr=subprocess.DEVNULL)
+            self.assertEqual(os.readlink(dst / 'usr/lib'), '../../../../usr/lib')
+            self.assertEqual((dst / 'usr/lib/libSystem.dylib').read_text(), 'system')
+            self.assertEqual((dst / 'System/Library/Frameworks/Foo.framework/Foo').read_text(), 'foo')
+            self.assertTrue((dst / 'System/Library/Frameworks/Foo.framework/Headers/Foo.h').is_file())
+
 
 if __name__ == '__main__':
     unittest.main()

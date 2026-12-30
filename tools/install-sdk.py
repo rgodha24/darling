@@ -150,6 +150,21 @@ def _install_tree(src_root, dst_root, excludes, stats):
                     _copy_file(src_child, dst_child)
 
 
+def _link_runtime(dst_root, runtime_root):
+    """Give the linker the libraries: usr/lib and the binary of each framework are links into the runtime."""
+
+    def link(relative):
+        dst = os.path.join(dst_root, relative)
+        if not os.path.lexists(dst):
+            os.symlink(os.path.relpath(os.path.join(runtime_root, relative), os.path.dirname(dst)), dst)
+
+    link("usr/lib")
+    frameworks = "System/Library/Frameworks"
+    for name in sorted(os.listdir(os.path.join(dst_root, frameworks))):
+        if name.endswith(".framework"):
+            link(f"{frameworks}/{name}/{name[:-len('.framework')]}")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dst", help="Destination MacOSX.sdk directory")
@@ -166,6 +181,10 @@ def main(argv=None):
         default=[],
         help="Overlay SDK directory (e.g. build output) laid over dst if it exists",
     )
+    parser.add_argument(
+        "--runtime-root",
+        help="Root of the runtime whose libraries the SDK links to (relative links)",
+    )
     args = parser.parse_args(argv)
 
     excludes = [p.strip("/") for p in args.exclude_prefix if p.strip("/")]
@@ -179,6 +198,9 @@ def main(argv=None):
     for overlay in args.overlay:
         if os.path.isdir(overlay):
             _install_tree(overlay, args.dst, [], stats)
+
+    if args.runtime_root:
+        _link_runtime(os.path.abspath(args.dst), os.path.abspath(args.runtime_root))
 
     if stats["dangling"] > 0:
         samples = ", ".join(stats["samples"])
