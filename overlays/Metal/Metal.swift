@@ -32,6 +32,11 @@ extension MTLBlitCommandEncoder {
     public func optimizeIndirectCommandBuffer (_ buffer: MTLIndirectCommandBuffer, range: Range<Int>) {
         __optimizeIndirectCommandBuffer(buffer, with: NSRange(location: range.lowerBound, length: range.count))
     }
+
+    @available(macOS 10.15, iOS 14.0, tvOS 14.0, *)
+    public func resolveCounters(_ sampleBuffer: MTLCounterSampleBuffer, range: Range<Int>, destinationBuffer: MTLBuffer, destinationOffset: Int) {
+        __resolveCounters(sampleBuffer, in: NSRange(location: range.lowerBound, length: range.count), destinationBuffer: destinationBuffer, destinationOffset: destinationOffset)
+    }
 }
 
 @available(macOS 10.11, iOS 8.0, tvOS 8.0, *)
