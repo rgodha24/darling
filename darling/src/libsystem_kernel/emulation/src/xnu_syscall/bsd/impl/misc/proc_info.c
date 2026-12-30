@@ -47,6 +47,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/conversion/stat/common.h>
+#include <darling/emulation/conversion/stat/dev.h>
 #include <darling/emulation/conversion/duct_errno.h>
 
 #include <darlingserver/rpc.h>
@@ -498,7 +499,18 @@ static long _proc_pidinfo_tbsdinfo(int32_t pid, void* buffer, int32_t bufsize)
 #define READELEM() elem = next_stat_elem(&statptr); if (!elem) goto reterr
 
 	statptr = stat;
-	skip_stat_elems(&statptr, 18); // skip until ppid
+	skip_stat_elems(&statptr, 6); // pid through session
+
+	READELEM();
+	info->e_tdev = dev_linux_to_bsd((unsigned int)__simple_atoi(elem, NULL));
+
+	READELEM();
+	{
+		int tpgid = __simple_atoi(elem, NULL);
+		info->e_tpgid = tpgid > 0 ? (uint32_t)tpgid : 0;
+	}
+
+	skip_stat_elems(&statptr, 10); // flags through priority
 
 	READELEM();
 	info->pbi_nice = elem[0] == '-' ? -__simple_atoi(elem + 1, NULL) : __simple_atoi(elem, NULL);

@@ -544,11 +544,11 @@ static struct kinfo_proc_chain* load_proc(const char* name, int what, int flag)
 
 	// sid
 	READELEM();
-	if (what == KERN_PROC_SESSION)
 	{
 		int sid = __simple_atoi(elem, NULL);
-		if (sid != flag)
+		if (what == KERN_PROC_SESSION && sid != flag)
 			goto retnull;
+		kinfo->kinfo.kp_eproc.e_sess = (struct session*)(__UINTPTR_TYPE__)sid;
 	}
 
 	// tty_nr
@@ -557,7 +557,14 @@ static struct kinfo_proc_chain* load_proc(const char* name, int what, int flag)
 	if (kinfo->kinfo.kp_eproc.e_tdev != 0)
 		kinfo->kinfo.kp_proc.p_flag |= P_CONTROLT;
 
-	skip_stat_elems(&statptr, 10);
+	// tpgid
+	READELEM();
+	{
+		int tpgid = __simple_atoi(elem, NULL);
+		kinfo->kinfo.kp_eproc.e_tpgid = tpgid > 0 ? tpgid : 0;
+	}
+
+	skip_stat_elems(&statptr, 9);
 
 	READELEM();
 	kinfo->kinfo.kp_proc.p_priority = __simple_atoi(elem, NULL);
