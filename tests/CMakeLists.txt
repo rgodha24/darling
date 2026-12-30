@@ -143,3 +143,14 @@ else()
 endif()
 
 add_test(NAME ccrc4_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_ccrc4>)
+
+# Cipher modes, CMAC, the legacy ciphers, RIPEMD and two key derivation functions.
+if (DARLING)
+	add_darling_executable(test_cipher_modes standalone/cipher_mode_vectors.c)
+	install(TARGETS test_cipher_modes DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_cipher_modes standalone/cipher_mode_vectors.c)
+	target_link_libraries(test_cipher_modes PRIVATE corecrypto)
+endif()
+
+add_test(NAME cipher_mode_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_cipher_modes>)
