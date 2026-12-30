@@ -37,6 +37,21 @@ static libsimple_lock_t info_lock = LIBSIMPLE_LOCK_INITIALIZER;
 // caller sets it.
 static int audit_condition = AUC_DISABLED;
 
+long sys_getauid(au_id_t* auid) {
+	libsimple_lock_lock(&info_lock);
+	*auid = info.ai_auid;
+	libsimple_lock_unlock(&info_lock);
+	return 0;
+}
+
+long sys_setauid(au_id_t* auid) {
+	if (sys_geteuid() != 0)
+		return -EPERM;
+
+	audit_session_set_auid(*auid);
+	return 0;
+}
+
 long sys_getaudit_addr(struct auditinfo_addr* auditinfo_addr, int length) {
 	libsimple_lock_lock(&info_lock);
 

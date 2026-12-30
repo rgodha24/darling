@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <bsm/audit.h>
 
+long sys_getauid(au_id_t* auid);
+long sys_setauid(au_id_t* auid);
 long sys_getaudit_addr(struct auditinfo_addr* auditinfo_addr, int length);
 long sys_setaudit_addr(struct auditinfo_addr* auditinfo_addr, int length);
 
