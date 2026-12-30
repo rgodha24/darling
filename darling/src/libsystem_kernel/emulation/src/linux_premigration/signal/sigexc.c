@@ -129,7 +129,7 @@ static struct sigexc_thread_state sigexc_no_altstack __attribute__((aligned(SIGE
 // The state as recorded so far: NULL before the first change, or &sigexc_no_altstack.
 static struct sigexc_thread_state* recorded_state(void)
 {
-	return (struct sigexc_thread_state*) (sigexc_slot() & ~SIGEXC_SLOT_SIGNAL_MASK);
+	return (struct sigexc_thread_state*) (sigexc_slot() & ~(SIGEXC_SLOT_SIGNAL_MASK | SIGEXC_SLOT_SIGILL_BLOCKED));
 }
 
 static void record_state(struct sigexc_thread_state* state)
