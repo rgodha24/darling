@@ -475,6 +475,13 @@ void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long
 	unsigned long shared_anonymous_size = 0;
 	void* ret;
 
+	/* mmap() in bsd/kern/kern_mman.c: memory for generated code is private and
+	 * anonymous, at an address the system picks.
+	 * Test: darling/tests/mmap-jit-flags.c */
+	if ((flags & MAP_JIT) &&
+			(!(flags & MAP_ANON) || (flags & (MAP_FIXED | MAP_SHARED | MAP_RESILIENT_CODESIGN | MAP_RESILIENT_MEDIA))))
+		return (void*)(long)-EINVAL;
+
 	linux_prot = prot_bsd_to_linux(prot);
 
 	if ((flags & (MAP_ANON | MAP_SHARED)) == (MAP_ANON | MAP_SHARED)) {
