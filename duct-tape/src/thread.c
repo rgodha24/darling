@@ -78,6 +78,17 @@ enum {
 	DTAPE_ARM_DEBUG_STATE64_COUNT = sizeof(dtape_arm64_debug_state_t) / sizeof(natural_t),
 };
 
+// The state of ARM_THREAD_STATE: arm_unified_thread_state_t in <mach/arm/_structs.h>, which says which registers follow.
+typedef struct {
+	uint32_t flavor;
+	uint32_t count;
+	dtape_arm64_thread_state_t registers;
+} dtape_arm_unified_thread_state_t;
+
+enum {
+	DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT = sizeof(dtape_arm_unified_thread_state_t) / sizeof(natural_t),
+};
+
 // The software step bits of ARM_DEBUG_STATE64's mdscr_el1 and of a saved cpsr (PSTATE.SS)
 #define DTAPE_ARM_MDSCR_SS 1ull
 #define DTAPE_ARM_PSTATE_SS (1u << 21)
@@ -143,6 +154,7 @@ _Static_assert(DTAPE_ARM_NEON_STATE64 == ARM_NEON_STATE64, "Mach ARM64 NEON stat
 _Static_assert(DTAPE_ARM_THREAD_STATE64_COUNT == ARM_THREAD_STATE64_COUNT, "Mach ARM64 thread state count");
 _Static_assert(DTAPE_ARM_NEON_STATE64_COUNT == ARM_NEON_STATE64_COUNT, "Mach ARM64 NEON state count");
 _Static_assert(DTAPE_ARM_THREAD_STATE == ARM_THREAD_STATE, "Mach ARM unified thread state flavor");
+_Static_assert(DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT == ARM_UNIFIED_THREAD_STATE_COUNT, "Mach ARM unified thread state count");
 _Static_assert(DTAPE_ARM_DEBUG_STATE64 == ARM_DEBUG_STATE64, "Mach ARM64 debug state flavor");
 _Static_assert(DTAPE_ARM_DEBUG_STATE64_COUNT == ARM_DEBUG_STATE64_COUNT, "Mach ARM64 debug state count");
 #endif
@@ -2054,12 +2066,13 @@ thread_set_state(
 			}
 			case DTAPE_ARM_THREAD_STATE:
 			{
-				// Unified thread state: auto-select 64-bit for ARM64 tasks
-				dtape_arm64_thread_state_t* s64 = (dtape_arm64_thread_state_t*) state;
-				if (state_count < DTAPE_ARM_THREAD_STATE64_COUNT)
+				// handle_set_arm_thread_state() in osfmk/arm64/status.c: a smaller state, or one that says it holds
+				// other registers, is a 32-bit thread's
+				const dtape_arm_unified_thread_state_t* s = (const dtape_arm_unified_thread_state_t*) state;
+				if (state_count < DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT || s->flavor != DTAPE_ARM_THREAD_STATE64)
 					return KERN_INVALID_ARGUMENT;
 
-				memcpy(&user_state->arm_thread_state, s64, sizeof(*s64));
+				memcpy(&user_state->arm_thread_state, &s->registers, sizeof(s->registers));
 				user_state->has_thread_state = true;
 				return KERN_SUCCESS;
 			}
@@ -2402,13 +2415,15 @@ thread_get_state_internal(
 			}
 			case DTAPE_ARM_THREAD_STATE:
 			{
-				// Unified thread state: return 64-bit for ARM64 tasks
-				dtape_arm64_thread_state_t* s = (dtape_arm64_thread_state_t*) state;
-				if (*state_count < DTAPE_ARM_THREAD_STATE64_COUNT)
+				// handle_get_arm_thread_state() in osfmk/arm64/status.c
+				dtape_arm_unified_thread_state_t* s = (dtape_arm_unified_thread_state_t*) state;
+				if (*state_count < DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT)
 					return KERN_INVALID_ARGUMENT;
 
-				*state_count = DTAPE_ARM_THREAD_STATE64_COUNT;
-				memcpy(s, &user_state->arm_thread_state, sizeof(*s));
+				*state_count = DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT;
+				s->flavor = DTAPE_ARM_THREAD_STATE64;
+				s->count = DTAPE_ARM_THREAD_STATE64_COUNT;
+				memcpy(&s->registers, &user_state->arm_thread_state, sizeof(s->registers));
 
 				return KERN_SUCCESS;
 			}

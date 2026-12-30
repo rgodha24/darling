@@ -45,7 +45,7 @@ char version[] = "Darling 11.5";
 	// </copied>
 #elif __aarch64__
 	unsigned int _MachineStateCount[] = {
-		[ARM_THREAD_STATE]              = ARM_THREAD_STATE_COUNT,
+		[ARM_THREAD_STATE]              = ARM_UNIFIED_THREAD_STATE_COUNT,
 		[ARM_VFP_STATE]                 = ARM_VFP_STATE_COUNT,
 		[ARM_EXCEPTION_STATE]           = ARM_EXCEPTION_STATE_COUNT,
 		[ARM_DEBUG_STATE]               = ARM_DEBUG_STATE_COUNT,
