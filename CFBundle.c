@@ -2155,6 +2155,45 @@ Boolean CFBundlePreflightExecutable(CFBundleRef bundle, CFErrorRef *error) {
     return result;
 }
 
+#if TARGET_OS_MAC
+// Whether code of the architecture can run on this system. Without a translator for another architecture, that is
+// the architecture this process runs.
+Boolean CFBundleIsArchitectureLoadable(cpu_type_t arch) {
+#if defined(__arm64__)
+    return arch == CPU_TYPE_ARM64;
+#elif defined(__x86_64__)
+    return arch == CPU_TYPE_X86_64;
+#elif defined(__i386__)
+    return arch == CPU_TYPE_I386;
+#elif defined(__ppc64__)
+    return arch == CPU_TYPE_POWERPC64;
+#elif defined(__ppc__)
+    return arch == CPU_TYPE_POWERPC;
+#else
+    return false;
+#endif
+}
+
+static Boolean _CFBundleHasLoadableArchitecture(CFArrayRef archs) {
+    Boolean result = false;
+    if (!archs) return false;
+    for (CFIndex i = 0; !result && i < CFArrayGetCount(archs); i++) {
+        SInt32 arch = 0;
+        if (CFNumberGetValue((CFNumberRef)CFArrayGetValueAtIndex(archs, i), kCFNumberSInt32Type, &arch)) result = CFBundleIsArchitectureLoadable(arch);
+    }
+    CFRelease(archs);
+    return result;
+}
+
+Boolean CFBundleIsExecutableLoadable(CFBundleRef bundle) {
+    return _CFBundleHasLoadableArchitecture(CFBundleCopyExecutableArchitectures(bundle));
+}
+
+Boolean CFBundleIsExecutableLoadableForURL(CFURLRef url) {
+    return _CFBundleHasLoadableArchitecture(CFBundleCopyExecutableArchitecturesForURL(url));
+}
+#endif
+
 CFArrayRef CFBundleCopyExecutableArchitectures(CFBundleRef bundle) {
     CFArrayRef result = NULL;
     CFURLRef executableURL = CFBundleCopyExecutableURL(bundle);
