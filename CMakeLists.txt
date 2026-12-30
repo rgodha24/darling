@@ -33,6 +33,8 @@ add_darling_executable(ed ed/buf.c ed/cbc.c ed/glbl.c ed/io.c ed/main.c ed/re.c 
 add_darling_executable(expand expand/expand.c)
 add_darling_executable(fmt fmt/fmt.c)
 add_darling_executable(fold fold/fold.c)
+add_darling_executable(grep grep/file.c grep/grep.c grep/queue.c grep/util.c)
+target_link_libraries(grep bz2 lzma z)
 add_darling_executable(head head/head.c)
 add_darling_executable(join join/join.c)
 add_darling_executable(lam lam/lam.c)
@@ -77,7 +79,7 @@ target_link_libraries(tr ncurses)
 install(TARGETS cat ed
 	DESTINATION libexec/darling/bin)
 install(TARGETS banner col colrm column comm
-	cut csplit expand fold fmt head
+	cut csplit expand fold fmt grep head
 	join lam look md5 nl paste pr rev rs
 	sed sort split tail tr ul unexpand
 	uniq unvis vis wc
@@ -96,6 +98,7 @@ set(man1
 	expand/expand.1
 	fmt/fmt.1
 	fold/fold.1
+	grep/grep.1
 	head/head.1
 	join/join.1
 	lam/lam.1
@@ -117,6 +120,12 @@ set(man1
 	vis/vis.1
 	wc/wc.1
 )
+
+# the names grep goes by, as in xcodescripts/grep_variant_links.sh of text_cmds
+foreach(variant e f z ze zf bz bze bzf)
+	InstallSymlink("grep" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/bin/${variant}grep")
+	InstallSymlink("grep.1" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/man/man1/${variant}grep.1")
+endforeach()
 
 install(FILES ${man1} DESTINATION libexec/darling/usr/share/man/man1)
 
