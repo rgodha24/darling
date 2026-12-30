@@ -28,12 +28,12 @@ extension UTType {
 	}
 
 	public init?(filenameExtension: String, conformingTo supertype: UTType = .data) {
-		guard let reference = UTTypeReference(filenameExtension: filenameExtension, conformingTo: supertype._reference) else { return nil }
+		guard let reference = UTTypeReference(filenameExtension: filenameExtension, conformingTo: supertype) else { return nil }
 		self.init(_reference: reference)
 	}
 
 	public init?(mimeType: String, conformingTo supertype: UTType = .data) {
-		guard let reference = UTTypeReference(mimeType: mimeType, conformingTo: supertype._reference) else { return nil }
+		guard let reference = UTTypeReference(mimeType: mimeType, conformingTo: supertype) else { return nil }
 		self.init(_reference: reference)
 	}
 
@@ -49,23 +49,23 @@ extension UTType {
 }
 
 extension UTType {
-	public func conforms(to type: UTType) -> Bool { _reference.conforms(to: type._reference) }
-	public func isSupertype(of type: UTType) -> Bool { _reference.isSupertype(of: type._reference) }
-	public func isSubtype(of type: UTType) -> Bool { _reference.isSubtype(of: type._reference) }
+	public func conforms(to type: UTType) -> Bool { _reference.conforms(to: type) }
+	public func isSupertype(of type: UTType) -> Bool { _reference.isSupertype(of: type) }
+	public func isSubtype(of type: UTType) -> Bool { _reference.isSubtype(of: type) }
 
 	public var supertypes: Set<UTType> {
-		Set(_reference.supertypes.map { UTType(_reference: $0) })
+		Set(_reference.supertypes)
 	}
 }
 
 extension UTType {
 	public init?(tag: String, tagClass: UTTagClass, conformingTo supertype: UTType?) {
-		guard let reference = UTTypeReference(tag: tag, tagClass: tagClass.rawValue, conformingTo: supertype?._reference) else { return nil }
+		guard let reference = UTTypeReference(tag: tag, tagClass: tagClass.rawValue, conformingTo: supertype) else { return nil }
 		self.init(_reference: reference)
 	}
 
 	public static func types(tag: String, tagClass: UTTagClass, conformingTo supertype: UTType?) -> [UTType] {
-		UTTypeReference.types(tag: tag, tagClass: tagClass.rawValue, conformingTo: supertype?._reference).map { UTType(_reference: $0) }
+		UTTypeReference.types(tag: tag, tagClass: tagClass.rawValue, conformingTo: supertype)
 	}
 
 	public var tags: [UTTagClass: [String]] {
@@ -80,7 +80,7 @@ extension UTType {
 extension UTType {
 	public init(exportedAs identifier: String, conformingTo parentType: UTType? = nil) {
 		if let parentType {
-			self.init(_reference: UTTypeReference(exportedAs: identifier, conformingTo: parentType._reference))
+			self.init(_reference: UTTypeReference(exportedAs: identifier, conformingTo: parentType))
 		} else {
 			self.init(_reference: UTTypeReference(exportedAs: identifier))
 		}
@@ -88,7 +88,7 @@ extension UTType {
 
 	public init(importedAs identifier: String, conformingTo parentType: UTType? = nil) {
 		if let parentType {
-			self.init(_reference: UTTypeReference(importedAs: identifier, conformingTo: parentType._reference))
+			self.init(_reference: UTTypeReference(importedAs: identifier, conformingTo: parentType))
 		} else {
 			self.init(_reference: UTTypeReference(importedAs: identifier))
 		}
