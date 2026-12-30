@@ -3133,7 +3133,7 @@ void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 			const uint64_t size = (sect->size < seg->filesize - offset) ? sect->size : seg->filesize - offset;
 			uint32_t* insn = (uint32_t*)(sect->addr + fSlide);
 			uint32_t* const end = insn + size / sizeof(uint32_t);
-			for (; insn + 1 < end; ++insn) {
+			for (insn = (uint32_t*)dyld_tsd_next_read(insn, end); insn + 1 < end; insn = (uint32_t*)dyld_tsd_next_read(insn + 1, end)) {
 				uint32_t dest;
 				if ( !dyld_tsd_read_pair(insn[0], insn[1], &dest) )
 					continue;
