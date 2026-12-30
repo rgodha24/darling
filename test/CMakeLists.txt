@@ -263,6 +263,8 @@ add_iridium_check(indium-test-air-malformed-parameters air-malformed-parameters/
 add_test(NAME air-malformed-parameters COMMAND indium-test-air-malformed-parameters)
 add_iridium_check(indium-test-air-unknown-stage-output air-unknown-stage-output/air-unknown-stage-output.cpp)
 add_test(NAME air-unknown-stage-output COMMAND indium-test-air-unknown-stage-output)
+add_iridium_check(indium-test-air-function-constant-output air-function-constant-output/air-function-constant-output.cpp)
+add_test(NAME air-function-constant-output COMMAND indium-test-air-function-constant-output)
 add_iridium_check(indium-test-air-calls air-calls/air-calls.cpp)
 add_test(NAME air-calls COMMAND indium-test-air-calls)
 add_iridium_check(indium-test-air-aggregate-members air-aggregate-members/air-aggregate-members.cpp)

@@ -10319,8 +10319,14 @@ void Iridium::AIR::Function::analyze(SPIRV::Builder& builder, OutputInfo& output
 	auto descriptorKind = [](LLVMValueRef descriptor) -> std::string_view {
 		std::vector<LLVMValueRef> info(DynamicLLVM::LLVMGetMDNodeNumOperands(descriptor));
 		DynamicLLVM::LLVMGetMDNodeOperands(descriptor, info.data());
-		return !info.empty() && info[0] && DynamicLLVM::LLVMIsAMDString(info[0])
-			? llvmMDStringToStringView(info[0]) : std::string_view();
+		auto isString = [&](size_t index) {
+			return index < info.size() && info[index] && DynamicLLVM::LLVMIsAMDString(info[index]);
+		};
+		// A member that is only present when a function constant holds is described with the wrapper
+		// `air.function_constant, <predicate>` before the kind (see airParameterOperands). It is declared either way: a
+		// pipeline whose constant is false has no attachment or input for it, so the value goes nowhere.
+		size_t kind = isString(0) && llvmMDStringToStringView(info[0]) == "air.function_constant" ? 2 : 0;
+		return isString(kind) ? llvmMDStringToStringView(info[kind]) : std::string_view();
 	};
 	auto addMode = [&](SPIRV::ExecutionMode mode) {
 		builder.addExecutionMode(entryFunction.id, { mode, false, {} });
