@@ -45,4 +45,10 @@ int _socket_unconnected_4libkqueue(int fd);
 VISIBLE
 int _socket_write_closed_4libkqueue(int fd);
 
+// Waits until fd is readable. Unlike select(), it takes any descriptor. Returns 1, 0 after the timeout, or a negative
+// Darwin errno.
+struct timespec;
+VISIBLE
+int _wait_readable_4libkqueue(int fd, const struct timespec* timeout);
+
 #endif // _DARLING_EMULATION_FOR_LIBKQUEUE_H_

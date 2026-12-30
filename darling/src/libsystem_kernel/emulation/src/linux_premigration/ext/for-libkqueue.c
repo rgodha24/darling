@@ -1,6 +1,8 @@
 #include <darling/emulation/linux_premigration/ext/for-libkqueue.h>
 
+#include <stddef.h>
 #include <sys/errno.h>
+#include <time.h>
 
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/conversion/errno.h>
@@ -110,4 +112,12 @@ int _socket_write_closed_4libkqueue(int fd) {
 	long ret = LINUX_SYSCALL6(__NR_sendto, fd, 0, 0, L_MSG_DONTWAIT | L_MSG_NOSIGNAL, 0, 0);
 #endif
 	return ret == -32 /* Linux EPIPE */;
+}
+
+int _wait_readable_4libkqueue(int fd, const struct timespec* timeout) {
+	struct { int fd; short events, revents; } poll_fd = { .fd = fd, .events = 1 /* POLLIN */ };
+	// Linux writes the time that is left
+	struct timespec left = *timeout;
+	long ret = LINUX_SYSCALL(__NR_ppoll, &poll_fd, 1, &left, NULL, 0);
+	return ret < 0 ? errno_linux_to_bsd(ret) : ret;
 }
