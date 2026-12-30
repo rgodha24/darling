@@ -268,6 +268,19 @@ enum {
 	kNonBreakingSpaceCharCode = 202
 };
 
+// The glyphs of the modifier keys and of menus, documented as Unicode characters.
+enum {
+	kShiftUnicode = 0x21E7, // UPWARDS WHITE ARROW
+	kControlUnicode = 0x2303, // UP ARROWHEAD
+	kOptionUnicode = 0x2325, // OPTION KEY
+	kCommandUnicode = 0x2318, // PLACE OF INTEREST SIGN
+	kPencilUnicode = 0x270E, // LOWER RIGHT PENCIL
+	kCheckUnicode = 0x2713, // CHECK MARK
+	kDiamondUnicode = 0x25C6, // BLACK DIAMOND
+	kBulletUnicode = 0x2022, // BULLET
+	kAppleLogoUnicode = 0xF8FF // in the private use area
+};
+
 // Returns true if a Command-period or Escape is pending in the event queue.
 Boolean CheckEventQueueForUserCancel(void);
 

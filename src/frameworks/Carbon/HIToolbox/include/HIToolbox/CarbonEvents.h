@@ -26,6 +26,7 @@
 #include <HIToolbox/CarbonEventsCore.h>
 #include <HIToolbox/HIObject.h>
 #include <HIToolbox/HIGeometry.h>
+#include <HIToolbox/HIShortcuts.h>
 #include <QD/QD.h>
 
 #ifdef __cplusplus
