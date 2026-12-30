@@ -7,7 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class NSCachedURLResponse, NSURLRequest;
 
 @class NSCachedURLResponse, NSError, NSMutableURLRequest, NSURLAuthenticationChallenge;
-@class NSURLConnection, NSURLProtocol, NSURLRequest, NSURLResponse;
+@class NSURLConnection, NSURLProtocol, NSURLRequest, NSURLResponse, NSURLSessionTask;
 
 @protocol NSURLProtocolClient <NSObject>
 
@@ -28,6 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
     NSCachedURLResponse *_cachedResponse;
     NSURLRequest *_request;
     id <NSURLProtocolClient> _client;
+    NSURLSessionTask *_task;
     NS_EXTRA_IVARS_END(NSURLProtocol)
 }
 
@@ -45,6 +46,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly, nullable, strong) NSCachedURLResponse *cachedResponse;
 - (void)startLoading;
 - (void)stopLoading;
+
+@end
+
+// For the protocols of an NSURLSession. The defaults use the request of the task.
+@interface NSURLProtocol (NSURLSessionTaskAdditions)
+
++ (BOOL)canInitWithTask:(NSURLSessionTask *)task;
+- (id)initWithTask:(NSURLSessionTask *)task cachedResponse:(nullable NSCachedURLResponse *)cachedResponse client:(nullable id <NSURLProtocolClient>)client;
+@property (readonly, nullable, copy) NSURLSessionTask *task;
 
 @end
 

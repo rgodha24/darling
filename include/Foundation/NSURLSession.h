@@ -342,6 +342,7 @@ typedef NS_ENUM(NSInteger, NSURLSessionTaskMetricsDomainResolutionProtocol) {
 
 /* What a task's delegate is given when the task finishes. */
 #define _NS_SIDE_NSURLSessionTaskMetrics 0, 1,
+NS_SWIFT_SENDABLE
 @interface NSURLSessionTaskMetrics : NSObject {
     NS_EXTRA_IVARS_BEGIN(NSURLSessionTaskMetrics)
     // i386 has no synthesized instance variables; CFNetwork implements this.

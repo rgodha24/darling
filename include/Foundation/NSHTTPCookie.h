@@ -6,21 +6,21 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSDate, NSDictionary<KeyType, ObjectType>, NSString, NSURL;
 
-FOUNDATION_EXPORT NSString * const NSHTTPCookieName;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieValue;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieOriginURL;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieVersion;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieDomain;
-FOUNDATION_EXPORT NSString * const NSHTTPCookiePath;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieSecure;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieExpires;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieComment;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieCommentURL;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieDiscard;
-FOUNDATION_EXPORT NSString * const NSHTTPCookieMaximumAge;
-FOUNDATION_EXPORT NSString * const NSHTTPCookiePort;
-
 typedef NSString * NSHTTPCookiePropertyKey NS_TYPED_EXTENSIBLE_ENUM;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieName;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieValue;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieOriginURL;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieVersion;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieDomain;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookiePath;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieSecure;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieExpires;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieComment;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieCommentURL;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieDiscard;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieMaximumAge;
+FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookiePort;
+
 // the values of a cookie's SameSite policy (macOS 10.15)
 typedef NSString * NSHTTPCookieStringPolicy NS_TYPED_ENUM;
 
