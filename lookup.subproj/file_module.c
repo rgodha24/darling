@@ -1027,10 +1027,18 @@ _fsi_get_grouplist(si_mod_t *si, const char *user)
 		basegid = pw->pw_gid;
 		si_item_release(item);
 		item = NULL;
+
+		/* a user is a member of its primary group, which need not list it */
+		gidlist = (gid_t *) malloc(sizeof(gid_t));
+		if (gidlist != NULL) gidlist[gidcount++] = basegid;
 	}
 
 	f = fopen(_PATH_GROUP, "r");
-	if (f == NULL) return NULL;
+	if (f == NULL)
+	{
+		free(gidlist);
+		return NULL;
+	}
 
 	_fsi_get_validation(si, VALIDATION_GROUP, _PATH_GROUP, f, &va, &vb);
 
