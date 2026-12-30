@@ -123,8 +123,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 
 	# Its objects autolink libswiftXPC (the os clang module imports XPC): declared, so a parallel clean
 	# build links it after XPC.
+	file(GLOB OS_SOURCES CONFIGURE_DEPENDS "${OVERLAYS}/os/*.swift")
 	add_darling_swift_library(os
-		SOURCES "${OVERLAYS}/os/os.swift" "${OVERLAYS}/os/OSLogIntegerFormatting.swift"
+		SOURCES ${OS_SOURCES}
 		MODULES XPC Dispatch ObjectiveC Darwin
 		FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/os/shims/module.modulemap)
 

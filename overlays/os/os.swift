@@ -292,7 +292,7 @@ public func os_signpost(_ type: OSSignpostType, dso: UnsafeRawPointer = #dsohand
 
 // MARK: - Logger
 
-public struct Logger {
+public struct Logger: @unchecked Sendable {
 	public let logObject: OSLog
 
 	public init(subsystem: String, category: String) {
@@ -306,6 +306,133 @@ public struct Logger {
 	public init(_ logObj: OSLog) {
 		logObject = logObj
 	}
+
+	@_semantics("oslog.log_with_level")
+	@_transparent
+	@_optimize(none)
+	public func log(level: OSLogType, _ message: OSLogMessage) {
+		_osLog(logObject, level, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func log(_ message: OSLogMessage) {
+		_osLog(logObject, .default, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func trace(_ message: OSLogMessage) {
+		_osLog(logObject, .debug, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func debug(_ message: OSLogMessage) {
+		_osLog(logObject, .debug, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func info(_ message: OSLogMessage) {
+		_osLog(logObject, .info, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func notice(_ message: OSLogMessage) {
+		_osLog(logObject, .default, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func warning(_ message: OSLogMessage) {
+		_osLog(logObject, .error, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func error(_ message: OSLogMessage) {
+		_osLog(logObject, .error, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func critical(_ message: OSLogMessage) {
+		_osLog(logObject, .fault, message)
+	}
+
+	@_semantics("oslog.requires_constant_arguments")
+	@_transparent
+	@_optimize(none)
+	public func fault(_ message: OSLogMessage) {
+		_osLog(logObject, .fault, message)
+	}
+}
+
+@_semantics("oslog.requires_constant_arguments")
+@_transparent
+@_optimize(none)
+public func os_log(_ message: OSLogMessage) {
+	_osLog(.default, .default, message)
+}
+
+@_semantics("oslog.log_with_level")
+@_transparent
+@_optimize(none)
+public func os_log(_ type: OSLogType, log: OSLog = .default, _ message: OSLogMessage) {
+	_osLog(log, type, message)
+}
+
+/// Writes a message whose format string the compiler's OSLogOptimization pass has folded into a constant. The caller's
+/// module gets a copy of this function: the pass needs the interpolation and the reads below in one place. After
+/// _osLogTestHelper() of the Swift project's stdlib/private/OSLog.
+@usableFromInline
+@_transparent
+@_optimize(none)
+internal func _osLog(_ logObject: OSLog, _ type: OSLogType, _ message: OSLogMessage) {
+	let formatString = message.interpolation.formatString
+	let preamble = message.interpolation.preamble
+	let argumentCount = message.interpolation.argumentCount
+	let bufferSize = message.bufferSize
+	let objectCount = message.interpolation.objectArgumentCount
+	let stringCount = message.interpolation.stringArgumentCount
+	let uint32bufferSize = UInt32(bufferSize)
+	let argumentClosures = message.interpolation.arguments.argumentClosures
+
+	let formatStringPointer = _getGlobalStringTablePointer(formatString)
+
+	guard logObject.isEnabled(type: type) else { return }
+	let bufferMemory = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+	let objectArguments = createStorage(capacity: objectCount, type: NSObject.self)
+	let stringArgumentOwners = createStorage(capacity: stringCount, type: Any.self)
+
+	var currentBufferPosition = bufferMemory
+	var objectArgumentsPosition = objectArguments
+	var stringArgumentOwnersPosition = stringArgumentOwners
+	serialize(preamble, at: &currentBufferPosition)
+	serialize(argumentCount, at: &currentBufferPosition)
+	argumentClosures.forEach { $0(&currentBufferPosition, &objectArgumentsPosition, &stringArgumentOwnersPosition) }
+
+	_osLogImpl(#dsohandle, logObject, type, formatStringPointer, bufferMemory, uint32bufferSize)
+
+	destroyStorage(objectArguments, count: objectCount)
+	destroyStorage(stringArgumentOwners, count: stringCount)
+	bufferMemory.deallocate()
+}
+
+@usableFromInline
+internal func _osLogImpl(_ dso: UnsafeRawPointer, _ log: OSLog, _ type: OSLogType, _ format: UnsafePointer<CChar>,
+		_ buffer: UnsafeMutablePointer<UInt8>, _ size: UInt32) {
+	_darling_os_log_impl(UnsafeMutableRawPointer(mutating: dso), log, type, format, buffer, size)
 }
 
 // MARK: - OSSignposter
