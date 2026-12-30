@@ -3993,7 +3993,16 @@ static ImageLoader* loadPhase5load(const char* path, const char* orgPath, const 
 
 #endif
 
-	if ( findSharedCacheImage() ) {
+	bool foundInCache = findSharedCacheImage();
+	if ( !foundInCache ) {
+		// a symlink may name a library that is in the cache by its real path
+		char resolvedPath[PATH_MAX];
+		if ( (realpath(path, resolvedPath) != NULL) && (strcmp(resolvedPath, path) != 0) ) {
+			if ( dyld3::findInSharedCacheImage(sSharedCacheLoadInfo, resolvedPath, &shareCacheResults) )
+				foundInCache = true;
+		}
+	}
+	if ( foundInCache ) {
 		// see if this image in the cache was already loaded via a different path
 		for (std::vector<ImageLoader*>::iterator it=sAllImages.begin(); it != sAllImages.end(); ++it) {
 			ImageLoader* anImage = *it;
