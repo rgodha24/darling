@@ -825,7 +825,11 @@ addelem_gid(struct listinfo *inf, const char *elem)
 	return (1);
 }
 
+#ifdef DARLING
+#define	BSD_PID_MAX	INT_MAX		/* The host's limit applies where it cannot be set for Darling alone. */
+#else
 #define	BSD_PID_MAX	99999		/* Copy of PID_MAX from sys/proc.h. */
+#endif
 static int
 addelem_pid(struct listinfo *inf, const char *elem)
 {
