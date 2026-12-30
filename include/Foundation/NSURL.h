@@ -1,7 +1,9 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSString.h>
 
-@class NSNumber, NSData, NSDictionary, NSCharacterSet;
+#import <Foundation/NSCharacterSet.h>
+
+@class NSNumber, NSData, NSDictionary;
 
 typedef NSString * NSURLResourceKey;
 
@@ -266,6 +268,17 @@ typedef NSUInteger NSURLBookmarkFileCreationOptions;
 @property (readonly, copy) NSString *stringByRemovingPercentEncoding;
 - (NSString *)stringByAddingPercentEscapesUsingEncoding:(NSStringEncoding)enc;
 - (NSString *)stringByReplacingPercentEscapesUsingEncoding:(NSStringEncoding)enc;
+
+@end
+
+@interface NSCharacterSet (NSURLUtilities)
+
+@property (class, readonly, copy) NSCharacterSet *URLUserAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLPasswordAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLHostAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLPathAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLQueryAllowedCharacterSet;
+@property (class, readonly, copy) NSCharacterSet *URLFragmentAllowedCharacterSet;
 
 @end
 

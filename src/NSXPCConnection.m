@@ -1404,6 +1404,31 @@ static const void *peerBplistVersionKey = &peerBplistVersionKey;
     return listener;
 }
 
+
+// Both are used by Apple's published SecKeyProxy.m: new connections, and with it the delegate's calls, arrive on this queue.
+- (dispatch_queue_t)_queue
+{
+    @synchronized(self) {
+        return _queue;
+    }
+}
+
+- (void)_setQueue: (dispatch_queue_t)queue
+{
+    if (queue == NULL)
+        [NSException raise: NSInvalidArgumentException format: @"The queue of a listener is NULL"];
+    dispatch_queue_t old;
+    @synchronized(self) {
+        dispatch_retain(queue);
+        if (_xpcConnection != NULL)
+            xpc_connection_set_target_queue(_xpcConnection, queue);
+        old = _queue;
+        _queue = queue;
+    }
+    if (old != NULL)
+        dispatch_release(old);
+}
+
 - (void)dealloc
 {
     [_serviceName release];

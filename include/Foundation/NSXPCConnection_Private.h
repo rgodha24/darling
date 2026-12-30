@@ -36,5 +36,14 @@
 
 - (id)valueForEntitlement: (NSString*)entitlement;
 
+- (void)_setQueue: (dispatch_queue_t)queue;
+
+@end
+
+@interface NSXPCListener (NSXPCPrivateStuff)
+
+- (dispatch_queue_t)_queue;
+- (void)_setQueue: (dispatch_queue_t)queue;
+
 @end
 #endif /* !DARLING_NO_LIBDISPATCH */
