@@ -700,6 +700,30 @@ void sigexc_set_disposition(int linux_signum, bool has_handler, int bsd_flags)
 		install_sigexc_handler(linux_signum, bsd_flags & BSD_SA_RESTART, fault || (bsd_flags & BSD_SA_ONSTACK));
 }
 
+// The kernel makes a signal with a handler default again on execve() and leaves an ignored one ignored. Darling has a
+// handler for the signals the application ignores, too, so the kernel is told about those right before the call.
+// `failed`: the call returned, and Darling's handlers go back.
+void sigexc_ignored_signals_for_exec(bool failed)
+{
+	for (int i = 1; i <= 31; i++)
+	{
+		if (!sigexc_handles_signal(i) || sig_handlers[i] != XNU_SIG_IGN)
+			continue;
+		if (failed)
+		{
+			sigexc_set_disposition(i, false, 0);
+			continue;
+		}
+
+		struct linux_sigaction sa;
+		sa.sa_sigaction = (linux_sig_handler*) XNU_SIG_IGN;
+		sa.sa_mask = 0;
+		sa.sa_flags = LINUX_SA_RESTORER;
+		sa.sa_restorer = sig_restorer;
+		LINUX_SYSCALL(__NR_rt_sigaction, i, &sa, NULL, sizeof(sa.sa_mask));
+	}
+}
+
 void darling_sigexc_self(void)
 {
 	am_i_ptraced = true;
@@ -711,15 +735,23 @@ void darling_sigexc_self(void)
 		if (i == LINUX_SIGSTOP || i == LINUX_SIGKILL || i == LINUX_SIGCHLD)
 			continue;
 
-		// As in sys_sigaction, the terminal driver itself needs to see SIG_IGN
-		// for background read() and tcsetpgrp(). Keep normal exception delivery
-		// for a default disposition or if the query fails.
-		if (i == LINUX_SIGTTIN || i == LINUX_SIGTTOU)
+		// A signal the program before exec ignored is still ignored (see sigexc_ignored_signals_for_exec()).
+		struct linux_sigaction old;
+		if (LINUX_SYSCALL(__NR_rt_sigaction, i, NULL, &old, sizeof(old.sa_mask)) == 0 &&
+				(bsd_sig_handler*) old.sa_sigaction == XNU_SIG_IGN)
 		{
-			struct linux_sigaction old;
-			if (LINUX_SYSCALL(__NR_rt_sigaction, i, NULL, &old, sizeof(old.sa_mask)) == 0 &&
-					(bsd_sig_handler*) old.sa_sigaction == XNU_SIG_IGN)
+			// As in sys_sigaction, the terminal driver itself needs to see SIG_IGN
+			// for background read() and tcsetpgrp().
+			if (i == LINUX_SIGTTIN || i == LINUX_SIGTTOU)
 				continue;
+#ifdef VARIANT_DYLD
+			// dyld leaves it so for libsystem_kernel, whose own copy of this code runs later and records it. But
+			// dyld's code may need the SIGILL handler (emulate_arm64_sigill()): SIGILL becomes default.
+			if (i != LINUX_SIGILL)
+				continue;
+#else
+			sig_handlers[i] = XNU_SIG_IGN;
+#endif
 		}
 
 		install_sigexc_handler(i, true, true);

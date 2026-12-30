@@ -36,6 +36,7 @@ bool sigexc_handles_signal(int linux_signum);
 // alternate stack (SA_ONSTACK). bsd_flags are the Darwin sigaction() flags; without a handler (SIG_DFL,
 // SIG_IGN) they do not matter, as no application code runs and no syscall is interrupted.
 void sigexc_set_disposition(int linux_signum, bool has_handler, int bsd_flags);
+void sigexc_ignored_signals_for_exec(bool failed);
 
 // Registers an eventfd that counts each delivery of the signal (for kqueue
 // signal filters); returns 0 or a negative BSD errno.

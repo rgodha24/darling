@@ -615,7 +615,9 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	}
 #endif
 
+	sigexc_ignored_signals_for_exec(false);
 	ret = LINUX_SYSCALL(__NR_execve, path_to_exec, argvp, envp);
+	sigexc_ignored_signals_for_exec(true);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
 

@@ -100,9 +100,9 @@ long sys_sigaction(int signum, const struct bsd___sigaction* nsa, struct bsd_sig
 		if (osa != NULL)
 		{
 			osa->sa_sigaction = sig_handlers[linux_signum];
-			if (linux_signum == LINUX_SIGTTIN || linux_signum == LINUX_SIGTTOU)
+			if (linux_signum == LINUX_SIGTTIN || linux_signum == LINUX_SIGTTOU || linux_signum == LINUX_SIGCHLD)
 			{
-				// An ignored terminal signal can survive exec before this image
+				// One of these that is ignored can survive exec before this image
 				// has saved a guest action. Do not expose a native handler.
 				ret = LINUX_SYSCALL(__NR_rt_sigaction, linux_signum, NULL, &olsa, sizeof(olsa.sa_mask));
 				if (ret < 0)
