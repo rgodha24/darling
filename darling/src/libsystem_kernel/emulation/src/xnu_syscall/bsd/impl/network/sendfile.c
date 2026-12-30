@@ -58,8 +58,9 @@ static long write_iov(int socket, struct darwin_iovec* iov, int count, long long
 	int i;
 
 	*written = 0;
+	// XNU looks at the count only when there is an array (bsd/kern/uipc_syscalls.c, sendfile())
 	if (iov == NULL)
-		return count == 0 ? 0 : -EFAULT;
+		return 0;
 	if (count < 0)
 		return -EINVAL;
 
@@ -111,7 +112,7 @@ long sys_sendfile(int fd, int socket, long long offset, long long* nbytes,
 	{
 		long long header_bytes;
 
-		if (hdtr->hdr_cnt < 0 || hdtr->trl_cnt < 0)
+		if ((hdtr->headers != NULL && hdtr->hdr_cnt < 0) || (hdtr->trailers != NULL && hdtr->trl_cnt < 0))
 			return -EINVAL;
 		ret = write_iov(socket, hdtr->headers, hdtr->hdr_cnt, &header_bytes);
 		sent += header_bytes;
