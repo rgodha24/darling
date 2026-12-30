@@ -72,7 +72,7 @@ LINUX_ABI_END
 
 void host_network_refused(const char* what)
 {
-	__simple_kprintf("%s: the host refuses it. Darling must be started with CAP_NET_ADMIN and CAP_NET_RAW in the inheritable "
+	__simple_kprintf("<3>%s: the host refuses it. Darling must be started with CAP_NET_ADMIN and CAP_NET_RAW in the inheritable "
 		"set, as by: setpriv --inh-caps +net_admin,+net_raw", what);
 }
 
