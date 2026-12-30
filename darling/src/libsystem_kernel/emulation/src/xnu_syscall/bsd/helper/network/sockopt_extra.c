@@ -414,7 +414,7 @@ int sockopt_extra_linger(int fd, int ticks)
 }
 
 static unsigned char anyif_flags[EXTRA_FDS / 8], recvif_flags[EXTRA_FDS / 8], recvdst_flags[EXTRA_FDS / 8],
-	pktinfo_user[EXTRA_FDS / 8], v6only_hidden[EXTRA_FDS / 8];
+	pktinfo_user[EXTRA_FDS / 8], v6only_hidden[EXTRA_FDS / 8], local_reuseport[EXTRA_FDS / 8];
 
 #define BIT(a, fd) ((fd) >= 0 && (fd) < EXTRA_FDS && (((a)[(fd) / 8] & (1 << ((fd) % 8))) != 0))
 
@@ -473,8 +473,21 @@ long sockopt_extra_get_flag(int fd, int level, int optname, void* optval, int* o
 	return tc_option_value(v, optval, optlen);
 }
 
+long sockopt_extra_set_local_reuseport(int fd, const void* optval, int optlen)
+{
+	if (optval == NULL)
+		return -EFAULT;
+	if (optlen < (int)sizeof(int))
+		return -EINVAL;
+	setbit_(local_reuseport, fd, *(const int*)optval != 0);
+	return 0;
+}
+
+int sockopt_extra_local_reuseport(int fd) { return BIT(local_reuseport, fd); }
+
 void sockopt_extra_closed(int fd)
 {
+	setbit_(local_reuseport, fd, 0);
 	setbit_(anyif_flags, fd, 0);
 	setbit_(recvif_flags, fd, 0);
 	setbit_(recvdst_flags, fd, 0);

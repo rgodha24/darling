@@ -152,6 +152,9 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 	{
 		if (level == BSD_SOL_SOCKET)
 		{
+			if (optname == BSD_SO_REUSEPORT && optval && optlen && *optlen == sizeof(int) && sockopt_extra_local_reuseport(fd))
+				*(int*) optval = BSD_SO_REUSEPORT;
+			else
 			if (optname == BSD_SO_TYPE && optval && optlen && *optlen == sizeof(int) &&
 				*(int *)optval == SOCK_SEQPACKET) {
 				uint32_t unit;

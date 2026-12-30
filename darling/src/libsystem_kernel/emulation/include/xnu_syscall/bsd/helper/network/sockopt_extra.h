@@ -44,6 +44,10 @@ int sockopt_extra_pktinfo_user(int fd);
 void sockopt_extra_note_v6only(int fd);
 int sockopt_extra_v6only_hidden(int fd);
 
+// SO_REUSEPORT of a Unix socket, which newer Linux kernels refuse. XNU keeps the option for any socket.
+long sockopt_extra_set_local_reuseport(int fd, const void* optval, int optlen);
+int sockopt_extra_local_reuseport(int fd);
+
 void sockopt_extra_closed(int fd);
 
 #endif // DARLING_NETWORK_SOCKOPT_EXTRA_H

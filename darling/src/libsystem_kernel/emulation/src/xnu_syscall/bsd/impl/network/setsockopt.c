@@ -7,6 +7,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/network/getsockopt.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/conversion/network/getsockopt.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/time/gettimeofday.h>
@@ -180,6 +181,10 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 	ret = LINUX_SYSCALL(__NR_setsockopt, fd, linux_level, linux_optname,
 			optval, optlen);
 #endif
+
+	if (level == BSD_SOL_SOCKET && optname == BSD_SO_REUSEPORT &&
+		(ret == -LINUX_EOPNOTSUPP || (ret == 0 && sockopt_extra_local_reuseport(fd))))
+		return sockopt_extra_set_local_reuseport(fd, optval, optlen);
 
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
