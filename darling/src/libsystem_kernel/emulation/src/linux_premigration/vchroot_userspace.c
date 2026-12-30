@@ -71,6 +71,7 @@ typedef struct _xlocale* locale_t;
 #define LC_C_LOCALE ((locale_t)NULL)
 
 extern __SIZE_TYPE__ strlen(const char* s);
+extern __SIZE_TYPE__ strnlen(const char* s, __SIZE_TYPE__ maxlen);
 extern char* strcpy(char* dest, const char* src);
 extern int strcmp(const char* str1, const char* str2);
 extern int strncmp(const char* str1, const char* str2, __SIZE_TYPE__ n);
@@ -801,6 +802,7 @@ static void init_vchroot_path(void)
 #define VCH_FALLBACK (-100000)
 #define VCH_F_DUPFD_CLOEXEC 1030
 #define VCH_HIGH_FD 1000
+#define VCH_GUEST_PATH_MAX 1024
 LINUX_ABI_BEGIN
 struct vch_open_how { unsigned long long flags, mode, resolve; };
 LINUX_ABI_END
@@ -1103,6 +1105,9 @@ static int vchroot_expand_ex(struct vchroot_expand_args* args, bool allow_fast, 
 
 int vchroot_expand(struct vchroot_expand_args* args)
 {
+	// macOS takes a path of PATH_MAX (1024) bytes with its NUL, the host four times that
+	if (strnlen(args->path, VCH_GUEST_PATH_MAX) == VCH_GUEST_PATH_MAX)
+		return -LINUX_ENAMETOOLONG;
 	return vchroot_expand_ex(args, true, NULL);
 }
 
