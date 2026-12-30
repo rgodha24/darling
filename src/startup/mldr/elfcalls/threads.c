@@ -33,6 +33,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <fenv.h>
 #include <limits.h>
 #include <linux/futex.h>
 
@@ -312,6 +313,9 @@ static void* darling_thread_entry(void* p)
 	struct arg_struct args;
 
 	memcpy(&args, in_args, sizeof(args));
+
+	// XNU starts a thread with the default floating-point environment, Linux with a copy of its creator's
+	fesetenv(FE_DFL_ENV);
 
 	dthread_t dthread = args.pth;
 	uintptr_t* flags = args.is_workqueue ? &args.arg2 : &args.arg3;

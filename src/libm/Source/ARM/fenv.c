@@ -143,7 +143,7 @@ int feraiseexcept(int excepts)
         required_divide_float(0.0f, 0.0f);
     }
     if ((excepts & FE_INEXACT) && !inexact_set) {
-        required_add_float(0x1.0p23f, 1.0f);
+        required_add_float(0x1.0p24f, 1.0f); /* 2^24 + 1 needs one bit more than a float has */
     }
     return 0;
 }
