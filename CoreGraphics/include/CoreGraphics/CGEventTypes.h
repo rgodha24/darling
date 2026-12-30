@@ -24,6 +24,8 @@
 #include <CoreFoundation/CFAvailability.h>
 #include <CoreGraphics/CGBase.h>
 #include <CoreGraphics/CGRemoteOperation.h>
+// Programs that read events of the hardware use the names of IOKit with only this header.
+#include <IOKit/hidsystem/IOLLEvent.h>
 
 typedef struct __CGEvent *CGEventRef;
 
