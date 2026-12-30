@@ -424,6 +424,7 @@ static long sys_fcntl_common(int fd, int cmd, long arg, bool cancelable)
 				return -EINVAL;
 			break;
 		case F_GETPATH:
+		case F_GETPATH_NOFIRMLINK: // the prefix has no firmlinks
 		{
 			ret = fdpath(fd, arg, MAXPATHLEN);
 			if (ret < 0)

@@ -22,6 +22,7 @@
 #	define LINUX_AT_FDCWD AT_FDCWD
 #	define LC_C_LOCALE vch_c_locale()
 #	define LINUX_ENOENT ENOENT
+#	define LINUX_EBADF EBADF
 #	define LINUX_ELOOP ELOOP
 #	define LINUX_EXDEV EXDEV
 #	define LINUX_ENAMETOOLONG ENAMETOOLONG
@@ -1468,6 +1469,8 @@ int vchroot_fdpath(struct vchroot_fdpath_args* args)
 	#else
 		int rv = LINUX_SYSCALL(__NR_readlinkat, LINUX_AT_FDCWD, buf, link, sizeof(link) - 1);
 	#endif
+	if (rv == -LINUX_ENOENT)
+		return -LINUX_EBADF; // no such descriptor
 	if (rv < 0)
 		return rv;
 
@@ -1476,6 +1479,11 @@ int vchroot_fdpath(struct vchroot_fdpath_args* args)
 	if ((unsigned int)rv >= sizeof(link) - 1)
 		return -LINUX_ENAMETOOLONG;
 	link[rv] = '\0';
+
+	// A pipe, socket, kqueue or other object without a name reads "pipe:[N]", "anon_inode:[eventpoll]" and so on. Only a
+	// vnode has a path: fcntl(F_GETPATH) fails with EBADF for the rest (xnu, bsd/kern/kern_descrip.c, f_type != DTYPE_VNODE).
+	if (link[0] != '/')
+		return -LINUX_EBADF;
 
 	// Linux appends " (deleted)" once the file is unlinked; macOS (observed on 26.1) keeps the original path. The
 	// suffix is real only if that exact name exists and is this very file. See vchroot-fdpath-unlinked.md.
