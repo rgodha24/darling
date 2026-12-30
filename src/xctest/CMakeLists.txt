@@ -46,6 +46,19 @@ set_property(TARGET swiftpm-xctest-helper APPEND_STRING PROPERTY LINK_FLAGS
 	" -Wl,-rpath,@executable_path/../../../../../../Platforms/MacOSX.platform/Developer/Library/Frameworks")
 install(TARGETS swiftpm-xctest-helper
 	DESTINATION libexec/darling${XCTEST_CLT}/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm)
+# SwiftPM asks xcrun for tools in Toolchains/XcodeDefault.xctoolchain/usr/bin and SourceKitten reads the
+# sourcekitd framework under usr/lib of the toolchain xcrun finds there. Link only the Swift command line
+# tools, not the whole toolchain directories: xcrun must still find clang, ld and the other tools here.
+set(XCTEST_TOOLCHAIN_USR libexec/darling${XCTEST_CLT}/Toolchains/XcodeDefault.xctoolchain/usr)
+install(DIRECTORY DESTINATION ${XCTEST_TOOLCHAIN_USR}/bin)
+install(DIRECTORY DESTINATION ${XCTEST_TOOLCHAIN_USR}/lib)
+foreach(tool swift swiftc swift-build swift-test swift-run swift-package swift-format sourcekit-lsp
+		swift-symbolgraph-extract swift-autolink-extract)
+	InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/bin/${tool}"
+		${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/bin/${tool})
+endforeach()
+InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/lib/sourcekitdInProc.framework"
+	${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/lib/sourcekitdInProc.framework)
 
 # The Swift module: XCTest's assertions and refinements are Swift functions in libXCTestSwiftSupport.dylib, which every
 # file that imports the module links (its link name).
