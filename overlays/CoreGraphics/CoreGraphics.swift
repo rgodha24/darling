@@ -338,3 +338,51 @@ extension _CGColorInitTrampoline {
 }
 
 extension CGColor : _CGColorInitTrampoline, _ExpressibleByColorLiteral {}
+
+
+extension CGImage {
+  public var dataProvider: CGDataProvider? { return CGImageGetDataProvider(self) }
+  public var decode: [CGFloat]? {
+    guard let pointer = CGImageGetDecode(self) else { return nil }
+    let components = CGImageGetColorSpace(self).map { CGColorSpaceGetNumberOfComponents($0) } ?? 0
+    return Array(UnsafeBufferPointer(start: pointer, count: max(1, components * 2)))
+  }
+  public var contentHeadroom: Float { return CGImageGetContentHeadroom(self) }
+  public func cropping(to rect: CGRect) -> CGImage? {
+    return CGImageCreateWithImageInRect(self, rect)
+  }
+}
+
+extension CGContext {
+  public var width: Int { return CGBitmapContextGetWidth(self) }
+  public var height: Int { return CGBitmapContextGetHeight(self) }
+  public var data: UnsafeMutableRawPointer? { return CGBitmapContextGetData(self) }
+  public var bytesPerRow: Int { return CGBitmapContextGetBytesPerRow(self) }
+  public func setStrokeColor(_ color: CGColor) {
+    CGContextSetStrokeColorWithColor(self, color)
+  }
+  public func setFillColor(_ color: CGColor) {
+    CGContextSetFillColorWithColor(self, color)
+  }
+  public func setFillColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
+    let components: [CGFloat] = [red, green, blue, alpha]
+    components.withUnsafeBufferPointer { CGContextSetFillColor(self, $0.baseAddress!) }
+  }
+  public func setStrokeColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
+    let components: [CGFloat] = [red, green, blue, alpha]
+    components.withUnsafeBufferPointer { CGContextSetStrokeColor(self, $0.baseAddress!) }
+  }
+  public func fill(_ rect: CGRect) {
+    CGContextFillRect(self, rect)
+  }
+  public func stroke(_ rect: CGRect) {
+    CGContextStrokeRect(self, rect)
+  }
+  public func clip(to rect: CGRect) {
+    CGContextClipToRect(self, rect)
+  }
+}
+
+extension CGColorSpace {
+  public var numberOfComponents: Int { return CGColorSpaceGetNumberOfComponents(self) }
+}
