@@ -31,6 +31,8 @@ static objc::ExplicitInitDenseSet<const char *> namedSelectors;
 static constexpr size_t MaxSelReserve = 1u << 22;
 static SEL search_builtins(const char *key);
 
+bool objc::sharedCacheIsOptimized;
+
 #if defined(DARLING)
 // Written once by sel_init, under the runtime lock and before any class is
 // realized, then only read; same discipline as `opt` and `preoptimized`.

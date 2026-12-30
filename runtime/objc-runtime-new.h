@@ -729,6 +729,16 @@ struct entsize_list_tt {
 namespace objc {
 // Let method_t::small use this from objc-private.h.
 static inline bool inSharedCache(uintptr_t ptr);
+
+// Whether an image was seen that dyld's cache builder has optimized. Only that
+// step turns the names in small method lists into direct selectors; a shared
+// cache built without it has offsets to selrefs, like any other image.
+extern bool sharedCacheIsOptimized;
+
+static inline bool hasDirectSelectors(uintptr_t smallMethods) {
+    return CONFIG_SHARED_CACHE_RELATIVE_DIRECT_SELECTORS &&
+        sharedCacheIsOptimized && inSharedCache(smallMethods);
+}
 }
 
 #if defined(DARLING)
@@ -757,15 +767,14 @@ private:
     // The representation of a "small" method. This stores three
     // relative offsets to the name, types, and implementation.
     struct small {
-        // The name field either refers to a selector (in the shared
-        // cache) or a selref (everywhere else).
+        // The name field either refers to a selector (in an optimized
+        // shared cache) or a selref (everywhere else).
         RelativePointer<const void *> name;
         RelativePointer<const char *> types;
         RelativePointer<IMP> imp;
 
-        bool inSharedCache() const {
-            return (CONFIG_SHARED_CACHE_RELATIVE_DIRECT_SELECTORS &&
-                    objc::inSharedCache((uintptr_t)this));
+        bool hasDirectSelector() const {
+            return objc::hasDirectSelectors((uintptr_t)this);
         }
     };
 
@@ -802,7 +811,7 @@ public:
 
     SEL name() const {
         if (isSmall()) {
-            if (small().inSharedCache()) {
+            if (small().hasDirectSelector()) {
 #if defined(DARLING)
                 if (uintptr_t base = sharedCacheRelativeMethodBase())
                     return (SEL)small().name.get(base);
@@ -834,7 +843,7 @@ public:
     }
 
     SEL getSmallNameAsSEL() const {
-        ASSERT(small().inSharedCache());
+        ASSERT(small().hasDirectSelector());
 #if defined(DARLING)
         if (uintptr_t base = sharedCacheRelativeMethodBase())
             return (SEL)small().name.get(base);
@@ -843,13 +852,13 @@ public:
     }
 
     SEL getSmallNameAsSELRef() const {
-        ASSERT(!small().inSharedCache());
+        ASSERT(!small().hasDirectSelector());
         return *(SEL *)small().name.get();
     }
 
     void setName(SEL name) {
         if (isSmall()) {
-            ASSERT(!small().inSharedCache());
+            ASSERT(!small().hasDirectSelector());
             *(SEL *)small().name.get() = name;
         } else {
             big().name = name;

@@ -535,6 +535,10 @@ map_images_nolock(unsigned mhCount, const char * const mhPaths[],
             }
             
             hList[hCount++] = hi;
+
+            // before anything reads a method list of the image
+            if (hi->info()->optimizedByDyld() && objc::inSharedCache((uintptr_t)mhdr))
+                objc::sharedCacheIsOptimized = true;
             
             if (PrintImages) {
                 _objc_inform("IMAGES: loading image for %s%s%s%s%s\n", 

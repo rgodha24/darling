@@ -6282,7 +6282,7 @@ ALWAYS_INLINE static method_t *
 findMethodInSortedMethodList(SEL key, const method_list_t *list)
 {
     if (list->isSmallList()) {
-        if (CONFIG_SHARED_CACHE_RELATIVE_DIRECT_SELECTORS && objc::inSharedCache((uintptr_t)list)) {
+        if (objc::hasDirectSelectors((uintptr_t)list)) {
             return findMethodInSortedMethodList(key, list, [](method_t &m) { return m.getSmallNameAsSEL(); });
         } else {
             return findMethodInSortedMethodList(key, list, [](method_t &m) { return m.getSmallNameAsSELRef(); });
@@ -6306,7 +6306,7 @@ ALWAYS_INLINE static method_t *
 findMethodInUnsortedMethodList(SEL key, const method_list_t *list)
 {
     if (list->isSmallList()) {
-        if (CONFIG_SHARED_CACHE_RELATIVE_DIRECT_SELECTORS && objc::inSharedCache((uintptr_t)list)) {
+        if (objc::hasDirectSelectors((uintptr_t)list)) {
             return findMethodInUnsortedMethodList(key, list, [](method_t &m) { return m.getSmallNameAsSEL(); });
         } else {
             return findMethodInUnsortedMethodList(key, list, [](method_t &m) { return m.getSmallNameAsSELRef(); });
