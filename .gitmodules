@@ -3,8 +3,12 @@
 
 [submodule "deps/indium"]
 	path = deps/indium
-	url = https://github.com/darlinghq/indium.git
+	url = https://github.com/rgodha24/darling.git
+	branch = submodules/indium
+	shallow = true
 
 [submodule "deps/mslc"]
 	path = deps/mslc
-	url = https://github.com/darlinghq/mslc.git
+	url = https://github.com/rgodha24/darling.git
+	branch = submodules/mslc
+	shallow = true
