@@ -3,6 +3,7 @@
 #define PRIVATE
 #include <sys/csr.h>
 #include <sys/errno.h>
+#include <stdbool.h>
 #include <stddef.h>
 
 #include <darling/emulation/conversion/errno.h>
@@ -16,10 +17,23 @@
 // protects any file.
 static int active_config(uint32_t* config) {
 	dserver_system_config_t system_config;
+#ifdef VARIANT_DYLD
+	// dyld asks several times while it starts one program, which gets one answer
+	static bool known = false;
+	static uint32_t known_config;
+	if (known) {
+		*config = known_config;
+		return 0;
+	}
+#endif
 	int ret = dserver_rpc_get_system_config(&system_config, sizeof(system_config));
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 	*config = system_config.csr_active_config;
+#ifdef VARIANT_DYLD
+	known_config = *config;
+	known = true;
+#endif
 	return 0;
 }
 
