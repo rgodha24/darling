@@ -339,7 +339,7 @@ static void test_ssyrk_impl(const char* variant, ssyrk_fn_t fn)
 	{
 		float C[4] = { sent, sent, sent, sent };
 		fn(CblasRowMajor, (enum CBLAS_UPLO)99, CblasNoTrans, 2, 2, 1.0f, NULL, 2, 0.0f, C, 2);
-		fn(CblasRowMajor, CblasUpper, AtlasConj, 2, 2, 1.0f, NULL, 2, 0.0f, C, 2);
+		fn(CblasRowMajor, CblasUpper, (enum CBLAS_TRANSPOSE)99, 2, 2, 1.0f, NULL, 2, 0.0f, C, 2);
 		fn(CblasRowMajor, CblasUpper, CblasNoTrans, -1, 2, 1.0f, NULL, 2, 0.0f, C, 2);
 		fn(CblasRowMajor, CblasUpper, CblasNoTrans, 2, -1, 1.0f, NULL, 2, 0.0f, C, 2);
 		fn(CblasRowMajor, CblasUpper, CblasNoTrans, 2, 3, 1.0f, NULL, 2, 0.0f, C, 2);

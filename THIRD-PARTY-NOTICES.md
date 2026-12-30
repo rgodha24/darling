@@ -371,3 +371,11 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
 - Use: the code generator of the 68k JIT. `sljit_src/sljitLir.c` and the files it includes are built into
   `libdarling-m68k.so`, configured by `src/startup/mldr/emu/m68k/sljitConfigPre.h`, with hidden symbols. The build
   installs the licence text under `usr/share/licenses/darling-sljit`.
+
+## OpenBLAS and netlib LAPACK, `src/external/openblas` (submodule)
+
+- OpenBLAS: Copyright (c) 2011-2014, The OpenBLAS Project. <https://github.com/OpenMathLib/OpenBLAS> v0.3.34, commit
+  e0166008be8e466242aa76b2ff75ce3f0fbf574a, unmodified. BSD 3-clause (`LICENSE`).
+- LAPACK, in `lapack-netlib` of it (the C translation of the Fortran sources): Copyright (c) 1992-2013 The University of Tennessee and
+  others. Modified BSD (`lapack-netlib/LICENSE`).
+- Use: `libBLAS.dylib` and `libLAPACK.dylib` of `Accelerate.framework`.

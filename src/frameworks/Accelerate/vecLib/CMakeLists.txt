@@ -11,6 +11,8 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/Quadrature/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/BNNS/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/Sparse/include)
 
+include(netlib.cmake)
+
 add_subdirectory(vMisc)
 add_subdirectory(vDSP)
 add_subdirectory(BLAS)
