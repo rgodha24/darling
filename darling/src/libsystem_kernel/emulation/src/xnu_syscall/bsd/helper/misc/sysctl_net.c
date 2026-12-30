@@ -80,7 +80,7 @@ const struct known_sysctl sysctls_net[] = {
 	{ .oid = PF_INET, .type = CTLTYPE_NODE, .exttype = "", .name = "inet", .subctls = sysctls_net_inet },
 	// technically a CTLTYPE_NODE in XNU, but for us that means that it has children and isn't a variable in and of itself.
 	// the actual value doesn't really matter as long as it's not CTLTYPE_NODE
-	{ .oid = _NET_ROUTE, .type = CTLTYPE_OPAQUE, .exttype = "", .name = "route", .handler = handle_route },
+	{ .oid = _NET_ROUTE, .type = CTLTYPE_OPAQUE, .exttype = "", .name = "routetable", .handler = handle_route },
 	{ .oid = -1 },
 };
 

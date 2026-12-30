@@ -131,7 +131,23 @@ static long sandbox_allows_numbers(const int* name, unsigned int nlen, bool writ
 		if (used >= sizeof(text) - 1)
 			return -ENAMETOOLONG;
 	}
-	return sandbox_allows(text, writes);
+	long error = sandbox_allows(text, writes);
+
+	// In XNU's kern_mib.c these numbers belong to nodes of their own, hw.pagesize_compat and so on, next to the ones
+	// that only have a name. Chromium's common.sb allows just the former. Here a name and its number are one node, so
+	// either is enough.
+	if (error != 0 && nlen == 2 && name[0] == CTL_HW)
+	{
+		switch (name[1])
+		{
+			case HW_PAGESIZE: case HW_BUS_FREQ: case HW_CPU_FREQ: case HW_CACHELINE: case HW_L1ICACHESIZE:
+			case HW_L1DCACHESIZE: case HW_L2CACHESIZE: case HW_L3CACHESIZE: case HW_TB_FREQ:
+				if (strlcpy(text + used, "_compat", sizeof(text) - used) < sizeof(text) - used)
+					error = sandbox_allows(text, writes);
+				break;
+		}
+	}
+	return error;
 }
 
 long sys_sysctl(int* name, unsigned int nlen, void* old,
