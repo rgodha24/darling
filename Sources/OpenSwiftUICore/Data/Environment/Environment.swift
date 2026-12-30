@@ -9,7 +9,7 @@
 
 import OpenAttributeGraphShims
 #if OPENSWIFTUI_SWIFT_LOG
-public import Logging
+import Logging
 #else
 public import os
 #endif
@@ -211,12 +211,7 @@ public struct Environment<Value>: DynamicProperty {
             return value
         case let .keyPath(keyPath):
             #if OPENSWIFTUI_SWIFT_LOG
-            Log.runtimeIssuesLog.log(level: .critical, """
-                    Accessing Environment<\(Value.self)>'s value outside of \
-                    being installed on a View. \
-                    This will always read the default value \
-                    and will not update.
-                    """)
+            logUninstalledAccess()
             #else
             if #available(iOS 14.0, macOS 11.0, tvOS 14.0, watchOS 7.0, *) {
                 os_log(.fault, log: Log.runtimeIssuesLog, """
@@ -238,6 +233,18 @@ public struct Environment<Value>: DynamicProperty {
             return EnvironmentValues()[keyPath: keyPath]
         }
     }
+
+    #if OPENSWIFTUI_SWIFT_LOG
+    @usableFromInline
+    internal func logUninstalledAccess() {
+        Log.runtimeIssuesLog.log(level: .critical, """
+            Accessing Environment<\(Value.self)>'s value outside of \
+            being installed on a View. \
+            This will always read the default value \
+            and will not update.
+            """)
+    }
+    #endif
 
     @usableFromInline
     internal func error() -> Never {

@@ -5,9 +5,10 @@
 //  Audited for 6.5.4
 //  Status: Complete
 
-public import OpenObservation
 #if OPENSWIFTUI_DARLING_OBSERVATION
 public import Observation
+#else
+public import OpenObservation
 #endif
 #if OPENSWIFTUI_OPENCOMBINE
 public import OpenCombine
@@ -127,7 +128,7 @@ extension Bindable where Value: ObservableObject {
 }
 
 @available(OpenSwiftUI_v4_0, *)
-extension Bindable where Value: AnyObject, Value: OpenObservation.Observable {
+extension Bindable where Value: AnyObject, Value: Observable {
 
     /// Creates a bindable object from an observable object.
     ///
@@ -162,27 +163,6 @@ extension Bindable where Value: AnyObject, Value: OpenObservation.Observable {
         self.wrappedValue = projectedValue.wrappedValue
     }
 }
-
-#if OPENSWIFTUI_DARLING_OBSERVATION
-@available(OpenSwiftUI_v5_0, *)
-extension Bindable where Value: AnyObject, Value: Observation.Observable {
-    /// Creates bindings to an object observed through the standard library.
-    @_disfavoredOverload
-    public init(wrappedValue: Value) {
-        self.wrappedValue = wrappedValue
-    }
-
-    @_disfavoredOverload
-    public init(_ wrappedValue: Value) {
-        self.init(wrappedValue: wrappedValue)
-    }
-
-    @_disfavoredOverload
-    public init(projectedValue: Bindable<Value>) {
-        self.init(wrappedValue: projectedValue.wrappedValue)
-    }
-}
-#endif
 
 @available(OpenSwiftUI_v4_0, *)
 extension Bindable: Identifiable where Value: Identifiable {

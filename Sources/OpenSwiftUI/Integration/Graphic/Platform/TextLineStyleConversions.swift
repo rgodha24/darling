@@ -6,7 +6,11 @@
 //  Status: Complete
 
 #if canImport(UIFoundation_Private) && !OPENSWIFTUI_XCFRAMEWORK_BUILD
+#if os(macOS)
+public import AppKit
+#else
 public import UIFoundation_Private
+#endif
 
 @available(OpenSwiftUI_v3_0, *)
 extension Text.LineStyle {

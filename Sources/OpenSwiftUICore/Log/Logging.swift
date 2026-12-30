@@ -11,7 +11,7 @@ public import Testing
 #endif
 
 #if OPENSWIFTUI_SWIFT_LOG
-public import Logging
+package import Logging
 extension Logger {
     package init(subsystem: String, category: String) {
         var logger = Logger(label: subsystem)
@@ -22,15 +22,14 @@ extension Logger {
 
 extension Logger.Level {
     #if DEBUG
-    public static let `default`: Logger.Level = .debug
+    package static let `default`: Logger.Level = .debug
     #else
-    public static let `default`: Logger.Level = .info
+    package static let `default`: Logger.Level = .info
     #endif
 }
 
 extension Logger {
-    @inlinable
-    public func log(
+    package func log(
         _ message: @autoclosure () -> Logger.Message,
         metadata: @autoclosure () -> Logger.Metadata? = nil,
         file: String = #fileID,
@@ -157,7 +156,6 @@ package enum Log {
     }
     
     #if OPENSWIFTUI_SWIFT_LOG
-    @usableFromInline
     package static var runtimeIssuesLog = Logger(subsystem: "com.apple.runtime-issues", category: "OpenSwiftUI")
     
     @usableFromInline
@@ -214,10 +212,8 @@ package enum Log {
     package static var unlocatedIssuesLog: Logger = Logger(subsystem: subsystem, category: "Invalid Configuration")
 
     #if OPENSWIFTUI_SWIFT_LOG
-    @usableFromInline
     package static var internalErrorsLog: Logger = Logger(subsystem: subsystem, category: "OpenSwiftUI")
 
-    @usableFromInline
     package static var eventDebuggingLog: Logger = Logger(subsystem: "org.OpenSwiftUIProject.diagnostics.events", category: "OpenSwiftUI")
 
     // Added in v7 to replace eventDebuggingLog

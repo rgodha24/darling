@@ -14,7 +14,11 @@ public import OpenCombine
 #else
 public import Combine
 #endif
+#if OPENSWIFTUI_DARLING_OBSERVATION
+public import Observation
+#else
 public import OpenObservation
+#endif
 
 /// A property wrapper type that you use to create a UIKit app delegate.
 ///

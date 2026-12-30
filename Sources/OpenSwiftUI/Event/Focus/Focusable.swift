@@ -47,8 +47,7 @@ extension EnvironmentValues {
     }
 }
 
-@available(OpenSwiftUI_v3_0, *)
-@available(iOS 17.0, macCatalyst 17.0, *)
+@available(iOS 17.0, macCatalyst 17.0, macOS 12.0, tvOS 15.0, watchOS 8.0, visionOS 1.0, *)
 extension View {
     /// Controls whether this view can accept keyboard focus.
     nonisolated public func focusable(_ isFocusable: Bool = true) -> some View {

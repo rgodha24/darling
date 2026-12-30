@@ -17,7 +17,11 @@ import OpenCombine
 #else
 import Combine
 #endif
+#if OPENSWIFTUI_DARLING_OBSERVATION
+import Observation
+#else
 import OpenObservation
+#endif
 
 // MARK: - AppDelegate [TODO]
 

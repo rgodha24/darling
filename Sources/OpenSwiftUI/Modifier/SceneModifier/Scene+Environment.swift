@@ -11,7 +11,11 @@ public import OpenCombine
 public import Combine
 #endif
 public import Foundation
+#if OPENSWIFTUI_DARLING_OBSERVATION
+public import Observation
+#else
 public import OpenObservation
+#endif
 import OpenSwiftUICore
 
 extension Scene {
