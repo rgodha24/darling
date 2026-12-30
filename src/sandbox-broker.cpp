@@ -614,7 +614,9 @@ private:
 					return object;
 				}
 				object = Object();
-			} else if (errno != ELOOP) {
+			} else if (errno != ELOOP && errno != ENOENT) {
+				// through /proc/self or /dev/fd the kernel has looked at the broker's own descriptors,
+				// where the number may be missing
 				fail(errno);
 			}
 		}
