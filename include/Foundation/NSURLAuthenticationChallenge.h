@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSError, NSURLCredential, NSURLProtectionSpace, NSURLResponse;
+
 @class NSURLAuthenticationChallenge, NSURLCredential, NSURLProtectionSpace, NSURLResponse, NSError;
 
 @protocol NSURLAuthenticationChallengeSender <NSObject>
@@ -17,6 +21,7 @@
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSURLAuthenticationChallenge : NSObject <NSCoding>
 {
     NS_EXTRA_IVARS_BEGIN(NSURLAuthenticationChallenge)
@@ -29,13 +34,15 @@
     NS_EXTRA_IVARS_END(NSURLAuthenticationChallenge)
 }
 
-- (id)initWithProtectionSpace:(NSURLProtectionSpace *)space proposedCredential:(NSURLCredential *)credential previousFailureCount:(NSInteger)previousFailureCount failureResponse:(NSURLResponse *)response error:(NSError *)error sender:(id<NSURLAuthenticationChallengeSender>)sender;
+- (id)initWithProtectionSpace:(NSURLProtectionSpace *)space proposedCredential:(nullable NSURLCredential *)credential previousFailureCount:(NSInteger)previousFailureCount failureResponse:(nullable NSURLResponse *)response error:(nullable NSError *)error sender:(id<NSURLAuthenticationChallengeSender>)sender;
 - (id)initWithAuthenticationChallenge:(NSURLAuthenticationChallenge *)challenge sender:(id<NSURLAuthenticationChallengeSender>)sender;
-- (NSURLProtectionSpace *)protectionSpace;
-- (NSURLCredential *)proposedCredential;
-- (NSInteger)previousFailureCount;
-- (NSURLResponse *)failureResponse;
-- (NSError *)error;
-- (id<NSURLAuthenticationChallengeSender>)sender;
+@property (readonly, strong) NSURLProtectionSpace *protectionSpace;
+@property (readonly, nullable, strong) NSURLCredential *proposedCredential;
+@property (readonly) NSInteger previousFailureCount;
+@property (readonly, nullable, strong) NSURLResponse *failureResponse;
+@property (readonly, nullable, strong) NSError *error;
+@property (readonly, nullable, strong) id<NSURLAuthenticationChallengeSender> sender;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -22,6 +22,10 @@
 #import <Foundation/NSDate.h>
 #import <Foundation/NSRunLoop.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSDistantObject, NSString;
+
 @class NSArray<ObjectType>, NSMutableArray<ObjectType>, NSMutableDictionary<KeyType, ObjectType>;
 @class NSData, NSNumber, NSString;
 @class NSPort, NSConcretePortCoder, NSPortMessage, NSPortNameServer;
@@ -86,9 +90,9 @@ typedef NSArray<NSNumber *> *NSConnectionReleasedProxyRecord;
 }
 
 @property (readonly, getter=isValid) BOOL valid;
-@property (retain) id rootObject;
+@property (nullable, retain) id rootObject;
 @property (readonly, retain) NSDistantObject *rootProxy;
-@property (assign) id<NSConnectionDelegate> delegate;
+@property (nullable, assign) id<NSConnectionDelegate> delegate;
 @property (readonly, retain) NSPort *sendPort;
 @property (readonly, retain) NSPort *receivePort;
 @property NSTimeInterval requestTimeout;
@@ -130,17 +134,17 @@ typedef NSArray<NSNumber *> *NSConnectionReleasedProxyRecord;
        withNameServer: (NSPortNameServer *) portNameServer;
 
 + (nullable instancetype) connectionWithRegisteredName: (NSString *) name
-                                                  host: (NSString *) hostName;
+                                                  host: (nullable NSString *) hostName;
 
 + (nullable instancetype) connectionWithRegisteredName: (NSString *) name
-                                                  host: (NSString *) hostName
+                                                  host: (nullable NSString *) hostName
                                        usingNameServer: (NSPortNameServer *) portNameServer;
 
-+ (NSDistantObject *) rootProxyForConnectionWithRegisteredName: (NSString *) name
-                                                          host: (NSString *) hostName;
++ (nullable NSDistantObject *) rootProxyForConnectionWithRegisteredName: (NSString *) name
+                                                          host: (nullable NSString *) hostName;
 
-+ (NSDistantObject *) rootProxyForConnectionWithRegisteredName: (NSString *) name
-                                                          host: (NSString *) hostName
++ (nullable NSDistantObject *) rootProxyForConnectionWithRegisteredName: (NSString *) name
+                                                          host: (nullable NSString *) hostName
                                                usingNameServer: (NSPortNameServer *) portNameServer;
 
 - (void) invalidate;
@@ -160,3 +164,5 @@ typedef NSArray<NSNumber *> *NSConnectionReleasedProxyRecord;
 - (void) dispatchWithComponents:(NSArray *)components;
 
 @end
+
+NS_ASSUME_NONNULL_END

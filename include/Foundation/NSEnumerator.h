@@ -1,5 +1,8 @@
 #import <Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @class NSArray<ObjectType>;
 
 typedef struct {
@@ -11,7 +14,7 @@ typedef struct {
 
 @protocol NSFastEnumeration
 
-- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len;
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained _Nullable [_Nonnull])buffer count:(NSUInteger)len;
 
 @end
 
@@ -26,3 +29,5 @@ typedef struct {
 @property (readonly, copy) NSArray<ObjectType> *allObjects;
 
 @end
+
+NS_ASSUME_NONNULL_END

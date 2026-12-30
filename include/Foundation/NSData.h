@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSRange.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 @class NSString, NSURL, NSError;
 
 typedef NS_OPTIONS(NSUInteger, NSDataReadingOptions) {
@@ -58,7 +62,7 @@ typedef NS_OPTIONS(NSUInteger, NSDataBase64DecodingOptions) {
 // the property in a category too keeps Clang from auto-synthesizing a shadowing ivar/getter on the
 // empty primary @implementation NSData in CoreFoundation's NSData.m.
 @property (readonly) const void * _Nonnull bytes NS_RETURNS_INNER_POINTER;
-- (NSString *)description;
+@property (readonly, copy) NSString *description;
 - (void)getBytes:(void *)buffer length:(NSUInteger)length;
 - (void)getBytes:(void *)buffer range:(NSRange)range;
 - (BOOL)isEqualToData:(NSData *)other;
@@ -81,29 +85,29 @@ typedef NS_OPTIONS(NSUInteger, NSDataBase64DecodingOptions) {
 
 + (id)_newZeroingDataWithBytes:(void const*)bytes length:(size_t)len;
 + (instancetype)data;
-+ (instancetype)dataWithBytes:(const void *)bytes length:(NSUInteger)length;
++ (instancetype)dataWithBytes:(nullable const void *)bytes length:(NSUInteger)length;
 + (instancetype)dataWithBytesNoCopy:(void *)bytes length:(NSUInteger)length;
 + (instancetype)dataWithBytesNoCopy:(void *)bytes length:(NSUInteger)length freeWhenDone:(BOOL)b;
-+ (instancetype)dataWithContentsOfFile:(NSString *)path options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
-+ (instancetype)dataWithContentsOfURL:(NSURL *)url options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
-+ (instancetype)dataWithContentsOfFile:(NSString *)path;
-+ (instancetype)dataWithContentsOfURL:(NSURL *)url;
-- (id)initWithBytes:(const void *)bytes length:(NSUInteger)length;
++ (nullable instancetype)dataWithContentsOfFile:(NSString *)path options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
++ (nullable instancetype)dataWithContentsOfURL:(NSURL *)url options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
++ (nullable instancetype)dataWithContentsOfFile:(NSString *)path;
++ (nullable instancetype)dataWithContentsOfURL:(NSURL *)url;
+- (id)initWithBytes:(nullable const void *)bytes length:(NSUInteger)length;
 - (id)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)length;
 - (id)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)length freeWhenDone:(BOOL)b;
-- (id)initWithContentsOfFile:(NSString *)path options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
-- (id)initWithContentsOfURL:(NSURL *)url options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
-- (id)initWithContentsOfFile:(NSString *)path;
-- (id)initWithContentsOfURL:(NSURL *)url;
+- (nullable id)initWithContentsOfFile:(NSString *)path options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
+- (nullable id)initWithContentsOfURL:(NSURL *)url options:(NSDataReadingOptions)readOptionsMask error:(NSError **)errorPtr;
+- (nullable id)initWithContentsOfFile:(NSString *)path;
+- (nullable id)initWithContentsOfURL:(NSURL *)url;
 - (id)initWithData:(NSData *)data;
 + (instancetype)dataWithData:(NSData *)data;
 
 @end
 
 @interface NSData (NSDataBase64Encoding)
-- (id)initWithBase64EncodedString:(NSString *)base64String options:(NSDataBase64DecodingOptions)options NS_AVAILABLE(10_9, 7_0);
+- (nullable id)initWithBase64EncodedString:(NSString *)base64String options:(NSDataBase64DecodingOptions)options NS_AVAILABLE(10_9, 7_0);
 - (NSString *)base64EncodedStringWithOptions:(NSDataBase64EncodingOptions)options NS_AVAILABLE(10_9, 7_0);
-- (id)initWithBase64EncodedData:(NSData *)base64Data options:(NSDataBase64DecodingOptions)options NS_AVAILABLE(10_9, 7_0);
+- (nullable id)initWithBase64EncodedData:(NSData *)base64Data options:(NSDataBase64DecodingOptions)options NS_AVAILABLE(10_9, 7_0);
 - (NSData *)base64EncodedDataWithOptions:(NSDataBase64EncodingOptions)options NS_AVAILABLE(10_9, 7_0);
 @end
 
@@ -127,15 +131,15 @@ typedef NS_ENUM(NSInteger, NSDataCompressionAlgorithm) {
 
 @interface NSData (NSDeprecated)
 
-+ (id)dataWithContentsOfMappedFile:(NSString *)path;
++ (nullable id)dataWithContentsOfMappedFile:(NSString *)path;
 - (void)getBytes:(void *)buffer;
-- (id)initWithContentsOfMappedFile:(NSString *)path;
+- (nullable id)initWithContentsOfMappedFile:(NSString *)path;
 
 @end
 
 @interface NSMutableData : NSData
 
-- (void *)mutableBytes NS_RETURNS_INNER_POINTER;
+@property (readonly) void *mutableBytes NS_RETURNS_INNER_POINTER;
 @property NSUInteger length;
 
 @end
@@ -154,10 +158,10 @@ typedef NS_ENUM(NSInteger, NSDataCompressionAlgorithm) {
 
 @interface NSMutableData (NSMutableDataCreation)
 
-+ (instancetype)dataWithCapacity:(NSUInteger)aNumItems;
-+ (instancetype)dataWithLength:(NSUInteger)length;
-- (id)initWithCapacity:(NSUInteger)capacity;
-- (id)initWithLength:(NSUInteger)length;
++ (nullable instancetype)dataWithCapacity:(NSUInteger)aNumItems;
++ (nullable instancetype)dataWithLength:(NSUInteger)length;
+- (nullable id)initWithCapacity:(NSUInteger)capacity;
+- (nullable id)initWithLength:(NSUInteger)length;
 
 @end
 
@@ -185,7 +189,7 @@ typedef struct {
 
 @interface NSData (NSDataDeallocatorAndBase64Encoding)
 #if __BLOCKS__
-- (instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)length deallocator:(void (^)(void *bytes, NSUInteger length))deallocator;
+- (instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)length deallocator:(void (^ _Nullable)(void *bytes, NSUInteger length))deallocator;
 #endif /* __BLOCKS__ */
 - (NSString *)base64Encoding;
 - (instancetype)initWithBase64Encoding:(NSString *)base64String;
@@ -195,3 +199,5 @@ typedef struct {
 - (BOOL)compressUsingAlgorithm:(NSDataCompressionAlgorithm)algorithm error:(NSError **)error API_AVAILABLE(macos(10.15), ios(13.0), watchos(6.0), tvos(13.0));
 - (BOOL)decompressUsingAlgorithm:(NSDataCompressionAlgorithm)algorithm error:(NSError **)error API_AVAILABLE(macos(10.15), ios(13.0), watchos(6.0), tvos(13.0));
 @end
+
+NS_ASSUME_NONNULL_END

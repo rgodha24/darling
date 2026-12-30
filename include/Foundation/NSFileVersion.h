@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSDate, NSDictionary, NSError, NSString, NSURL;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSURL;
+
+@class NSArray<ObjectType>, NSDate, NSDictionary<KeyType, ObjectType>, NSError, NSString, NSURL;
 
 typedef NS_OPTIONS(NSUInteger, NSFileVersionAddingOptions) {
     NSFileVersionAddingByMoving = 1 << 0
@@ -20,23 +24,25 @@ typedef NS_OPTIONS(NSUInteger, NSFileVersionReplacingOptions) {
 }
 
 @property (readonly) NSURL *URL;
-@property (readonly) NSString *localizedName;
-@property (readonly) NSString *localizedNameOfSavingComputer;
-@property (readonly) NSDate *modificationDate;
+@property (nullable, readonly) NSString *localizedName;
+@property (nullable, readonly) NSString *localizedNameOfSavingComputer;
+@property (nullable, readonly) NSDate *modificationDate;
 @property (readonly) id<NSCoding> persistentIdentifier;
 @property (readonly, getter=isConflict) BOOL conflict;
 @property (getter=isResolved) BOOL resolved;
 @property (getter=isDiscardable) BOOL discardable;
 
-+ (NSFileVersion *)currentVersionOfItemAtURL:(NSURL *)url;
-+ (NSArray *)otherVersionsOfItemAtURL:(NSURL *)url;
-+ (NSArray *)unresolvedConflictVersionsOfItemAtURL:(NSURL *)url;
-+ (NSFileVersion *)versionOfItemAtURL:(NSURL *)url forPersistentIdentifier:(id)persistentIdentifier;
-+ (NSFileVersion *)addVersionOfItemAtURL:(NSURL *)url withContentsOfURL:(NSURL *)contentsURL options:(NSFileVersionAddingOptions)options error:(NSError **)outError;
++ (nullable NSFileVersion *)currentVersionOfItemAtURL:(NSURL *)url;
++ (nullable NSArray<NSFileVersion *> *)otherVersionsOfItemAtURL:(NSURL *)url;
++ (nullable NSArray<NSFileVersion *> *)unresolvedConflictVersionsOfItemAtURL:(NSURL *)url;
++ (nullable NSFileVersion *)versionOfItemAtURL:(NSURL *)url forPersistentIdentifier:(id)persistentIdentifier;
++ (nullable NSFileVersion *)addVersionOfItemAtURL:(NSURL *)url withContentsOfURL:(NSURL *)contentsURL options:(NSFileVersionAddingOptions)options error:(NSError **)outError;
 + (NSURL *)temporaryDirectoryURLForNewVersionOfItemAtURL:(NSURL *)url;
 + (BOOL)removeOtherVersionsOfItemAtURL:(NSURL *)url error:(NSError **)outError;
 
-- (NSURL *)replaceItemAtURL:(NSURL *)url options:(NSFileVersionReplacingOptions)options error:(NSError **)error;
+- (nullable NSURL *)replaceItemAtURL:(NSURL *)url options:(NSFileVersionReplacingOptions)options error:(NSError **)error;
 - (BOOL)removeAndReturnError:(NSError **)outError;
 
 @end
+
+NS_ASSUME_NONNULL_END

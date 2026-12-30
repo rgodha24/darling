@@ -1,7 +1,12 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #if !DARLING_NO_LIBDISPATCH
 #import <dispatch/dispatch.h>
 #endif
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSString;
 
 enum {
     NSUbiquitousKeyValueStoreServerChange,
@@ -10,9 +15,9 @@ enum {
     NSUbiquitousKeyValueStoreAccountChange
 };
 
-@class NSArray, NSDictionary, NSData, NSString;
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSData, NSString;
 
-FOUNDATION_EXPORT NSString * const NSUbiquitousKeyValueStoreDidChangeExternallyNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUbiquitousKeyValueStoreDidChangeExternallyNotification;
 FOUNDATION_EXPORT NSString * const NSUbiquitousKeyValueStoreChangeReasonKey;
 FOUNDATION_EXPORT NSString * const NSUbiquitousKeyValueStoreChangedKeysKey;
 
@@ -26,25 +31,27 @@ FOUNDATION_EXPORT NSString * const NSUbiquitousKeyValueStoreChangedKeysKey;
 #endif /* !DARLING_NO_LIBDISPATCH */
 }
 
-+ (NSUbiquitousKeyValueStore *)defaultStore;
-- (id)objectForKey:(NSString *)aKey;
-- (void)setObject:(id)anObject forKey:(NSString *)aKey;
+@property (class, readonly, strong) NSUbiquitousKeyValueStore *defaultStore;
+- (nullable id)objectForKey:(NSString *)aKey;
+- (void)setObject:(nullable id)anObject forKey:(NSString *)aKey;
 - (void)removeObjectForKey:(NSString *)aKey;
-- (NSString *)stringForKey:(NSString *)aKey;
-- (NSArray *)arrayForKey:(NSString *)aKey;
-- (NSDictionary *)dictionaryForKey:(NSString *)aKey;
-- (NSData *)dataForKey:(NSString *)aKey;
+- (nullable NSString *)stringForKey:(NSString *)aKey;
+- (nullable NSArray *)arrayForKey:(NSString *)aKey;
+- (nullable NSDictionary<NSString *, id> *)dictionaryForKey:(NSString *)aKey;
+- (nullable NSData *)dataForKey:(NSString *)aKey;
 - (long long)longLongForKey:(NSString *)aKey;
 - (double)doubleForKey:(NSString *)aKey;
 - (BOOL)boolForKey:(NSString *)aKey;
-- (void)setString:(NSString *)aString forKey:(NSString *)aKey;
-- (void)setData:(NSData *)aData forKey:(NSString *)aKey;
-- (void)setArray:(NSArray *)anArray forKey:(NSString *)aKey;
-- (void)setDictionary:(NSDictionary *)aDictionary forKey:(NSString *)aKey;
+- (void)setString:(nullable NSString *)aString forKey:(NSString *)aKey;
+- (void)setData:(nullable NSData *)aData forKey:(NSString *)aKey;
+- (void)setArray:(nullable NSArray *)anArray forKey:(NSString *)aKey;
+- (void)setDictionary:(nullable NSDictionary<NSString *, id> *)aDictionary forKey:(NSString *)aKey;
 - (void)setLongLong:(long long)value forKey:(NSString *)aKey;
 - (void)setDouble:(double)value forKey:(NSString *)aKey;
 - (void)setBool:(BOOL)value forKey:(NSString *)aKey;
-- (NSDictionary *)dictionaryRepresentation;
+@property (readonly, copy) NSDictionary<NSString *, id> *dictionaryRepresentation;
 - (BOOL)synchronize;
 
 @end
+
+NS_ASSUME_NONNULL_END

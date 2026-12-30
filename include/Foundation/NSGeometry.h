@@ -71,7 +71,7 @@ typedef NSRect *NSRectArray;
 #import <CoreGraphics/CGBase.h>
 #import <CoreGraphics/CGGeometry.h>
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSRectEdge) {
     NSRectEdgeMinX = 0,
     NSRectEdgeMinY = 1,
     NSRectEdgeMaxX = 2,
@@ -81,9 +81,12 @@ typedef enum {
     NSMinYEdge = NSRectEdgeMinY,
     NSMaxXEdge = NSRectEdgeMaxX,
     NSMaxYEdge = NSRectEdgeMaxY,
-} NSRectEdge;
+};
 
 #endif
+
+NS_ASSUME_NONNULL_BEGIN
+
 
 #define NSEDGEINSETS_DEFINED 1
 typedef struct NSEdgeInsets {
@@ -290,3 +293,5 @@ FOUNDATION_EXPORT NSRect NSRectFromString(NSString *aString);
 
 #endif
 
+
+NS_ASSUME_NONNULL_END

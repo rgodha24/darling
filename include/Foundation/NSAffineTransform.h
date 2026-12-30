@@ -31,6 +31,9 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSGeometry.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef	struct {
   CGFloat	m11;
   CGFloat	m12;
@@ -67,5 +70,7 @@ typedef	struct {
 - (NSAffineTransformStruct) transformStruct;
 - (void) translateXBy: (CGFloat)tranX yBy: (CGFloat)tranY;
 @end
+
+NS_ASSUME_NONNULL_END
 
 #endif /* __NSAffineTransform_h_GNUSTEP_BASE_INCLUDE */

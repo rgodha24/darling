@@ -1,9 +1,14 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSRange.h>
 
+#import <Foundation/NSAttributedString.h>
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSAttributedString, NSDictionary<KeyType, ObjectType>, NSString;
+
 @class NSString;
 @class NSAttributedString;
-@class NSDictionary;
+@class NSDictionary<KeyType, ObjectType>;
 
 typedef NS_ENUM(NSInteger, NSFormattingContext) {
     NSFormattingContextUnknown = 0,
@@ -22,11 +27,13 @@ typedef NS_ENUM(NSInteger, NSFormattingUnitStyle) {
 
 @interface NSFormatter : NSObject <NSCopying, NSCoding>
 
-- (NSString *)stringForObjectValue:(id)obj;
-- (NSAttributedString *)attributedStringForObjectValue:(id)obj withDefaultAttributes:(NSDictionary *)attrs;
-- (NSString *)editingStringForObjectValue:(id)obj;
-- (BOOL)getObjectValue:(out id *)obj forString:(NSString *)string errorDescription:(out NSString **)error;
-- (BOOL)isPartialStringValid:(NSString *)partialString newEditingString:(NSString **)newString errorDescription:(NSString **)error;
-- (BOOL)isPartialStringValid:(NSString **)partialStringPtr proposedSelectedRange:(NSRangePointer)proposedSelRangePtr originalString:(NSString *)origString originalSelectedRange:(NSRange)origSelRange errorDescription:(NSString **)error;
+- (nullable NSString *)stringForObjectValue:(nullable id)obj;
+- (nullable NSAttributedString *)attributedStringForObjectValue:(id)obj withDefaultAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attrs;
+- (nullable NSString *)editingStringForObjectValue:(id)obj;
+- (BOOL)getObjectValue:(out id _Nullable * _Nullable)obj forString:(NSString *)string errorDescription:(out NSString * _Nullable * _Nullable)error;
+- (BOOL)isPartialStringValid:(NSString *)partialString newEditingString:(NSString * _Nullable * _Nullable)newString errorDescription:(NSString * _Nullable * _Nullable)error;
+- (BOOL)isPartialStringValid:(NSString **)partialStringPtr proposedSelectedRange:(nullable NSRangePointer)proposedSelRangePtr originalString:(NSString *)origString originalSelectedRange:(NSRange)origSelRange errorDescription:(NSString * _Nullable * _Nullable)error;
 
 @end
+
+NS_ASSUME_NONNULL_END

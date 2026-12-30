@@ -5,8 +5,15 @@ typedef unsigned short unichar;
 #import <Foundation/NSRange.h>
 #import <stdarg.h>
 
-@class UTType, NSData, NSArray, NSDictionary, NSCharacterSet, NSURL, NSError, NSLocale;
+NS_ASSUME_NONNULL_BEGIN
+@class UTType;
 
+
+@class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSLocale;
+
+@class NSData, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSCharacterSet, NSURL, NSError, NSLocale;
+
+typedef NSString *NSStringEncodingDetectionOptionsKey NS_TYPED_ENUM;
 FOUNDATION_EXPORT NSString * const NSParseErrorException;
 
 #define NSMaximumStringLength    (INT_MAX-1)
@@ -93,43 +100,43 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 
 @interface NSString (NSStringExtensionMethods)
 
-+ (NSStringEncoding)defaultCStringEncoding;
-+ (const NSStringEncoding *)availableStringEncodings;
+@property (class, readonly) NSStringEncoding defaultCStringEncoding;
+@property (class, readonly) const NSStringEncoding *availableStringEncodings;
 + (NSString *)localizedNameOfStringEncoding:(NSStringEncoding)encoding;
 + (instancetype)string;
 + (instancetype)stringWithString:(NSString *)string;
 + (instancetype)stringWithCharacters:(const unichar *)characters length:(NSUInteger)length;
-+ (instancetype)stringWithUTF8String:(const char *)nullTerminatedCString;
++ (nullable instancetype)stringWithUTF8String:(const char *)nullTerminatedCString;
 + (instancetype)stringWithFormat:(NSString *)format, ... NS_FORMAT_FUNCTION(1,2);
 + (instancetype)localizedStringWithFormat:(NSString *)format, ... NS_FORMAT_FUNCTION(1,2);
-+ (instancetype)stringWithCString:(const char *)cString encoding:(NSStringEncoding)enc;
-+ (instancetype)stringWithContentsOfURL:(NSURL *)url encoding:(NSStringEncoding)enc error:(NSError **)error;
-+ (instancetype)stringWithContentsOfFile:(NSString *)path encoding:(NSStringEncoding)enc error:(NSError **)error;
-+ (instancetype)stringWithContentsOfURL:(NSURL *)url usedEncoding:(NSStringEncoding *)enc error:(NSError **)error;
-+ (instancetype)stringWithContentsOfFile:(NSString *)path usedEncoding:(NSStringEncoding *)enc error:(NSError **)error;
++ (nullable instancetype)stringWithCString:(const char *)cString encoding:(NSStringEncoding)enc;
++ (nullable instancetype)stringWithContentsOfURL:(NSURL *)url encoding:(NSStringEncoding)enc error:(NSError **)error;
++ (nullable instancetype)stringWithContentsOfFile:(NSString *)path encoding:(NSStringEncoding)enc error:(NSError **)error;
++ (nullable instancetype)stringWithContentsOfURL:(NSURL *)url usedEncoding:(nullable NSStringEncoding *)enc error:(NSError **)error;
++ (nullable instancetype)stringWithContentsOfFile:(NSString *)path usedEncoding:(nullable NSStringEncoding *)enc error:(NSError **)error;
 - (instancetype)init;
 - (instancetype)initWithCharactersNoCopy:(unichar *)characters length:(NSUInteger)length freeWhenDone:(BOOL)freeBuffer;
 #if __BLOCKS__
 - (instancetype)initWithCharactersNoCopy:(unichar *)chars length:(NSUInteger)len deallocator:(void (^)(unichar *, NSUInteger))deallocator;
 #endif /* __BLOCKS__ */
 - (instancetype)initWithCharacters:(const unichar *)characters length:(NSUInteger)length;
-- (instancetype)initWithUTF8String:(const char *)nullTerminatedCString;
+- (nullable instancetype)initWithUTF8String:(const char *)nullTerminatedCString;
 - (instancetype)initWithString:(NSString *)str;
 - (instancetype)initWithFormat:(NSString *)format, ... NS_FORMAT_FUNCTION(1,2);
 - (instancetype)initWithFormat:(NSString *)format arguments:(va_list)argList NS_FORMAT_FUNCTION(1,0);
-- (instancetype)initWithFormat:(NSString *)format locale:(id)locale, ... NS_FORMAT_FUNCTION(1,3);
-- (instancetype)initWithFormat:(NSString *)format locale:(id)locale arguments:(va_list)argList NS_FORMAT_FUNCTION(1,0);
-- (instancetype)initWithData:(NSData *)data encoding:(NSStringEncoding)encoding;
-- (instancetype)initWithBytes:(const void *)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding;
-- (instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding freeWhenDone:(BOOL)freeBuffer;
+- (instancetype)initWithFormat:(NSString *)format locale:(nullable id)locale, ... NS_FORMAT_FUNCTION(1,3);
+- (instancetype)initWithFormat:(NSString *)format locale:(nullable id)locale arguments:(va_list)argList NS_FORMAT_FUNCTION(1,0);
+- (nullable instancetype)initWithData:(NSData *)data encoding:(NSStringEncoding)encoding;
+- (nullable instancetype)initWithBytes:(const void *)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding;
+- (nullable instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding freeWhenDone:(BOOL)freeBuffer;
 #if __BLOCKS__
 - (instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)len encoding:(NSStringEncoding)encoding deallocator:(void (^)(void *, NSUInteger))deallocator;
 #endif /* __BLOCKS__ */
-- (instancetype)initWithCString:(const char *)nullTerminatedCString encoding:(NSStringEncoding)encoding;
-- (instancetype)initWithContentsOfURL:(NSURL *)url encoding:(NSStringEncoding)enc error:(NSError **)error;
-- (instancetype)initWithContentsOfFile:(NSString *)path encoding:(NSStringEncoding)enc error:(NSError **)error;
-- (instancetype)initWithContentsOfURL:(NSURL *)url usedEncoding:(NSStringEncoding *)enc error:(NSError **)error;
-- (instancetype)initWithContentsOfFile:(NSString *)path usedEncoding:(NSStringEncoding *)enc error:(NSError **)error;
+- (nullable instancetype)initWithCString:(const char *)nullTerminatedCString encoding:(NSStringEncoding)encoding;
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)url encoding:(NSStringEncoding)enc error:(NSError **)error;
+- (nullable instancetype)initWithContentsOfFile:(NSString *)path encoding:(NSStringEncoding)enc error:(NSError **)error;
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)url usedEncoding:(nullable NSStringEncoding *)enc error:(NSError **)error;
+- (nullable instancetype)initWithContentsOfFile:(NSString *)path usedEncoding:(nullable NSStringEncoding *)enc error:(NSError **)error;
 - (void)getCharacters:(unichar *)buffer range:(NSRange)aRange;
 - (NSString *)substringFromIndex:(NSUInteger)from;
 - (NSString *)substringToIndex:(NSUInteger)to;
@@ -137,7 +144,7 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 - (NSComparisonResult)compare:(NSString *)string;
 - (NSComparisonResult)compare:(NSString *)string options:(NSStringCompareOptions)mask;
 - (NSComparisonResult)compare:(NSString *)string options:(NSStringCompareOptions)mask range:(NSRange)compareRange;
-- (NSComparisonResult)compare:(NSString *)string options:(NSStringCompareOptions)mask range:(NSRange)compareRange locale:(id)locale;
+- (NSComparisonResult)compare:(NSString *)string options:(NSStringCompareOptions)mask range:(NSRange)compareRange locale:(nullable id)locale;
 - (NSComparisonResult)caseInsensitiveCompare:(NSString *)string;
 - (NSComparisonResult)localizedCompare:(NSString *)string;
 - (NSComparisonResult)localizedCaseInsensitiveCompare:(NSString *)string;
@@ -148,7 +155,7 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 - (NSRange)rangeOfString:(NSString *)str;
 - (NSRange)rangeOfString:(NSString *)str options:(NSStringCompareOptions)mask;
 - (NSRange)rangeOfString:(NSString *)str options:(NSStringCompareOptions)mask range:(NSRange)searchRange;
-- (NSRange)rangeOfString:(NSString *)str options:(NSStringCompareOptions)mask range:(NSRange)searchRange locale:(NSLocale *)locale;
+- (NSRange)rangeOfString:(NSString *)str options:(NSStringCompareOptions)mask range:(NSRange)searchRange locale:(nullable NSLocale *)locale;
 - (NSRange)rangeOfCharacterFromSet:(NSCharacterSet *)aSet;
 - (NSRange)rangeOfCharacterFromSet:(NSCharacterSet *)aSet options:(NSStringCompareOptions)mask;
 - (NSRange)rangeOfCharacterFromSet:(NSCharacterSet *)aSet options:(NSStringCompareOptions)mask range:(NSRange)searchRange;
@@ -162,20 +169,20 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 @property (readonly) NSInteger integerValue;
 @property (readonly) long long longLongValue;
 @property (readonly) BOOL boolValue;
-- (NSArray *)componentsSeparatedByString:(NSString *)separator;
-- (NSArray *)componentsSeparatedByCharactersInSet:(NSCharacterSet *)separator;
+- (NSArray<NSString *> *)componentsSeparatedByString:(NSString *)separator;
+- (NSArray<NSString *> *)componentsSeparatedByCharactersInSet:(NSCharacterSet *)separator;
 - (NSString *)commonPrefixWithString:(NSString *)str options:(NSStringCompareOptions)mask;
-- (NSString *)uppercaseString;
-- (NSString *)lowercaseString;
-- (NSString *)capitalizedString;
-- (NSString *)uppercaseStringWithLocale:(NSLocale *)locale;
-- (NSString *)lowercaseStringWithLocale:(NSLocale *)locale;
-- (NSString *)capitalizedStringWithLocale:(NSLocale *)locale;
+@property (readonly, copy) NSString *uppercaseString;
+@property (readonly, copy) NSString *lowercaseString;
+@property (readonly, copy) NSString *capitalizedString;
+- (NSString *)uppercaseStringWithLocale:(nullable NSLocale *)locale;
+- (NSString *)lowercaseStringWithLocale:(nullable NSLocale *)locale;
+- (NSString *)capitalizedStringWithLocale:(nullable NSLocale *)locale;
 - (NSString *)stringByTrimmingCharactersInSet:(NSCharacterSet *)set;
 - (NSString *)stringByPaddingToLength:(NSUInteger)newLength withString:(NSString *)padString startingAtIndex:(NSUInteger)padIndex;
-- (void)getLineStart:(NSUInteger *)startPtr end:(NSUInteger *)lineEndPtr contentsEnd:(NSUInteger *)contentsEndPtr forRange:(NSRange)range;
+- (void)getLineStart:(nullable NSUInteger *)startPtr end:(nullable NSUInteger *)lineEndPtr contentsEnd:(nullable NSUInteger *)contentsEndPtr forRange:(NSRange)range;
 - (NSRange)lineRangeForRange:(NSRange)range;
-- (void)getParagraphStart:(NSUInteger *)startPtr end:(NSUInteger *)parEndPtr contentsEnd:(NSUInteger *)contentsEndPtr forRange:(NSRange)range;
+- (void)getParagraphStart:(nullable NSUInteger *)startPtr end:(nullable NSUInteger *)parEndPtr contentsEnd:(nullable NSUInteger *)contentsEndPtr forRange:(NSRange)range;
 - (NSRange)paragraphRangeForRange:(NSRange)range;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
@@ -187,25 +194,25 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 #endif
 @property (readonly, copy) NSString *description;
 @property (readonly) NSUInteger hash;
-- (NSStringEncoding)fastestEncoding;
-- (NSStringEncoding)smallestEncoding;
-- (NSData *)dataUsingEncoding:(NSStringEncoding)encoding allowLossyConversion:(BOOL)lossy;
-- (NSData *)dataUsingEncoding:(NSStringEncoding)encoding;
+@property (readonly) NSStringEncoding fastestEncoding;
+@property (readonly) NSStringEncoding smallestEncoding;
+- (nullable NSData *)dataUsingEncoding:(NSStringEncoding)encoding allowLossyConversion:(BOOL)lossy;
+- (nullable NSData *)dataUsingEncoding:(NSStringEncoding)encoding;
 - (BOOL)canBeConvertedToEncoding:(NSStringEncoding)encoding;
-- (const char *)cStringUsingEncoding:(NSStringEncoding)encoding NS_RETURNS_INNER_POINTER;
+- (nullable const char *)cStringUsingEncoding:(NSStringEncoding)encoding NS_RETURNS_INNER_POINTER;
 - (BOOL)getCString:(char *)buffer maxLength:(NSUInteger)maxBufferCount encoding:(NSStringEncoding)encoding;
-- (BOOL)getBytes:(void *)buffer maxLength:(NSUInteger)maxBufferCount usedLength:(NSUInteger *)usedBufferCount encoding:(NSStringEncoding)encoding options:(NSStringEncodingConversionOptions)options range:(NSRange)range remainingRange:(NSRangePointer)leftover;
+- (BOOL)getBytes:(nullable void *)buffer maxLength:(NSUInteger)maxBufferCount usedLength:(nullable NSUInteger *)usedBufferCount encoding:(NSStringEncoding)encoding options:(NSStringEncodingConversionOptions)options range:(NSRange)range remainingRange:(nullable NSRangePointer)leftover;
 - (NSUInteger)maximumLengthOfBytesUsingEncoding:(NSStringEncoding)enc;
 - (NSUInteger)lengthOfBytesUsingEncoding:(NSStringEncoding)enc;
-- (NSString *)decomposedStringWithCanonicalMapping;
-- (NSString *)precomposedStringWithCanonicalMapping;
-- (NSString *)decomposedStringWithCompatibilityMapping;
-- (NSString *)precomposedStringWithCompatibilityMapping;
-- (NSString *)stringByFoldingWithOptions:(NSStringCompareOptions)options locale:(NSLocale *)locale;
+@property (readonly, copy) NSString *decomposedStringWithCanonicalMapping;
+@property (readonly, copy) NSString *precomposedStringWithCanonicalMapping;
+@property (readonly, copy) NSString *decomposedStringWithCompatibilityMapping;
+@property (readonly, copy) NSString *precomposedStringWithCompatibilityMapping;
+- (NSString *)stringByFoldingWithOptions:(NSStringCompareOptions)options locale:(nullable NSLocale *)locale;
 - (NSString *)stringByReplacingOccurrencesOfString:(NSString *)target withString:(NSString *)replacement options:(NSStringCompareOptions)options range:(NSRange)searchRange;
 - (NSString *)stringByReplacingOccurrencesOfString:(NSString *)target withString:(NSString *)replacement;
 - (NSString *)stringByReplacingCharactersInRange:(NSRange)range withString:(NSString *)replacement;
-@property (readonly) const char *UTF8String NS_RETURNS_INNER_POINTER;
+@property (nullable, readonly) const char *UTF8String NS_RETURNS_INNER_POINTER;
 - (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)useAuxiliaryFile encoding:(NSStringEncoding)enc error:(NSError **)error;
 - (BOOL)writeToFile:(NSString *)path atomically:(BOOL)useAuxiliaryFile encoding:(NSStringEncoding)enc error:(NSError **)error;
 - (BOOL)containsString:(NSString *)string;
@@ -268,18 +275,18 @@ FOUNDATION_EXPORT NSStringTransform const NSStringTransformStripDiacritics;
 @interface NSString (NSExtendedStringPropertyListParsing)
 
 - (id)propertyList;
-- (NSDictionary *)propertyListFromStringsFileFormat;
+- (nullable NSDictionary *)propertyListFromStringsFileFormat;
 
 @end
 
 @interface NSString (NSStringDeprecated)
 
-+ (id)stringWithContentsOfFile:(NSString *)path;
-+ (id)stringWithContentsOfURL:(NSURL *)url;
-+ (id)stringWithCString:(const char *)bytes length:(NSUInteger)length;
-+ (id)stringWithCString:(const char *)bytes;
-- (const char *)cString;
-- (const char *)lossyCString;
++ (nullable id)stringWithContentsOfFile:(NSString *)path;
++ (nullable id)stringWithContentsOfURL:(NSURL *)url;
++ (nullable id)stringWithCString:(const char *)bytes length:(NSUInteger)length;
++ (nullable id)stringWithCString:(const char *)bytes;
+- (nullable const char *)cString;
+- (nullable const char *)lossyCString;
 - (NSUInteger)cStringLength;
 - (void)getCString:(char *)bytes;
 - (void)getCString:(char *)bytes maxLength:(NSUInteger)maxLength;
@@ -287,11 +294,11 @@ FOUNDATION_EXPORT NSStringTransform const NSStringTransformStripDiacritics;
 - (void)getCString:(char *)bytes maxLength:(NSUInteger)maxLength range:(NSRange)aRange remainingRange:(NSRangePointer)leftoverRange;
 - (BOOL)writeToFile:(NSString *)path atomically:(BOOL)atomically;
 - (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically;
-- (id)initWithContentsOfFile:(NSString *)path;
-- (id)initWithContentsOfURL:(NSURL *)url;
-- (id)initWithCStringNoCopy:(char *)bytes length:(NSUInteger)length freeWhenDone:(BOOL)freeBuffer;
-- (id)initWithCString:(const char *)bytes length:(NSUInteger)length;
-- (id)initWithCString:(const char *)bytes;
+- (nullable id)initWithContentsOfFile:(NSString *)path;
+- (nullable id)initWithContentsOfURL:(NSURL *)url;
+- (nullable id)initWithCStringNoCopy:(char *)bytes length:(NSUInteger)length freeWhenDone:(BOOL)freeBuffer;
+- (nullable id)initWithCString:(const char *)bytes length:(NSUInteger)length;
+- (nullable id)initWithCString:(const char *)bytes;
 
 - (void)getCharacters:(unichar *)buffer;
 
@@ -330,14 +337,16 @@ extern void *_NSConstantStringClassReference;
 - (NSString *)variantFittingPresentationWidth:(NSInteger)width;
 @end
 
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionSuggestedEncodingsKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionDisallowedEncodingsKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionUseOnlySuggestedEncodingsKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionAllowLossyKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionFromWindowsKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionLossySubstitutionKey;
-FOUNDATION_EXPORT NSString * const NSStringEncodingDetectionLikelyLanguageKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionSuggestedEncodingsKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionDisallowedEncodingsKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionUseOnlySuggestedEncodingsKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionAllowLossyKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionFromWindowsKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionLossySubstitutionKey;
+FOUNDATION_EXPORT NSStringEncodingDetectionOptionsKey const NSStringEncodingDetectionLikelyLanguageKey;
 
 @interface NSString (NSStringEncodingDetection)
-+ (NSStringEncoding)stringEncodingForData:(NSData *)data encodingOptions:(NSDictionary *)opts convertedString:(NSString **)string usedLossyConversion:(BOOL *)usedLossyConversion;
++ (NSStringEncoding)stringEncodingForData:(NSData *)data encodingOptions:(nullable NSDictionary<NSStringEncodingDetectionOptionsKey, id> *)opts convertedString:(NSString * _Nullable * _Nullable)string usedLossyConversion:(nullable BOOL *)usedLossyConversion;
 @end
+
+NS_ASSUME_NONNULL_END

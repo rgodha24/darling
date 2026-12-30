@@ -1,5 +1,9 @@
 #import <Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
+
 @class NSDictionary<KeyType, ObjectType>, NSArray<ObjectType>;
 
 typedef NSString *NSErrorDomain;
@@ -25,6 +29,7 @@ FOUNDATION_EXPORT NSString *const NSMultipleUnderlyingErrorsKey;
 
 typedef NSString *NSErrorUserInfoKey;
 
+NS_SWIFT_SENDABLE
 @interface NSError : NSObject <NSCopying, NSSecureCoding> {
 // NOTE: This is brittle - the ivar layout MUST be the same as CFErrorRef
     void *_reserved;
@@ -33,8 +38,8 @@ typedef NSString *NSErrorUserInfoKey;
     NSDictionary *_userInfo;
 }
 
-+ (instancetype)errorWithDomain:(NSString *)domain code:(NSInteger)code userInfo:(NSDictionary *)dict;
-- (instancetype)initWithDomain:(NSString *)domain code:(NSInteger)code userInfo:(NSDictionary *)dict;
++ (instancetype)errorWithDomain:(NSString *)domain code:(NSInteger)code userInfo:(nullable NSDictionary<NSErrorUserInfoKey, id> *)dict;
+- (instancetype)initWithDomain:(NSString *)domain code:(NSInteger)code userInfo:(nullable NSDictionary<NSErrorUserInfoKey, id> *)dict;
 // Attributes as documented (https://developer.apple.com/documentation/foundation/nserror);
 // domain, userInfo and localizedDescription are nonnull after their Swift types there.
 @property (readonly, copy, nonnull) NSErrorDomain domain;
@@ -51,10 +56,10 @@ typedef NSString *NSErrorUserInfoKey;
 // lacks; the accessors above, and the descriptions, ask it
 // (https://developer.apple.com/documentation/foundation/nserror/setuserinfovalueproviderfordomain(_:provider:)).
 #if __BLOCKS__
-+ (void)setUserInfoValueProviderForDomain:(NSString *)errorDomain provider:(id (^)(NSError *err, NSString *userInfoKey))provider;
++ (void)setUserInfoValueProviderForDomain:(NSString *)errorDomain provider:(id (^ _Nullable)(NSError *err, NSString *userInfoKey))provider;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-+ (id (^)(NSError *err, NSString *userInfoKey))userInfoValueProviderForDomain:(NSString *)errorDomain;
++ (id (^ _Nullable)(NSError *err, NSString *userInfoKey))userInfoValueProviderForDomain:(NSString *)errorDomain;
 #endif /* __BLOCKS__ */
 
 // The error under NSUnderlyingErrorKey, then those under
@@ -69,3 +74,5 @@ typedef NSString *NSErrorUserInfoKey;
 - (BOOL)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex;
 
 @end
+
+NS_ASSUME_NONNULL_END

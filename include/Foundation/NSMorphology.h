@@ -3,7 +3,7 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSError.h>
 
-@class NSMutableDictionary;
+@class NSMutableDictionary<KeyType, ObjectType>;
 
 NS_HEADER_AUDIT_BEGIN(nullability, sendability)
 

@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSRange.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
+NS_SWIFT_SENDABLE
 @interface NSIndexPath : NSObject <NSCopying, NSSecureCoding>
 {
     NSUInteger *_indexes;
@@ -24,3 +28,5 @@
 @interface NSIndexPath (NSIndexPathRangeAccess)
 - (void)getIndexes:(NSUInteger *)indexes range:(NSRange)positionRange;
 @end
+
+NS_ASSUME_NONNULL_END

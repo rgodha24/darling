@@ -3,6 +3,10 @@
 #import <Foundation/NSOrderedSet.h>
 #import <Foundation/NSSet.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 @class NSError, NSString;
 
 FOUNDATION_EXPORT NSString *const NSUndefinedKeyException;
@@ -21,59 +25,61 @@ FOUNDATION_EXPORT NSString *const NSUnionOfSetsKeyValueOperator;
 @interface NSObject(NSKeyValueCoding)
 
 + (BOOL)accessInstanceVariablesDirectly;
-- (id)valueForKey:(id)key;
-- (void)setValue:(id)value forKey:(NSString *)key;
+- (nullable id)valueForKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
 - (BOOL)validateValue:(inout id *)ioValue forKey:(NSString *)inKey error:(out NSError **)outError;
 - (NSMutableArray *)mutableArrayValueForKey:(NSString *)key;
 - (NSMutableOrderedSet *)mutableOrderedSetValueForKey:(NSString *)key NS_AVAILABLE(10_7, 5_0);
 - (NSMutableSet *)mutableSetValueForKey:(NSString *)key;
-- (id)valueForKeyPath:(id)key;
-- (void)setValue:(id)value forKeyPath:(NSString *)keyPath;
+- (nullable id)valueForKeyPath:(id)key;
+- (void)setValue:(nullable id)value forKeyPath:(NSString *)keyPath;
 - (BOOL)validateValue:(inout id *)ioValue forKeyPath:(NSString *)inKeyPath error:(out NSError **)outError;
 - (NSMutableArray *)mutableArrayValueForKeyPath:(NSString *)keyPath;
 - (NSMutableOrderedSet *)mutableOrderedSetValueForKeyPath:(NSString *)keyPath NS_AVAILABLE(10_7, 5_0);
 - (NSMutableSet *)mutableSetValueForKeyPath:(NSString *)keyPath;
-- (id)valueForUndefinedKey:(NSString *)key;
-- (void)setValue:(id)value forUndefinedKey:(NSString *)key;
+- (nullable id)valueForUndefinedKey:(NSString *)key;
+- (void)setValue:(nullable id)value forUndefinedKey:(NSString *)key;
 - (void)setNilValueForKey:(NSString *)key;
-- (NSDictionary *)dictionaryWithValuesForKeys:(NSArray *)keys;
-- (void)setValuesForKeysWithDictionary:(NSDictionary *)keyedValues;
+- (NSDictionary<NSString *, id> *)dictionaryWithValuesForKeys:(NSArray<NSString *> *)keys;
+- (void)setValuesForKeysWithDictionary:(NSDictionary<NSString *, id> *)keyedValues;
 
 @end
 
-@interface NSArray(NSKeyValueCoding)
+@interface NSArray<ObjectType> (NSKeyValueCoding)
 
-- (id)valueForKey:(id)key;
-- (id)valueForKeyPath:(id)keyPath;
-- (void)setValue:(id)value forKey:(id)key;
-
-@end
-
-@interface NSDictionary(NSKeyValueCoding)
-
-- (id)valueForKey:(id)key;
-- (id)valueForKeyPath:(id)keyPath;
+- (nullable id)valueForKey:(id)key;
+- (nullable id)valueForKeyPath:(id)keyPath;
+- (void)setValue:(nullable id)value forKey:(id)key;
 
 @end
 
-@interface NSMutableDictionary(NSKeyValueCoding)
+@interface NSDictionary<KeyType, ObjectType> (NSKeyValueCoding)
 
-- (void)setValue:(id)value forKey:(id)key;
-
-@end
-
-@interface NSOrderedSet(NSKeyValueCoding)
-
-- (id)valueForKeyPath:(id)keyPath;
-- (id)valueForKey:(id)key;
-- (void)setValue:(id)value forKey:(id)key;
+- (nullable id)valueForKey:(id)key;
+- (nullable id)valueForKeyPath:(id)keyPath;
 
 @end
 
-@interface NSSet(NSKeyValueCoding)
+@interface NSMutableDictionary<KeyType, ObjectType> (NSKeyValueCoding)
 
-- (id)valueForKeyPath:(id)keyPath;
-- (id)valueForKey:(id)key;
-- (void)setValue:(id)value forKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(id)key;
 
 @end
+
+@interface NSOrderedSet<ObjectType> (NSKeyValueCoding)
+
+- (nullable id)valueForKeyPath:(id)keyPath;
+- (nullable id)valueForKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(id)key;
+
+@end
+
+@interface NSSet<ObjectType> (NSKeyValueCoding)
+
+- (nullable id)valueForKeyPath:(id)keyPath;
+- (nullable id)valueForKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(id)key;
+
+@end
+
+NS_ASSUME_NONNULL_END

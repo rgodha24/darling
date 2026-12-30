@@ -8,6 +8,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSFilePresenter.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef NS_OPTIONS(NSUInteger, NSFileCoordinatorReadingOptions) {
     NSFileCoordinatorReadingWithoutChanges                   = 1 << 0,
     NSFileCoordinatorReadingResolvesSymbolicLink             = 1 << 1,
@@ -49,7 +52,7 @@ typedef NS_OPTIONS(NSUInteger, NSFileCoordinatorWritingOptions) {
 + (void)addFilePresenter:(id<NSFilePresenter>)filePresenter;
 + (void)removeFilePresenter:(id<NSFilePresenter>)filePresenter;
 
-- (id)initWithFilePresenter:(id<NSFilePresenter>)filePresenterOrNil;
+- (id)initWithFilePresenter:(nullable id<NSFilePresenter>)filePresenterOrNil;
 
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
@@ -77,3 +80,5 @@ typedef NS_OPTIONS(NSUInteger, NSFileCoordinatorWritingOptions) {
 - (void)cancel;
 
 @end
+
+NS_ASSUME_NONNULL_END

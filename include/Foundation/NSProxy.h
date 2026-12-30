@@ -1,5 +1,9 @@
 #import <Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSMethodSignature, NSString;
+
 @class NSMethodSignature, NSInvocation;
 
 NS_ROOT_CLASS
@@ -12,13 +16,15 @@ NS_ROOT_CLASS
 + (Class)class;
 + (BOOL)respondsToSelector:(SEL)aSelector;
 - (void)forwardInvocation:(NSInvocation *)invocation;
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)sel;
+- (nullable NSMethodSignature *)methodSignatureForSelector:(SEL)sel;
 - (void)dealloc;
 - (void)finalize;
-- (NSString *)description;
-- (NSString *)debugDescription;
+@property (readonly, copy) NSString *description;
+@property (readonly, copy) NSString *debugDescription;
 - (BOOL)allowsWeakReference NS_UNAVAILABLE;
 - (BOOL)retainWeakReference NS_UNAVAILABLE;
 + (BOOL)isAncestorOfObject:(id)object;
 
 @end
+
+NS_ASSUME_NONNULL_END

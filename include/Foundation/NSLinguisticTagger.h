@@ -1,7 +1,11 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSString.h>
 
-@class NSArray, NSOrthography;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSOrthography, NSValue;
+
+@class NSArray<ObjectType>, NSOrthography;
 
 FOUNDATION_EXPORT NSString *const NSLinguisticTagSchemeTokenType;
 FOUNDATION_EXPORT NSString *const NSLinguisticTagSchemeLexicalClass;
@@ -68,10 +72,10 @@ typedef NS_ENUM(NSInteger, NSLinguisticTaggerUnit) {
 + (NSArray *)availableTagSchemesForLanguage:(NSString *)language;
 - (id)initWithTagSchemes:(NSArray *)tagSchemes options:(NSUInteger)opts;
 - (NSArray *)tagSchemes;
-- (void)setString:(NSString *)string;
-- (NSString *)string;
-- (void)setOrthography:(NSOrthography *)orthography range:(NSRange)range;
-- (NSOrthography *)orthographyAtIndex:(NSUInteger)charIndex effectiveRange:(NSRangePointer)effectiveRange;
+- (void)setString:(nullable NSString *)string;
+- (nullable NSString *)string;
+- (void)setOrthography:(nullable NSOrthography *)orthography range:(NSRange)range;
+- (nullable NSOrthography *)orthographyAtIndex:(NSUInteger)charIndex effectiveRange:(nullable NSRangePointer)effectiveRange;
 - (void)stringEditedInRange:(NSRange)newRange changeInLength:(NSInteger)delta;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
@@ -79,20 +83,20 @@ typedef NS_ENUM(NSInteger, NSLinguisticTaggerUnit) {
 #endif /* __BLOCKS__ */
 #endif
 - (NSRange)sentenceRangeForRange:(NSRange)range;
-- (NSString *)tagAtIndex:(NSUInteger)charIndex scheme:(NSString *)tagScheme tokenRange:(NSRangePointer)tokenRange sentenceRange:(NSRangePointer)sentenceRange;
-- (NSArray *)tagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts tokenRanges:(NSArray **)tokenRanges;
-- (NSArray *)possibleTagsAtIndex:(NSUInteger)charIndex scheme:(NSString *)tagScheme tokenRange:(NSRangePointer)tokenRange sentenceRange:(NSRangePointer)sentenceRange scores:(NSArray **)scores;
-- (NSString *)dominantLanguage;
-+ (NSString *)dominantLanguageForString:(NSString *)string;
+- (nullable NSString *)tagAtIndex:(NSUInteger)charIndex scheme:(NSString *)tagScheme tokenRange:(nullable NSRangePointer)tokenRange sentenceRange:(nullable NSRangePointer)sentenceRange;
+- (NSArray<NSString *> *)tagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts tokenRanges:(NSArray<NSValue *> * _Nullable * _Nullable)tokenRanges;
+- (nullable NSArray<NSString *> *)possibleTagsAtIndex:(NSUInteger)charIndex scheme:(NSString *)tagScheme tokenRange:(nullable NSRangePointer)tokenRange sentenceRange:(nullable NSRangePointer)sentenceRange scores:(NSArray<NSValue *> * _Nullable * _Nullable)scores;
+@property (readonly, nullable, copy) NSString *dominantLanguage;
++ (nullable NSString *)dominantLanguageForString:(NSString *)string;
 + (NSArray *)availableTagSchemesForUnit:(NSLinguisticTaggerUnit)unit language:(NSString *)language;
 - (NSRange)tokenRangeAtIndex:(NSUInteger)charIndex unit:(NSLinguisticTaggerUnit)unit;
 #if __BLOCKS__
 - (void)enumerateTagsInRange:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options usingBlock:(void (^)(NSString *tag, NSRange tokenRange, BOOL *stop))block;
 #endif /* __BLOCKS__ */
-- (NSString *)tagAtIndex:(NSUInteger)charIndex unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme tokenRange:(NSRangePointer)tokenRange;
-- (NSArray *)tagsInRange:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options tokenRanges:(NSArray **)tokenRanges;
-+ (NSString *)tagForString:(NSString *)string atIndex:(NSUInteger)charIndex unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme orthography:(NSOrthography *)orthography tokenRange:(NSRangePointer)tokenRange;
-+ (NSArray *)tagsForString:(NSString *)string range:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options orthography:(NSOrthography *)orthography tokenRanges:(NSArray **)tokenRanges;
+- (nullable NSString *)tagAtIndex:(NSUInteger)charIndex unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme tokenRange:(nullable NSRangePointer)tokenRange;
+- (NSArray<NSString *> *)tagsInRange:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options tokenRanges:(NSArray<NSValue *> * _Nullable * _Nullable)tokenRanges;
++ (nullable NSString *)tagForString:(NSString *)string atIndex:(NSUInteger)charIndex unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme orthography:(nullable NSOrthography *)orthography tokenRange:(nullable NSRangePointer)tokenRange;
++ (NSArray<NSString *> *)tagsForString:(NSString *)string range:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options orthography:(nullable NSOrthography *)orthography tokenRanges:(NSArray<NSValue *> * _Nullable * _Nullable)tokenRanges;
 #if __BLOCKS__
 + (void)enumerateTagsForString:(NSString *)string range:(NSRange)range unit:(NSLinguisticTaggerUnit)unit scheme:(NSString *)scheme options:(NSLinguisticTaggerOptions)options orthography:(NSOrthography *)orthography usingBlock:(void (^)(NSString *tag, NSRange tokenRange, BOOL *stop))block;
 #endif /* __BLOCKS__ */
@@ -101,11 +105,13 @@ typedef NS_ENUM(NSInteger, NSLinguisticTaggerUnit) {
 
 @interface NSString (NSLinguisticAnalysis)
 
-- (NSArray *)linguisticTagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts orthography:(NSOrthography *)orthography tokenRanges:(NSArray **)tokenRanges;
+- (NSArray<NSString *> *)linguisticTagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts orthography:(nullable NSOrthography *)orthography tokenRanges:(NSArray<NSValue *> * _Nullable * _Nullable)tokenRanges;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-- (void)enumerateLinguisticTagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts orthography:(NSOrthography *)orthography usingBlock:(void (^)(NSString *tag, NSRange tokenRange, NSRange sentenceRange, BOOL *stop))block;
+- (void)enumerateLinguisticTagsInRange:(NSRange)range scheme:(NSString *)tagScheme options:(NSLinguisticTaggerOptions)opts orthography:(nullable NSOrthography *)orthography usingBlock:(void (^)(NSString *tag, NSRange tokenRange, NSRange sentenceRange, BOOL *stop))block;
 #endif /* __BLOCKS__ */
 #endif
 
 @end
+
+NS_ASSUME_NONNULL_END

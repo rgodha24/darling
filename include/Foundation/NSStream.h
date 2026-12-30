@@ -1,6 +1,9 @@
 #import <Foundation/NSObject.h>
 
-@class NSData, NSDictionary, NSError, NSStream, NSInputStream, NSOutputStream, NSRunLoop, NSString, NSURL;
+NS_ASSUME_NONNULL_BEGIN
+
+
+@class NSData, NSDictionary<KeyType, ObjectType>, NSError, NSStream, NSInputStream, NSOutputStream, NSRunLoop, NSString, NSURL;
 
 FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelKey;
 FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelNone;
@@ -56,20 +59,20 @@ typedef NS_OPTIONS(NSUInteger, NSStreamEvent) {
 
 - (void)open;
 - (void)close;
-@property (assign) id <NSStreamDelegate> delegate;
-- (id)propertyForKey:(NSString *)key;
-- (BOOL)setProperty:(id)property forKey:(NSString *)key;
+@property (nullable, assign) id <NSStreamDelegate> delegate;
+- (nullable id)propertyForKey:(NSString *)key;
+- (BOOL)setProperty:(nullable id)property forKey:(NSString *)key;
 - (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 - (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 @property (readonly) NSStreamStatus streamStatus;
-@property (readonly, copy) NSError *streamError;
+@property (nullable, readonly, copy) NSError *streamError;
 
 @end
 
 @interface NSInputStream : NSStream
 
 - (NSInteger)read:(uint8_t *)buffer maxLength:(NSUInteger)len;
-- (BOOL)getBuffer:(uint8_t **)buffer length:(NSUInteger *)len;
+- (BOOL)getBuffer:(uint8_t * _Nullable * _Nonnull)buffer length:(NSUInteger *)len;
 @property (readonly) BOOL hasBytesAvailable;
 
 @end
@@ -84,11 +87,11 @@ typedef NS_OPTIONS(NSUInteger, NSStreamEvent) {
 @interface NSInputStream (NSInputStreamExtensions)
 
 + (id)inputStreamWithData:(NSData *)data;
-+ (id)inputStreamWithFileAtPath:(NSString *)path;
-+ (id)inputStreamWithURL:(NSURL *)url;
++ (nullable id)inputStreamWithFileAtPath:(NSString *)path;
++ (nullable id)inputStreamWithURL:(NSURL *)url;
 - (id)initWithData:(NSData *)data;
-- (id)initWithFileAtPath:(NSString *)path;
-- (id)initWithURL:(NSURL *)url;
+- (nullable id)initWithFileAtPath:(NSString *)path;
+- (nullable id)initWithURL:(NSURL *)url;
 
 @end
 
@@ -97,17 +100,19 @@ typedef NS_OPTIONS(NSUInteger, NSStreamEvent) {
 + (id)outputStreamToMemory;
 + (id)outputStreamToBuffer:(uint8_t *)buffer capacity:(NSUInteger)capacity;
 + (id)outputStreamToFileAtPath:(NSString *)path append:(BOOL)shouldAppend;
-+ (id)outputStreamWithURL:(NSURL *)url append:(BOOL)shouldAppend;
++ (nullable id)outputStreamWithURL:(NSURL *)url append:(BOOL)shouldAppend;
 - (id)initToMemory;
 - (id)initToBuffer:(uint8_t *)buffer capacity:(NSUInteger)capacity;
-- (id)initToFileAtPath:(NSString *)path append:(BOOL)shouldAppend;
-- (id)initWithURL:(NSURL *)url append:(BOOL)shouldAppend;
+- (nullable id)initToFileAtPath:(NSString *)path append:(BOOL)shouldAppend;
+- (nullable id)initWithURL:(NSURL *)url append:(BOOL)shouldAppend;
 
 @end
 
 @class NSHost;
 @interface NSStream (NSStreamBoundAndSocketPairs)
-+ (void)getBoundStreamsWithBufferSize:(NSUInteger)bufferSize inputStream:(NSInputStream **)inputStream outputStream:(NSOutputStream **)outputStream;
-+ (void)getStreamsToHostWithName:(NSString *)hostname port:(NSInteger)port inputStream:(NSInputStream **)inputStream outputStream:(NSOutputStream **)outputStream;
-+ (void)getStreamsToHost:(NSHost *)host port:(NSInteger)port inputStream:(NSInputStream **)inputStream outputStream:(NSOutputStream **)outputStream;
++ (void)getBoundStreamsWithBufferSize:(NSUInteger)bufferSize inputStream:(NSInputStream * _Nullable * _Nullable)inputStream outputStream:(NSOutputStream * _Nullable * _Nullable)outputStream;
++ (void)getStreamsToHostWithName:(NSString *)hostname port:(NSInteger)port inputStream:(NSInputStream * _Nullable * _Nullable)inputStream outputStream:(NSOutputStream * _Nullable * _Nullable)outputStream;
++ (void)getStreamsToHost:(NSHost *)host port:(NSInteger)port inputStream:(NSInputStream * _Nullable * _Nullable)inputStream outputStream:(NSOutputStream * _Nullable * _Nullable)outputStream;
 @end
+
+NS_ASSUME_NONNULL_END

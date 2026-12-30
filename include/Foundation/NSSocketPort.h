@@ -24,6 +24,9 @@
 #import <CoreFoundation/CFSocket.h>
 #import <CoreFoundation/CFDictionary.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef CFSocketNativeHandle NSSocketNativeHandle;
 
 // NSSocketPort is an attempt to emulate Mach port semantics over BSD sockets.
@@ -78,3 +81,5 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
 
 
 @end
+
+NS_ASSUME_NONNULL_END

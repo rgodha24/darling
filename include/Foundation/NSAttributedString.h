@@ -1,6 +1,10 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSDictionary.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSDictionary<KeyType, ObjectType>, NSLocale, NSMutableString;
+
 typedef NS_OPTIONS(NSUInteger, NSAttributedStringEnumerationOptions) {
     NSAttributedStringEnumerationReverse                          = (1UL << 1),
     NSAttributedStringEnumerationLongestEffectiveRangeNotRequired = (1UL << 20)
@@ -19,7 +23,7 @@ typedef NS_OPTIONS(NSUInteger, NSAttributedStringFormattingOptions) {
 
 @interface NSAttributedString : NSObject <NSCopying, NSMutableCopying, NSSecureCoding>
 
-- (NSDictionary<NSAttributedStringKey, id> * _Nonnull)attributesAtIndex:(NSUInteger)index effectiveRange:(NSRangePointer)range;
+- (NSDictionary<NSAttributedStringKey, id> * _Nonnull)attributesAtIndex:(NSUInteger)index effectiveRange:(nullable NSRangePointer)range;
 
 @end
 
@@ -34,10 +38,10 @@ typedef NS_OPTIONS(NSUInteger, NSAttributedStringFormattingOptions) {
 @interface NSAttributedString (NSExtendedAttributedString)
 
 @property (readonly) NSUInteger length;
-- (id)attribute:(NSAttributedStringKey)attrName atIndex:(NSUInteger)index effectiveRange:(NSRangePointer)range;
+- (nullable id)attribute:(NSAttributedStringKey)attrName atIndex:(NSUInteger)index effectiveRange:(nullable NSRangePointer)range;
 - (NSAttributedString *)attributedSubstringFromRange:(NSRange)range;
-- (NSDictionary<NSAttributedStringKey, id> * _Nonnull)attributesAtIndex:(NSUInteger)index longestEffectiveRange:(NSRangePointer)range inRange:(NSRange)rangeLimit;
-- (id)attribute:(NSAttributedStringKey)attrName atIndex:(NSUInteger)index longestEffectiveRange:(NSRangePointer)range inRange:(NSRange)rangeLimit;
+- (NSDictionary<NSAttributedStringKey, id> * _Nonnull)attributesAtIndex:(NSUInteger)index longestEffectiveRange:(nullable NSRangePointer)range inRange:(NSRange)rangeLimit;
+- (nullable id)attribute:(NSAttributedStringKey)attrName atIndex:(NSUInteger)index longestEffectiveRange:(nullable NSRangePointer)range inRange:(NSRange)rangeLimit;
 - (BOOL)isEqualToAttributedString:(NSAttributedString *)other;
 - (nonnull instancetype)initWithString:(nonnull NSString *)str;
 - (nonnull instancetype)initWithString:(nonnull NSString *)str attributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attrs;
@@ -58,14 +62,13 @@ FOUNDATION_EXPORT const NSAttributedStringKey NSReplacementIndexAttributeName NS
 
 @interface NSAttributedString (NSAttributedStringFormatting)
 
-- (instancetype)initWithFormat:(NSAttributedString *)format options:(NSAttributedStringFormattingOptions)options locale:(NSLocale *)locale, ...;
-- (instancetype)initWithFormat:(NSAttributedString *)format options:(NSAttributedStringFormattingOptions)options locale:(NSLocale *)locale arguments:(va_list)arguments;
+- (instancetype)initWithFormat:(NSAttributedString *)format options:(NSAttributedStringFormattingOptions)options locale:(nullable NSLocale *)locale, ...;
+- (instancetype)initWithFormat:(NSAttributedString *)format options:(NSAttributedStringFormattingOptions)options locale:(nullable NSLocale *)locale arguments:(va_list)arguments;
 + (instancetype)localizedAttributedStringWithFormat:(NSAttributedString *)format, ...;
 + (instancetype)localizedAttributedStringWithFormat:(NSAttributedString *)format options:(NSAttributedStringFormattingOptions)options, ...;
 
 @end
 
-NS_ASSUME_NONNULL_BEGIN
 
 @class NSData, NSError, NSURL;
 
@@ -139,18 +142,17 @@ FOUNDATION_EXPORT const NSAttributedStringKey NSMarkdownSourcePositionAttributeN
 
 @end
 
-NS_ASSUME_NONNULL_END
 
 @interface NSMutableAttributedString : NSAttributedString
 
 - (void)replaceCharactersInRange:(NSRange)range withString:(NSString *)str;
-- (void)setAttributes:(NSDictionary<NSAttributedStringKey, id> *)attrs range:(NSRange)range;
+- (void)setAttributes:(nullable NSDictionary<NSAttributedStringKey, id> *)attrs range:(NSRange)range;
 
 @end
 
 @interface NSMutableAttributedString (NSExtendedMutableAttributedString)
 
-- (NSMutableString *)mutableString;
+@property (readonly, strong) NSMutableString *mutableString;
 - (void)addAttribute:(NSAttributedStringKey)name value:(id)value range:(NSRange)range;
 - (void)addAttributes:(NSDictionary<NSAttributedStringKey, id> *)attrs range:(NSRange)range;
 - (void)removeAttribute:(NSAttributedStringKey)name range:(NSRange)range;
@@ -181,7 +183,6 @@ FOUNDATION_EXPORT const NSAttributedStringKey NSInlinePresentationIntentAttribut
 // Value: an NSString holding a BCP-47 language identifier.
 FOUNDATION_EXPORT const NSAttributedStringKey NSLanguageIdentifierAttributeName NS_SWIFT_NAME(languageIdentifier);
 
-NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSNumber;
 
@@ -253,10 +254,11 @@ typedef NS_ENUM(NSInteger, NSPresentationIntentTableColumnAlignment) {
 // Value: an NSPresentationIntent.
 FOUNDATION_EXPORT const NSAttributedStringKey NSPresentationIntentAttributeName NS_SWIFT_NAME(presentationIntent);
 
-NS_ASSUME_NONNULL_END
 
 @interface NSMutableAttributedString (NSMutableAttributedStringFormatting)
 
 - (void)appendLocalizedFormat:(NSAttributedString *)format, ...;
 
 @end
+
+NS_ASSUME_NONNULL_END

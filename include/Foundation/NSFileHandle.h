@@ -1,18 +1,25 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSArray.h>
 #import <Foundation/NSRange.h>
 
+#import <Foundation/NSRunLoop.h>
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData;
+
 FOUNDATION_EXPORT NSString * const NSFileHandleOperationException;
-FOUNDATION_EXPORT NSString * const NSFileHandleReadCompletionNotification;
-FOUNDATION_EXPORT NSString * const NSFileHandleReadToEndOfFileCompletionNotification;
-FOUNDATION_EXPORT NSString * const NSFileHandleConnectionAcceptedNotification;
-FOUNDATION_EXPORT NSString * const NSFileHandleDataAvailableNotification;
+FOUNDATION_EXPORT NSNotificationName const NSFileHandleReadCompletionNotification;
+FOUNDATION_EXPORT NSNotificationName const NSFileHandleReadToEndOfFileCompletionNotification;
+FOUNDATION_EXPORT NSNotificationName const NSFileHandleConnectionAcceptedNotification;
+FOUNDATION_EXPORT NSNotificationName const NSFileHandleDataAvailableNotification;
 FOUNDATION_EXPORT NSString * const NSFileHandleNotificationDataItem;
 FOUNDATION_EXPORT NSString * const NSFileHandleNotificationFileHandleItem;
 FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 
 @class NSString, NSData, NSError;
 
+NS_SWIFT_SENDABLE
 @interface NSFileHandle : NSObject <NSSecureCoding>
 
 @property (readonly, copy) NSData *availableData;
@@ -26,11 +33,11 @@ FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 - (void)synchronizeFile;
 - (void)closeFile;
 
-- (NSData *)readDataToEndOfFileAndReturnError:(out NSError **)error;
-- (NSData *)readDataUpToLength:(NSUInteger)length error:(out NSError **)error;
+- (nullable NSData *)readDataToEndOfFileAndReturnError:(out NSError **)error;
+- (nullable NSData *)readDataUpToLength:(NSUInteger)length error:(out NSError **)error;
 - (BOOL)writeData:(NSData *)data error:(out NSError **)error;
-- (BOOL)getOffset:(out unsigned long long *)offsetInFile error:(out NSError **)error;
-- (BOOL)seekToEndReturningOffset:(out unsigned long long *)offsetInFile error:(out NSError **)error;
+- (BOOL)getOffset:(out nullable unsigned long long *)offsetInFile error:(out NSError **)error;
+- (BOOL)seekToEndReturningOffset:(out nullable unsigned long long *)offsetInFile error:(out NSError **)error;
 - (BOOL)seekToOffset:(unsigned long long)offset error:(out NSError **)error;
 - (BOOL)truncateAtOffset:(unsigned long long)offset error:(out NSError **)error;
 - (BOOL)synchronizeAndReturnError:(out NSError **)error;
@@ -40,10 +47,10 @@ FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 
 @interface NSFileHandle (NSFileHandleCreation)
 
-+ (id)fileHandleWithStandardInput;
-+ (id)fileHandleWithStandardOutput;
-+ (id)fileHandleWithStandardError;
-+ (id)fileHandleWithNullDevice;
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardInput;
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardOutput;
+@property (class, readonly, strong) NSFileHandle *fileHandleWithStandardError;
+@property (class, readonly, strong) NSFileHandle *fileHandleWithNullDevice;
 + (nullable instancetype)fileHandleForReadingAtPath:(NSString *)path;
 + (nullable instancetype)fileHandleForWritingAtPath:(NSString *)path;
 + (nullable instancetype)fileHandleForUpdatingAtPath:(NSString *)path;
@@ -56,19 +63,19 @@ FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 @interface NSFileHandle (NSFileHandleAsynchronousAccess)
 
 #if __BLOCKS__
-@property (copy) void (^readabilityHandler)(NSFileHandle *);
+@property (nullable, copy) void (^readabilityHandler)(NSFileHandle *);
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-@property (copy) void (^writeabilityHandler)(NSFileHandle *);
+@property (nullable, copy) void (^writeabilityHandler)(NSFileHandle *);
 #endif /* __BLOCKS__ */
 
-- (void)readInBackgroundAndNotifyForModes:(NSArray *)modes;
+- (void)readInBackgroundAndNotifyForModes:(nullable NSArray<NSRunLoopMode> *)modes;
 - (void)readInBackgroundAndNotify;
-- (void)readToEndOfFileInBackgroundAndNotifyForModes:(NSArray *)modes;
+- (void)readToEndOfFileInBackgroundAndNotifyForModes:(nullable NSArray<NSRunLoopMode> *)modes;
 - (void)readToEndOfFileInBackgroundAndNotify;
-- (void)acceptConnectionInBackgroundAndNotifyForModes:(NSArray *)modes;
+- (void)acceptConnectionInBackgroundAndNotifyForModes:(nullable NSArray<NSRunLoopMode> *)modes;
 - (void)acceptConnectionInBackgroundAndNotify;
-- (void)waitForDataInBackgroundAndNotifyForModes:(NSArray *)modes;
+- (void)waitForDataInBackgroundAndNotifyForModes:(nullable NSArray<NSRunLoopMode> *)modes;
 - (void)waitForDataInBackgroundAndNotify;
 
 @end
@@ -77,10 +84,11 @@ FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 
 - (id)initWithFileDescriptor:(int)fd closeOnDealloc:(BOOL)closeopt;
 - (id)initWithFileDescriptor:(int)fd;
-- (int)fileDescriptor;
+@property (readonly) int fileDescriptor;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSPipe : NSObject
 
 + (NSPipe * _Nonnull)pipe;
@@ -89,3 +97,5 @@ FOUNDATION_EXPORT NSString * const NSFileHandleNotificationMonitorModes;
 @property (readonly, retain) NSFileHandle * _Nonnull fileHandleForWriting;
 
 @end
+
+NS_ASSUME_NONNULL_END

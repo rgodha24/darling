@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSNotification.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
+
 @class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSURL;
 
 FOUNDATION_EXPORT NSNotificationName const NSTaskDidTerminateNotification;
@@ -10,6 +14,7 @@ typedef NS_ENUM(NSInteger, NSTaskTerminationReason) {
     NSTaskTerminationReasonUncaughtSignal = 2
 };
 
+NS_SWIFT_SENDABLE
 @interface NSTask : NSObject
 
 @property (nullable, copy) NSURL *executableURL;
@@ -38,7 +43,7 @@ typedef NS_ENUM(NSInteger, NSTaskTerminationReason) {
 
 - (instancetype)init;
 
-- (BOOL)launchAndReturnError:(out NSError **_Nullable)error ;
+- (BOOL)launchAndReturnError:(out NSError **_Nullable)error NS_SWIFT_NAME(run());
 
 - (void)interrupt;
 - (void)terminate;
@@ -50,7 +55,7 @@ typedef NS_ENUM(NSInteger, NSTaskTerminationReason) {
 + (nullable NSTask *)launchedTaskWithExecutableURL:(NSURL *)url
 	arguments:(NSArray<NSString *> *)arguments
 	error:(out NSError ** _Nullable)error
-	terminationHandler:(void (^_Nullable)(NSTask *))terminationHandler;
+	terminationHandler:(void (^_Nullable)(NSTask *))terminationHandler NS_SWIFT_NAME(run(_:arguments:terminationHandler:));
 #endif /* __BLOCKS__ */
 
 - (void)waitUntilExit;
@@ -60,3 +65,5 @@ typedef NS_ENUM(NSInteger, NSTaskTerminationReason) {
 + (NSTask *)launchedTaskWithLaunchPath:(NSString *)path arguments:(NSArray<NSString *> *)arguments;
 
 @end
+
+NS_ASSUME_NONNULL_END

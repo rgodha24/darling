@@ -3,12 +3,16 @@
 #import <Foundation/NSRange.h>
 #import <Foundation/NSString.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @class NSData;
 
 enum {
     NSOpenStepUnicodeReservedBase = 0xF400
 };
 
+NS_SWIFT_SENDABLE
 @interface NSCharacterSet : NSObject <NSCopying, NSMutableCopying, NSSecureCoding>
 
 @property (class, readonly, copy) NSCharacterSet *controlCharacterSet;
@@ -29,7 +33,7 @@ enum {
 + (NSCharacterSet *)characterSetWithRange:(NSRange)range;
 + (NSCharacterSet *)characterSetWithCharactersInString:(NSString *)string;
 + (NSCharacterSet *)characterSetWithBitmapRepresentation:(NSData *)data;
-+ (NSCharacterSet *)characterSetWithContentsOfFile:(NSString *)path;
++ (nullable NSCharacterSet *)characterSetWithContentsOfFile:(NSString *)path;
 
 - (BOOL)characterIsMember:(unichar)character;
 @property (readonly, copy) NSData *bitmapRepresentation;
@@ -40,17 +44,7 @@ enum {
 
 @end
 
-@interface NSCharacterSet (NSCharacterSetDocumented)
-
-@property (class, copy, readonly) NSCharacterSet *URLHostAllowedCharacterSet;
-@property (class, copy, readonly) NSCharacterSet *URLPathAllowedCharacterSet;
-@property (class, copy, readonly) NSCharacterSet *URLFragmentAllowedCharacterSet;
-@property (class, copy, readonly) NSCharacterSet *URLPasswordAllowedCharacterSet;
-@property (class, copy, readonly) NSCharacterSet *URLQueryAllowedCharacterSet;
-@property (class, copy, readonly) NSCharacterSet *URLUserAllowedCharacterSet;
-
-@end
-
+NS_SWIFT_NONSENDABLE
 @interface NSMutableCharacterSet : NSCharacterSet <NSCopying, NSMutableCopying>
 
 - (void)addCharactersInRange:(NSRange)range;
@@ -80,6 +74,8 @@ enum {
 + (NSMutableCharacterSet *)characterSetWithRange:(NSRange)range;
 + (NSMutableCharacterSet *)characterSetWithCharactersInString:(NSString *)string;
 + (NSMutableCharacterSet *)characterSetWithBitmapRepresentation:(NSData *)data;
-+ (NSMutableCharacterSet *)characterSetWithContentsOfFile:(NSString *)path;
++ (nullable NSMutableCharacterSet *)characterSetWithContentsOfFile:(NSString *)path;
 
 @end
+
+NS_ASSUME_NONNULL_END

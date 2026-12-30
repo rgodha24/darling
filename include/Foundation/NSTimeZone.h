@@ -2,7 +2,11 @@
 #import <Foundation/NSDate.h>
 #import <Foundation/NSNotification.h>
 
-@class NSString, NSArray, NSDictionary, NSDate, NSData, NSLocale;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData, NSDate, NSDictionary<KeyType, ObjectType>, NSLocale, NSString;
+
+@class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSDate, NSData, NSLocale;
 
 typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
     NSTimeZoneNameStyleStandard,
@@ -15,15 +19,16 @@ typedef NS_ENUM(NSInteger, NSTimeZoneNameStyle) {
 
 FOUNDATION_EXPORT NSNotificationName const NSSystemTimeZoneDidChangeNotification;
 
+NS_SWIFT_SENDABLE
 @interface NSTimeZone : NSObject <NSCopying, NSSecureCoding>
 
 @property (readonly, copy) NSString *name;
 @property (readonly, copy) NSData *data;
 - (NSInteger)secondsFromGMTForDate:(NSDate *)aDate;
-- (NSString *)abbreviationForDate:(NSDate *)aDate;
+- (nullable NSString *)abbreviationForDate:(NSDate *)aDate;
 - (BOOL)isDaylightSavingTimeForDate:(NSDate *)aDate;
 - (NSTimeInterval)daylightSavingTimeOffsetForDate:(NSDate *)aDate;
-- (NSDate *)nextDaylightSavingTimeTransitionAfterDate:(NSDate *)aDate;
+- (nullable NSDate *)nextDaylightSavingTimeTransitionAfterDate:(NSDate *)aDate;
 
 @end
 
@@ -35,33 +40,35 @@ FOUNDATION_EXPORT NSNotificationName const NSSystemTimeZoneDidChangeNotification
 
 @interface NSTimeZone (NSExtendedTimeZone)
 
-+ (NSTimeZone *)systemTimeZone;
+@property (class, readonly, strong) NSTimeZone *systemTimeZone;
 + (void)resetSystemTimeZone;
-+ (NSTimeZone *)defaultTimeZone;
+@property (class, strong) NSTimeZone *defaultTimeZone;
 + (void)setDefaultTimeZone:(NSTimeZone *)aTimeZone;
-+ (NSTimeZone *)localTimeZone;
-+ (NSArray *)knownTimeZoneNames;
-+ (NSDictionary *)abbreviationDictionary;
+@property (class, readonly, strong) NSTimeZone *localTimeZone;
+@property (class, readonly, copy) NSArray<NSString *> *knownTimeZoneNames;
+@property (class, copy) NSDictionary<NSString *, NSString *> *abbreviationDictionary;
 + (void)setAbbreviationDictionary:(NSDictionary *)dict;
-+ (NSString *)timeZoneDataVersion;
-- (NSInteger)secondsFromGMT;
-- (NSString *)abbreviation;
-- (BOOL)isDaylightSavingTime;
-- (NSTimeInterval)daylightSavingTimeOffset;
-- (NSDate *)nextDaylightSavingTimeTransition;
-- (NSString *)description;
+@property (class, readonly, copy) NSString *timeZoneDataVersion;
+@property (readonly) NSInteger secondsFromGMT;
+@property (readonly, nullable, copy) NSString *abbreviation;
+@property (readonly) BOOL isDaylightSavingTime;
+@property (readonly) NSTimeInterval daylightSavingTimeOffset;
+@property (readonly, nullable, strong) NSDate *nextDaylightSavingTimeTransition;
+@property (readonly, copy) NSString *description;
 - (BOOL)isEqualToTimeZone:(NSTimeZone *)aTimeZone;
-- (NSString *)localizedName:(NSTimeZoneNameStyle)style locale:(NSLocale *)locale;
+- (nullable NSString *)localizedName:(NSTimeZoneNameStyle)style locale:(nullable NSLocale *)locale;
 
 @end
 
 @interface NSTimeZone (NSTimeZoneCreation)
 
-+ (id)timeZoneWithName:(NSString *)tzName;
-+ (id)timeZoneWithName:(NSString *)tzName data:(NSData *)aData;
++ (nullable id)timeZoneWithName:(NSString *)tzName;
++ (nullable id)timeZoneWithName:(NSString *)tzName data:(nullable NSData *)aData;
 + (id)timeZoneForSecondsFromGMT:(NSInteger)seconds;
-+ (id)timeZoneWithAbbreviation:(NSString *)abbreviation;
-- (id)initWithName:(NSString *)tzName;
-- (id)initWithName:(NSString *)tzName data:(NSData *)aData;
++ (nullable id)timeZoneWithAbbreviation:(NSString *)abbreviation;
+- (nullable id)initWithName:(NSString *)tzName;
+- (nullable id)initWithName:(NSString *)tzName data:(nullable NSData *)aData;
 
 @end
+
+NS_ASSUME_NONNULL_END

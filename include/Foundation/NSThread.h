@@ -1,17 +1,22 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSDate.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 #import <pthread.h>
 
-@class NSArray, NSMutableDictionary, NSDate, NSMutableArray;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSNumber, NSString;
+
+@class NSArray<ObjectType>, NSMutableDictionary<KeyType, ObjectType>, NSDate, NSMutableArray<ObjectType>;
 
 #ifdef DARLING
 @class NSLock;
 #endif
 
-FOUNDATION_EXPORT NSString * const NSWillBecomeMultiThreadedNotification;
-FOUNDATION_EXPORT NSString * const NSDidBecomeSingleThreadedNotification;
-FOUNDATION_EXPORT NSString * const NSThreadWillExitNotification;
+FOUNDATION_EXPORT NSNotificationName const NSWillBecomeMultiThreadedNotification;
+FOUNDATION_EXPORT NSNotificationName const NSDidBecomeSingleThreadedNotification;
+FOUNDATION_EXPORT NSNotificationName const NSThreadWillExitNotification;
 
 typedef enum {
     NSThreadCreated,
@@ -22,6 +27,7 @@ typedef enum {
     NSThreadFinished
 } NSThreadState;
 
+NS_SWIFT_SENDABLE
 @interface NSThread : NSObject
 {
 @package
@@ -51,7 +57,7 @@ typedef enum {
 @property NSQualityOfService qualityOfService;
 
 @property (class, readonly, retain) NSThread *currentThread;
-+ (void)detachNewThreadSelector:(SEL)selector toTarget:(id)target withObject:(id)argument;
++ (void)detachNewThreadSelector:(SEL)selector toTarget:(id)target withObject:(nullable id)argument;
 #if __BLOCKS__
 + (void)detachNewThreadWithBlock:(void (^)(void))block API_AVAILABLE(macos(10.12), ios(10.0));
 #endif /* __BLOCKS__ */
@@ -61,18 +67,18 @@ typedef enum {
 + (void)exit;
 + (double)threadPriority;
 + (BOOL)setThreadPriority:(double)p;
-+ (NSArray *)callStackReturnAddresses;
-+ (NSArray *)callStackSymbols;
+@property (class, readonly, copy) NSArray<NSNumber *> *callStackReturnAddresses;
+@property (class, readonly, copy) NSArray<NSString *> *callStackSymbols;
 @property (class, readonly) BOOL isMainThread;
 @property (class, readonly, retain) NSThread *mainThread;
 - (id)init;
-- (id)initWithTarget:(id)target selector:(SEL)selector object:(id)argument;
+- (id)initWithTarget:(id)target selector:(SEL)selector object:(nullable id)argument;
 #if __BLOCKS__
 - (instancetype)initWithBlock:(void (^)(void))block API_AVAILABLE(macos(10.12), ios(10.0));
 #endif /* __BLOCKS__ */
 @property (readonly, retain) NSMutableDictionary *threadDictionary;
 @property double threadPriority;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 @property NSUInteger stackSize;
 @property (readonly) BOOL isMainThread;
 @property (readonly, getter=isExecuting) BOOL executing;
@@ -86,11 +92,11 @@ typedef enum {
 
 @interface NSObject (NSThreadPerformAdditions)
 
-- (void)performSelectorOnMainThread:(SEL)aSelector withObject:(id)arg waitUntilDone:(BOOL)wait modes:(NSArray *)array;
-- (void)performSelectorOnMainThread:(SEL)aSelector withObject:(id)arg waitUntilDone:(BOOL)wait;
-- (void)performSelector:(SEL)aSelector onThread:(NSThread *)thr withObject:(id)arg waitUntilDone:(BOOL)wait modes:(NSArray *)array;
-- (void)performSelector:(SEL)aSelector onThread:(NSThread *)thr withObject:(id)arg waitUntilDone:(BOOL)wait;
-- (void)performSelectorInBackground:(SEL)aSelector withObject:(id)arg;
+- (void)performSelectorOnMainThread:(SEL)aSelector withObject:(nullable id)arg waitUntilDone:(BOOL)wait modes:(nullable NSArray<NSString *> *)array;
+- (void)performSelectorOnMainThread:(SEL)aSelector withObject:(nullable id)arg waitUntilDone:(BOOL)wait;
+- (void)performSelector:(SEL)aSelector onThread:(NSThread *)thr withObject:(nullable id)arg waitUntilDone:(BOOL)wait modes:(nullable NSArray<NSString *> *)array;
+- (void)performSelector:(SEL)aSelector onThread:(NSThread *)thr withObject:(nullable id)arg waitUntilDone:(BOOL)wait;
+- (void)performSelectorInBackground:(SEL)aSelector withObject:(nullable id)arg;
 
 @end
 
@@ -107,3 +113,5 @@ FOUNDATION_EXPORT id NSThreadSharedInstance(NSString *className);
 FOUNDATION_EXPORT id NSThreadSharedInstanceDoNotCreate(NSString *className);
 
 #endif
+
+NS_ASSUME_NONNULL_END

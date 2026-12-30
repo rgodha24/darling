@@ -2,6 +2,10 @@
 #import <Foundation/NSLegacyIvarLayout.h>
 #import <pthread.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 @class NSDate;
 
 @protocol NSLocking
@@ -11,6 +15,7 @@
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSLock : NSObject <NSLocking>
 {
     NS_EXTRA_IVARS_BEGIN(NSLock)
@@ -23,11 +28,12 @@
 
 - (BOOL)tryLock;
 - (BOOL)lockBeforeDate:(NSDate *)limit;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 
 @end
 
 @class NSCondition;
+NS_SWIFT_SENDABLE
 @interface NSConditionLock : NSObject <NSLocking>
 {
     NS_EXTRA_IVARS_BEGIN(NSConditionLock)
@@ -39,7 +45,7 @@
 }
 
 - (id)initWithCondition:(NSInteger)condition;
-- (NSInteger)condition;
+@property (readonly) NSInteger condition;
 - (void)lockWhenCondition:(NSInteger)condition;
 - (BOOL)tryLock;
 - (BOOL)tryLockWhenCondition:(NSInteger)condition;
@@ -47,10 +53,11 @@
 - (BOOL)lockBeforeDate:(NSDate *)limit;
 - (BOOL)lockWhenCondition:(NSInteger)condition beforeDate:(NSDate *)limit;
 - (void)setName:(NSString *)n;
-- (NSString *)name;
+@property (readonly, nullable, copy) NSString *name;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSRecursiveLock : NSObject <NSLocking>
 {
     NS_EXTRA_IVARS_BEGIN(NSRecursiveLock)
@@ -66,10 +73,11 @@
 
 - (BOOL)tryLock;
 - (BOOL)lockBeforeDate:(NSDate *)limit;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSCondition : NSObject <NSLocking>
 {
     NS_EXTRA_IVARS_BEGIN(NSCondition)
@@ -87,6 +95,8 @@
 - (BOOL)waitUntilDate:(NSDate *)limit;
 - (void)signal;
 - (void)broadcast;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 
 @end
+
+NS_ASSUME_NONNULL_END

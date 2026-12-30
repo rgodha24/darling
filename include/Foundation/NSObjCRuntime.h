@@ -241,6 +241,14 @@
 #endif
 #endif
 
+#ifndef NS_SWIFT_NONSENDABLE
+#if __has_attribute(swift_attr)
+#define NS_SWIFT_NONSENDABLE __attribute__((swift_attr("@_nonSendable")))
+#else
+#define NS_SWIFT_NONSENDABLE
+#endif
+#endif
+
 // Swift concurrency annotations: they matter only to Swift's importer, and
 // expand to nothing for a compiler without the attributes (see Clang's
 // documentation of swift_attr, swift_async, swift_async_name and
@@ -400,19 +408,17 @@ typedef NSComparisonResult (^NSComparator)(id obj1, id obj2);
 #endif /* __BLOCKS__ */
 #endif
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSEnumerationOptions) {
     NSEnumerationConcurrent = (1UL << 0),
     NSEnumerationReverse = (1UL << 1),
 };
-typedef NSUInteger NSEnumerationOptions;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSSortOptions) {
     NSSortConcurrent = (1UL << 0),
     NSSortStable = (1UL << 4),
 };
-typedef NSUInteger NSSortOptions;
 
-enum {NSNotFound = NSIntegerMax};
+static const NSInteger NSNotFound = NSIntegerMax;
 
 #if !defined(YES)
     #define YES    (BOOL)1

@@ -28,7 +28,7 @@ typedef NS_ENUM(NSInteger, NSURLSessionResponseDisposition) {
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>;
-@class NSCachedURLResponse, NSData, NSDictionary, NSError;
+@class NSCachedURLResponse, NSData, NSDictionary<KeyType, ObjectType>, NSError;
 @class NSHTTPCookie, NSHTTPURLResponse, NSInputStream, NSOperationQueue;
 @class NSString, NSURL, NSURLAuthenticationChallenge, NSURLCache;
 @class NSURLCredential, NSURLCredentialStorage, NSURLProtectionSpace;
@@ -37,6 +37,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class NSURLSessionUploadTask, NSURLSessionTaskMetrics, NSDateInterval;
 @class NSURLSessionWebSocketTask, NSURLSessionWebSocketMessage;
 
+NS_SWIFT_SENDABLE
 @protocol NSURLSessionDelegate <NSObject>
 @optional
 
@@ -96,6 +97,7 @@ FOUNDATION_EXPORT const float NSURLSessionTaskPriorityDefault;
 FOUNDATION_EXPORT const float NSURLSessionTaskPriorityLow;
 FOUNDATION_EXPORT const float NSURLSessionTaskPriorityHigh;
 
+NS_SWIFT_SENDABLE
 @interface NSURLSession : NSObject
 
 @property (readonly, retain) NSOperationQueue *delegateQueue;
@@ -157,6 +159,7 @@ FOUNDATION_EXPORT const float NSURLSessionTaskPriorityHigh;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSURLSessionTask : NSObject <NSCopying>
 
 @property (readonly) NSUInteger taskIdentifier;
@@ -203,9 +206,10 @@ typedef NS_ENUM(NSInteger, NSURLSessionMultipathServiceType) {
     NSURLSessionMultipathServiceTypeAggregate = 3,
 };
 
+NS_SWIFT_SENDABLE
 @interface NSURLSessionConfiguration : NSObject <NSCopying>
 
-+ (NSURLSessionConfiguration *)ephemeralSessionConfiguration;
+@property (class, readonly, strong) NSURLSessionConfiguration *ephemeralSessionConfiguration;
 + (NSURLSessionConfiguration *)backgroundSessionConfigurationWithIdentifier:(NSString *)identifier;
 + (NSURLSessionConfiguration *)backgroundSessionConfiguration:(NSString *)identifier;
 

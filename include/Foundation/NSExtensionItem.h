@@ -19,7 +19,7 @@
 
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSAttributedString, NSDictionary, NSString;
+@class NSArray<ObjectType>, NSAttributedString, NSDictionary<KeyType, ObjectType>, NSString;
 
 NS_ASSUME_NONNULL_BEGIN
 

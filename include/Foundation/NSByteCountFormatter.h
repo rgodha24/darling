@@ -1,6 +1,9 @@
 #import <Foundation/NSFormatter.h>
 #import <Foundation/NSMeasurement.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef NS_OPTIONS(NSUInteger, NSByteCountFormatterUnits) {
     NSByteCountFormatterUseDefault      = 0,
     NSByteCountFormatterUseBytes        = 1UL << 0,
@@ -53,3 +56,5 @@ typedef NS_ENUM(NSInteger, NSByteCountFormatterCountStyle) {
 - (NSString *)stringFromMeasurement:(NSMeasurement<NSUnitInformationStorage *> *)measurement API_AVAILABLE(macos(10.15), ios(13.0), watchos(6.0), tvos(13.0));
 
 @end
+
+NS_ASSUME_NONNULL_END

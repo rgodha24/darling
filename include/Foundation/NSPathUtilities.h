@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 NS_ASSUME_NONNULL_END
 
-@interface NSArray (NSArrayPathExtensions)
+@interface NSArray<ObjectType> (NSArrayPathExtensions)
 
 - (NSArray *)pathsMatchingExtensions:(NSArray *)filterTypes;
 

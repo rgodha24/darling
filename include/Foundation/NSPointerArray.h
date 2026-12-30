@@ -2,6 +2,10 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSPointerFunctions.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSPointerFunctions;
+
 @class NSWeakCallback;
 
 struct NSSlice {
@@ -48,14 +52,14 @@ struct NSSlice {
 + (id)pointerArrayWithPointerFunctions:(NSPointerFunctions *)functions;
 - (id)initWithOptions:(NSPointerFunctionsOptions)options;
 - (id)initWithPointerFunctions:(NSPointerFunctions *)functions;
-- (NSPointerFunctions *)pointerFunctions;
-- (void *)pointerAtIndex:(NSUInteger)index;
-- (void)addPointer:(void *)pointer;
+@property (readonly, strong) NSPointerFunctions *pointerFunctions;
+- (nullable void *)pointerAtIndex:(NSUInteger)index;
+- (void)addPointer:(nullable void *)pointer;
 - (void)removePointerAtIndex:(NSUInteger)index;
-- (void)insertPointer:(void *)item atIndex:(NSUInteger)index;
-- (void)replacePointerAtIndex:(NSUInteger)index withPointer:(void *)item;
+- (void)insertPointer:(nullable void *)item atIndex:(NSUInteger)index;
+- (void)replacePointerAtIndex:(NSUInteger)index withPointer:(nullable void *)item;
 - (void)compact;
-- (NSUInteger)count;
+@property (readonly) NSUInteger count;
 - (void)setCount:(NSUInteger)count;
 
 @end
@@ -71,6 +75,8 @@ struct NSSlice {
 
 + (id)strongObjectsPointerArray;
 + (id)weakObjectsPointerArray;
-- (NSArray *)allObjects;
+@property (readonly, copy) NSArray *allObjects;
 
 @end
+
+NS_ASSUME_NONNULL_END

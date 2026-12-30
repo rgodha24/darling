@@ -20,6 +20,9 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSString.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 FOUNDATION_EXPORT NSString * const NSExtensionItemsAndErrorsKey;
 
 /* Undocumented */
@@ -32,3 +35,5 @@ FOUNDATION_EXPORT NSString * const NSExtensionPointUIServices;
 @interface NSExtensionContext : NSObject
 
 @end
+
+NS_ASSUME_NONNULL_END

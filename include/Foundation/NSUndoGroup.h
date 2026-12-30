@@ -19,17 +19,20 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSMutableArray, NSInvocation;
+NS_ASSUME_NONNULL_BEGIN
+
+
+@class NSArray<ObjectType>, NSMutableArray<ObjectType>, NSInvocation;
 
 @interface NSUndoGroup : NSObject {
     NSUndoGroup *_parentGroup;
     NSMutableArray *_invocations;
 }
 
-+ (NSUndoGroup *) undoGroupWithParentGroup: (NSUndoGroup *) parentGroup;
-- (id) initWithParentGroup: (NSUndoGroup *) parentGroup;
++ (NSUndoGroup *) undoGroupWithParentGroup: (nullable NSUndoGroup *) parentGroup;
+- (id) initWithParentGroup: (nullable NSUndoGroup *) parentGroup;
 
-- (NSUndoGroup *) parentGroup;
+- (nullable NSUndoGroup *) parentGroup;
 
 - (void) addInvocation: (NSInvocation *) invocation;
 - (void) addInvocationsFromArray: (NSArray *) array;
@@ -40,3 +43,5 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) invokeInvocations;
 
 @end
+
+NS_ASSUME_NONNULL_END

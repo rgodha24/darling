@@ -2,6 +2,10 @@
 #import <Foundation/NSDate.h>
 #import <CoreFoundation/CFRunLoop.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDate;
+
 @class NSTimer, NSPort, NSArray<ObjectType>;
 
 // NS_TYPED_EXTENSIBLE_ENUM as in the macOS SDK. Without the wrapper this is a plain String
@@ -37,7 +41,7 @@ FOUNDATION_EXPORT const NSRunLoopMode NSRunLoopCommonModes;
 - (void) addPort: (NSPort *) aPort forMode: (NSRunLoopMode) mode;
 - (void) removePort: (NSPort *) aPort forMode: (NSRunLoopMode) mode;
 
-- (NSDate *) limitDateForMode: (NSRunLoopMode) mode;
+- (nullable NSDate *) limitDateForMode: (NSRunLoopMode) mode;
 - (void) acceptInputForMode: (NSRunLoopMode) mode beforeDate: (NSDate *) limitDate;
 
 @end
@@ -53,17 +57,17 @@ FOUNDATION_EXPORT const NSRunLoopMode NSRunLoopCommonModes;
 
 @interface NSObject (NSDelayedPerforming)
 
-- (void)performSelector:(SEL)aSelector withObject:(id)anArgument afterDelay:(NSTimeInterval)delay inModes:(NSArray *)modes;
-- (void)performSelector:(SEL)aSelector withObject:(id)anArgument afterDelay:(NSTimeInterval)delay;
-+ (void)cancelPreviousPerformRequestsWithTarget:(id)aTarget selector:(SEL)aSelector object:(id)anArgument;
+- (void)performSelector:(SEL)aSelector withObject:(nullable id)anArgument afterDelay:(NSTimeInterval)delay inModes:(NSArray *)modes;
+- (void)performSelector:(SEL)aSelector withObject:(nullable id)anArgument afterDelay:(NSTimeInterval)delay;
++ (void)cancelPreviousPerformRequestsWithTarget:(id)aTarget selector:(SEL)aSelector object:(nullable id)anArgument;
 + (void)cancelPreviousPerformRequestsWithTarget:(id)aTarget;
 
 @end
 
 @interface NSRunLoop (NSOrderedPerform)
 
-- (void)performSelector:(SEL)aSelector target:(id)target argument:(id)arg order:(NSUInteger)order modes:(NSArray *)modes;
-- (void)cancelPerformSelector:(SEL)aSelector target:(id)target argument:(id)arg;
+- (void)performSelector:(SEL)aSelector target:(id)target argument:(nullable id)arg order:(NSUInteger)order modes:(NSArray<NSRunLoopMode> *)modes;
+- (void)cancelPerformSelector:(SEL)aSelector target:(id)target argument:(nullable id)arg;
 - (void)cancelPerformSelectorsWithTarget:(id)target;
 #if __BLOCKS__
 - (void)performInModes:(NSArray<NSRunLoopMode> * _Nonnull)modes block:(void (^ _Nonnull)(void))block;
@@ -77,3 +81,5 @@ FOUNDATION_EXPORT const NSRunLoopMode NSRunLoopCommonModes;
 @interface NSRunLoop (NSRunLoopServer)
 - (void)configureAsServer;
 @end
+
+NS_ASSUME_NONNULL_END

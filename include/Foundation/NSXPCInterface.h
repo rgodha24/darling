@@ -5,6 +5,10 @@
 #import <objc/runtime.h>
 #import <xpc/xpc.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSMethodSignature, NSSet<ObjectType>;
+
 @class _NSXPCInterfaceMethodInfo;
 
 // NSXPCInterface describes an interface for a proxy.
@@ -24,11 +28,11 @@
 
 + (instancetype) interfaceWithProtocol: (Protocol *) protocol;
 
-- (NSSet *) classesForSelector: (SEL) selelector
+- (NSSet<Class> *) classesForSelector: (SEL) selelector
                  argumentIndex: (NSUInteger) argumentIndex
                        ofReply: (BOOL) isReply;
 
-- (NSXPCInterface *) interfaceForSelector: (SEL) selector
+- (nullable NSXPCInterface *) interfaceForSelector: (SEL) selector
                             argumentIndex: (NSUInteger) argumentIndex
                                   ofReply: (BOOL) isReply;
 
@@ -56,7 +60,9 @@
       argumentIndex: (NSUInteger) argumentIndex
             ofReply: (BOOL) isReply;
 
-- (NSMethodSignature *) _methodSignatureForRemoteSelector: (SEL) selector;
-- (NSMethodSignature*)replyBlockSignatureForSelector: (SEL)selector;
+- (nullable NSMethodSignature *) _methodSignatureForRemoteSelector: (SEL) selector;
+- (nullable NSMethodSignature*)replyBlockSignatureForSelector: (SEL)selector;
 
 @end
+
+NS_ASSUME_NONNULL_END

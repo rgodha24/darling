@@ -38,6 +38,10 @@
 #import	<Foundation/NSEnumerator.h>
 #import	<Foundation/NSPointerFunctions.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSPointerFunctions;
+
 #define GS_EXPORT extern
 
 #if	defined(__cplusplus)
@@ -138,7 +142,7 @@ typedef NSUInteger NSMapTableOptions;
 /** Return an NSPointerFunctions value describind the functions used by the
  * receiver to handle keys.
  */
-- (NSPointerFunctions*) keyPointerFunctions;
+@property (readonly, strong) NSPointerFunctions*keyPointerFunctions;
 
 /** Return an enumerator able to enumerate the values in the receiver.
  */
@@ -146,7 +150,7 @@ typedef NSUInteger NSMapTableOptions;
 
 /** Return the object stored under the specified key.
  */
-- (nullable ObjectType) objectForKey: (KeyType)aKey;
+- (nullable ObjectType) objectForKey: (nullable KeyType)aKey;
 
 /** Empty the receiver of all stored values.
  */
@@ -154,17 +158,17 @@ typedef NSUInteger NSMapTableOptions;
 
 /** Remove the object stored under the specified key.
  */
-- (void) removeObjectForKey: (KeyType)aKey;
+- (void) removeObjectForKey: (nullable KeyType)aKey;
 
 /** Store the object under the specified key, replacing any object which
  * was previously stored under that key.
  */
-- (void) setObject: (ObjectType)anObject forKey: (KeyType)aKey;
+- (void) setObject: (nullable ObjectType)anObject forKey: (nullable KeyType)aKey;
 
 /** Return an NSPointerFunctions value describind the functions used by the
  * receiver to handle values.
  */
-- (NSPointerFunctions*) valuePointerFunctions;
+@property (readonly, strong) NSPointerFunctions*valuePointerFunctions;
 @end
 
 /**
@@ -337,5 +341,7 @@ GS_EXPORT NSString *NSStringFromMapTable (NSMapTable *table);
 #if	defined(__cplusplus)
 }
 #endif
+
+NS_ASSUME_NONNULL_END
 
 #endif /* __NSMapTable_h_GNUSTEP_BASE_INCLUDE */

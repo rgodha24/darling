@@ -23,6 +23,10 @@
 
 #import <Foundation/NSFormatter.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 @class NSCalendar, NSDate, NSDateInterval, NSLocale, NSString, NSTimeZone;
 
 typedef NS_ENUM(NSUInteger, NSDateIntervalFormatterStyle) {
@@ -46,14 +50,16 @@ typedef NS_ENUM(NSUInteger, NSDateIntervalFormatterStyle) {
 
 // (copy) rather than (retain): these setters genuinely copy, unlike
 // NSDateFormatter's, which store into a dictionary or a CF property.
-@property (copy) NSLocale *locale;
-@property (copy) NSCalendar *calendar;
-@property (copy) NSTimeZone *timeZone;
-@property (copy) NSString *dateTemplate;
+@property (null_resettable, copy) NSLocale *locale;
+@property (null_resettable, copy) NSCalendar *calendar;
+@property (null_resettable, copy) NSTimeZone *timeZone;
+@property (null_resettable, copy) NSString *dateTemplate;
 @property NSDateIntervalFormatterStyle dateStyle;
 @property NSDateIntervalFormatterStyle timeStyle;
 
 - (NSString *)stringFromDate:(NSDate *)fromDate toDate:(NSDate *)toDate;
-- (NSString *)stringFromDateInterval:(NSDateInterval *)dateInterval;
+- (nullable NSString *)stringFromDateInterval:(NSDateInterval *)dateInterval;
 
 @end
+
+NS_ASSUME_NONNULL_END

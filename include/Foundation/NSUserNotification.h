@@ -27,6 +27,10 @@
 #import <Foundation/NSTimeZone.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
+
 typedef NS_ENUM(NSInteger, NSUserNotificationActivationType) {
     NSUserNotificationActivationTypeNone = 0,
     NSUserNotificationActivationTypeContentsClicked = 1,
@@ -64,30 +68,30 @@ typedef NS_ENUM(NSInteger, NSUserNotificationActivationType) {
     NS_EXTRA_IVARS_END(NSUserNotification)
 }
 
-@property (copy) NSString *identifier;
-@property (copy) NSString *title;
-@property (copy) NSString *subtitle;
-@property (copy) NSString *informativeText;
+@property (nullable, copy) NSString *identifier;
+@property (nullable, copy) NSString *title;
+@property (nullable, copy) NSString *subtitle;
+@property (nullable, copy) NSString *informativeText;
 @property (copy) NSString *actionButtonTitle;
 @property (copy) NSString *otherButtonTitle;
-@property (copy) NSString *soundName;
-@property (copy) NSDictionary *userInfo;
-@property (copy) NSDate *deliveryDate;
-@property (copy) NSTimeZone *deliveryTimeZone;
+@property (nullable, copy) NSString *soundName;
+@property (nullable, copy) NSDictionary<NSString *, id> *userInfo;
+@property (nullable, copy) NSDate *deliveryDate;
+@property (nullable, copy) NSTimeZone *deliveryTimeZone;
 // At least a minute; raises NSInvalidArgumentException for less.
-@property (copy) NSDateComponents *deliveryRepeatInterval;
-@property (copy) NSDate *actualDeliveryDate;
-@property (copy) NSImage *contentImage;
-@property (copy) NSString *responsePlaceholder;
+@property (nullable, copy) NSDateComponents *deliveryRepeatInterval;
+@property (nullable, copy) NSDate *actualDeliveryDate;
+@property (nullable, copy) NSImage *contentImage;
+@property (nullable, copy) NSString *responsePlaceholder;
 // The text of a NSUserNotificationActivationTypeReplied reply. Replies are not implemented: always nil.
-@property (readonly, copy) NSAttributedString *response;
+@property (nullable, readonly, copy) NSAttributedString *response;
 @property BOOL hasActionButton;
 @property BOOL hasReplyButton;
 @property (readonly, getter=isPresented) BOOL presented;
 @property (readonly, getter=isRemote) BOOL remote;
 @property (readonly) NSUserNotificationActivationType activationType;
-@property (readonly, copy) NSUserNotificationAction *additionalActivationAction;
-@property (copy) NSArray<NSUserNotificationAction *> *additionalActions;
+@property (nullable, readonly, copy) NSUserNotificationAction *additionalActivationAction;
+@property (nullable, copy) NSArray<NSUserNotificationAction *> *additionalActions;
 
 @end
 
@@ -100,10 +104,10 @@ typedef NS_ENUM(NSInteger, NSUserNotificationActivationType) {
     NS_SIDE_IVARS_END(NSUserNotificationAction)
 }
 
-+ (instancetype)actionWithIdentifier:(NSString *)identifier title:(NSString *)title;
++ (instancetype)actionWithIdentifier:(nullable NSString *)identifier title:(nullable NSString *)title;
 
-@property (readonly, copy) NSString *identifier;
-@property (readonly, copy) NSString *title;
+@property (nullable, readonly, copy) NSString *identifier;
+@property (nullable, readonly, copy) NSString *title;
 
 @end
 
@@ -125,7 +129,7 @@ typedef NS_ENUM(NSInteger, NSUserNotificationActivationType) {
 }
 
 @property(class, readonly, strong) NSUserNotificationCenter *defaultUserNotificationCenter;
-@property(assign) id<NSUserNotificationCenterDelegate> delegate;
+@property(nullable, assign) id<NSUserNotificationCenterDelegate> delegate;
 @property(readonly, copy) NSArray<NSUserNotification *> *deliveredNotifications;
 @property(readonly, copy) NSArray<NSUserNotification *> *scheduledNotifications;
 
@@ -138,3 +142,5 @@ typedef NS_ENUM(NSInteger, NSUserNotificationActivationType) {
 @end
 
 FOUNDATION_EXPORT NSString * const NSUserNotificationDefaultSoundName;
+
+NS_ASSUME_NONNULL_END

@@ -19,10 +19,13 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSXMLNodeOptions.h>
 
-@class NSArray, NSError, NSDictionary, NSXMLElement, NSXMLNode, NSXMLDocument,
-        NSMutableArray;
+NS_ASSUME_NONNULL_BEGIN
 
-typedef enum {
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString, NSXMLDocument;
+
+@class NSArray<ObjectType>, NSError, NSDictionary<KeyType, ObjectType>, NSXMLElement, NSXMLNode, NSXMLDocument, NSMutableArray<ObjectType>;
+
+typedef NS_ENUM(NSUInteger, NSXMLNodeKind) {
     NSXMLInvalidKind,
     NSXMLDocumentKind,
     NSXMLElementKind,
@@ -36,7 +39,7 @@ typedef enum {
     NSXMLAttributeDeclarationKind,
     NSXMLElementDeclarationKind,
     NSXMLNotationDeclarationKind
-} NSXMLNodeKind;
+};
 
 
 @interface NSXMLNode : NSObject <NSCopying> {
@@ -56,8 +59,8 @@ typedef enum {
 
 + (id) elementWithName: (NSString *) name;
 + (id) elementWithName: (NSString *) name
-              children: (NSArray *) children
-            attributes: (NSArray *) attributes;
+              children: (nullable NSArray<NSXMLNode *> *) children
+            attributes: (nullable NSArray<NSXMLNode *> *) attributes;
 + (id) elementWithName: (NSString *) name stringValue: (NSString *) string;
 + (id) elementWithName: (NSString *) name URI: (NSString *) uri;
 
@@ -71,52 +74,54 @@ typedef enum {
 + (id) processingInstructionWithName: (NSString *) name
                          stringValue: (NSString *) string;
 
-+ (id) DTDNodeWithXMLString: (NSString *) string;
++ (nullable id) DTDNodeWithXMLString: (NSString *) string;
 + (id) namespaceWithName: (NSString *) name stringValue: (NSString *) string;
-+ (NSXMLNode *) predefinedNamespaceForPrefix: (NSString *) prefix;
++ (nullable NSXMLNode *) predefinedNamespaceForPrefix: (NSString *) prefix;
 
-+ (NSString *) prefixForName: (NSString *) name;
++ (nullable NSString *) prefixForName: (NSString *) name;
 + (NSString *) localNameForName: (NSString *) name;
 
 - (instancetype) initWithKind: (NSXMLNodeKind) kind;
 - (instancetype) initWithKind: (NSXMLNodeKind) kind
                       options: (NSUInteger) options;
 
-- (NSUInteger) index;
-- (NSXMLNodeKind) kind;
-- (NSUInteger) level;
-- (NSString *) localName;
-- (NSString *) name;
-- (NSXMLNode *) nextNode;
-- (NSXMLNode *) nextSibling;
-- (NSString *) stringValue;
-- (NSString *) URI;
-- (id) objectValue;
-- (NSXMLNode *) parent;
-- (NSString *) prefix;
-- (NSXMLNode *) previousNode;
-- (NSXMLNode *) previousSibling;
-- (NSXMLDocument *) rootDocument;
+@property (readonly) NSUInteger index;
+@property (readonly) NSXMLNodeKind kind;
+@property (readonly) NSUInteger level;
+@property (readonly, nullable, copy) NSString *localName;
+@property (nullable, copy) NSString *name;
+@property (readonly, nullable, strong) NSXMLNode *nextNode;
+@property (readonly, nullable, strong) NSXMLNode *nextSibling;
+@property (nullable, copy) NSString *stringValue;
+@property (nullable, copy) NSString *URI;
+@property (nullable, strong) id objectValue;
+@property (readonly, nullable, strong) NSXMLNode *parent;
+@property (readonly, nullable, copy) NSString *prefix;
+@property (readonly, nullable, strong) NSXMLNode *previousNode;
+@property (readonly, nullable, strong) NSXMLNode *previousSibling;
+@property (readonly, nullable, strong) NSXMLDocument *rootDocument;
 
-- (NSUInteger) childCount;
-- (NSArray *) children;
-- (NSXMLNode *) childAtIndex: (NSUInteger) index;
+@property (readonly) NSUInteger childCount;
+@property (readonly, nullable, copy) NSArray<NSXMLNode *> *children;
+- (nullable NSXMLNode *) childAtIndex: (NSUInteger) index;
 
-- (void) setName: (NSString *) name;
+- (void) setName: (nullable NSString *) name;
 - (void) setObjectValue: object;
-- (void) setStringValue: (NSString *) string;
+- (void) setStringValue: (nullable NSString *) string;
 - (void) setStringValue: (NSString *) string
         resolvingEntities: (BOOL) resolveEntities;
 
 - (void) detach;
-- (NSArray *) nodesForXPath: (NSString *) xpath error: (NSError **) error;
-- (NSArray *) objectsForXQuery: (NSString *) xquery
-                     constants: (NSDictionary *) constants
+- (nullable NSArray<__kindof NSXMLNode *> *) nodesForXPath: (NSString *) xpath error: (NSError **) error;
+- (nullable NSArray *) objectsForXQuery: (NSString *) xquery
+                     constants: (nullable NSDictionary<NSString *, id> *) constants
                          error: (NSError **) error;
-- (NSArray *) objectsForXQuery: (NSString *) xquery error: (NSError **) error;
-- (NSString *) XMLString;
+- (nullable NSArray *) objectsForXQuery: (NSString *) xquery error: (NSError **) error;
+@property (readonly, copy) NSString *XMLString;
 - (NSString *) XMLStringWithOptions: (NSUInteger) options;
-- (NSString *) XPath;
+@property (readonly, nullable, copy) NSString *XPath;
 - (NSString *) canonicalXMLStringPreservingComments: (BOOL) comments;
 
 @end
+
+NS_ASSUME_NONNULL_END

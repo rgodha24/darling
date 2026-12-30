@@ -1,6 +1,6 @@
 #import <Foundation/NSObject.h>
 
-@class NSString, NSMutableDictionary, NSPredicate;
+@class NSString, NSMutableDictionary<KeyType, ObjectType>, NSPredicate;
 @class NSArray<ObjectType>;
 
 typedef NS_ENUM(NSUInteger, NSExpressionType) {

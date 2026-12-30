@@ -2,6 +2,10 @@
 #import <Foundation/NSDictionary.h>
 #import <CoreFoundation/CFNumberFormatter.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSNumber, NSString;
+
 @class NSAttributedString;
 @protocol NSDecimalNumberBehaviors;
 
@@ -36,7 +40,7 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterRoundingMode) {
     NSNumberFormatterRoundHalfUp = kCFNumberFormatterRoundHalfUp
 };
 
-@class NSLocale, NSError, NSMutableDictionary;
+@class NSLocale, NSError, NSMutableDictionary<KeyType, ObjectType>;
 
 typedef struct __CFNumberFormatter* CFNumberFormatterRef;
 
@@ -50,11 +54,11 @@ typedef struct __CFNumberFormatter* CFNumberFormatterRef;
 + (NSNumberFormatterBehavior)defaultFormatterBehavior;
 + (void)setDefaultFormatterBehavior:(NSNumberFormatterBehavior)behavior;
 - (id _Nonnull)init;
-- (BOOL)getObjectValue:(out id *)obj forString:(NSString *)string range:(inout NSRange *)rangep error:(out NSError **)error;
-- (NSString *)stringFromNumber:(NSNumber *)number;
-- (NSNumber *)numberFromString:(NSString *)string;
+- (BOOL)getObjectValue:(out id _Nullable * _Nullable)obj forString:(NSString *)string range:(inout nullable NSRange *)rangep error:(out NSError **)error;
+- (nullable NSString *)stringFromNumber:(NSNumber *)number;
+- (nullable NSNumber *)numberFromString:(NSString *)string;
 @property NSNumberFormatterStyle numberStyle;
-@property (retain) NSLocale *locale;
+@property (null_resettable, retain) NSLocale *locale;
 @property BOOL generatesDecimalNumbers;
 @property NSNumberFormatterBehavior formatterBehavior;
 @property (nonnull, copy) NSString *format;
@@ -121,3 +125,5 @@ typedef struct __CFNumberFormatter* CFNumberFormatterRef;
 @property (nullable, strong) id<NSDecimalNumberBehaviors> roundingBehavior;
 
 @end
+
+NS_ASSUME_NONNULL_END

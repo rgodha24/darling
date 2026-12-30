@@ -1,6 +1,9 @@
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSString;
+NS_ASSUME_NONNULL_BEGIN
+
+
+@class NSArray<ObjectType>, NSString;
 
 FOUNDATION_EXPORT NSString * const NSNegateBooleanTransformerName;
 FOUNDATION_EXPORT NSString * const NSIsNilTransformerName;
@@ -11,13 +14,13 @@ FOUNDATION_EXPORT NSString * const NSSecureUnarchiveFromDataTransformerName;
 
 @interface NSValueTransformer : NSObject
 
-+ (void)setValueTransformer:(NSValueTransformer *)transformer forName:(NSString *)name;
-+ (NSValueTransformer *)valueTransformerForName:(NSString *)name;
++ (void)setValueTransformer:(nullable NSValueTransformer *)transformer forName:(NSString *)name;
++ (nullable NSValueTransformer *)valueTransformerForName:(NSString *)name;
 + (NSArray *)valueTransformerNames;
 + (Class)transformedValueClass;
 + (BOOL)allowsReverseTransformation;
-- (id)transformedValue:(id)value;
-- (id)reverseTransformedValue:(id)value;
+- (nullable id)transformedValue:(nullable id)value;
+- (nullable id)reverseTransformedValue:(nullable id)value;
 
 @end
 
@@ -30,3 +33,5 @@ FOUNDATION_EXPORT NSString * const NSSecureUnarchiveFromDataTransformerName;
 + (NSArray *)allowedTopLevelClasses;
 
 @end
+
+NS_ASSUME_NONNULL_END

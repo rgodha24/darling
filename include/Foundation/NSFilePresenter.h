@@ -5,6 +5,9 @@
 #import <Foundation/NSURL.h>
 #import <Foundation/NSSet.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @protocol NSFilePresenter<NSObject>
 @required
 
@@ -49,3 +52,5 @@
 - (void)presentedItemDidChangeUbiquityAttributes:(NSSet<NSURLResourceKey> *)attributes;
 
 @end
+
+NS_ASSUME_NONNULL_END

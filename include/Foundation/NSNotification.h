@@ -1,9 +1,12 @@
 #import <Foundation/NSObject.h>
 #import <pthread.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 
-@class NSString, NSDictionary, NSOperationQueue, NSMutableArray;
+@class NSString, NSDictionary<KeyType, ObjectType>, NSOperationQueue, NSMutableArray<ObjectType>;
 
 @interface NSNotification : NSObject <NSCopying, NSCoding>
 
@@ -15,7 +18,7 @@ typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 
 @interface NSNotification (NSNotificationDocumented)
 
-- (instancetype) initWithName:(NSNotificationName)name object:(id)object userInfo:(NSDictionary *)userInfo;
+- (instancetype) initWithName:(NSNotificationName)name object:(nullable id)object userInfo:(nullable NSDictionary *)userInfo;
 
 @end
 
@@ -26,6 +29,7 @@ typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSNotificationCenter : NSObject
 {
     NSMutableArray *_observers;
@@ -46,3 +50,5 @@ typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 #endif
 
 @end
+
+NS_ASSUME_NONNULL_END

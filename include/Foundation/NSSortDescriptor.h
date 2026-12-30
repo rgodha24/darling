@@ -2,6 +2,10 @@
 #import <Foundation/NSOrderedSet.h>
 #import <Foundation/NSSet.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 @interface NSSortDescriptor : NSObject <NSSecureCoding, NSCopying>
 {
     NSUInteger _sortDescriptorFlags;
@@ -10,21 +14,21 @@
     id _selectorOrBlock;
 }
 
-+ (id)sortDescriptorWithKey:(NSString *)key ascending:(BOOL)ascending;
-+ (id)sortDescriptorWithKey:(NSString *)key ascending:(BOOL)ascending selector:(SEL)selector;
++ (id)sortDescriptorWithKey:(nullable NSString *)key ascending:(BOOL)ascending;
++ (id)sortDescriptorWithKey:(nullable NSString *)key ascending:(BOOL)ascending selector:(nullable SEL)selector;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-+ (id)sortDescriptorWithKey:(NSString *)key ascending:(BOOL)ascending comparator:(NSComparator)comparator;
++ (id)sortDescriptorWithKey:(nullable NSString *)key ascending:(BOOL)ascending comparator:(NSComparator)comparator;
 #endif /* __BLOCKS__ */
 #endif
-- (id)initWithKey:(NSString *)key ascending:(BOOL)ascending;
-- (id)initWithKey:(NSString *)key ascending:(BOOL)ascending selector:(SEL)selector;
+- (id)initWithKey:(nullable NSString *)key ascending:(BOOL)ascending;
+- (id)initWithKey:(nullable NSString *)key ascending:(BOOL)ascending selector:(nullable SEL)selector;
 @property(nullable, readonly, copy) NSString *key;
 @property(readonly) BOOL ascending;
 @property(nullable, readonly) SEL selector;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-- (id)initWithKey:(NSString *)key ascending:(BOOL)ascending comparator:(NSComparator)comparator;
+- (id)initWithKey:(nullable NSString *)key ascending:(BOOL)ascending comparator:(NSComparator)comparator;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
 @property(readonly) NSComparator comparator;
@@ -35,31 +39,31 @@
 
 @end
 
-@interface NSSet (NSSortDescriptorSorting)
+@interface NSSet<ObjectType> (NSSortDescriptorSorting)
 
-- (NSArray *)sortedArrayUsingDescriptors:(NSArray *)sortDescriptors;
-
-@end
-
-@interface NSArray (NSSortDescriptorSorting)
-
-- (NSArray *)sortedArrayUsingDescriptors:(NSArray *)sortDescriptors;
+- (NSArray<ObjectType> *)sortedArrayUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
 
 @end
 
-@interface NSMutableArray (NSSortDescriptorSorting)
+@interface NSArray<ObjectType> (NSSortDescriptorSorting)
 
-- (void)sortUsingDescriptors:(NSArray *)sortDescriptors;
-
-@end
-
-@interface NSOrderedSet (NSSortDescriptorSorting)
-
-- (NSArray *)sortedArrayUsingDescriptors:(NSArray *)sortDescriptors;
+- (NSArray<ObjectType> *)sortedArrayUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
 
 @end
 
-@interface NSMutableOrderedSet (NSSortDescriptorSorting)
+@interface NSMutableArray<ObjectType> (NSSortDescriptorSorting)
+
+- (void)sortUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
+
+@end
+
+@interface NSOrderedSet<ObjectType> (NSSortDescriptorSorting)
+
+- (NSArray<ObjectType> *)sortedArrayUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
+
+@end
+
+@interface NSMutableOrderedSet<ObjectType> (NSSortDescriptorSorting)
 
 - (void)sortUsingDescriptors:(NSArray *)sortDescriptors;
 
@@ -68,3 +72,5 @@
 @interface NSSortDescriptor (NSSortDescriptorSecureCoding)
 - (void)allowEvaluation;
 @end
+
+NS_ASSUME_NONNULL_END

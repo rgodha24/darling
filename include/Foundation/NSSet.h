@@ -1,28 +1,32 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSEnumerator.h>
 
-@class NSArray, NSDictionary, NSString;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSString;
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
 
 @interface NSSet<__covariant ObjectType> : NSObject <NSCopying, NSMutableCopying, NSSecureCoding, NSFastEnumeration>
 
 @property (readonly) NSUInteger count;
-- (ObjectType)member:(ObjectType)object;
+- (nullable ObjectType)member:(ObjectType)object;
 - (NSEnumerator<ObjectType> *)objectEnumerator;
 
 @end
 
 @interface NSSet<__covariant ObjectType> (NSExtendedSet)
 
-- (NSArray *)allObjects;
-- (ObjectType)anyObject;
+@property (readonly, copy) NSArray<ObjectType> *allObjects;
+- (nullable ObjectType)anyObject;
 - (BOOL)containsObject:(ObjectType)anObject;
-- (NSString *)description;
-- (NSString *)descriptionWithLocale:(id)locale;
+@property (readonly, copy) NSString *description;
+- (NSString *)descriptionWithLocale:(nullable id)locale;
 - (BOOL)intersectsSet:(NSSet *)other;
 - (BOOL)isEqualToSet:(NSSet *)other;
 - (BOOL)isSubsetOfSet:(NSSet *)other;
 - (void)makeObjectsPerformSelector:(SEL)sel;
-- (void)makeObjectsPerformSelector:(SEL)sel withObject:(id)argument;
+- (void)makeObjectsPerformSelector:(SEL)sel withObject:(nullable id)argument;
 - (NSSet<ObjectType> *)setByAddingObject:(ObjectType)anObject;
 - (NSSet<ObjectType> *)setByAddingObjectsFromSet:(NSSet<ObjectType> *)other;
 - (NSSet<ObjectType> *)setByAddingObjectsFromArray:(NSArray<ObjectType> *)other;
@@ -34,10 +38,10 @@
 - (void)enumerateObjectsWithOptions:(NSEnumerationOptions)opts usingBlock:(void (^)(ObjectType obj, BOOL *stop))block;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (NSSet *)objectsPassingTest:(BOOL (^)(ObjectType obj, BOOL *stop))predicate;
+- (NSSet<ObjectType> *)objectsPassingTest:(BOOL (^)(ObjectType obj, BOOL *stop))predicate;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (NSSet *)objectsWithOptions:(NSEnumerationOptions)opts passingTest:(BOOL (^)(ObjectType obj, BOOL *stop))predicate;
+- (NSSet<ObjectType> *)objectsWithOptions:(NSEnumerationOptions)opts passingTest:(BOOL (^)(ObjectType obj, BOOL *stop))predicate;
 #endif /* __BLOCKS__ */
 #endif
 
@@ -78,7 +82,7 @@
 
 @end
 
-@interface NSMutableSet (NSMutableSetCreation)
+@interface NSMutableSet<ObjectType> (NSMutableSetCreation)
 
 + (id)setWithCapacity:(NSUInteger)numItems;
 - (id)initWithCapacity:(NSUInteger)numItems;
@@ -101,3 +105,5 @@ typedef struct __CFBag* CFMutableBagRef;
 - (void)removeObject:(ObjectType)object;
 
 @end
+
+NS_ASSUME_NONNULL_END

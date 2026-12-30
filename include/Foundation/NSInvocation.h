@@ -1,6 +1,9 @@
 #import <Foundation/NSObject.h>
 
-@class NSMethodSignature, NSMutableArray;
+NS_ASSUME_NONNULL_BEGIN
+
+
+@class NSMethodSignature, NSMutableArray<ObjectType>;
 
 @interface NSInvocation : NSObject
 {
@@ -16,8 +19,8 @@
 - (NSMethodSignature *)methodSignature;
 - (void)retainArguments;
 - (BOOL)argumentsRetained;
-- (id)target;
-- (void)setTarget:(id)target;
+- (nullable id)target;
+- (void)setTarget:(nullable id)target;
 - (SEL)selector;
 - (void)setSelector:(SEL)selector;
 - (void)getReturnValue:(void *)retLoc;
@@ -34,3 +37,5 @@
 - (void) invokeUsingIMP:(IMP)imp;
 
 @end
+
+NS_ASSUME_NONNULL_END

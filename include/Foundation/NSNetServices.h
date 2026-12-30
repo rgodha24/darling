@@ -2,6 +2,10 @@
 #import <Foundation/NSDate.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData, NSString;
+
 typedef NS_ENUM(NSInteger, NSNetServicesError) {
     NSNetServicesUnknownError = -72000L,
     NSNetServicesCollisionError = -72001L,
@@ -18,7 +22,7 @@ typedef NS_OPTIONS(NSUInteger, NSNetServiceOptions) {
     NSNetServiceNoAutoRename = 1UL << 0
 };
 
-@class NSArray, NSData, NSDictionary, NSInputStream, NSOutputStream, NSRunLoop, NSString;
+@class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSInputStream, NSOutputStream, NSRunLoop, NSString;
 @class NSNetService, NSNetServiceBrowser;
 
 FOUNDATION_EXPORT NSString * const NSNetServicesErrorCode;
@@ -64,24 +68,24 @@ typedef struct __CFNetService* CFNetServiceRef;
 + (NSData *)dataFromTXTRecordDictionary:(NSDictionary *)txtDictionary;
 - (id)initWithDomain:(NSString *)domain type:(NSString *)type name:(NSString *)name port:(int)port;
 - (id)initWithDomain:(NSString *)domain type:(NSString *)type name:(NSString *)name;
-- (id <NSNetServiceDelegate>)delegate;
-- (void)setDelegate:(id <NSNetServiceDelegate>)delegate;
+@property (nullable, strong) id <NSNetServiceDelegate> delegate;
+- (void)setDelegate:(nullable id <NSNetServiceDelegate>)delegate;
 - (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 - (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (NSString *)domain;
-- (NSString *)type;
-- (NSString *)name;
-- (NSArray *)addresses;
-- (NSInteger)port;
+@property (readonly, copy) NSString *domain;
+@property (readonly, copy) NSString *type;
+@property (readonly, copy) NSString *name;
+@property (readonly, nullable, copy) NSArray<NSData *> *addresses;
+@property (readonly) NSInteger port;
 - (void)publish;
 - (void)publishWithOptions:(NSNetServiceOptions)options;
 - (void)resolve;
 - (void)stop;
-- (NSString *)hostName;
+@property (readonly, nullable, copy) NSString *hostName;
 - (void)resolveWithTimeout:(NSTimeInterval)timeout;
 - (BOOL)getInputStream:(out __strong NSInputStream **)inputStream outputStream:(out __strong NSOutputStream **)outputStream;
-- (BOOL)setTXTRecordData:(NSData *)recordData;
-- (NSData *)TXTRecordData;
+- (BOOL)setTXTRecordData:(nullable NSData *)recordData;
+- (nullable NSData *)TXTRecordData;
 - (void)startMonitoring;
 - (void)stopMonitoring;
 
@@ -100,8 +104,8 @@ typedef struct __CFNetServiceBrowser* CFNetServiceBrowserRef;
 }
 
 - (id)init;
-- (id <NSNetServiceBrowserDelegate>)delegate;
-- (void)setDelegate:(id <NSNetServiceBrowserDelegate>)delegate;
+@property (nullable, strong) id <NSNetServiceBrowserDelegate> delegate;
+- (void)setDelegate:(nullable id <NSNetServiceBrowserDelegate>)delegate;
 - (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 - (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 - (void)searchForBrowsableDomains;
@@ -116,3 +120,5 @@ typedef struct __CFNetServiceBrowser* CFNetServiceBrowserRef;
 @property BOOL includesPeerToPeer;
 
 @end
+
+NS_ASSUME_NONNULL_END

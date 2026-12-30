@@ -2,7 +2,11 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSTextCheckingResult.h>
 
-@class NSArray;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSTextCheckingResult;
+
+@class NSArray<ObjectType>;
 
 typedef NS_OPTIONS(NSUInteger, NSRegularExpressionOptions) {
     NSRegularExpressionCaseInsensitive            = 1 << 0,
@@ -15,6 +19,7 @@ typedef NS_OPTIONS(NSUInteger, NSRegularExpressionOptions) {
 
 };
 
+NS_SWIFT_SENDABLE
 @interface NSRegularExpression : NSObject <NSCopying, NSSecureCoding> {
     NSString *_pattern;
     NSRegularExpressionOptions _options;
@@ -27,9 +32,9 @@ typedef NS_OPTIONS(NSUInteger, NSRegularExpressionOptions) {
 @property (readonly) NSString *pattern;
 @property (readonly) NSRegularExpressionOptions options;
 @property (readonly) NSUInteger numberOfCaptureGroups;
-+ (NSRegularExpression *)regularExpressionWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
++ (nullable NSRegularExpression *)regularExpressionWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
 + (NSString *)escapedPatternForString:(NSString *)string;
-- (id)initWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
+- (nullable id)initWithPattern:(NSString *)pattern options:(NSRegularExpressionOptions)options error:(NSError **)error;
 
 @end
 
@@ -53,12 +58,12 @@ typedef NS_OPTIONS(NSUInteger, NSMatchingFlags) {
 
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-- (void)enumerateMatchesInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range usingBlock:(void (^)(NSTextCheckingResult *result, NSMatchingFlags flags, BOOL *stop))block;
+- (void)enumerateMatchesInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range usingBlock:(void (NS_NOESCAPE ^)(NSTextCheckingResult * _Nullable result, NSMatchingFlags flags, BOOL *stop))block;
 #endif /* __BLOCKS__ */
 #endif
-- (NSArray *)matchesInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
+- (NSArray<NSTextCheckingResult *> *)matchesInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
 - (NSUInteger)numberOfMatchesInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
-- (NSTextCheckingResult *)firstMatchInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
+- (nullable NSTextCheckingResult *)firstMatchInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
 - (NSRange)rangeOfFirstMatchInString:(NSString *)string options:(NSMatchingOptions)options range:(NSRange)range;
 
 @end
@@ -78,7 +83,9 @@ typedef NS_OPTIONS(NSUInteger, NSMatchingFlags) {
 }
 
 @property (readonly) NSTextCheckingTypes checkingTypes;
-+ (NSDataDetector *)dataDetectorWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error;
-- (id)initWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error;
++ (nullable NSDataDetector *)dataDetectorWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error;
+- (nullable id)initWithTypes:(NSTextCheckingTypes)checkingTypes error:(NSError **)error;
 
 @end
+
+NS_ASSUME_NONNULL_END

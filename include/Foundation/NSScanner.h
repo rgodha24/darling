@@ -1,6 +1,6 @@
 #import <Foundation/NSObject.h>
 
-@class NSString, NSCharacterSet, NSDictionary;
+@class NSString, NSCharacterSet, NSDictionary<KeyType, ObjectType>;
 
 NS_ASSUME_NONNULL_BEGIN
 

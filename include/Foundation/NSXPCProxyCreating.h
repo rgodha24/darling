@@ -1,3 +1,6 @@
+
+NS_ASSUME_NONNULL_BEGIN
+
 #if !DARLING_NO_LIBDISPATCH /* xpc and its connections need Blocks and libdispatch */
 /*
   This file is part of Darling.
@@ -35,3 +38,5 @@
 
 @end
 #endif /* !DARLING_NO_LIBDISPATCH */
+
+NS_ASSUME_NONNULL_END

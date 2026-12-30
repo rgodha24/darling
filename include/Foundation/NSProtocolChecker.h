@@ -20,6 +20,9 @@
 #import <Foundation/NSProxy.h>
 #import <objc/runtime.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @class NSObject;
 
 @interface NSProtocolChecker: NSProxy
@@ -33,3 +36,5 @@
 - (instancetype) initWithTarget: (NSObject *) target
                        protocol: (Protocol *) protocol;
 @end
+
+NS_ASSUME_NONNULL_END

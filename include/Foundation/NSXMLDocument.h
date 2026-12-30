@@ -20,16 +20,18 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSXMLNode.h>
 #import <Foundation/NSXMLNodeOptions.h>
 
-@class NSXMLDTD, NSURL, NSData, NSMutableArray;
+NS_ASSUME_NONNULL_BEGIN
 
-enum {
+@class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSString, NSXMLDTD, NSXMLElement;
+
+@class NSXMLDTD, NSURL, NSData, NSMutableArray<ObjectType>;
+
+typedef NS_ENUM(NSUInteger, NSXMLDocumentContentKind) {
     NSXMLDocumentXMLKind = 0,
     NSXMLDocumentXHTMLKind = 1,
     NSXMLDocumentHTMLKind = 2,
     NSXMLDocumentTextKind = 3,
 };
-
-typedef NSUInteger NSXMLDocumentContentKind;
 
 @interface NSXMLDocument : NSXMLNode {
     NSXMLDocumentContentKind _contentKind;
@@ -39,35 +41,35 @@ typedef NSUInteger NSXMLDocumentContentKind;
 
 + (Class) replacementClassForClass: (Class) aClass;
 
-- (instancetype) initWithRootElement: (NSXMLElement *) element;
-- (instancetype) initWithXMLString: (NSString *) string
+- (instancetype) initWithRootElement: (nullable NSXMLElement *) element;
+- (nullable instancetype) initWithXMLString: (NSString *) string
                            options: (NSUInteger) options
                              error: (NSError **) error;
-- (instancetype) initWithData: (NSData *) data
+- (nullable instancetype) initWithData: (NSData *) data
                       options: (NSUInteger) options
                         error: (NSError **) error;
-- (instancetype) initWithContentsOfURL: (NSURL *) url
+- (nullable instancetype) initWithContentsOfURL: (NSURL *) url
                                options: (NSUInteger) options
                                  error: (NSError **) error;
 
-- (NSXMLDocumentContentKind) documentContentKind;
-- (NSString *) version;
-- (NSString *) characterEncoding;
-- (NSString *) MIMEType;
+@property () NSXMLDocumentContentKind documentContentKind;
+@property (nullable, copy) NSString *version;
+@property (nullable, copy) NSString *characterEncoding;
+@property (nullable, copy) NSString *MIMEType;
 @property (getter=isStandalone) BOOL standalone;
-- (NSXMLElement *) rootElement;
-- (NSXMLDTD *) DTD;
-- (NSString *) URI;
+- (nullable NSXMLElement *) rootElement;
+@property (nullable, strong) NSXMLDTD *DTD;
+@property (nullable, copy) NSString *URI;
 
 - (void) setDocumentContentKind: (NSXMLDocumentContentKind) kind;
-- (void) setCharacterEncoding: (NSString *) encoding;
-- (void) setVersion: (NSString *) version;
-- (void) setMIMEType: (NSString *) mimeType;
+- (void) setCharacterEncoding: (nullable NSString *) encoding;
+- (void) setVersion: (nullable NSString *) version;
+- (void) setMIMEType: (nullable NSString *) mimeType;
 - (void) setRootElement: (NSXMLNode *) element;
-- (void) setDTD: (NSXMLDTD *) dtd;
-- (void) setURI: (NSString *) uri;
+- (void) setDTD: (nullable NSXMLDTD *) dtd;
+- (void) setURI: (nullable NSString *) uri;
 
-- (void) setChildren: (NSArray *) children;
+- (void) setChildren: (nullable NSArray *) children;
 - (void) addChild: (NSXMLNode *) child;
 - (void) insertChild: (NSXMLNode *) child atIndex: (NSUInteger) index;
 - (void) insertChildren: (NSArray *) children atIndex: (NSUInteger) index;
@@ -76,17 +78,19 @@ typedef NSUInteger NSXMLDocumentContentKind;
 
 - (BOOL) validateAndReturnError: (NSError **) error;
 
-- (NSData *) XMLData;
+@property (readonly, copy) NSData *XMLData;
 - (NSData *) XMLDataWithOptions: (NSUInteger) options;
 
-- (id) objectByApplyingXSLT: (NSData *) xslt
-                  arguments: (NSDictionary *) arguments
+- (nullable id) objectByApplyingXSLT: (NSData *) xslt
+                  arguments: (nullable NSDictionary *) arguments
                       error: (NSError **) error;
-- (id) objectByApplyingXSLTAtURL: (NSURL *) url
-                       arguments: (NSDictionary *) arguments
+- (nullable id) objectByApplyingXSLTAtURL: (NSURL *) url
+                       arguments: (nullable NSDictionary *) arguments
                            error: (NSError **) error;
-- (id) objectByApplyingXSLTString: (NSString *) string
-                        arguments: (NSDictionary *) arguments
+- (nullable id) objectByApplyingXSLTString: (NSString *) string
+                        arguments: (nullable NSDictionary *) arguments
                             error: (NSError **) error;
 
 @end
+
+NS_ASSUME_NONNULL_END

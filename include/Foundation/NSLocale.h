@@ -1,5 +1,10 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <CoreFoundation/CFLocale.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
 
 typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
     NSLocaleLanguageDirectionUnknown     = kCFLocaleLanguageDirectionUnknown,
@@ -9,9 +14,9 @@ typedef NS_ENUM(NSUInteger, NSLocaleLanguageDirection) {
     NSLocaleLanguageDirectionBottomToTop = kCFLocaleLanguageDirectionBottomToTop
 };
 
-@class NSArray, NSDictionary, NSString;
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
 
-FOUNDATION_EXPORT NSString * const NSCurrentLocaleDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSCurrentLocaleDidChangeNotification;
 FOUNDATION_EXPORT NSString * const NSLocaleIdentifier;
 FOUNDATION_EXPORT NSString * const NSLocaleLanguageCode;
 FOUNDATION_EXPORT NSString * const NSLocaleCountryCode;
@@ -45,10 +50,11 @@ FOUNDATION_EXPORT NSString * const NSPersianCalendar;
 FOUNDATION_EXPORT NSString * const NSIndianCalendar;
 FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 
+NS_SWIFT_SENDABLE
 @interface NSLocale : NSObject <NSCopying, NSSecureCoding>
 
-- (id)objectForKey:(id)key;
-- (NSString *)displayNameForKey:(id)key value:(id)value;
+- (nullable id)objectForKey:(id)key;
+- (nullable NSString *)displayNameForKey:(id)key value:(id)value;
 
 @end
 
@@ -58,18 +64,18 @@ FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 @property (readonly, copy) NSString *languageCode;
 @property (readonly, copy) NSString *languageIdentifier;
 // Documented as optional (nil without a region); not marked nullable because this header has no nullability annotations at all.
-@property (readonly, copy) NSString *countryCode API_AVAILABLE(macos(10.12), ios(10.0), watchos(3.0), tvos(10.0));
-@property (readonly, copy) NSString *regionCode;
-@property (readonly, copy) NSString *scriptCode;
-@property (readonly, copy) NSString *variantCode;
+@property (nullable, readonly, copy) NSString *countryCode API_AVAILABLE(macos(10.12), ios(10.0), watchos(3.0), tvos(10.0));
+@property (nullable, readonly, copy) NSString *regionCode;
+@property (nullable, readonly, copy) NSString *scriptCode;
+@property (nullable, readonly, copy) NSString *variantCode;
 @property (readonly, copy) NSCharacterSet *exemplarCharacterSet;
 @property (readonly, copy) NSString *calendarIdentifier;
-@property (readonly, copy) NSString *collationIdentifier;
+@property (nullable, readonly, copy) NSString *collationIdentifier;
 @property (readonly) BOOL usesMetricSystem;
 @property (readonly, copy) NSString *decimalSeparator;
 @property (readonly, copy) NSString *groupingSeparator;
 @property (readonly, copy) NSString *currencySymbol;
-@property (readonly, copy) NSString *currencyCode;
+@property (nullable, readonly, copy) NSString *currencyCode;
 @property (readonly, copy) NSString *collatorIdentifier;
 @property (readonly, copy) NSString *quotationBeginDelimiter;
 @property (readonly, copy) NSString *quotationEndDelimiter;
@@ -80,9 +86,9 @@ FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 
 @interface NSLocale (NSLocaleCreation)
 
-+ (id)systemLocale;
-+ (id)currentLocale;
-+ (instancetype)autoupdatingCurrentLocale;
+@property (class, readonly, strong) NSLocale *systemLocale;
+@property (class, readonly, strong) NSLocale *currentLocale;
+@property (class, readonly, strong) NSLocale *autoupdatingCurrentLocale;
 + (instancetype)localeWithLocaleIdentifier:(NSString *)identifier;
 - (instancetype)initWithLocaleIdentifier:(NSString *)string;
 - (id)init;
@@ -92,32 +98,34 @@ FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 @interface NSLocale (NSLocaleDisplayNames)
 
 - (NSString *)localizedStringForLocaleIdentifier:(NSString *)localeIdentifier;
-- (NSString *)localizedStringForLanguageCode:(NSString *)languageCode;
-- (NSString *)localizedStringForCountryCode:(NSString *)countryCode;
-- (NSString *)localizedStringForScriptCode:(NSString *)scriptCode;
-- (NSString *)localizedStringForVariantCode:(NSString *)variantCode;
-- (NSString *)localizedStringForCollationIdentifier:(NSString *)collationIdentifier;
-- (NSString *)localizedStringForCalendarIdentifier:(NSString *)calendarIdentifier;
-- (NSString *)localizedStringForCurrencyCode:(NSString *)currencyCode;
-- (NSString *)localizedStringForCollatorIdentifier:(NSString *)collatorIdentifier;
+- (nullable NSString *)localizedStringForLanguageCode:(NSString *)languageCode;
+- (nullable NSString *)localizedStringForCountryCode:(NSString *)countryCode;
+- (nullable NSString *)localizedStringForScriptCode:(NSString *)scriptCode;
+- (nullable NSString *)localizedStringForVariantCode:(NSString *)variantCode;
+- (nullable NSString *)localizedStringForCollationIdentifier:(NSString *)collationIdentifier;
+- (nullable NSString *)localizedStringForCalendarIdentifier:(NSString *)calendarIdentifier;
+- (nullable NSString *)localizedStringForCurrencyCode:(NSString *)currencyCode;
+- (nullable NSString *)localizedStringForCollatorIdentifier:(NSString *)collatorIdentifier;
 
 @end
 
 @interface NSLocale (NSLocaleGeneralInfo)
 
-+ (NSArray *)availableLocaleIdentifiers;
-+ (NSArray *)ISOLanguageCodes;
-+ (NSArray *)ISOCountryCodes;
-+ (NSArray *)ISOCurrencyCodes;
-+ (NSArray *)commonISOCurrencyCodes;
-+ (NSArray *)preferredLanguages;
-+ (NSDictionary *)componentsFromLocaleIdentifier:(NSString *)string;
-+ (NSString *)localeIdentifierFromComponents:(NSDictionary *)dict;
+@property (class, readonly, copy) NSArray<NSString *> *availableLocaleIdentifiers;
+@property (class, readonly, copy) NSArray<NSString *> *ISOLanguageCodes;
+@property (class, readonly, copy) NSArray<NSString *> *ISOCountryCodes;
+@property (class, readonly, copy) NSArray<NSString *> *ISOCurrencyCodes;
+@property (class, readonly, copy) NSArray<NSString *> *commonISOCurrencyCodes;
+@property (class, readonly, copy) NSArray<NSString *> *preferredLanguages;
++ (NSDictionary<NSString *, NSString *> *)componentsFromLocaleIdentifier:(NSString *)string;
++ (NSString *)localeIdentifierFromComponents:(NSDictionary<NSString *, NSString *> *)dict;
 + (NSString *)canonicalLocaleIdentifierFromString:(NSString *)string;
 + (NSString *)canonicalLanguageIdentifierFromString:(NSString *)string;
-+ (NSString *)localeIdentifierFromWindowsLocaleCode:(uint32_t)lcid;
++ (nullable NSString *)localeIdentifierFromWindowsLocaleCode:(uint32_t)lcid;
 + (uint32_t)windowsLocaleCodeFromLocaleIdentifier:(NSString *)localeIdentifier;
 + (NSLocaleLanguageDirection)characterDirectionForLanguage:(NSString *)isoLangCode;
 + (NSLocaleLanguageDirection)lineDirectionForLanguage:(NSString *)isoLangCode;
 
 @end
+
+NS_ASSUME_NONNULL_END

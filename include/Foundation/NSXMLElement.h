@@ -19,31 +19,34 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSXMLNode.h>
 
-@class NSXMLNode, NSArray, NSError, NSDictionary, NSMutableDictionary,
-        NSMutableArray;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSString, NSXMLNode;
+
+@class NSXMLNode, NSArray<ObjectType>, NSError, NSDictionary<KeyType, ObjectType>, NSMutableDictionary<KeyType, ObjectType>, NSMutableArray<ObjectType>;
 
 @interface NSXMLElement : NSXMLNode <NSCopying>
 
 - (instancetype) initWithName: (NSString *) name;
 - (instancetype) initWithName: (NSString *) name
-                  stringValue: (NSString *) string;
-- (instancetype) initWithName: (NSString *) name URI: (NSString *) uri;
-- (instancetype) initWithXMLString: (NSString *) xml error: (NSError **) error;
+                  stringValue: (nullable NSString *) string;
+- (instancetype) initWithName: (NSString *) name URI: (nullable NSString *) uri;
+- (nullable instancetype) initWithXMLString: (NSString *) xml error: (NSError **) error;
 
-- (NSArray *) attributes;
-- (NSXMLNode *) attributeForLocalName: (NSString *) name URI: (NSString *) uri;
-- (NSXMLNode *) attributeForName: (NSString *) name;
-- (NSArray *) elementsForLocalName: (NSString *) localName
-                               URI: (NSString *) uri;
-- (NSArray *) elementsForName: (NSString *) name;
-- (NSArray *) namespaces;
-- (NSXMLNode *) namespaceForPrefix: (NSString *) prefix;
+@property (nullable, copy) NSArray<NSXMLNode *> *attributes;
+- (nullable NSXMLNode *) attributeForLocalName: (NSString *) name URI: (nullable NSString *) uri;
+- (nullable NSXMLNode *) attributeForName: (NSString *) name;
+- (NSArray<NSXMLElement *> *) elementsForLocalName: (NSString *) localName
+                               URI: (nullable NSString *) uri;
+- (NSArray<NSXMLElement *> *) elementsForName: (NSString *) name;
+@property (nullable, copy) NSArray<NSXMLNode *> *namespaces;
+- (nullable NSXMLNode *) namespaceForPrefix: (NSString *) prefix;
 
-- (void) setAttributes: (NSArray *) attributes;
+- (void) setAttributes: (nullable NSArray<NSXMLNode *> *) attributes;
 - (void) setAttributesAsDictionary: (NSDictionary *) attributes;
 - (void) setAttributesWithDictionary: (NSDictionary *) attributes;
-- (void) setChildren: (NSArray *) children;
-- (void) setNamespaces: (NSArray *) namespaces;
+- (void) setChildren: (nullable NSArray *) children;
+- (void) setNamespaces: (nullable NSArray<NSXMLNode *> *) namespaces;
 
 - (void) addChild: (NSXMLNode *) child;
 - (void) insertChild: (NSXMLNode *) child atIndex: (NSUInteger) index;
@@ -57,9 +60,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) addNamespace: (NSXMLNode *) aNamespace;
 - (void) removeNamespaceForPrefix: (NSString *) prefix;
 
-- (NSXMLNode *) resolveNamespaceForName: (NSString *) name;
-- (NSString *) resolvePrefixForNamespaceURI: (NSString *) uri;
+- (nullable NSXMLNode *) resolveNamespaceForName: (NSString *) name;
+- (nullable NSString *) resolvePrefixForNamespaceURI: (NSString *) uri;
 
 - (void) normalizeAdjacentTextNodesPreservingCDATA: (BOOL) preserve;
 
 @end
+
+NS_ASSUME_NONNULL_END

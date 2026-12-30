@@ -2,7 +2,10 @@
 #import <Foundation/NSZone.h>
 #import <objc/NSObject.h>
 
-@class NSInvocation, NSMethodSignature, NSCoder, NSString, NSEnumerator;
+NS_ASSUME_NONNULL_BEGIN
+
+
+@class NSInvocation, NSMethodSignature, NSCoder, NSString, NSEnumerator<ObjectType>;
 @class Protocol;
 
 @protocol NSCopying
@@ -20,7 +23,7 @@
 @protocol NSCoding
 
 - (void)encodeWithCoder:(NSCoder *)aCoder;
-- (id)initWithCoder:(NSCoder *)aDecoder;
+- (nullable id)initWithCoder:(NSCoder *)aDecoder;
 
 @end
 
@@ -35,9 +38,9 @@
 
 + (NSInteger)version;
 + (void)setVersion:(NSInteger)aVersion;
-- (Class)classForCoder;
-- (id)replacementObjectForCoder:(NSCoder *)aCoder;
-- (id)awakeAfterUsingCoder:(NSCoder *)aDecoder NS_REPLACES_RECEIVER;
+@property (readonly) Class classForCoder;
+- (nullable id)replacementObjectForCoder:(NSCoder *)aCoder;
+- (nullable id)awakeAfterUsingCoder:(NSCoder *)aDecoder NS_REPLACES_RECEIVER;
 
 @end
 
@@ -58,7 +61,7 @@
 @end
 
 @interface NSObject (NSDiscardableContentProxy)
-- (id)autoContentAccessingProxy;
+@property (readonly, strong) id autoContentAccessingProxy;
 @end
 
 FOUNDATION_EXPORT id NSAllocateObject(Class aClass, NSUInteger extraBytes, NSZone *zone) NS_AUTOMATED_REFCOUNT_UNAVAILABLE;
@@ -94,3 +97,5 @@ NS_INLINE id CFBridgingRelease(CFTypeRef CF_CONSUMED X) {
 @interface NSObject (NSObjectLegacyCompletions)
 + (void)poseAsClass:(Class)aClass;
 @end
+
+NS_ASSUME_NONNULL_END

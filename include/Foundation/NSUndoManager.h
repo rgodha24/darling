@@ -18,25 +18,30 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
-@class NSArray, NSMutableArray, NSInvocation;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>;
+
+@class NSArray<ObjectType>, NSMutableArray<ObjectType>, NSInvocation;
 
 enum {
     NSUndoCloseGroupingRunLoopOrdering = 350000,
 };
 
-FOUNDATION_EXPORT NSString *const NSUndoManagerCheckpointNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerCheckpointNotification;
 
-FOUNDATION_EXPORT NSString *const NSUndoManagerDidOpenUndoGroupNotification;
-FOUNDATION_EXPORT NSString *const NSUndoManagerWillCloseUndoGroupNotification;
-FOUNDATION_EXPORT NSString *const NSUndoManagerDidCloseUndoGroupNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerDidOpenUndoGroupNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerWillCloseUndoGroupNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerDidCloseUndoGroupNotification;
 
-FOUNDATION_EXPORT NSString *const NSUndoManagerWillUndoChangeNotification;
-FOUNDATION_EXPORT NSString *const NSUndoManagerDidUndoChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerWillUndoChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerDidUndoChangeNotification;
 
-FOUNDATION_EXPORT NSString *const NSUndoManagerWillRedoChangeNotification;
-FOUNDATION_EXPORT NSString *const NSUndoManagerDidRedoChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerWillRedoChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUndoManagerDidRedoChangeNotification;
 
 @interface NSUndoManager : NSObject {
     NSMutableArray *_undoStack;
@@ -56,7 +61,7 @@ FOUNDATION_EXPORT NSString *const NSUndoManagerDidRedoChangeNotification;
     NS_EXTRA_IVARS_END_IN_SUPER(NSUndoManager)
 }
 
-@property (copy) NSArray *runLoopModes;
+@property (copy) NSArray<NSRunLoopMode> *runLoopModes;
 @property NSUInteger levelsOfUndo;
 @property BOOL groupsByEvent;
 
@@ -81,7 +86,7 @@ FOUNDATION_EXPORT NSString *const NSUndoManagerDidRedoChangeNotification;
 
 - (void) registerUndoWithTarget: (id) target
                        selector: (SEL) selector
-                         object: (id) object;
+                         object: (nullable id) object;
 
 - (void) removeAllActions;
 - (void) removeAllActionsWithTarget: (id) target;
@@ -109,7 +114,6 @@ FOUNDATION_EXPORT NSString *const NSUndoManagerDidRedoChangeNotification;
 typedef NSString * NSUndoManagerUserInfoKey NS_TYPED_EXTENSIBLE_ENUM;
 FOUNDATION_EXPORT NSString * const NSUndoManagerGroupIsDiscardableKey;
 
-NS_ASSUME_NONNULL_BEGIN
 @interface NSUndoManager (NSUndoManagerActionState)
 @property (readonly) NSUInteger undoCount;
 @property (readonly) NSUInteger redoCount;
@@ -120,4 +124,5 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable id)undoActionUserInfoValueForKey:(NSUndoManagerUserInfoKey)key;
 - (nullable id)redoActionUserInfoValueForKey:(NSUndoManagerUserInfoKey)key;
 @end
+
 NS_ASSUME_NONNULL_END

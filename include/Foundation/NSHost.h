@@ -26,11 +26,15 @@
 
 #import	<Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSString;
+
 #if	defined(__cplusplus)
 extern "C" {
 #endif
 
-@class NSString, NSArray, NSSet;
+@class NSString, NSArray<ObjectType>, NSSet<ObjectType>;
 
 /**
  *  Instances of this class encapsulate host information.  Constructors based
@@ -51,7 +55,7 @@ extern "C" {
 /**
  *  Get info for host with given DNS name.
  */
-+ (NSHost*) hostWithName: (NSString*)name;
++ (NSHost*) hostWithName: (nullable NSString*)name;
 
 /**
  *  Get a host object.  Hosts are cached for efficiency.  The address
@@ -91,29 +95,29 @@ extern "C" {
  * If the receiver is the currentHost, returns the default name of the
  * computer, otherwise returns nil.
  */
-@property (readonly, copy) NSString*localizedName;
+@property (nullable, readonly, copy) NSString*localizedName;
 
 /**
  * Return host name.  Chosen arbitrarily if a host has more than one.
  */
-@property (readonly, copy) NSString*name;
+@property (nullable, readonly, copy) NSString*name;
 
 /**
  * Return all known names for host.
  */
-@property (readonly, copy) NSArray*names;
+@property (readonly, copy) NSArray<NSString *> *names;
 
 /**
  * Return host address in "dotted decimal" notation, e.g. "192.42.172.1".
  * Chosen arbitrarily if a host has more than one.
  */
-@property (readonly, copy) NSString*address;
+@property (nullable, readonly, copy) NSString*address;
 
 /**
  * Return all known addresses for host in "dotted decimal" notation,
  * e.g. "192.42.172.1".
  */
-@property (readonly, copy) NSArray*addresses;
+@property (readonly, copy) NSArray<NSString *> *addresses;
 
 @end
 
@@ -132,6 +136,8 @@ extern "C" {
 #if	defined(__cplusplus)
 }
 #endif
+
+NS_ASSUME_NONNULL_END
 
 #endif
 

@@ -36,6 +36,6 @@
 @property (retain, readonly) NSConnection *connection;
 @property (retain, readonly) id conversation;
 @property (retain, readonly) NSInvocation *invocation;
-- (void) replyWithException:(NSException *)exception;
+- (void) replyWithException:(nullable NSException *)exception;
 
 @end

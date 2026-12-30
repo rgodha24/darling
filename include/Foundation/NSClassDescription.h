@@ -26,14 +26,19 @@
 #define __NSClassDescription_h_GNUSTEP_BASE_INCLUDE
 
 #import	<Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import	<Foundation/NSException.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSString;
 
 #if	defined(__cplusplus)
 extern "C" {
 #endif
 
-@class NSArray;
-@class NSDictionary;
+@class NSArray<ObjectType>;
+@class NSDictionary<KeyType, ObjectType>;
 @class NSString;
 
 /**
@@ -42,35 +47,37 @@ extern "C" {
  * again after the notification is (synchronously) processed, allowing
  * descriptions to be registered lazily.
  */
-FOUNDATION_EXPORT NSString* const NSClassDescriptionNeededForClassNotification;
+FOUNDATION_EXPORT NSNotificationName const NSClassDescriptionNeededForClassNotification;
 
 @interface NSClassDescription : NSObject
 
-+ (NSClassDescription*) classDescriptionForClass: (Class)aClass;
++ (nullable NSClassDescription*) classDescriptionForClass: (Class)aClass;
 + (void) invalidateClassDescriptionCache;
 + (void) registerClassDescription: (NSClassDescription*)aDescription
 			 forClass: (Class)aClass;
 
-- (NSArray*) attributeKeys;
-- (NSString*) inverseForRelationshipKey: (NSString*)aKey;
-- (NSArray*) toManyRelationshipKeys;
-- (NSArray*) toOneRelationshipKeys;
+@property (readonly, copy) NSArray<NSString *> *attributeKeys;
+- (nullable NSString*) inverseForRelationshipKey: (NSString*)aKey;
+@property (readonly, copy) NSArray<NSString *> *toManyRelationshipKeys;
+@property (readonly, copy) NSArray<NSString *> *toOneRelationshipKeys;
 
 @end
 
 @interface NSObject (NSClassDescriptionPrimitives)
 
-- (NSArray*) attributeKeys;
+@property (readonly, copy) NSArray<NSString *> *attributeKeys;
 - (NSClassDescription*) classDescription;
-- (NSString*) inverseForRelationshipKey: (NSString*)aKey;
-- (NSArray*) toManyRelationshipKeys;
-- (NSArray*) toOneRelationshipKeys;
+- (nullable NSString*) inverseForRelationshipKey: (NSString*)aKey;
+@property (readonly, copy) NSArray<NSString *> *toManyRelationshipKeys;
+@property (readonly, copy) NSArray<NSString *> *toOneRelationshipKeys;
 
 @end
 
 #if	defined(__cplusplus)
 }
 #endif
+
+NS_ASSUME_NONNULL_END
 
 #endif
 

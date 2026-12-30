@@ -1,13 +1,15 @@
 #import <Foundation/NSObject.h>
 
-@class NSDictionary, NSString, NSURL, NSURLRequest;
+@class NSDictionary<KeyType, ObjectType>, NSString, NSURL, NSURLRequest;
 
 #define NSURLResponseUnknownLength ((long long)-1)
 
 @class NSURLResponseInternal;
 
 NS_ASSUME_NONNULL_BEGIN
+@class NSDictionary<KeyType, ObjectType>, NSString;
 
+NS_SWIFT_SENDABLE
 @interface NSURLResponse : NSObject <NSSecureCoding, NSCopying>
 {
     NSURLResponseInternal *_internal;
@@ -30,7 +32,7 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 + (NSString *)localizedStringForStatusCode:(NSInteger)statusCode;
-- (nullable instancetype)initWithURL:(NSURL *)URL statusCode:(NSInteger)statusCode HTTPVersion:(nullable NSString *)HTTPVersion headerFields:(nullable NSDictionary *)headerFields;
+- (nullable instancetype)initWithURL:(NSURL *)URL statusCode:(NSInteger)statusCode HTTPVersion:(nullable NSString *)HTTPVersion headerFields:(nullable NSDictionary<NSString *, NSString *> *)headerFields;
 @property (readonly) NSInteger statusCode;
 @property (readonly, copy) NSDictionary *allHeaderFields;
 - (nullable NSString *)valueForHTTPHeaderField:(NSString *)field API_AVAILABLE(macos(10.15), ios(13.0), watchos(6.0), tvos(13.0));

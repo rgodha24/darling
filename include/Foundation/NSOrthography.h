@@ -1,7 +1,12 @@
 #import <Foundation/NSObject.h>
 
-@class NSString, NSArray, NSDictionary;
+NS_ASSUME_NONNULL_BEGIN
 
+@class NSArray<ObjectType>, NSString;
+
+@class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>;
+
+NS_SWIFT_SENDABLE
 @interface NSOrthography : NSObject <NSCopying, NSSecureCoding>
 
 @property (readonly) NSString *dominantScript;
@@ -11,8 +16,8 @@
 
 @interface NSOrthography (NSOrthographyExtended)
 
-- (NSArray *)languagesForScript:(NSString *)script;
-- (NSString *)dominantLanguageForScript:(NSString *)script;
+- (nullable NSArray<NSString *> *)languagesForScript:(NSString *)script;
+- (nullable NSString *)dominantLanguageForScript:(NSString *)script;
 
 @property (readonly) NSString *dominantLanguage;
 @property (readonly) NSArray *allScripts;
@@ -30,3 +35,5 @@
 @interface NSOrthography (NSOrthographyDefaults)
 + (instancetype)defaultOrthographyForLanguage:(NSString *)language;
 @end
+
+NS_ASSUME_NONNULL_END

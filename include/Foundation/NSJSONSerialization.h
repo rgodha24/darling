@@ -1,5 +1,9 @@
 #import <Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSData;
+
 @class NSError, NSOutputStream, NSInputStream, NSData;
 
 typedef NS_OPTIONS(NSUInteger, NSJSONReadingOptions) {
@@ -19,9 +23,11 @@ typedef NS_OPTIONS(NSUInteger, NSJSONWritingOptions) {
 @interface NSJSONSerialization : NSObject
 
 + (BOOL)isValidJSONObject:(id)obj;
-+ (NSData *)dataWithJSONObject:(id)obj options:(NSJSONWritingOptions)opt error:(NSError **)error;
-+ (id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)opt error:(NSError **)error;
++ (nullable NSData *)dataWithJSONObject:(id)obj options:(NSJSONWritingOptions)opt error:(NSError **)error;
++ (nullable id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)opt error:(NSError **)error;
 + (NSInteger)writeJSONObject:(id)obj toStream:(NSOutputStream *)stream options:(NSJSONWritingOptions)opt error:(NSError **)error;
-+ (id)JSONObjectWithStream:(NSInputStream *)stream options:(NSJSONReadingOptions)opt error:(NSError **)error;
++ (nullable id)JSONObjectWithStream:(NSInputStream *)stream options:(NSJSONReadingOptions)opt error:(NSError **)error;
 
 @end
+
+NS_ASSUME_NONNULL_END

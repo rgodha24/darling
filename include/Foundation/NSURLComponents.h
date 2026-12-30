@@ -5,6 +5,10 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSURL;
+
 @class NSNumber;
 
 #define _NS_SIDE_NSURLComponents 0, 1,
@@ -15,13 +19,13 @@
 }
 
 - (instancetype)init;
-- (instancetype)initWithURL:(NSURL *)url resolvingAgainstBaseURL:(BOOL)resolve;
-+ (instancetype)componentsWithURL:(NSURL *)url resolvingAgainstBaseURL:(BOOL)resolve;
-- (instancetype)initWithString:(NSString *)string;
-+ (instancetype)componentsWithString:(NSString *)string;
+- (nullable instancetype)initWithURL:(NSURL *)url resolvingAgainstBaseURL:(BOOL)resolve;
++ (nullable instancetype)componentsWithURL:(NSURL *)url resolvingAgainstBaseURL:(BOOL)resolve;
+- (nullable instancetype)initWithString:(NSString *)string;
++ (nullable instancetype)componentsWithString:(NSString *)string;
 
 @property(nullable, readonly, copy) NSURL *URL;
-- (NSURL *)URLRelativeToURL:(NSURL *)baseURL;
+- (nullable NSURL *)URLRelativeToURL:(nullable NSURL *)baseURL;
 @property(nullable, readonly, copy) NSString *string;
 
 @property(nullable, copy) NSString *scheme;
@@ -54,10 +58,10 @@
 
 @end
 
-NS_ASSUME_NONNULL_BEGIN
 @interface NSURLComponents (NSURLComponentsEncodingInvalidCharacters)
 + (nullable instancetype)componentsWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters;
 - (nullable instancetype)initWithString:(NSString *)URLString encodingInvalidCharacters:(BOOL)encodingInvalidCharacters;
 @property (nullable, copy) NSString *encodedHost;
 @end
+
 NS_ASSUME_NONNULL_END

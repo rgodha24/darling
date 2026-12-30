@@ -18,14 +18,18 @@
 */
 
 #import <Foundation/NSBundle.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSObject.h>
 #import <Foundation/NSProgress.h>
 #import <Foundation/NSSet.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @class NSError;
 
-FOUNDATION_EXPORT NSString * const NSBundleResourceRequestLowDiskSpaceNotification;
+FOUNDATION_EXPORT NSNotificationName const NSBundleResourceRequestLowDiskSpaceNotification;
 FOUNDATION_EXPORT double const NSBundleResourceRequestLoadingPriorityUrgent;
 
 // Access to the on-demand resources that carry one of the given tags.
@@ -61,3 +65,5 @@ FOUNDATION_EXPORT double const NSBundleResourceRequestLoadingPriorityUrgent;
 - (void)setPreservationPriority:(double)priority forTags:(NSSet<NSString *> *)tags;
 - (double)preservationPriorityForTag:(NSString *)tag;
 @end
+
+NS_ASSUME_NONNULL_END

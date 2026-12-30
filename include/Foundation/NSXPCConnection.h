@@ -74,22 +74,22 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 @property(readonly, retain) NSXPCListenerEndpoint *endpoint;
 
 #if __BLOCKS__
-@property(copy) void (^invalidationHandler)(void);
+@property(nullable, copy) void (^invalidationHandler)(void);
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-@property(copy) void (^interruptionHandler)(void);
+@property(nullable, copy) void (^interruptionHandler)(void);
 #endif /* __BLOCKS__ */
 
-@property(retain) NSXPCInterface *exportedInterface;
-@property(retain) id exportedObject;
-@property(retain) NSXPCInterface *remoteObjectInterface;
+@property(nullable, retain) NSXPCInterface *exportedInterface;
+@property(nullable, retain) id exportedObject;
+@property(nullable, retain) NSXPCInterface *remoteObjectInterface;
 @property(readonly, retain) id remoteObjectProxy;
 
 @property(readonly) uid_t effectiveUserIdentifier;
 @property(readonly) gid_t effectiveGroupIdentifier;
 @property(readonly) au_asid_t auditSessionIdentifier;
 
-+ (NSXPCConnection *)currentConnection;
++ (nullable NSXPCConnection *)currentConnection;
 
 - (instancetype) initWithListenerEndpoint: (NSXPCListenerEndpoint *) endpoint;
 
@@ -140,7 +140,7 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 - (void)resume;
 - (void)suspend;
 
-@property (assign /* actually weak */) id<NSXPCListenerDelegate> delegate;
+@property (nullable, assign /* actually weak */) id<NSXPCListenerDelegate> delegate;
 @property (readonly, retain) NSXPCListenerEndpoint* endpoint;
 
 @end
@@ -171,3 +171,8 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 - (void)activate;
 @end
 #endif /* !DARLING_NO_LIBDISPATCH */
+
+NS_ASSUME_NONNULL_BEGIN
+
+
+NS_ASSUME_NONNULL_END

@@ -6,14 +6,18 @@
 #import <CoreFoundation/CFNumber.h>
 #import <CoreFoundation/CFSet.h>
 
-@class NSArray, NSMutableArray, NSMutableData, NSData, NSKeyedArchiver, NSKeyedUnarchiver;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSSet<ObjectType>, NSString;
+
+@class NSArray<ObjectType>, NSMutableArray<ObjectType>, NSMutableData, NSData, NSKeyedArchiver, NSKeyedUnarchiver;
 
 @protocol NSKeyedArchiverDelegate <NSObject>
 @optional
 
-- (id)archiver:(NSKeyedArchiver *)archiver willEncodeObject:(id)object;
-- (void)archiver:(NSKeyedArchiver *)archiver didEncodeObject:(id)object;
-- (void)archiver:(NSKeyedArchiver *)archiver willReplaceObject:(id)object withObject:(id)newObject;
+- (nullable id)archiver:(NSKeyedArchiver *)archiver willEncodeObject:(id)object;
+- (void)archiver:(NSKeyedArchiver *)archiver didEncodeObject:(nullable id)object;
+- (void)archiver:(NSKeyedArchiver *)archiver willReplaceObject:(nullable id)object withObject:(nullable id)newObject;
 - (void)archiverWillFinish:(NSKeyedArchiver *)archiver;
 - (void)archiverDidFinish:(NSKeyedArchiver *)archiver;
 
@@ -22,8 +26,8 @@
 @protocol NSKeyedUnarchiverDelegate <NSObject>
 @optional
 
-- (Class)unarchiver:(NSKeyedUnarchiver *)unarchiver cannotDecodeObjectOfClassName:(NSString *)name originalClasses:(NSArray *)classNames;
-- (id)unarchiver:(NSKeyedUnarchiver *)unarchiver didDecodeObject:(id) NS_RELEASES_ARGUMENT object NS_RETURNS_RETAINED;
+- (nullable Class)unarchiver:(NSKeyedUnarchiver *)unarchiver cannotDecodeObjectOfClassName:(NSString *)name originalClasses:(NSArray *)classNames;
+- (nullable id)unarchiver:(NSKeyedUnarchiver *)unarchiver didDecodeObject:(nullable id) NS_RELEASES_ARGUMENT object NS_RETURNS_RETAINED;
 - (void)unarchiver:(NSKeyedUnarchiver *)unarchiver willReplaceObject:(id)object withObject:(id)newObject;
 - (void)unarchiverWillFinish:(NSKeyedUnarchiver *)unarchiver;
 - (void)unarchiverDidFinish:(NSKeyedUnarchiver *)unarchiver;
@@ -55,30 +59,30 @@ typedef const struct __CFKeyedArchiverUID* CFKeyedArchiverUIDRef;
     CFMutableSetRef _visited;
 }
 
-+ (NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error;
++ (nullable NSData *)archivedDataWithRootObject:(id)object requiringSecureCoding:(BOOL)requiresSecureCoding error:(NSError **)error;
 + (NSData *)archivedDataWithRootObject:(id)rootObject;
 + (BOOL)archiveRootObject:(id)rootObject toFile:(NSString *)path;
-+ (void)setClassName:(NSString *)codedName forClass:(Class)cls;
-+ (NSString *)classNameForClass:(Class)cls;
++ (void)setClassName:(nullable NSString *)codedName forClass:(Class)cls;
++ (nullable NSString *)classNameForClass:(Class)cls;
 
 - (id)init;
 - (id)initForWritingWithMutableData:(NSMutableData *)data;
 - (nonnull instancetype)initRequiringSecureCoding:(BOOL)requiresSecureCoding;
-@property (assign) id <NSKeyedArchiverDelegate> delegate;
+@property (nullable, assign) id <NSKeyedArchiverDelegate> delegate;
 @property NSPropertyListFormat outputFormat;
 - (void)finishEncoding;
 @property(readonly, strong) NSData *encodedData;
-- (void)setClassName:(NSString *)codedName forClass:(Class)cls;
-- (NSString *)classNameForClass:(Class)cls;
-- (void)encodeObject:(id)objv forKey:(NSString *)key;
-- (void)encodeConditionalObject:(id)objv forKey:(NSString *)key;
+- (void)setClassName:(nullable NSString *)codedName forClass:(Class)cls;
+- (nullable NSString *)classNameForClass:(Class)cls;
+- (void)encodeObject:(nullable id)objv forKey:(NSString *)key;
+- (void)encodeConditionalObject:(nullable id)objv forKey:(NSString *)key;
 - (void)encodeBool:(BOOL)boolv forKey:(NSString *)key;
 - (void)encodeInt:(int)intv forKey:(NSString *)key;
 - (void)encodeInt32:(int32_t)intv forKey:(NSString *)key;
 - (void)encodeInt64:(int64_t)intv forKey:(NSString *)key;
 - (void)encodeFloat:(float)realv forKey:(NSString *)key;
 - (void)encodeDouble:(double)realv forKey:(NSString *)key;
-- (void)encodeBytes:(const uint8_t *)bytesp length:(NSUInteger)lenv forKey:(NSString *)key;
+- (void)encodeBytes:(nullable const uint8_t *)bytesp length:(NSUInteger)lenv forKey:(NSString *)key;
 
 @property (readwrite) BOOL requiresSecureCoding;
 @end
@@ -106,41 +110,41 @@ typedef struct offsetDataStruct offsetDataStruct;
     CFMutableDictionaryRef _reservedDictionary;
 }
 
-+ (id)unarchivedObjectOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error
++ (nullable id)unarchivedObjectOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error
     NS_SWIFT_NAME(__unarchivedObject(ofClass:fromData:)) NS_REFINED_FOR_SWIFT;
-+ (id)unarchivedObjectOfClasses:(NSSet<Class> *)classes fromData:(NSData *)data error:(NSError **)error
++ (nullable id)unarchivedObjectOfClasses:(NSSet<Class> *)classes fromData:(NSData *)data error:(NSError **)error
     NS_SWIFT_NAME(__unarchivedObject(ofClasses:fromData:)) NS_REFINED_FOR_SWIFT;
-+ (id)unarchiveObjectWithData:(NSData *)data;
-+ (id)unarchiveObjectWithFile:(NSString *)path;
++ (nullable id)unarchiveObjectWithData:(NSData *)data;
++ (nullable id)unarchiveObjectWithFile:(NSString *)path;
 - (id)initForReadingWithData:(NSData *)data;
-- (id)initForReadingFromData:(NSData *)data error:(NSError **)error;
+- (nullable id)initForReadingFromData:(NSData *)data error:(NSError **)error;
 @property (readwrite) BOOL requiresSecureCoding;
 @property NSDecodingFailurePolicy decodingFailurePolicy API_AVAILABLE(macos(10.11), ios(9.0), watchos(2.0), tvos(9.0));
-@property (readonly, copy) NSError *error;
+@property (nullable, readonly, copy) NSError *error;
 - (void)failWithError:(NSError *)error;
-@property (assign) id <NSKeyedUnarchiverDelegate> delegate;
+@property (nullable, assign) id <NSKeyedUnarchiverDelegate> delegate;
 - (void)finishDecoding;
-+ (void)setClass:(Class)cls forClassName:(NSString *)codedName;
-- (void)setClass:(Class)cls forClassName:(NSString *)codedName;
-+ (Class)classForClassName:(NSString *)codedName;
-- (Class)classForClassName:(NSString *)codedName;
++ (void)setClass:(nullable Class)cls forClassName:(NSString *)codedName;
+- (void)setClass:(nullable Class)cls forClassName:(NSString *)codedName;
++ (nullable Class)classForClassName:(NSString *)codedName;
+- (nullable Class)classForClassName:(NSString *)codedName;
 - (BOOL)containsValueForKey:(NSString *)key;
-- (id)decodeObjectForKey:(NSString *)key;
+- (nullable id)decodeObjectForKey:(NSString *)key;
 - (BOOL)decodeBoolForKey:(NSString *)key;
 - (int)decodeIntForKey:(NSString *)key;
 - (int32_t)decodeInt32ForKey:(NSString *)key;
 - (int64_t)decodeInt64ForKey:(NSString *)key;
 - (float)decodeFloatForKey:(NSString *)key;
 - (double)decodeDoubleForKey:(NSString *)key;
-- (const uint8_t *)decodeBytesForKey:(NSString *)key returnedLength:(NSUInteger *)lengthp NS_RETURNS_INNER_POINTER;
+- (nullable const uint8_t *)decodeBytesForKey:(NSString *)key returnedLength:(nullable NSUInteger *)lengthp NS_RETURNS_INNER_POINTER;
 
 @end
 
 @interface NSObject (NSKeyedArchiverObjectSubstitution)
 
-+ (NSArray *)classFallbacksForKeyedArchiver;
-- (Class)classForKeyedArchiver;
-- (id)replacementObjectForKeyedArchiver:(NSKeyedArchiver *)archiver;
++ (NSArray<NSString *> *)classFallbacksForKeyedArchiver;
+@property (readonly) Class classForKeyedArchiver;
+- (nullable id)replacementObjectForKeyedArchiver:(NSKeyedArchiver *)archiver;
 
 @end
 
@@ -151,9 +155,11 @@ typedef struct offsetDataStruct offsetDataStruct;
 @end
 
 @interface NSKeyedUnarchiver (NSUnarchivingOfCollections)
-+ (id)unarchiveTopLevelObjectWithData:(NSData *)data error:(NSError **)error;
-+ (NSArray *)unarchivedArrayOfObjectsOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error;
-+ (NSArray *)unarchivedArrayOfObjectsOfClasses:(NSSet *)classes fromData:(NSData *)data error:(NSError **)error;
-+ (NSDictionary *)unarchivedDictionaryWithKeysOfClass:(Class)keyCls objectsOfClass:(Class)valueCls fromData:(NSData *)data error:(NSError **)error;
-+ (NSDictionary *)unarchivedDictionaryWithKeysOfClasses:(NSSet *)keyClasses objectsOfClasses:(NSSet *)valueClasses fromData:(NSData *)data error:(NSError **)error;
++ (nullable id)unarchiveTopLevelObjectWithData:(NSData *)data error:(NSError **)error;
++ (nullable NSArray *)unarchivedArrayOfObjectsOfClass:(Class)cls fromData:(NSData *)data error:(NSError **)error;
++ (nullable NSArray *)unarchivedArrayOfObjectsOfClasses:(NSSet<Class> *)classes fromData:(NSData *)data error:(NSError **)error;
++ (nullable NSDictionary *)unarchivedDictionaryWithKeysOfClass:(Class)keyCls objectsOfClass:(Class)valueCls fromData:(NSData *)data error:(NSError **)error;
++ (nullable NSDictionary *)unarchivedDictionaryWithKeysOfClasses:(NSSet<Class> *)keyClasses objectsOfClasses:(NSSet<Class> *)valueClasses fromData:(NSData *)data error:(NSError **)error;
 @end
+
+NS_ASSUME_NONNULL_END

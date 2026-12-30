@@ -2,19 +2,25 @@
 #import <Foundation/NSRange.h>
 #import <Foundation/NSDate.h>
 
-@class NSString, NSArray, NSDictionary, NSDate, NSTimeZone, NSOrthography, NSURL, NSRegularExpression;
+NS_ASSUME_NONNULL_BEGIN
 
-FOUNDATION_EXPORT NSString * const NSTextCheckingNameKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingJobTitleKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingOrganizationKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingStreetKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingCityKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingStateKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingZIPKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingCountryKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingPhoneKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingAirlineKey;
-FOUNDATION_EXPORT NSString * const NSTextCheckingFlightKey;
+typedef NSString *NSTextCheckingKey NS_TYPED_EXTENSIBLE_ENUM;
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
+
+@class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSDate, NSTimeZone, NSOrthography, NSURL, NSRegularExpression;
+
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingNameKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingJobTitleKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingOrganizationKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingStreetKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingCityKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingStateKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingZIPKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingCountryKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingPhoneKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingAirlineKey;
+FOUNDATION_EXPORT NSTextCheckingKey const NSTextCheckingFlightKey;
 
 typedef NS_OPTIONS(uint64_t, NSTextCheckingType) {
     NSTextCheckingTypeOrthography        = 1ULL << 0,
@@ -38,6 +44,7 @@ typedef NS_OPTIONS(uint64_t, NSTextCheckingTypes) {
     NSTextCheckingAllTypes       = (NSTextCheckingAllSystemTypes | NSTextCheckingAllCustomTypes)
 };
 
+NS_SWIFT_SENDABLE
 @interface NSTextCheckingResult : NSObject <NSCopying, NSSecureCoding>
 
 @property (readonly) NSTextCheckingType resultType;
@@ -47,17 +54,17 @@ typedef NS_OPTIONS(uint64_t, NSTextCheckingTypes) {
 
 @interface NSTextCheckingResult (NSTextCheckingResultOptional)
 
-@property (readonly) NSOrthography *orthography;
-@property (readonly) NSArray *grammarDetails;
-@property (readonly) NSDate *date;
-@property (readonly) NSTimeZone *timeZone;
+@property (nullable, readonly) NSOrthography *orthography;
+@property (nullable, readonly) NSArray<NSDictionary<NSString *, id> *> *grammarDetails;
+@property (nullable, readonly) NSDate *date;
+@property (nullable, readonly) NSTimeZone *timeZone;
 @property (readonly) NSTimeInterval duration;
-@property (readonly) NSDictionary *components;
-@property (readonly) NSURL *URL;
-@property (readonly) NSString *replacementString;
-@property (readonly) NSRegularExpression *regularExpression;
-@property (readonly) NSString *phoneNumber;
-@property (readonly) NSDictionary *addressComponents;
+@property (nullable, readonly) NSDictionary<NSTextCheckingKey, NSString *> *components;
+@property (nullable, readonly) NSURL *URL;
+@property (nullable, readonly) NSString *replacementString;
+@property (nullable, readonly) NSRegularExpression *regularExpression;
+@property (nullable, readonly) NSString *phoneNumber;
+@property (nullable, readonly) NSDictionary<NSTextCheckingKey, NSString *> *addressComponents;
 @property (readonly) NSUInteger numberOfRanges;
 
 - (NSRange)rangeAtIndex:(NSUInteger)idx;
@@ -84,3 +91,5 @@ typedef NS_OPTIONS(uint64_t, NSTextCheckingTypes) {
 + (NSTextCheckingResult *)transitInformationCheckingResultWithRange:(NSRange)range components:(NSDictionary *)components;
 
 @end
+
+NS_ASSUME_NONNULL_END

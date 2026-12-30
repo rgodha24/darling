@@ -1,9 +1,13 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSRange.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef struct RangeList RangeList;
 typedef struct NSIndexSetCache NSIndexSetCache;
 
+NS_SWIFT_SENDABLE
 @interface NSIndexSet : NSObject <NSCopying, NSMutableCopying, NSSecureCoding>
 {
 @package
@@ -87,6 +91,7 @@ typedef struct NSIndexSetCache NSIndexSetCache;
 
 @end
 
+NS_SWIFT_NONSENDABLE
 @interface NSMutableIndexSet : NSIndexSet
 
 - (void)addIndexes:(NSIndexSet *)indexSet;
@@ -99,3 +104,5 @@ typedef struct NSIndexSetCache NSIndexSetCache;
 - (void)shiftIndexesStartingAtIndex:(NSUInteger)index by:(NSInteger)delta;
 
 @end
+
+NS_ASSUME_NONNULL_END

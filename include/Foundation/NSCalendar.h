@@ -1,7 +1,12 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSRange.h>
 #import <Foundation/NSDate.h>
 #import <CoreFoundation/CFCalendar.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDate, NSString;
 
 @class NSDateComponents, NSLocale, NSTimeZone, NSString;
 
@@ -70,7 +75,7 @@ enum {
 
 typedef NSString *NSCalendarIdentifier;
 
-FOUNDATION_EXPORT NSString * const NSCalendarDayChangedNotification;
+FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification;
 
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierGregorian;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierISO8601;
@@ -102,14 +107,14 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 
 @interface NSCalendar : NSObject <NSCopying, NSSecureCoding>
 
-+ (id)currentCalendar;
-+ (id)autoupdatingCurrentCalendar;
+@property (class, readonly, strong) NSCalendar *currentCalendar;
+@property (class, readonly, strong) NSCalendar *autoupdatingCurrentCalendar;
 // Documented as optional (nil for an unknown identifier); not marked nullable because this header has no nullability annotations at all.
-+ (NSCalendar *)calendarWithIdentifier:(NSCalendarIdentifier)calendarIdentifierConstant API_AVAILABLE(macos(10.9), ios(8.0), watchos(2.0), tvos(9.0));
++ (nullable NSCalendar *)calendarWithIdentifier:(NSCalendarIdentifier)calendarIdentifierConstant API_AVAILABLE(macos(10.9), ios(8.0), watchos(2.0), tvos(9.0));
 
-- (id)initWithCalendarIdentifier:(NSCalendarIdentifier)ident;
+- (nullable id)initWithCalendarIdentifier:(NSCalendarIdentifier)ident;
 @property (readonly, copy) NSCalendarIdentifier calendarIdentifier;
-@property (copy) NSLocale *locale;
+@property (nullable, copy) NSLocale *locale;
 @property (copy) NSTimeZone *timeZone;
 @property NSUInteger firstWeekday;
 @property NSUInteger minimumDaysInFirstWeek;
@@ -117,17 +122,17 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 - (NSRange)maximumRangeOfUnit:(NSCalendarUnit)unit;
 - (NSRange)rangeOfUnit:(NSCalendarUnit)smaller inUnit:(NSCalendarUnit)larger forDate:(NSDate *)date;
 - (NSUInteger)ordinalityOfUnit:(NSCalendarUnit)smaller inUnit:(NSCalendarUnit)larger forDate:(NSDate *)date;
-- (BOOL)rangeOfUnit:(NSCalendarUnit)unit startDate:(NSDate **)datep interval:(NSTimeInterval *)tip forDate:(NSDate *)date;
-- (NSDate *)dateFromComponents:(NSDateComponents *)comps;
-- (NSDateComponents *)components:(NSUInteger)unitFlags fromDate:(NSDate *)date;
+- (BOOL)rangeOfUnit:(NSCalendarUnit)unit startDate:(NSDate ** _Nullable)datep interval:(nullable NSTimeInterval *)tip forDate:(NSDate *)date;
+- (nullable NSDate *)dateFromComponents:(NSDateComponents *)comps;
+- (NSDateComponents *)components:(NSCalendarUnit)unitFlags fromDate:(NSDate *)date;
 - (NSInteger)component:(NSCalendarUnit)unit fromDate:(NSDate *)date;
-- (NSDate *)dateByAddingComponents:(NSDateComponents *)comps toDate:(NSDate *)date options:(NSUInteger)opts;
-- (NSDate *)dateByAddingUnit:(NSCalendarUnit)unit value:(NSInteger)value toDate:(NSDate *)date options:(NSCalendarOptions)options;
-- (NSDateComponents *)components:(NSUInteger)unitFlags fromDate:(NSDate *)startingDate toDate:(NSDate *)resultDate options:(NSUInteger)opts;
+- (nullable NSDate *)dateByAddingComponents:(NSDateComponents *)comps toDate:(NSDate *)date options:(NSCalendarOptions)opts;
+- (nullable NSDate *)dateByAddingUnit:(NSCalendarUnit)unit value:(NSInteger)value toDate:(NSDate *)date options:(NSCalendarOptions)options;
+- (NSDateComponents *)components:(NSCalendarUnit)unitFlags fromDate:(NSDate *)startingDate toDate:(NSDate *)resultDate options:(NSCalendarOptions)opts;
 // Documented as optional (nil for values that make no date); not marked nullable, see +calendarWithIdentifier:.
-- (NSDate *)dateWithEra:(NSInteger)era year:(NSInteger)year month:(NSInteger)month day:(NSInteger)day hour:(NSInteger)hour minute:(NSInteger)minute second:(NSInteger)second nanosecond:(NSInteger)nanosecond API_AVAILABLE(macos(10.9), ios(8.0), watchos(2.0), tvos(9.0));
+- (nullable NSDate *)dateWithEra:(NSInteger)era year:(NSInteger)year month:(NSInteger)month day:(NSInteger)day hour:(NSInteger)hour minute:(NSInteger)minute second:(NSInteger)second nanosecond:(NSInteger)nanosecond API_AVAILABLE(macos(10.9), ios(8.0), watchos(2.0), tvos(9.0));
 
-@property (readonly, copy) NSArray *eraSymbols;
+@property (readonly, copy) NSArray<NSString *> *eraSymbols;
 @property (readonly, copy) NSArray *longEraSymbols;
 @property (readonly, copy) NSArray *monthSymbols;
 @property (readonly, copy) NSArray *shortMonthSymbols;
@@ -147,10 +152,10 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 @property (readonly, copy) NSArray *shortStandaloneQuarterSymbols;
 @property (readonly, copy) NSString *AMSymbol;
 @property (readonly, copy) NSString *PMSymbol;
-- (void)getEra:(NSInteger *)eraValuePointer year:(NSInteger *)yearValuePointer month:(NSInteger *)monthValuePointer day:(NSInteger *)dayValuePointer fromDate:(NSDate *)date;
-- (void)getEra:(NSInteger *)eraValuePointer yearForWeekOfYear:(NSInteger *)yearValuePointer weekOfYear:(NSInteger *)weekValuePointer weekday:(NSInteger *)weekdayValuePointer fromDate:(NSDate *)date;
-- (void)getHour:(NSInteger *)hourValuePointer minute:(NSInteger *)minuteValuePointer second:(NSInteger *)secondValuePointer nanosecond:(NSInteger *)nanosecondValuePointer fromDate:(NSDate *)date;
-- (NSDate *)dateWithEra:(NSInteger)eraValue yearForWeekOfYear:(NSInteger)yearValue weekOfYear:(NSInteger)weekValue weekday:(NSInteger)weekdayValue hour:(NSInteger)hourValue minute:(NSInteger)minuteValue second:(NSInteger)secondValue nanosecond:(NSInteger)nanosecondValue;
+- (void)getEra:(nullable NSInteger *)eraValuePointer year:(nullable NSInteger *)yearValuePointer month:(nullable NSInteger *)monthValuePointer day:(nullable NSInteger *)dayValuePointer fromDate:(NSDate *)date;
+- (void)getEra:(nullable NSInteger *)eraValuePointer yearForWeekOfYear:(nullable NSInteger *)yearValuePointer weekOfYear:(nullable NSInteger *)weekValuePointer weekday:(nullable NSInteger *)weekdayValuePointer fromDate:(NSDate *)date;
+- (void)getHour:(nullable NSInteger *)hourValuePointer minute:(nullable NSInteger *)minuteValuePointer second:(nullable NSInteger *)secondValuePointer nanosecond:(nullable NSInteger *)nanosecondValuePointer fromDate:(NSDate *)date;
+- (nullable NSDate *)dateWithEra:(NSInteger)eraValue yearForWeekOfYear:(NSInteger)yearValue weekOfYear:(NSInteger)weekValue weekday:(NSInteger)weekdayValue hour:(NSInteger)hourValue minute:(NSInteger)minuteValue second:(NSInteger)secondValue nanosecond:(NSInteger)nanosecondValue;
 - (NSDate *)startOfDayForDate:(NSDate *)date;
 - (NSDateComponents *)componentsInTimeZone:(NSTimeZone *)timezone fromDate:(NSDate *)date;
 - (NSComparisonResult)compareDate:(NSDate *)date1 toDate:(NSDate *)date2 toUnitGranularity:(NSCalendarUnit)unit;
@@ -160,25 +165,25 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 - (BOOL)isDateInYesterday:(NSDate *)date;
 - (BOOL)isDateInTomorrow:(NSDate *)date;
 - (BOOL)isDateInWeekend:(NSDate *)date;
-- (BOOL)rangeOfWeekendStartDate:(NSDate **)datep interval:(NSTimeInterval *)tip containingDate:(NSDate *)date;
-- (BOOL)nextWeekendStartDate:(NSDate **)datep interval:(NSTimeInterval *)tip options:(NSCalendarOptions)options afterDate:(NSDate *)date;
+- (BOOL)rangeOfWeekendStartDate:(NSDate ** _Nullable)datep interval:(nullable NSTimeInterval *)tip containingDate:(NSDate *)date;
+- (BOOL)nextWeekendStartDate:(NSDate ** _Nullable)datep interval:(nullable NSTimeInterval *)tip options:(NSCalendarOptions)options afterDate:(NSDate *)date;
 - (NSDateComponents *)components:(NSCalendarUnit)unitFlags fromDateComponents:(NSDateComponents *)startingDateComp toDateComponents:(NSDateComponents *)resultDateComp options:(NSCalendarOptions)options;
 #if __BLOCKS__
 - (void)enumerateDatesStartingAfterDate:(NSDate *)start matchingComponents:(NSDateComponents *)comps options:(NSCalendarOptions)opts usingBlock:(void (^)(NSDate *date, BOOL exactMatch, BOOL *stop))block;
 #endif /* __BLOCKS__ */
-- (NSDate *)nextDateAfterDate:(NSDate *)date matchingComponents:(NSDateComponents *)comps options:(NSCalendarOptions)options;
-- (NSDate *)nextDateAfterDate:(NSDate *)date matchingUnit:(NSCalendarUnit)unit value:(NSInteger)value options:(NSCalendarOptions)options;
-- (NSDate *)nextDateAfterDate:(NSDate *)date matchingHour:(NSInteger)hourValue minute:(NSInteger)minuteValue second:(NSInteger)secondValue options:(NSCalendarOptions)options;
-- (NSDate *)dateBySettingUnit:(NSCalendarUnit)unit value:(NSInteger)v ofDate:(NSDate *)date options:(NSCalendarOptions)opts;
-- (NSDate *)dateBySettingHour:(NSInteger)h minute:(NSInteger)m second:(NSInteger)s ofDate:(NSDate *)date options:(NSCalendarOptions)opts;
+- (nullable NSDate *)nextDateAfterDate:(NSDate *)date matchingComponents:(NSDateComponents *)comps options:(NSCalendarOptions)options;
+- (nullable NSDate *)nextDateAfterDate:(NSDate *)date matchingUnit:(NSCalendarUnit)unit value:(NSInteger)value options:(NSCalendarOptions)options;
+- (nullable NSDate *)nextDateAfterDate:(NSDate *)date matchingHour:(NSInteger)hourValue minute:(NSInteger)minuteValue second:(NSInteger)secondValue options:(NSCalendarOptions)options;
+- (nullable NSDate *)dateBySettingUnit:(NSCalendarUnit)unit value:(NSInteger)v ofDate:(NSDate *)date options:(NSCalendarOptions)opts;
+- (nullable NSDate *)dateBySettingHour:(NSInteger)h minute:(NSInteger)m second:(NSInteger)s ofDate:(NSDate *)date options:(NSCalendarOptions)opts;
 - (BOOL)date:(NSDate *)date matchesComponents:(NSDateComponents *)components;
 
 @end
 
 @interface NSDateComponents : NSObject <NSCopying, NSSecureCoding>
 
-@property (copy) NSCalendar *calendar;
-@property (copy) NSTimeZone *timeZone;
+@property (nullable, copy) NSCalendar *calendar;
+@property (nullable, copy) NSTimeZone *timeZone;
 @property NSInteger era;
 @property NSInteger year;
 @property NSInteger month;
@@ -198,7 +203,7 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 @property NSInteger yearForWeekOfYear;
 @property (getter=isLeapMonth) BOOL leapMonth;
 - (void)setWeek:(NSInteger)week;
-@property (readonly, copy) NSDate *date;
+@property (nullable, readonly, copy) NSDate *date;
 
 @end
 
@@ -210,3 +215,5 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 @property (getter=isRepeatedDay) BOOL repeatedDay;
 
 @end
+
+NS_ASSUME_NONNULL_END

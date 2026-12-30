@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSURL, NSCachedURLResponse, NSData, NSError;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSCachedURLResponse, NSData, NSError, NSInputStream, NSOperationQueue, NSURLRequest, NSURLResponse;
+
+@class NSArray<ObjectType>, NSURL, NSCachedURLResponse, NSData, NSError;
 @class NSURLAuthenticationChallenge, NSURLRequest, NSURLResponse;
 @class NSRunLoop, NSInputStream, NSURLProtectionSpace, NSOperationQueue;
 
@@ -13,17 +17,17 @@
     NSURLConnectionInternal *_internal;
 }
 
-+ (NSURLConnection*)connectionWithRequest:(NSURLRequest *)request delegate:(id<NSURLConnectionDelegate>)delegate;
++ (nullable NSURLConnection *)connectionWithRequest:(NSURLRequest *)request delegate:(nullable id<NSURLConnectionDelegate>)delegate;
 + (BOOL)canHandleRequest:(NSURLRequest *)request;
-- (id)initWithRequest:(NSURLRequest *)request delegate:(id<NSURLConnectionDelegate>)delegate startImmediately:(BOOL)startImmediately;
-- (id)initWithRequest:(NSURLRequest *)request delegate:(id<NSURLConnectionDelegate>)delegate;
-- (NSURLRequest *)originalRequest;
-- (NSURLRequest *)currentRequest;
+- (nullable id)initWithRequest:(NSURLRequest *)request delegate:(nullable id<NSURLConnectionDelegate>)delegate startImmediately:(BOOL)startImmediately;
+- (nullable id)initWithRequest:(NSURLRequest *)request delegate:(nullable id<NSURLConnectionDelegate>)delegate;
+@property (readonly, strong) NSURLRequest *originalRequest;
+@property (readonly, strong) NSURLRequest *currentRequest;
 - (void)start;
 - (void)cancel;
 - (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
 - (void)unscheduleFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (void)setDelegateQueue:(NSOperationQueue*)queue;
+- (void)setDelegateQueue:(nullable NSOperationQueue*)queue;
 
 @end
 
@@ -43,12 +47,12 @@
 @protocol NSURLConnectionDataDelegate <NSURLConnectionDelegate>
 @optional
 
-- (NSURLRequest *)connection:(NSURLConnection *)connection willSendRequest:(NSURLRequest *)request redirectResponse:(NSURLResponse *)response;
+- (nullable NSURLRequest *)connection:(NSURLConnection *)connection willSendRequest:(NSURLRequest *)request redirectResponse:(nullable NSURLResponse *)response;
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response;
 - (void)connection:(NSURLConnection *)connection didReceiveData:(NSData *)data;
-- (NSInputStream *)connection:(NSURLConnection *)connection needNewBodyStream:(NSURLRequest *)request;
+- (nullable NSInputStream *)connection:(NSURLConnection *)connection needNewBodyStream:(NSURLRequest *)request;
 - (void)connection:(NSURLConnection *)connection didSendBodyData:(NSInteger)bytesWritten totalBytesWritten:(NSInteger)totalBytesWritten totalBytesExpectedToWrite:(NSInteger)totalBytesExpectedToWrite;
-- (NSCachedURLResponse *)connection:(NSURLConnection *)connection willCacheResponse:(NSCachedURLResponse *)cachedResponse;
+- (nullable NSCachedURLResponse *)connection:(NSURLConnection *)connection willCacheResponse:(NSCachedURLResponse *)cachedResponse;
 - (void)connectionDidFinishLoading:(NSURLConnection *)connection;
 
 @end
@@ -67,7 +71,7 @@
 
 @interface NSURLConnection (NSURLConnectionSynchronousLoading)
 
-+ (NSData *)sendSynchronousRequest:(NSURLRequest *)request returningResponse:(NSURLResponse **)response error:(NSError **)error;
++ (nullable NSData *)sendSynchronousRequest:(NSURLRequest *)request returningResponse:(NSURLResponse * _Nullable * _Nullable)response error:(NSError **)error;
 
 @end
 
@@ -75,7 +79,9 @@
 @interface NSURLConnection (NSURLConnectionQueuedLoading)
 
 #if __BLOCKS__
-+ (void)sendAsynchronousRequest:(NSURLRequest *)request queue:(NSOperationQueue *)queue completionHandler:(void (^)(NSURLResponse *, NSData *, NSError *)) handler;
++ (void)sendAsynchronousRequest:(NSURLRequest *)request queue:(NSOperationQueue *)queue completionHandler:(void (^)(NSURLResponse * _Nullable response, NSData * _Nullable data, NSError * _Nullable connectionError)) handler;
 #endif /* __BLOCKS__ */
 @end
 #endif
+
+NS_ASSUME_NONNULL_END

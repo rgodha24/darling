@@ -2,6 +2,10 @@
 #import <Foundation/NSURLCache.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSCachedURLResponse, NSURLRequest;
+
 @class NSCachedURLResponse, NSError, NSMutableURLRequest, NSURLAuthenticationChallenge;
 @class NSURLConnection, NSURLProtocol, NSURLRequest, NSURLResponse;
 
@@ -30,16 +34,18 @@
 + (BOOL)canInitWithRequest:(NSURLRequest *)request;
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request;
 + (BOOL)requestIsCacheEquivalent:(NSURLRequest *)a toRequest:(NSURLRequest *)b;
-+ (id)propertyForKey:(NSString *)key inRequest:(NSURLRequest *)request;
++ (nullable id)propertyForKey:(NSString *)key inRequest:(NSURLRequest *)request;
 + (void)setProperty:(id)value forKey:(NSString *)key inRequest:(NSMutableURLRequest *)request;
 + (void)removePropertyForKey:(NSString *)key inRequest:(NSMutableURLRequest *)request;
 + (BOOL)registerClass:(Class)protocolClass;
 + (void)unregisterClass:(Class)protocolClass;
-- (id)initWithRequest:(NSURLRequest *)request cachedResponse:(NSCachedURLResponse *)cachedResponse client:(id <NSURLProtocolClient>)client;
-- (id <NSURLProtocolClient>)client;
-- (NSURLRequest *)request;
-- (NSCachedURLResponse *)cachedResponse;
+- (id)initWithRequest:(NSURLRequest *)request cachedResponse:(nullable NSCachedURLResponse *)cachedResponse client:(nullable id <NSURLProtocolClient>)client;
+@property (readonly, nullable, strong) id <NSURLProtocolClient> client;
+@property (readonly, strong) NSURLRequest *request;
+@property (readonly, nullable, strong) NSCachedURLResponse *cachedResponse;
 - (void)startLoading;
 - (void)stopLoading;
 
 @end
+
+NS_ASSUME_NONNULL_END

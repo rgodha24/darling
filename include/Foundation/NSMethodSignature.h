@@ -1,6 +1,9 @@
 #import <Foundation/NSObject.h>
 #import <CoreFoundation/CFString.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef struct {
     NSUInteger size;
     NSUInteger alignment;
@@ -17,7 +20,7 @@ typedef struct {
     BOOL _stret;
 }
 
-+ (NSMethodSignature *)signatureWithObjCTypes:(const char *)types;
++ (nullable NSMethodSignature *)signatureWithObjCTypes:(const char *)types;
 - (NSUInteger)numberOfArguments;
 - (const char *)getArgumentTypeAtIndex:(NSUInteger)idx NS_RETURNS_INNER_POINTER;
 - (NSUInteger)frameLength;
@@ -34,3 +37,5 @@ typedef struct {
 - (NSMethodSignature*)_signatureForBlockAtArgumentIndex: (NSUInteger)index;
 - (Class)_classForObjectAtArgumentIndex: (NSUInteger)index;
 @end
+
+NS_ASSUME_NONNULL_END

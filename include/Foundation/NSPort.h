@@ -2,6 +2,9 @@
 #import <Foundation/NSRunLoop.h>
 #import <Foundation/NSNotification.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef int NSSocketNativeHandle;
 
 typedef NS_OPTIONS(NSUInteger, NSMachPortOptions) {
@@ -10,7 +13,7 @@ typedef NS_OPTIONS(NSUInteger, NSMachPortOptions) {
     NSMachPortDeallocateReceiveRight = (1UL << 1)
 };
 
-@class NSRunLoop, NSMutableArray, NSDate, NSConnection, NSPortMessage, NSData;
+@class NSRunLoop, NSMutableArray<ObjectType>, NSDate, NSConnection, NSPortMessage, NSData;
 
 @protocol NSMachPortDelegate;
 
@@ -80,8 +83,8 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
 - (id) initWithMachPort: (uint32_t) machPort options: (NSMachPortOptions) options;
 - (uint32_t) machPort;
 
-- (void) setDelegate: (id<NSMachPortDelegate>) anObject;
-- (id <NSMachPortDelegate>)delegate;
+- (void) setDelegate: (nullable id<NSMachPortDelegate>) anObject;
+- (nullable id <NSMachPortDelegate>)delegate;
 - (void)scheduleInRunLoop:(NSRunLoop *)runLoop forMode:(NSString *)mode;
 - (void)removeFromRunLoop:(NSRunLoop *)runLoop forMode:(NSString *)mode;
 
@@ -94,4 +97,8 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
 
 
 // For compatibility, also import concrete port types.
+NS_ASSUME_NONNULL_END
 #import <Foundation/NSSocketPort.h>
+NS_ASSUME_NONNULL_BEGIN
+
+NS_ASSUME_NONNULL_END

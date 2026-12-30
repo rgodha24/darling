@@ -1,9 +1,12 @@
 #import <Foundation/NSObject.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 #if !defined(__FOUNDATION_NSPOINTERFUNCTIONS__)
 #define __FOUNDATION_NSPOINTERFUNCTIONS__ 1
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSPointerFunctionsOptions) {
     NSPointerFunctionsStrongMemory             = (0UL << 0),
     NSPointerFunctionsZeroingWeakMemory        = (1UL << 0),
     NSPointerFunctionsOpaqueMemory             = (2UL << 0),
@@ -18,8 +21,6 @@ enum {
     NSPointerFunctionsIntegerPersonality       = (5UL << 8),
     NSPointerFunctionsCopyIn                   = (1UL << 16)
 };
-
-typedef NSUInteger NSPointerFunctionsOptions;
 
 @interface NSPointerFunctions : NSObject <NSCopying>
 
@@ -37,3 +38,5 @@ typedef NSUInteger NSPointerFunctionsOptions;
 @end
 
 #endif
+
+NS_ASSUME_NONNULL_END

@@ -21,6 +21,10 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSDictionary<KeyType, ObjectType>, NSString;
+
 @class NSOperationQueue;
 
 typedef NSString * NSDistributedNotificationCenterType NS_EXTENSIBLE_STRING_ENUM;
@@ -55,8 +59,8 @@ typedef NS_OPTIONS(NSUInteger, NSDistributedNotificationOptions) {
 
 - (void)addObserver:(id)observer
 	selector:(SEL)selector
-	name:(NSNotificationName)name
-	object:(NSString *)object
+	name:(nullable NSNotificationName)name
+	object:(nullable NSString *)object
 	suspensionBehavior:(NSNotificationSuspensionBehavior)suspensionBehavior;
 
 #if __BLOCKS__
@@ -68,21 +72,23 @@ typedef NS_OPTIONS(NSUInteger, NSDistributedNotificationOptions) {
 #endif
 
 - (void)postNotificationName:(NSNotificationName)name
-	object:(NSString *)object
-	userInfo:(NSDictionary *)userInfo
+	object:(nullable NSString *)object
+	userInfo:(nullable NSDictionary *)userInfo
 	deliverImmediately:(BOOL)deliverImmediately;
 
 - (void)postNotificationName:(NSNotificationName)name
-	object:(NSString *)object
-	userInfo:(NSDictionary *)userInfo
+	object:(nullable NSString *)object
+	userInfo:(nullable NSDictionary *)userInfo
 	options:(NSDistributedNotificationOptions)options;
 
-- (void)addObserver:(id)observer selector:(SEL)aSelector name:(NSNotificationName)aName object:(NSString *)anObject;
+- (void)addObserver:(id)observer selector:(SEL)aSelector name:(nullable NSNotificationName)aName object:(nullable NSString *)anObject;
 
-- (void)postNotificationName:(NSNotificationName)aName object:(NSString *)anObject;
+- (void)postNotificationName:(NSNotificationName)aName object:(nullable NSString *)anObject;
 
-- (void)postNotificationName:(NSNotificationName)aName object:(NSString *)anObject userInfo:(NSDictionary *)aUserInfo;
+- (void)postNotificationName:(NSNotificationName)aName object:(nullable NSString *)anObject userInfo:(nullable NSDictionary *)aUserInfo;
 
-- (void)removeObserver:(id)observer name:(NSNotificationName)aName object:(NSString *)anObject;
+- (void)removeObserver:(id)observer name:(nullable NSNotificationName)aName object:(nullable NSString *)anObject;
 
 @end
+
+NS_ASSUME_NONNULL_END

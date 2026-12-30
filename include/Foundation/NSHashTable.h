@@ -36,6 +36,10 @@
 #import <Foundation/NSSet.h>
 #import	<Foundation/NSString.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSPointerFunctions;
+
 #define GS_EXPORT extern
 
 #if	defined(__cplusplus)
@@ -43,7 +47,7 @@ extern "C" {
 #endif
 
 
-@class NSArray, NSSet, NSHashTable;
+@class NSArray<ObjectType>, NSSet<ObjectType>, NSHashTable<ObjectType>;
 
 /**** Type, Constant, and Macro Definitions **********************************/
 
@@ -93,7 +97,7 @@ typedef NSUInteger NSHashTableOptions;
 /** Returns any objct from the receiver, or nil if the receiver contains no
  * objects.
  */
-- (nullable ObjectType) anyObject;
+@property (readonly, nullable) ObjectType anyObject;
 
 /** Returns YES if the receiver contains an item equal to anObject, or NO
  * otherwise.
@@ -137,7 +141,7 @@ typedef NSUInteger NSHashTableOptions;
 /** Return an NSPointerFunctions value describing the functions used by the
  * receiver to handle its contents.
  */
-- (NSPointerFunctions*) pointerFunctions;
+@property (readonly, strong) NSPointerFunctions*pointerFunctions;
 
 /** Removes all objects.
  */
@@ -262,5 +266,7 @@ NSStringFromHashTable(NSHashTable *table);
 #if	defined(__cplusplus)
 }
 #endif
+
+NS_ASSUME_NONNULL_END
 
 #endif /* __NSHashTable_h_GNUSTEP_BASE_INCLUDE */

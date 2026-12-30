@@ -4,8 +4,8 @@
 #import <Foundation/NSLegacyIvarLayout.h>
 
 @class NSNumber;
-@class NSMutableSet;
-@class NSMutableDictionary;
+@class NSMutableSet<ObjectType>;
+@class NSMutableDictionary<KeyType, ObjectType>;
 
 typedef NSString * NSProgressKind NS_TYPED_EXTENSIBLE_ENUM;
 typedef NSString * NSProgressUserInfoKey NS_TYPED_EXTENSIBLE_ENUM;
@@ -21,6 +21,7 @@ typedef struct {
     BOOL overflowed;
 } NSProgressFraction;
 
+NS_SWIFT_SENDABLE
 @interface NSProgress : NSObject {
 @private
     NS_EXTRA_IVARS_BEGIN(NSProgress)

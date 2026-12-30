@@ -1,6 +1,10 @@
 #import <Foundation/NSObject.h>
 
-@class NSArray, NSDate, NSDictionary, NSString, NSURL;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSNumber, NSString;
+
+@class NSArray<ObjectType>, NSDate, NSDictionary<KeyType, ObjectType>, NSString, NSURL;
 
 FOUNDATION_EXPORT NSString * const NSHTTPCookieName;
 FOUNDATION_EXPORT NSString * const NSHTTPCookieValue;
@@ -32,6 +36,7 @@ FOUNDATION_EXPORT NSHTTPCookieStringPolicy const NSHTTPCookieSameSiteStrict;
 typedef struct __CFHTTPCookie *CFHTTPCookieRef;
 #endif
 
+NS_SWIFT_SENDABLE
 @interface NSHTTPCookie : NSObject
 {
 #ifdef DARLING
@@ -41,24 +46,26 @@ typedef struct __CFHTTPCookie *CFHTTPCookieRef;
 #endif
 }
 
-+ (id)cookieWithProperties:(NSDictionary *)properties;
-+ (NSDictionary *)requestHeaderFieldsWithCookies:(NSArray *)cookies;
-+ (NSArray *)cookiesWithResponseHeaderFields:(NSDictionary *)headerFields forURL:(NSURL *)URL;
-- (id)initWithProperties:(NSDictionary *)properties;
-@property (readonly, copy) NSDictionary *properties;
++ (nullable NSHTTPCookie *)cookieWithProperties:(NSDictionary<NSHTTPCookiePropertyKey, id> *)properties;
++ (NSDictionary<NSString *, NSString *> *)requestHeaderFieldsWithCookies:(NSArray<NSHTTPCookie *> *)cookies;
++ (NSArray<NSHTTPCookie *> *)cookiesWithResponseHeaderFields:(NSDictionary<NSString *, NSString *> *)headerFields forURL:(NSURL *)URL;
+- (nullable id)initWithProperties:(NSDictionary<NSHTTPCookiePropertyKey, id> *)properties;
+@property (nullable, readonly, copy) NSDictionary<NSHTTPCookiePropertyKey, id> *properties;
 @property (readonly) NSUInteger version;
 @property (readonly, copy) NSString *name;
 @property (readonly, copy) NSString *value;
-@property (readonly, copy) NSDate *expiresDate;
+@property (nullable, readonly, copy) NSDate *expiresDate;
 @property (readonly, getter=isSessionOnly) BOOL sessionOnly;
 @property (readonly, copy) NSString *domain;
 @property (readonly, copy) NSString *path;
 @property (readonly, getter=isSecure) BOOL secure;
 @property (readonly, getter=isHTTPOnly) BOOL HTTPOnly;
-@property (readonly, copy) NSString *comment;
-@property (readonly, copy) NSURL *commentURL;
-@property (readonly, copy) NSArray *portList;
+@property (nullable, readonly, copy) NSString *comment;
+@property (nullable, readonly, copy) NSURL *commentURL;
+@property (nullable, readonly, copy) NSArray<NSNumber *> *portList;
 // NSHTTPCookieSameSiteLax, NSHTTPCookieSameSiteStrict or nil (macOS 10.15)
 @property (readonly, copy) NSHTTPCookieStringPolicy sameSitePolicy;
 
 @end
+
+NS_ASSUME_NONNULL_END

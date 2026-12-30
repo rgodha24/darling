@@ -1,18 +1,24 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 
-@class NSDictionary, NSString, NSURLCredential, NSURLProtectionSpace, NSURLSessionTask;
+NS_ASSUME_NONNULL_BEGIN
 
-FOUNDATION_EXPORT NSString *const NSURLCredentialStorageChangedNotification;
+@class NSDictionary<KeyType, ObjectType>, NSString, NSURLCredential, NSURLProtectionSpace;
 
+@class NSDictionary<KeyType, ObjectType>, NSString, NSURLCredential, NSURLProtectionSpace, NSURLSessionTask;
+
+FOUNDATION_EXPORT NSNotificationName const NSURLCredentialStorageChangedNotification;
+
+NS_SWIFT_SENDABLE
 @interface NSURLCredentialStorage : NSObject
 
-+ (NSURLCredentialStorage *)sharedCredentialStorage;
-- (NSDictionary *)credentialsForProtectionSpace:(NSURLProtectionSpace *)space;
-- (NSDictionary *)allCredentials;
+@property (class, readonly, strong) NSURLCredentialStorage *sharedCredentialStorage;
+- (nullable NSDictionary<NSString *, NSURLCredential *> *)credentialsForProtectionSpace:(NSURLProtectionSpace *)space;
+@property (readonly, copy) NSDictionary<NSURLProtectionSpace *, NSDictionary<NSString *, NSURLCredential *> *> *allCredentials;
 - (void)setCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space;
 - (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space;
-- (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space options:(NSDictionary *)options;
-- (NSURLCredential *)defaultCredentialForProtectionSpace:(NSURLProtectionSpace *)space;
+- (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space options:(nullable NSDictionary<NSString *, id> *)options;
+- (nullable NSURLCredential *)defaultCredentialForProtectionSpace:(NSURLProtectionSpace *)space;
 - (void)setDefaultCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space;
 
 @end
@@ -26,3 +32,5 @@ FOUNDATION_EXPORT NSString *const NSURLCredentialStorageChangedNotification;
 - (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace options:(NSDictionary *)options task:(NSURLSessionTask *)task;
 - (void)setDefaultCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace task:(NSURLSessionTask *)task;
 @end
+
+NS_ASSUME_NONNULL_END

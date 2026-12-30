@@ -9,6 +9,9 @@
 #import <CoreFoundation/CFDictionary.h>
 #import <CoreFoundation/CFSet.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 
 @interface NSArchiver : NSCoder
@@ -32,10 +35,10 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 + (void)initialize;
 - (NSString *)classNameEncodedForTrueClassName:(NSString *)name;
 - (void)encodeClassName:(NSString *)name intoClassName:(NSString *)encoded;
-- (void)encodeConditionalObject:(id)object;
+- (void)encodeConditionalObject:(nullable id)object;
 - (void)encodeRootObject:(id)object;
 - (void)encodeDataObject:(NSData *)object;
-- (void)encodeBytes:(const void *)addr length:(NSUInteger)len;
+- (void)encodeBytes:(nullable const void *)addr length:(NSUInteger)len;
 - (void)encodeValuesOfObjCTypes:(const char *)types, ...;
 - (void)encodeValueOfObjCType:(const char *)type at:(const void *)addr;
 - (NSInteger)versionForClassName:(NSString *)className;
@@ -70,14 +73,14 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 + (void)initialize;
 + (NSString *)classNameDecodedForArchiveClassName:(NSString *)name;
 + (void)decodeClassName:(NSString *)internalName asClassName:(NSString *)externalName;
-+ (id)unarchiveObjectWithFile:(NSString *)path;
-+ (id)unarchiveObjectWithData:(NSData *)data;
-- (id)initForReadingWithData:(NSData *)data;
++ (nullable id)unarchiveObjectWithFile:(NSString *)path;
++ (nullable id)unarchiveObjectWithData:(NSData *)data;
+- (nullable id)initForReadingWithData:(NSData *)data;
 - (void)dealloc;
 - (NSString *)classNameDecodedForArchiveClassName:(NSString *)name;
 - (void)decodeClassName:(NSString *)internalName asClassName:(NSString *)externalName;
-- (id)decodeDataObject;
-- (void *)decodeBytesWithReturnedLength:(NSUInteger *)len;
+- (nullable id)decodeDataObject;
+- (nullable void *)decodeBytesWithReturnedLength:(NSUInteger *)len;
 - (void)decodeValueOfObjCType:(const char *)type at:(void *)data;
 - (NSInteger)versionForClassName:(NSString *)className;
 @property (readonly, getter=isAtEnd) BOOL atEnd;
@@ -85,11 +88,13 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 - (void)setObjectZone:(NSZone *)zone;
 - (void)replaceObject:(id)obj withObject:(id)replacement;
 - (uint8_t)decodeByte;
-- (unsigned)systemVersion;
+@property (readonly) unsigned systemVersion;
 
 @end
 
 @interface NSObject (NSArchiverCallBack)
-- (id)replacementObjectForArchiver:(NSArchiver *)archiver;
+- (nullable id)replacementObjectForArchiver:(NSArchiver *)archiver;
 - (Class)classForArchiver;
 @end
+
+NS_ASSUME_NONNULL_END

@@ -1,9 +1,10 @@
 #import <Foundation/NSObject.h>
 
-@class NSString, NSDictionary;
+@class NSString, NSDictionary<KeyType, ObjectType>;
 
 NS_ASSUME_NONNULL_BEGIN
 
+NS_SWIFT_SENDABLE
 @interface NSValue : NSObject <NSCopying, NSSecureCoding>
 
 - (void)getValue:(void *)value;
@@ -24,12 +25,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSValue *)valueWithNonretainedObject:(nullable id)anObject;
 + (NSValue *)valueWithPointer:(nullable const void *)pointer;
-- (nullable id)nonretainedObjectValue;
-- (nullable void *)pointerValue;
+@property (readonly, nullable, strong) id nonretainedObjectValue;
+@property (readonly, nullable) void *pointerValue;
 - (BOOL)isEqualToValue:(NSValue *)value;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSNumber : NSValue
 
 @property (readonly) char charValue;

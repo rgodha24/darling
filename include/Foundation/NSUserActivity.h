@@ -19,7 +19,7 @@
 
 #import <Foundation/NSObject.h>
 
-@class NSString, NSDictionary, NSSet<ObjectType>, NSURL, NSDate, NSError, NSInputStream, NSOutputStream;
+@class NSString, NSDictionary<KeyType, ObjectType>, NSSet<ObjectType>, NSURL, NSDate, NSError, NSInputStream, NSOutputStream;
 @protocol NSUserActivityDelegate;
 
 NS_ASSUME_NONNULL_BEGIN

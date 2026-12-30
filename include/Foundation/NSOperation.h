@@ -6,7 +6,11 @@
 #import <dispatch/dispatch.h>
 #endif
 
-@class NSArray, NSSet;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSInvocation;
+
+@class NSArray<ObjectType>, NSSet<ObjectType>;
 
 typedef NS_ENUM(NSInteger, NSOperationQueuePriority) {
     NSOperationQueuePriorityVeryLow = -8L,
@@ -24,13 +28,14 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationVoidResultException;
 FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 
 @class _NSOperationInternal;
+NS_SWIFT_SENDABLE
 @interface NSOperation : NSObject
 {
     _NSOperationInternal *_internal;
 }
 
 @property NSQualityOfService qualityOfService;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 
 - (id)init;
 - (void)start;
@@ -44,7 +49,7 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 @property (readonly, getter=isReady) BOOL ready;
 - (void)addDependency:(NSOperation *)op;
 - (void)removeDependency:(NSOperation *)op;
-@property (readonly, copy) NSArray *dependencies;
+@property (readonly, copy) NSArray<NSOperation *> *dependencies;
 @property NSOperationQueuePriority queuePriority;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
@@ -59,7 +64,7 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 
 @end
 
-@class NSMutableArray;
+@class NSMutableArray<ObjectType>;
 @interface NSBlockOperation : NSOperation
 {
 #if !DARLING_NO_LIBDISPATCH
@@ -79,7 +84,7 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 #if __BLOCKS__
 - (void)addExecutionBlock:(void (^)(void))block;
 #endif /* __BLOCKS__ */
-- (NSArray *)executionBlocks;
+@property (readonly, copy) NSArray<void (^)(void)> *executionBlocks;
 #endif
 
 @end
@@ -89,15 +94,16 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
     NSInvocation *_inv;
 }
 
-- (id)initWithTarget:(id)target selector:(SEL)sel object:(id)arg;
+- (nullable id)initWithTarget:(id)target selector:(SEL)sel object:(nullable id)arg;
 - (id)initWithInvocation:(NSInvocation *)inv;
-- (NSInvocation *)invocation;
-- (id)result;
+@property (readonly, strong) NSInvocation *invocation;
+@property (readonly, nullable, strong) id result;
 
 @end
 
-@class NSMutableArray, _NSOperationQueueInternal;
+@class NSMutableArray<ObjectType>, _NSOperationQueueInternal;
 
+NS_SWIFT_SENDABLE
 @interface NSOperationQueue : NSObject <NSProgressReporting>
 {
     NS_EXTRA_IVARS_BEGIN(NSOperationQueue)
@@ -121,20 +127,20 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 
 @property NSQualityOfService qualityOfService;
 
-@property (class, readonly, strong) NSOperationQueue *currentQueue;
+@property (nullable, class, readonly, strong) NSOperationQueue *currentQueue;
 @property (class, readonly, strong) NSOperationQueue *mainQueue;
 - (void)addOperation:(NSOperation *)op;
-- (void)addOperations:(NSArray *)ops waitUntilFinished:(BOOL)wait;
+- (void)addOperations:(NSArray<NSOperation *> *)ops waitUntilFinished:(BOOL)wait;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
 - (void)addOperationWithBlock:(void (^)(void))block;
 #endif /* __BLOCKS__ */
 #endif
-@property (readonly, copy) NSArray *operations;
+@property (readonly, copy) NSArray<__kindof NSOperation *> *operations;
 @property (readonly) NSUInteger operationCount;
 @property NSInteger maxConcurrentOperationCount;
 @property (getter=isSuspended) BOOL suspended;
-@property (copy) NSString *name;
+@property (nullable, copy) NSString *name;
 // The dispatch queue the operations run on (the main queue's for the main
 // operation queue); it can be set only while the queue has no operations.
 #if !DARLING_NO_LIBDISPATCH
@@ -148,3 +154,5 @@ FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
 @property (readonly, strong) NSProgress *progress;
 
 @end
+
+NS_ASSUME_NONNULL_END

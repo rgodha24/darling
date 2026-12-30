@@ -3,6 +3,10 @@
 #import <Foundation/NSDecimal.h>
 #import <Foundation/NSDictionary.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString;
+
 FOUNDATION_EXPORT NSString * const NSDecimalNumberExactnessException;
 FOUNDATION_EXPORT NSString * const NSDecimalNumberOverflowException;
 FOUNDATION_EXPORT NSString * const NSDecimalNumberUnderflowException;
@@ -14,7 +18,7 @@ FOUNDATION_EXPORT NSString * const NSDecimalNumberDivideByZeroException;
 
 - (NSRoundingMode)roundingMode;
 - (short)scale;
-- (NSDecimalNumber *)exceptionDuringOperation:(SEL)operation error:(NSCalculationError)error leftOperand:(NSDecimalNumber *)leftOperand rightOperand:(NSDecimalNumber *)rightOperand;
+- (nullable NSDecimalNumber *)exceptionDuringOperation:(SEL)operation error:(NSCalculationError)error leftOperand:(NSDecimalNumber *)leftOperand rightOperand:(nullable NSDecimalNumber *)rightOperand;
 
 @end
 
@@ -31,41 +35,42 @@ FOUNDATION_EXPORT NSString * const NSDecimalNumberDivideByZeroException;
 }
 
 + (void)setDefaultBehavior:(id <NSDecimalNumberBehaviors>)behavior;
-+ (id <NSDecimalNumberBehaviors>)defaultBehavior;
+@property (class, strong) id<NSDecimalNumberBehaviors> defaultBehavior;
 + (NSDecimalNumber *)decimalNumberWithMantissa:(unsigned long long)mantissa exponent:(short)exponent isNegative:(BOOL)flag;
 + (NSDecimalNumber *)decimalNumberWithDecimal:(NSDecimal)decimal;
-+ (NSDecimalNumber *)decimalNumberWithString:(NSString *)numberValue;
-+ (NSDecimalNumber *)decimalNumberWithString:(NSString *)numberValue locale:(id)locale;
-+ (NSDecimalNumber *)zero;
-+ (NSDecimalNumber *)one;
-+ (NSDecimalNumber *)minimumDecimalNumber;
-+ (NSDecimalNumber *)maximumDecimalNumber;
-+ (NSDecimalNumber *)notANumber;
++ (NSDecimalNumber *)decimalNumberWithString:(nullable NSString *)numberValue;
++ (NSDecimalNumber *)decimalNumberWithString:(nullable NSString *)numberValue locale:(nullable id)locale;
+@property (class, readonly, strong) NSDecimalNumber *zero;
+@property (class, readonly, strong) NSDecimalNumber *one;
+@property (class, readonly, strong) NSDecimalNumber *minimumDecimalNumber;
+@property (class, readonly, strong) NSDecimalNumber *maximumDecimalNumber;
+@property (class, readonly, strong) NSDecimalNumber *notANumber;
 - (id)initWithMantissa:(unsigned long long)mantissa exponent:(short)exponent isNegative:(BOOL)flag;
 - (id)initWithDecimal:(NSDecimal)dcm;
-- (id)initWithString:(NSString *)numberValue;
-- (id)initWithString:(NSString *)numberValue locale:(id)locale;
-- (NSString *)descriptionWithLocale:(id)locale;
+- (id)initWithString:(nullable NSString *)numberValue;
+- (id)initWithString:(nullable NSString *)numberValue locale:(nullable id)locale;
+- (NSString *)descriptionWithLocale:(nullable id)locale;
 @property (readonly) NSDecimal decimalValue;
 - (NSDecimalNumber *)decimalNumberByAdding:(NSDecimalNumber *)decimalNumber;
-- (NSDecimalNumber *)decimalNumberByAdding:(NSDecimalNumber *)decimalNumber withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByAdding:(NSDecimalNumber *)decimalNumber withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSDecimalNumber *)decimalNumberBySubtracting:(NSDecimalNumber *)decimalNumber;
-- (NSDecimalNumber *)decimalNumberBySubtracting:(NSDecimalNumber *)decimalNumber withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberBySubtracting:(NSDecimalNumber *)decimalNumber withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSDecimalNumber *)decimalNumberByMultiplyingBy:(NSDecimalNumber *)decimalNumber;
-- (NSDecimalNumber *)decimalNumberByMultiplyingBy:(NSDecimalNumber *)decimalNumber withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByMultiplyingBy:(NSDecimalNumber *)decimalNumber withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSDecimalNumber *)decimalNumberByDividingBy:(NSDecimalNumber *)decimalNumber;
-- (NSDecimalNumber *)decimalNumberByDividingBy:(NSDecimalNumber *)decimalNumber withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByDividingBy:(NSDecimalNumber *)decimalNumber withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSDecimalNumber *)decimalNumberByRaisingToPower:(NSUInteger)power;
-- (NSDecimalNumber *)decimalNumberByRaisingToPower:(NSUInteger)power withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByRaisingToPower:(NSUInteger)power withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSDecimalNumber *)decimalNumberByMultiplyingByPowerOf10:(short)power;
-- (NSDecimalNumber *)decimalNumberByMultiplyingByPowerOf10:(short)power withBehavior:(id <NSDecimalNumberBehaviors>)behavior;
-- (NSDecimalNumber *)decimalNumberByRoundingAccordingToBehavior:(id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByMultiplyingByPowerOf10:(short)power withBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
+- (NSDecimalNumber *)decimalNumberByRoundingAccordingToBehavior:(nullable id <NSDecimalNumberBehaviors>)behavior;
 - (NSComparisonResult)compare:(NSNumber *)decimalNumber;
-- (const char *)objCType NS_RETURNS_INNER_POINTER;
+@property (readonly) const char *objCType NS_RETURNS_INNER_POINTER;
 @property (readonly) double doubleValue;
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSDecimalNumberHandler : NSObject <NSDecimalNumberBehaviors, NSCoding>
 {
 @private
@@ -77,7 +82,7 @@ FOUNDATION_EXPORT NSString * const NSDecimalNumberDivideByZeroException;
     BOOL _raiseOnDivideByZero;
 }
 
-+ (id)defaultDecimalNumberHandler;
+@property (class, readonly, strong) NSDecimalNumberHandler *defaultDecimalNumberHandler;
 + (id)decimalNumberHandlerWithRoundingMode:(NSRoundingMode)roundingMode scale:(short)scale raiseOnExactness:(BOOL)exact raiseOnOverflow:(BOOL)overflow raiseOnUnderflow:(BOOL)underflow raiseOnDivideByZero:(BOOL)divideByZero;
 - (id)initWithRoundingMode:(NSRoundingMode)roundingMode scale:(short)scale raiseOnExactness:(BOOL)exact raiseOnOverflow:(BOOL)overflow raiseOnUnderflow:(BOOL)underflow raiseOnDivideByZero:(BOOL)divideByZero;
 
@@ -94,3 +99,5 @@ FOUNDATION_EXPORT NSString * const NSDecimalNumberDivideByZeroException;
 - (BOOL)scanDecimal:(NSDecimal *)dcm;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -4,7 +4,13 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSOrderedCollectionDifference.h>
 
-@class NSArray, NSPredicate, NSIndexSet, NSLocale, NSSet, NSString;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSLocale, NSSet<ObjectType>;
+
+@class NSArray<ObjectType>, NSIndexSet, NSLocale, NSSet<ObjectType>, NSString;
+@class NSPredicate;
+
 
 @interface NSOrderedSet<__covariant ObjectType> : NSObject <NSCopying, NSMutableCopying, NSSecureCoding, NSFastEnumeration>
 
@@ -35,9 +41,9 @@
 - (id)objectAtIndex:(NSUInteger)idx;
 - (NSUInteger)indexOfObject:(id)object;
 - (void)getObjects:(id __unsafe_unretained [])objects range:(NSRange)range;
-- (NSArray *)objectsAtIndexes:(NSIndexSet *)indexes;
-- (id)firstObject;
-- (id)lastObject;
+- (NSArray<ObjectType> *)objectsAtIndexes:(NSIndexSet *)indexes;
+@property (readonly, nullable, strong) id firstObject;
+@property (readonly, nullable, strong) id lastObject;
 - (BOOL)isEqualToOrderedSet:(NSOrderedSet *)other;
 - (BOOL)containsObject:(id)object;
 - (BOOL)intersectsOrderedSet:(NSOrderedSet *)other;
@@ -47,9 +53,9 @@
 - (id)objectAtIndexedSubscript:(NSUInteger)idx;
 - (NSEnumerator *)objectEnumerator;
 - (NSEnumerator *)reverseObjectEnumerator;
-- (NSOrderedSet *)reversedOrderedSet;
-- (NSArray *)array;
-- (NSSet *)set;
+@property (readonly, strong) NSOrderedSet *reversedOrderedSet;
+@property (readonly, copy) NSArray<ObjectType> *array;
+@property (readonly, copy) NSSet<ObjectType> *set;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
 - (void)enumerateObjectsUsingBlock:(void (^)(id obj, NSUInteger idx, BOOL *stop))block;
@@ -82,15 +88,15 @@
 #if __BLOCKS__
 #endif /* __BLOCKS__ */
 - (NSUInteger)indexOfObject:(id)object inSortedRange:(NSRange)range options:(NSBinarySearchingOptions)opts usingComparator:(NSComparator)comparator; // binary search
-- (NSArray *)sortedArrayUsingComparator:(NSComparator)comparator;
+- (NSArray<ObjectType> *)sortedArrayUsingComparator:(NSComparator)comparator;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (NSArray *)sortedArrayWithOptions:(NSSortOptions)opts usingComparator:(NSComparator)comparator;
+- (NSArray<ObjectType> *)sortedArrayWithOptions:(NSSortOptions)opts usingComparator:(NSComparator)comparator;
 #endif /* __BLOCKS__ */
 #endif
 - (NSString *)description;
-- (NSString *)descriptionWithLocale:(NSLocale *)locale;
-- (NSString *)descriptionWithLocale:(NSLocale *)locale indent:(NSUInteger)level;
+- (NSString *)descriptionWithLocale:(nullable NSLocale *)locale;
+- (NSString *)descriptionWithLocale:(nullable NSLocale *)locale indent:(NSUInteger)level;
 
 @end
 
@@ -151,7 +157,7 @@ NS_SWIFT_UNAVAILABLE("NSOrderedSet diffing methods are not available in Swift, u
 #endif /* __BLOCKS__ */
 - (NSOrderedCollectionDifference<ObjectType> *)differenceFromOrderedSet:(NSOrderedSet<ObjectType> *)other withOptions:(NSOrderedCollectionDifferenceCalculationOptions)options;
 - (NSOrderedCollectionDifference<ObjectType> *)differenceFromOrderedSet:(NSOrderedSet<ObjectType> *)other;
-- (NSOrderedSet<ObjectType> *)orderedSetByApplyingDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
+- (nullable NSOrderedSet<ObjectType> *)orderedSetByApplyingDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
 
 @end
 
@@ -161,3 +167,5 @@ NS_SWIFT_UNAVAILABLE("NSMutableOrderedSet diffing methods are not available in S
 - (void)applyDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
 
 @end
+
+NS_ASSUME_NONNULL_END

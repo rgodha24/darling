@@ -1,9 +1,15 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSEnumerator.h>
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSPathUtilities.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 #import <CoreFoundation/CFBase.h>
+
+#import <Foundation/NSURL.h>
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSData, NSDate, NSError, NSNumber, NSString, NSURL;
 
 #define NSFoundationVersionWithFileManagerResourceForkSupport 412
 
@@ -35,7 +41,7 @@ typedef NSString *NSFileAttributeKey NS_TYPED_EXTENSIBLE_ENUM;
 typedef NSString *NSFileAttributeType NS_TYPED_ENUM;
 typedef NSString *NSFileProtectionType NS_TYPED_ENUM;
 
-FOUNDATION_EXPORT NSString * const NSUbiquityIdentityDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSUbiquityIdentityDidChangeNotification;
 FOUNDATION_EXPORT NSFileAttributeKey const NSFileType;
 FOUNDATION_EXPORT NSFileAttributeType const NSFileTypeDirectory;
 FOUNDATION_EXPORT NSFileAttributeType const NSFileTypeRegular;
@@ -72,7 +78,7 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeSize;
 FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemNodes;
 FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 
-@class NSArray, NSData, NSDate, NSDirectoryEnumerator, NSError, NSNumber, NSFileManager;
+@class NSArray<ObjectType>, NSData, NSDate, NSDirectoryEnumerator<ObjectType>, NSError, NSNumber, NSFileManager;
 
 @protocol NSFileManagerDelegate <NSObject>
 @optional
@@ -97,6 +103,7 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 @end
 
 #define _NS_SIDE_NSFileManager 0, 1,
+NS_SWIFT_SENDABLE
 @interface NSFileManager : NSObject
 {
     NS_EXTRA_IVARS_BEGIN(NSFileManager)
@@ -124,26 +131,26 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 
 @property (class, readonly, retain) NSFileManager * _Nonnull defaultManager;
 @property (copy, readonly) NSURL * _Nonnull homeDirectoryForCurrentUser;
-- (NSURL *)homeDirectoryForUser:(NSString *)userName;
+- (nullable NSURL *)homeDirectoryForUser:(NSString *)userName;
 - (BOOL)getRelationship:(NSURLRelationship *)outRelationship ofDirectoryAtURL:(NSURL *)directoryURL toItemAtURL:(NSURL *)otherURL error:(NSError **)error;
 - (BOOL)getRelationship:(NSURLRelationship *)outRelationship ofDirectory:(NSSearchPathDirectory)directory inDomain:(NSSearchPathDomainMask)domainMask toItemAtURL:(NSURL *)url error:(NSError **)error;
 @property (readonly, copy) NSURL * _Nonnull temporaryDirectory;
-- (NSArray *)mountedVolumeURLsIncludingResourceValuesForKeys:(NSArray *)propertyKeys options:(NSVolumeEnumerationOptions)options;
-- (NSArray *)contentsOfDirectoryAtURL:(NSURL *)url includingPropertiesForKeys:(NSArray *)keys options:(NSDirectoryEnumerationOptions)mask error:(NSError **)error;
+- (nullable NSArray<NSURL *> *)mountedVolumeURLsIncludingResourceValuesForKeys:(nullable NSArray<NSURLResourceKey> *)propertyKeys options:(NSVolumeEnumerationOptions)options;
+- (nullable NSArray<NSURL *> *)contentsOfDirectoryAtURL:(NSURL *)url includingPropertiesForKeys:(nullable NSArray<NSURLResourceKey> *)keys options:(NSDirectoryEnumerationOptions)mask error:(NSError **)error;
 - (NSArray<NSURL *> *)URLsForDirectory:(NSSearchPathDirectory)directory inDomains:(NSSearchPathDomainMask)domainMask;
-- (NSURL *)URLForDirectory:(NSSearchPathDirectory)directory inDomain:(NSSearchPathDomainMask)domain appropriateForURL:(NSURL *)url create:(BOOL)shouldCreate error:(NSError **)error;
-- (NSURL *)containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier;
-- (BOOL)createDirectoryAtURL:(NSURL *)url withIntermediateDirectories:(BOOL)createIntermediates attributes:(NSDictionary *)attributes error:(NSError **)error;
+- (nullable NSURL *)URLForDirectory:(NSSearchPathDirectory)directory inDomain:(NSSearchPathDomainMask)domain appropriateForURL:(nullable NSURL *)url create:(BOOL)shouldCreate error:(NSError **)error;
+- (nullable NSURL *)containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier;
+- (BOOL)createDirectoryAtURL:(NSURL *)url withIntermediateDirectories:(BOOL)createIntermediates attributes:(nullable NSDictionary<NSFileAttributeKey, id> *)attributes error:(NSError **)error;
 - (BOOL)createSymbolicLinkAtURL:(NSURL *)url withDestinationURL:(NSURL *)destURL error:(NSError **)error;
-@property (weak) id delegate;
-- (BOOL)setAttributes:(NSDictionary *)attributes ofItemAtPath:(NSString *)path error:(NSError **)error;
-- (BOOL)createDirectoryAtPath:(NSString *)path withIntermediateDirectories:(BOOL)createIntermediates attributes:(NSDictionary *)attributes error:(NSError **)error;
-- (NSArray *)contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
-- (NSArray *)subpathsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
-- (NSDictionary *)attributesOfItemAtPath:(NSString *)path error:(NSError **)error;
-- (NSDictionary *)attributesOfFileSystemForPath:(NSString *)path error:(NSError **)error;
+@property (nullable, weak) id delegate;
+- (BOOL)setAttributes:(NSDictionary<NSFileAttributeKey, id> *)attributes ofItemAtPath:(NSString *)path error:(NSError **)error;
+- (BOOL)createDirectoryAtPath:(NSString *)path withIntermediateDirectories:(BOOL)createIntermediates attributes:(nullable NSDictionary<NSFileAttributeKey, id> *)attributes error:(NSError **)error;
+- (nullable NSArray<NSString *> *)contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
+- (nullable NSArray<NSString *> *)subpathsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;
+- (nullable NSDictionary<NSFileAttributeKey, id> *)attributesOfItemAtPath:(NSString *)path error:(NSError **)error;
+- (nullable NSDictionary<NSFileAttributeKey, id> *)attributesOfFileSystemForPath:(NSString *)path error:(NSError **)error;
 - (BOOL)createSymbolicLinkAtPath:(NSString *)path withDestinationPath:(NSString *)destPath error:(NSError **)error;
-- (NSString *)destinationOfSymbolicLinkAtPath:(NSString *)path error:(NSError **)error;
+- (nullable NSString *)destinationOfSymbolicLinkAtPath:(NSString *)path error:(NSError **)error;
 - (BOOL)copyItemAtPath:(NSString *)srcPath toPath:(NSString *)dstPath error:(NSError **)error;
 - (BOOL)moveItemAtPath:(NSString *)srcPath toPath:(NSString *)dstPath error:(NSError **)error;
 - (BOOL)linkItemAtPath:(NSString *)srcPath toPath:(NSString *)dstPath error:(NSError **)error;
@@ -152,47 +159,47 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 - (BOOL)moveItemAtURL:(NSURL *)srcURL toURL:(NSURL *)dstURL error:(NSError **)error;
 - (BOOL)linkItemAtURL:(NSURL *)srcURL toURL:(NSURL *)dstURL error:(NSError **)error;
 - (BOOL)removeItemAtURL:(NSURL *)URL error:(NSError **)error;
-- (BOOL)trashItemAtURL:(NSURL *)url resultingItemURL:(NSURL **)outResultingURL error:(NSError **)error;
-- (NSDictionary *)fileAttributesAtPath:(NSString *)path traverseLink:(BOOL)yorn;
+- (BOOL)trashItemAtURL:(NSURL *)url resultingItemURL:(NSURL * _Nullable * _Nullable)outResultingURL error:(NSError **)error;
+- (nullable NSDictionary *)fileAttributesAtPath:(NSString *)path traverseLink:(BOOL)yorn;
 - (BOOL)changeFileAttributes:(NSDictionary *)attributes atPath:(NSString *)path;
-- (NSArray *)directoryContentsAtPath:(NSString *)path;
-- (NSDictionary *)fileSystemAttributesAtPath:(NSString *)path;
-- (NSString *)pathContentOfSymbolicLinkAtPath:(NSString *)path;
+- (nullable NSArray *)directoryContentsAtPath:(NSString *)path;
+- (nullable NSDictionary *)fileSystemAttributesAtPath:(NSString *)path;
+- (nullable NSString *)pathContentOfSymbolicLinkAtPath:(NSString *)path;
 - (BOOL)createSymbolicLinkAtPath:(NSString *)path pathContent:(NSString *)otherpath;
 - (BOOL)createDirectoryAtPath:(NSString *)path attributes:(NSDictionary *)attributes;
-- (BOOL)copyPath:(NSString *)src toPath:(NSString *)dest handler:(id)handler;
-- (BOOL)movePath:(NSString *)src toPath:(NSString *)dest handler:(id)handler;
-- (BOOL)removeFileAtPath:(NSString *)path handler:(id)handler;
+- (BOOL)copyPath:(NSString *)src toPath:(NSString *)dest handler:(nullable id)handler;
+- (BOOL)movePath:(NSString *)src toPath:(NSString *)dest handler:(nullable id)handler;
+- (BOOL)removeFileAtPath:(NSString *)path handler:(nullable id)handler;
 @property (readonly, copy) NSString *currentDirectoryPath;
 - (BOOL)changeCurrentDirectoryPath:(NSString *)path;
 - (BOOL)fileExistsAtPath:(NSString *)path;
-- (BOOL)fileExistsAtPath:(NSString *)path isDirectory:(BOOL *)isDirectory;
+- (BOOL)fileExistsAtPath:(NSString *)path isDirectory:(nullable BOOL *)isDirectory;
 - (BOOL)isReadableFileAtPath:(NSString *)path;
 - (BOOL)isWritableFileAtPath:(NSString *)path;
 - (BOOL)isExecutableFileAtPath:(NSString *)path;
 - (BOOL)isDeletableFileAtPath:(NSString *)path;
 - (BOOL)contentsEqualAtPath:(NSString *)path1 andPath:(NSString *)path2;
 - (NSString *)displayNameAtPath:(NSString *)path;
-- (NSArray *)componentsToDisplayForPath:(NSString *)path;
-- (NSDirectoryEnumerator *)enumeratorAtPath:(NSString *)path;
+- (nullable NSArray<NSString *> *)componentsToDisplayForPath:(NSString *)path;
+- (nullable NSDirectoryEnumerator<NSString *> *)enumeratorAtPath:(NSString *)path;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-- (NSDirectoryEnumerator *)enumeratorAtURL:(NSURL *)url includingPropertiesForKeys:(NSArray *)keys options:(NSDirectoryEnumerationOptions)mask errorHandler:(BOOL (^)(NSURL *url, NSError *error))handler;
+- (nullable NSDirectoryEnumerator<NSURL *> *)enumeratorAtURL:(NSURL *)url includingPropertiesForKeys:(nullable NSArray<NSURLResourceKey> *)keys options:(NSDirectoryEnumerationOptions)mask errorHandler:(BOOL (^ _Nullable)(NSURL *url, NSError *error))handler;
 #endif /* __BLOCKS__ */
 #endif
-- (NSArray *)subpathsAtPath:(NSString *)path;
-- (NSData *)contentsAtPath:(NSString *)path;
-- (BOOL)createFileAtPath:(NSString *)path contents:(NSData *)data attributes:(NSDictionary *)attr;
+- (nullable NSArray<NSString *> *)subpathsAtPath:(NSString *)path;
+- (nullable NSData *)contentsAtPath:(NSString *)path;
+- (BOOL)createFileAtPath:(NSString *)path contents:(nullable NSData *)data attributes:(nullable NSDictionary<NSFileAttributeKey, id> *)attr;
 - (const char *)fileSystemRepresentationWithPath:(NSString *)path NS_RETURNS_INNER_POINTER;
 - (NSString *)stringWithFileSystemRepresentation:(const char *)str length:(NSUInteger)len;
-- (BOOL)replaceItemAtURL:(NSURL *)originalItemURL withItemAtURL:(NSURL *)newItemURL backupItemName:(NSString *)backupItemName options:(NSFileManagerItemReplacementOptions)options resultingItemURL:(NSURL **)resultingURL error:(NSError **)error;
+- (BOOL)replaceItemAtURL:(NSURL *)originalItemURL withItemAtURL:(NSURL *)newItemURL backupItemName:(nullable NSString *)backupItemName options:(NSFileManagerItemReplacementOptions)options resultingItemURL:(NSURL * _Nullable * _Nullable)resultingURL error:(NSError **)error;
 - (BOOL)setUbiquitous:(BOOL)flag itemAtURL:(NSURL *)url destinationURL:(NSURL *)destinationURL error:(NSError **)error;
 - (BOOL)isUbiquitousItemAtURL:(NSURL *)url;
 - (BOOL)startDownloadingUbiquitousItemAtURL:(NSURL *)url error:(NSError **)error;
 - (BOOL)evictUbiquitousItemAtURL:(NSURL *)url error:(NSError **)error;
-- (NSURL *)URLForUbiquityContainerIdentifier:(NSString *)containerIdentifier;
-- (NSURL *)URLForPublishingUbiquitousItemAtURL:(NSURL *)url expirationDate:(NSDate **)outDate error:(NSError **)error;
-@property (readonly, copy) id <NSObject, NSCopying, NSCoding> ubiquityIdentityToken;
+- (nullable NSURL *)URLForUbiquityContainerIdentifier:(nullable NSString *)containerIdentifier;
+- (nullable NSURL *)URLForPublishingUbiquitousItemAtURL:(NSURL *)url expirationDate:(NSDate * _Nullable * _Nullable)outDate error:(NSError **)error;
+@property (nullable, readonly, copy) id <NSObject, NSCopying, NSCoding> ubiquityIdentityToken;
 
 @end
 
@@ -203,22 +210,22 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 
 @interface NSDirectoryEnumerator<ObjectType> : NSEnumerator<ObjectType>
 
-@property (readonly, copy) NSDictionary *fileAttributes;
-@property (readonly, copy) NSDictionary *directoryAttributes;
+@property (nullable, readonly, copy) NSDictionary<NSFileAttributeKey, id> *fileAttributes;
+@property (nullable, readonly, copy) NSDictionary<NSFileAttributeKey, id> *directoryAttributes;
 - (void)skipDescendents;
 @property (readonly) NSUInteger level;
 - (void)skipDescendants;
 
 @end
 
-@interface NSDictionary (NSFileAttributes)
+@interface NSDictionary<KeyType, ObjectType> (NSFileAttributes)
 
 - (unsigned long long)fileSize;
-- (NSDate *)fileModificationDate;
-- (NSString *)fileType;
+- (nullable NSDate *)fileModificationDate;
+- (nullable NSString *)fileType;
 - (NSUInteger)filePosixPermissions;
-- (NSString *)fileOwnerAccountName;
-- (NSString *)fileGroupOwnerAccountName;
+- (nullable NSString *)fileOwnerAccountName;
+- (nullable NSString *)fileGroupOwnerAccountName;
 - (NSInteger)fileSystemNumber;
 - (NSUInteger)fileSystemFileNumber;
 - (BOOL)fileExtensionHidden;
@@ -226,9 +233,9 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 - (OSType)fileHFSTypeCode;
 - (BOOL)fileIsImmutable;
 - (BOOL)fileIsAppendOnly;
-- (NSDate *)fileCreationDate;
-- (NSNumber *)fileOwnerAccountID;
-- (NSNumber *)fileGroupOwnerAccountID;
+- (nullable NSDate *)fileCreationDate;
+- (nullable NSNumber *)fileOwnerAccountID;
+- (nullable NSNumber *)fileGroupOwnerAccountID;
 
 @end
 
@@ -271,3 +278,5 @@ typedef NS_ENUM(NSInteger, NSFileManagerUploadLocalVersionConflictPolicy) {
 - (void)getFileProviderServicesForItemAtURL:(NSURL *)url completionHandler:(void (^)(NSDictionary *services, NSError *error))completionHandler;
 #endif /* __BLOCKS__ */
 @end
+
+NS_ASSUME_NONNULL_END

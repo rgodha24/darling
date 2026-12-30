@@ -22,6 +22,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSString.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSData, NSDictionary<KeyType, ObjectType>, NSString;
+
 FOUNDATION_EXPORT NSString * const NSXMLParserErrorDomain;
 
 typedef NS_ENUM(NSInteger, NSXMLParserError) {
@@ -120,10 +124,9 @@ typedef NS_ENUM(NSInteger, NSXMLParserError) {
     NSXMLParserDelegateAbortedParseError = 512
 };
 
-@class NSURL, NSData, NSError, NSXMLParser, NSDictionary, NSMutableArray,
-        NSMutableDictionary;
+@class NSURL, NSData, NSError, NSXMLParser, NSDictionary<KeyType, ObjectType>, NSMutableArray<ObjectType>, NSMutableDictionary<KeyType, ObjectType>;
 
-@protocol NSXMLParserDelegate
+@protocol NSXMLParserDelegate <NSObject>
 @optional
 
 - (void) parserDidStartDocument: (NSXMLParser *) parser;
@@ -134,19 +137,19 @@ typedef NS_ENUM(NSInteger, NSXMLParserError) {
                                   model: (NSString *) model;
 - (void) parser: (NSXMLParser *) parser
         didStartElement: (NSString *) elementName
-           namespaceURI: (NSString *) namespaceURI
-          qualifiedName: (NSString *) qualifiedName
-             attributes: (NSDictionary *) attributes;
+           namespaceURI: (nullable NSString *) namespaceURI
+          qualifiedName: (nullable NSString *) qualifiedName
+             attributes: (NSDictionary<NSString *, NSString *> *) attributes;
 - (void) parser: (NSXMLParser *) parser
         didEndElement: (NSString *) elementName
-         namespaceURI: (NSString *) namespaceURI
-        qualifiedName: (NSString *) qualifiedName;
+         namespaceURI: (nullable NSString *) namespaceURI
+        qualifiedName: (nullable NSString *) qualifiedName;
 
 - (void) parser: (NSXMLParser *) parser
         foundAttributeDeclarationWithName: (NSString *) attributeName
                                forElement: (NSString *) elementName
-                                     type: (NSString *) type
-                             defaultValue: (NSString *) defaultValue;
+                                     type: (nullable NSString *) type
+                             defaultValue: (nullable NSString *) defaultValue;
 
 - (void) parser: (NSXMLParser *) parser
         didStartMappingPrefix: (NSString *) prefix
@@ -162,28 +165,28 @@ typedef NS_ENUM(NSInteger, NSXMLParserError) {
 
 - (void) parser: (NSXMLParser *) parser
         foundExternalEntityDeclarationWithName: (NSString *) entityName
-                                      publicID: (NSString *) publicID
-                                      systemID: (NSString *) systemID;
+                                      publicID: (nullable NSString *) publicID
+                                      systemID: (nullable NSString *) systemID;
 - (void) parser: (NSXMLParser *) parser
         foundInternalEntityDeclarationWithName: (NSString *) entityName
-                                         value: (NSString *) value;
+                                         value: (nullable NSString *) value;
 - (void) parser: (NSXMLParser *) parser
         foundNotationDeclarationWithName: (NSString *) name
-                                publicID: (NSString *) publicID
-                                systemID: (NSString *) systemID;
+                                publicID: (nullable NSString *) publicID
+                                systemID: (nullable NSString *) systemID;
 - (void) parser: (NSXMLParser *) parser
         foundProcessingInstructionWithTarget: (NSString *) target
-                                        data: (NSString *) data;
+                                        data: (nullable NSString *) data;
 - (void) parser: (NSXMLParser *) parser
         foundUnparsedEntityDeclarationWithName: (NSString *) name
-                                      publicID: (NSString *) publicID
-                                      systemID: (NSString *) systemID
-                                  notationName: (NSString *) notationName;
+                                      publicID: (nullable NSString *) publicID
+                                      systemID: (nullable NSString *) systemID
+                                  notationName: (nullable NSString *) notationName;
 - (void) parser: (NSXMLParser *) parser
         parseErrorOccurred: (NSError *) parseError;
-- (NSData *) parser: (NSXMLParser *) parser
+- (nullable NSData *) parser: (NSXMLParser *) parser
         resolveExternalEntityName: (NSString *) entityName
-                         systemID: (NSString *) systemID;
+                         systemID: (nullable NSString *) systemID;
 - (void) parser: (NSXMLParser *) parser
         validationErrorOccurred: (NSError *) validationError;
 
@@ -225,36 +228,31 @@ typedef NS_ENUM(NSInteger, NSXMLParserError) {
 }
 
 - (instancetype) initWithData: (NSData *) data;
-- (instancetype) initWithContentsofURL: (NSURL *) url;
+- (nullable instancetype) initWithContentsOfURL: (NSURL *) url;
 
-- (id) delegate;
-- (BOOL) shouldProcessNamespaces;
-- (BOOL) shouldReportNamespacePrefixes;
-- (BOOL) shouldResolveExternalEntities;
-
-- (void) setDelegate: delegate;
-- (void) setShouldProcessNamespaces: (BOOL) flag;
-- (void) setShouldReportNamespacePrefixes: (BOOL) flag;
-- (void) setShouldResolveExternalEntities: (BOOL) flag;
+@property (nullable, assign) id<NSXMLParserDelegate> delegate;
+@property BOOL shouldProcessNamespaces;
+@property BOOL shouldReportNamespacePrefixes;
+@property BOOL shouldResolveExternalEntities;
 
 - (BOOL) parse;
 - (void) abortParsing;
-- (NSError *) parserError;
+@property (nullable, readonly, copy) NSError *parserError;
 
-- (NSString *) systemID;
-- (NSString *) publicID;
-- (NSInteger) columnNumber;
-- (NSInteger) lineNumber;
+@property (nullable, readonly, copy) NSString *systemID;
+@property (nullable, readonly, copy) NSString *publicID;
+@property (readonly) NSInteger columnNumber;
+@property (readonly) NSInteger lineNumber;
 
 @end
 
 @interface NSXMLParser (NSXMLParserDocumented)
 
-- (instancetype) initWithContentsOfURL:(NSURL *)url;
+- (nullable instancetype) initWithContentsOfURL:(NSURL *)url;
 
 @end
 
-@class NSInputStream, NSSet;
+@class NSInputStream, NSSet<ObjectType>;
 typedef NS_ENUM(NSUInteger, NSXMLParserExternalEntityResolvingPolicy) {
     NSXMLParserResolveExternalEntitiesNever = 0,
     NSXMLParserResolveExternalEntitiesNoNetwork,
@@ -262,10 +260,10 @@ typedef NS_ENUM(NSUInteger, NSXMLParserExternalEntityResolvingPolicy) {
     NSXMLParserResolveExternalEntitiesAlways
 };
 
-NS_ASSUME_NONNULL_BEGIN
 @interface NSXMLParser (NSXMLParserStreams)
 - (instancetype)initWithStream:(NSInputStream *)stream;
 @property NSXMLParserExternalEntityResolvingPolicy externalEntityResolvingPolicy;
 @property (nullable, copy) NSSet<NSURL *> *allowedExternalEntityURLs;
 @end
+
 NS_ASSUME_NONNULL_END

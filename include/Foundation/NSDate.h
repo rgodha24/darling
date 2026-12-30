@@ -1,13 +1,19 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSString, NSTimeZone;
 
 @class NSString;
 
-FOUNDATION_EXPORT NSString * const NSSystemClockDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSSystemClockDidChangeNotification;
 
 typedef double NSTimeInterval;
 
 #define NSTimeIntervalSince1970 978307200.0
 
+NS_SWIFT_SENDABLE
 @interface NSDate : NSObject <NSCopying, NSSecureCoding>
 
 @property (readonly) NSTimeInterval timeIntervalSinceReferenceDate;
@@ -26,8 +32,8 @@ typedef double NSTimeInterval;
 - (NSDate *)laterDate:(NSDate *)other;
 - (NSComparisonResult)compare:(NSDate *)other;
 - (BOOL)isEqualToDate:(NSDate *)other;
-- (NSString *)description;
-- (NSString *)descriptionWithLocale:(id)locale;
+@property (readonly, copy) NSString *description;
+- (NSString *)descriptionWithLocale:(nullable id)locale;
 
 @end
 
@@ -55,7 +61,9 @@ typedef double NSTimeInterval;
 + (instancetype)dateWithString:(NSString *)description;
 - (instancetype)initWithString:(NSString *)description;
 + (instancetype)dateWithNaturalLanguageString:(NSString *)string;
-+ (instancetype)dateWithNaturalLanguageString:(NSString *)string locale:(id)locale;
++ (nullable instancetype)dateWithNaturalLanguageString:(NSString *)string locale:(nullable id)locale;
 - (NSCalendarDate *)dateWithCalendarFormat:(NSString *)format timeZone:(NSTimeZone *)aTimeZone;
-- (NSString *)descriptionWithCalendarFormat:(NSString *)format timeZone:(NSTimeZone *)aTimeZone locale:(id)locale;
+- (nullable NSString *)descriptionWithCalendarFormat:(nullable NSString *)format timeZone:(nullable NSTimeZone *)aTimeZone locale:(nullable id)locale;
 @end
+
+NS_ASSUME_NONNULL_END

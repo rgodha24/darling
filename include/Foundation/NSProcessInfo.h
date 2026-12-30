@@ -3,6 +3,10 @@
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSNotification.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSString;
+
 enum {
     NSWindowsNTOperatingSystem = 1,
     NSWindows95OperatingSystem,
@@ -29,8 +33,9 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
     NSProcessInfoThermalStateCritical = 3,
 };
 
-@class NSArray, NSString, NSDictionary;
+@class NSArray<ObjectType>, NSString, NSDictionary<KeyType, ObjectType>;
 
+NS_SWIFT_SENDABLE
 @interface NSProcessInfo : NSObject
 {
     NSDictionary *environment; // not used it seems
@@ -43,7 +48,7 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
 @property (class, readonly, retain) NSProcessInfo *processInfo;
 
 @property (readonly, copy) NSDictionary<NSString *, NSString *> *environment;
-@property (readonly, copy) NSArray *arguments;
+@property (readonly, copy) NSArray<NSString *> *arguments;
 @property (readonly, copy) NSString *hostName;
 @property (copy) NSString *processName;
 @property (readonly) int processIdentifier;
@@ -80,14 +85,13 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
 @end
 
 @interface NSProcessInfo (NSProcessInfoPlatform)
--(BOOL)isMacCatalystApp;
--(BOOL)isiOSAppOnMac;
+@property (readonly) BOOL isMacCatalystApp;
+@property (readonly) BOOL isiOSAppOnMac;
 @property(readonly, getter=isMacCatalystApp) BOOL macCatalystApp;
 @property(readonly, getter=isiOSAppOnMac) BOOL iOSAppOnMac;
 @end
 
-typedef uint64_t NSActivityOptions;
-enum {
+typedef NS_OPTIONS(uint64_t, NSActivityOptions) {
     NSActivityIdleDisplaySleepDisabled = (1ULL << 40),
     NSActivityIdleSystemSleepDisabled = (1ULL << 20),
     NSActivitySuddenTerminationDisabled = (1ULL << 14),
@@ -114,10 +118,12 @@ FOUNDATION_EXPORT void __NSInitializeProcess(int argc,const char *argv[]);
 #endif
 
 FOUNDATION_EXPORT NSNotificationName const NSProcessInfoThermalStateDidChangeNotification;
-FOUNDATION_EXPORT NSString *const NSProcessInfoPowerStateDidChangeNotification;
+FOUNDATION_EXPORT NSNotificationName const NSProcessInfoPowerStateDidChangeNotification;
 
 @interface NSProcessInfo (NSProcessInfoUserInformation)
 @property (readonly, copy) NSString *userName;
 @property (readonly, copy) NSString *fullUserName;
-- (BOOL)isiOSAppOnVision;
+@property (readonly) BOOL isiOSAppOnVision;
 @end
+
+NS_ASSUME_NONNULL_END

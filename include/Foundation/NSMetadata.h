@@ -1,13 +1,18 @@
 #import <Foundation/NSObject.h>
+#import <Foundation/NSNotification.h>
 #import <Foundation/NSDate.h>
 
-@class NSString, NSArray, NSDictionary, NSPredicate, NSMetadataQuery;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>;
+
+@class NSString, NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSPredicate, NSMetadataQuery;
 @class NSMetadataItem, NSMetadataQueryAttributeValueTuple, NSMetadataQueryResultGroup;
 
-FOUNDATION_EXPORT NSString * const NSMetadataQueryDidStartGatheringNotification;
-FOUNDATION_EXPORT NSString * const NSMetadataQueryGatheringProgressNotification;
-FOUNDATION_EXPORT NSString * const NSMetadataQueryDidFinishGatheringNotification;
-FOUNDATION_EXPORT NSString * const NSMetadataQueryDidUpdateNotification;
+FOUNDATION_EXPORT NSNotificationName const NSMetadataQueryDidStartGatheringNotification;
+FOUNDATION_EXPORT NSNotificationName const NSMetadataQueryGatheringProgressNotification;
+FOUNDATION_EXPORT NSNotificationName const NSMetadataQueryDidFinishGatheringNotification;
+FOUNDATION_EXPORT NSNotificationName const NSMetadataQueryDidUpdateNotification;
 FOUNDATION_EXPORT NSString * const NSMetadataQueryResultContentRelevanceAttribute;
 FOUNDATION_EXPORT NSString * const NSMetadataQueryUbiquitousDocumentsScope;
 FOUNDATION_EXPORT NSString * const NSMetadataQueryUbiquitousDataScope;
@@ -200,11 +205,11 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 @interface NSMetadataQuery : NSObject
 
 - (id)init;
-@property (assign) id <NSMetadataQueryDelegate> delegate;
-@property (copy) NSPredicate *predicate;
+@property (nullable, assign) id <NSMetadataQueryDelegate> delegate;
+@property (nullable, copy) NSPredicate *predicate;
 @property (copy) NSArray *sortDescriptors;
 @property (copy) NSArray *valueListAttributes;
-@property (copy) NSArray *groupingAttributes;
+@property (nullable, copy) NSArray *groupingAttributes;
 @property NSTimeInterval notificationBatchingInterval;
 @property (copy) NSArray *searchScopes;
 - (BOOL)startQuery;
@@ -220,15 +225,15 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 - (NSUInteger)indexOfResult:(id)result;
 @property (readonly, copy) NSDictionary *valueLists;
 @property (readonly, copy) NSArray *groupedResults;
-- (id)valueOfAttribute:(NSString *)attrName forResultAtIndex:(NSUInteger)idx;
+- (nullable id)valueOfAttribute:(NSString *)attrName forResultAtIndex:(NSUInteger)idx;
 
 @end
 
 @interface NSMetadataItem : NSObject
 
-- (id)valueForAttribute:(NSString *)key;
-- (NSDictionary *)valuesForAttributes:(NSArray *)keys;
-- (NSArray *)attributes;
+- (nullable id)valueForAttribute:(NSString *)key;
+- (nullable NSDictionary *)valuesForAttributes:(NSArray *)keys;
+@property (readonly, copy) NSArray *attributes;
 
 @end
 
@@ -250,3 +255,5 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 - (NSArray *)results;
 
 @end
+
+NS_ASSUME_NONNULL_END

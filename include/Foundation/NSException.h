@@ -3,7 +3,11 @@
 #import <stdarg.h>
 #import <setjmp.h>
 
-@class NSString, NSDictionary, NSArray, NSAssertionHandler, NSException;
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>, NSNumber, NSString;
+
+@class NSString, NSDictionary<KeyType, ObjectType>, NSArray<ObjectType>, NSAssertionHandler, NSException;
 
 #define NS_DURING @try {
 #define NS_HANDLER } @catch (NSException *localException) {
@@ -237,18 +241,18 @@ __attribute__((__objc_exception__))
 }
 
 + (NSException *) exceptionWithName: (NSExceptionName) name
-                             reason: (NSString *) reason
-                           userInfo: (NSDictionary *) userInfo;
+                             reason: (nullable NSString *) reason
+                           userInfo: (nullable NSDictionary *) userInfo;
 
 - (instancetype) initWithName: (NSExceptionName) name
-                       reason: (NSString *) reason
-                     userInfo: (NSDictionary *) userInfo;
+                       reason: (nullable NSString *) reason
+                     userInfo: (nullable NSDictionary *) userInfo;
 
 @property (readonly, copy) NSExceptionName name;
-@property (readonly, copy) NSString *reason;
-@property (readonly, copy) NSDictionary *userInfo;
-@property (readonly, copy) NSArray *callStackReturnAddresses;
-@property (readonly, copy) NSArray *callStackSymbols;
+@property (nullable, readonly, copy) NSString *reason;
+@property (nullable, readonly, copy) NSDictionary *userInfo;
+@property (readonly, copy) NSArray<NSNumber *> *callStackReturnAddresses;
+@property (readonly, copy) NSArray<NSString *> *callStackSymbols;
 - (void) raise;
 
 @end
@@ -266,16 +270,18 @@ __attribute__((__objc_exception__))
 
 @interface NSAssertionHandler : NSObject
 
-+ (NSAssertionHandler *) currentHandler;
+@property (class, readonly, strong) NSAssertionHandler *currentHandler;
 - (void) handleFailureInMethod: (SEL) selector
                         object: (id) object
                           file: (NSString *) fileName
                     lineNumber: (NSInteger) line
-                   description: (NSString *) format,... NS_FORMAT_FUNCTION(5,6);
+                   description: (nullable NSString *) format,... NS_FORMAT_FUNCTION(5,6);
 
 - (void) handleFailureInFunction: (NSString *) functionName
                             file: (NSString *) fileName
                       lineNumber: (NSInteger) line
-                     description: (NSString *) format,... NS_FORMAT_FUNCTION(4,5);
+                     description: (nullable NSString *) format,... NS_FORMAT_FUNCTION(4,5);
 
 @end
+
+NS_ASSUME_NONNULL_END

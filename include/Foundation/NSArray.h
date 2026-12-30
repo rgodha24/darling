@@ -4,6 +4,10 @@
 #import <Foundation/NSObjCRuntime.h>
 #import <Foundation/NSOrderedCollectionDifference.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+@class NSData;
+
 typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
     NSBinarySearchingFirstEqual     = (1UL << 8),
     NSBinarySearchingLastEqual      = (1UL << 9),
@@ -26,29 +30,29 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (NSString *)componentsJoinedByString:(NSString *)sep;
 - (BOOL)containsObject:(ObjectType)obj;
 - (NSString *)description;
-- (NSString *)descriptionWithLocale:(id)locale;
-- (NSString *)descriptionWithLocale:(id)locale indent:(NSUInteger)level;
-- (id)firstObjectCommonWithArray:(NSArray<ObjectType> *)other;
+- (NSString *)descriptionWithLocale:(nullable id)locale;
+- (NSString *)descriptionWithLocale:(nullable id)locale indent:(NSUInteger)level;
+- (nullable id)firstObjectCommonWithArray:(NSArray<ObjectType> *)other;
 - (void)getObjects:(ObjectType __unsafe_unretained [])objects range:(NSRange)range;
 - (NSUInteger)indexOfObject:(ObjectType)obj;
 - (NSUInteger)indexOfObject:(ObjectType)obj inRange:(NSRange)range;
 - (NSUInteger)indexOfObjectIdenticalTo:(ObjectType)obj;
 - (NSUInteger)indexOfObjectIdenticalTo:(ObjectType)obj inRange:(NSRange)range;
 - (BOOL)isEqualToArray:(NSArray<ObjectType> *)other;
-- (ObjectType)firstObject;
-- (ObjectType)lastObject;
+@property (readonly, nullable) ObjectType firstObject;
+@property (readonly, nullable) ObjectType lastObject;
 - (NSEnumerator<ObjectType> *)objectEnumerator;
 - (NSEnumerator<ObjectType> *)reverseObjectEnumerator;
 - (NSData *)sortedArrayHint;
-- (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(void *)context;
-- (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(void *)context hint:(NSData *)hint;
+- (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(nullable void *)context;
+- (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(nullable void *)context hint:(nullable NSData *)hint;
 - (NSArray<ObjectType> *)sortedArrayUsingSelector:(SEL)comparator;
 - (NSArray<ObjectType> *)subarrayWithRange:(NSRange)range;
 - (BOOL)writeToFile:(NSString *)path atomically:(BOOL)atomically;
 - (BOOL)writeToURL:(NSURL *)url atomically:(BOOL)atomically;
 - (BOOL)writeToURL:(NSURL *)url error:(NSError **)error;
 - (void)makeObjectsPerformSelector:(SEL)sel;
-- (void)makeObjectsPerformSelector:(SEL)sel withObject:(id)aeg;
+- (void)makeObjectsPerformSelector:(SEL)sel withObject:(nullable id)aeg;
 - (NSArray<ObjectType> *)objectsAtIndexes:(NSIndexSet *)indices;
 - (ObjectType)objectAtIndexedSubscript:(NSUInteger)idx;
 #if NS_BLOCKS_AVAILABLE
@@ -104,11 +108,11 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (instancetype)initWithObjects:(ObjectType)firstObj, ... NS_REQUIRES_NIL_TERMINATION;
 - (instancetype)initWithArray:(NSArray<ObjectType> *)array;
 - (instancetype)initWithArray:(NSArray<ObjectType> *)array copyItems:(BOOL)flag;
-+ (instancetype)arrayWithContentsOfFile:(NSString *)path;
-+ (instancetype)arrayWithContentsOfURL:(NSURL *)url;
-+ (instancetype)arrayWithContentsOfURL:(NSURL *)url error:(NSError**)error;
-- (instancetype)initWithContentsOfFile:(NSString *)path;
-- (instancetype)initWithContentsOfURL:(NSURL *)url;
++ (nullable instancetype)arrayWithContentsOfFile:(NSString *)path;
++ (nullable instancetype)arrayWithContentsOfURL:(NSURL *)url;
++ (nullable instancetype)arrayWithContentsOfURL:(NSURL *)url error:(NSError**)error;
+- (nullable instancetype)initWithContentsOfFile:(NSString *)path;
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)url;
 
 @end
 
@@ -145,7 +149,7 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (void)replaceObjectsInRange:(NSRange)range withObjectsFromArray:(NSArray<ObjectType> *)other range:(NSRange)otherRange;
 - (void)replaceObjectsInRange:(NSRange)range withObjectsFromArray:(NSArray<ObjectType> *)other;
 - (void)setArray:(NSArray<ObjectType> *)other;
-- (void)sortUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))compare context:(void *)context;
+- (void)sortUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))compare context:(nullable void *)context;
 - (void)sortUsingSelector:(SEL)comparator;
 - (void)insertObjects:(NSArray<ObjectType> *)objects atIndexes:(NSIndexSet *)indices;
 - (void)removeObjectsAtIndexes:(NSIndexSet *)indices;
@@ -166,15 +170,15 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 
 + (instancetype)arrayWithCapacity:(NSUInteger)numItems;
 
-+ (NSMutableArray<ObjectType> *)arrayWithContentsOfFile:(NSString *)path;
-+ (NSMutableArray<ObjectType> *)arrayWithContentsOfURL:(NSURL *)url;
-- (NSMutableArray<ObjectType> *)initWithContentsOfFile:(NSString *)path;
-- (NSMutableArray<ObjectType> *)initWithContentsOfURL:(NSURL *)url;
++ (nullable NSMutableArray<ObjectType> *)arrayWithContentsOfFile:(NSString *)path;
++ (nullable NSMutableArray<ObjectType> *)arrayWithContentsOfURL:(NSURL *)url;
+- (nullable NSMutableArray<ObjectType> *)initWithContentsOfFile:(NSString *)path;
+- (nullable NSMutableArray<ObjectType> *)initWithContentsOfURL:(NSURL *)url;
 
 @end
 
-@interface NSArray (NSArrayURLInitialiser)
-- (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
+@interface NSArray<ObjectType> (NSArrayURLInitialiser)
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
 @end
 
 NS_SWIFT_UNAVAILABLE("NSArray diffing methods are not available in Swift, use Collection.difference(from:) instead")
@@ -185,7 +189,7 @@ NS_SWIFT_UNAVAILABLE("NSArray diffing methods are not available in Swift, use Co
 #endif /* __BLOCKS__ */
 - (NSOrderedCollectionDifference<ObjectType> *)differenceFromArray:(NSArray<ObjectType> *)other withOptions:(NSOrderedCollectionDifferenceCalculationOptions)options;
 - (NSOrderedCollectionDifference<ObjectType> *)differenceFromArray:(NSArray<ObjectType> *)other;
-- (NSArray<ObjectType> *)arrayByApplyingDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
+- (nullable NSArray<ObjectType> *)arrayByApplyingDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
 
 @end
 
@@ -195,3 +199,5 @@ NS_SWIFT_UNAVAILABLE("NSMutableArray diffing methods are not available in Swift"
 - (void)applyDifference:(NSOrderedCollectionDifference<ObjectType> *)difference;
 
 @end
+
+NS_ASSUME_NONNULL_END
