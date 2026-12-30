@@ -313,9 +313,25 @@ static bool may_be_shim(const char* path)
 	return false;
 }
 
+// Darling's tools are in two developer directories next to each other. The other one completes the selected one.
+static bool find_other_developer_dir(char* result)
+{
+	static const char* const names[] = { "CommandLineTools", "DarlingCLT" };
+	const char* name = strrchr(developer_dir, '/');
+
+	for (size_t i = 0; name != NULL && i < sizeof(names) / sizeof(names[0]); i++)
+	{
+		if (strcmp(name + 1, names[i]) != 0)
+			continue;
+		int written = snprintf(result, PATH_MAX, "%.*s/%s", (int) (name - developer_dir), developer_dir, names[1 - i]);
+		return written > 0 && written < PATH_MAX && is_dir(result);
+	}
+	return false;
+}
+
 static bool find_tool(const char* tool, const struct sdk* sdk, const char* toolchains, char* result)
 {
-	char dir[PATH_MAX];
+	char dir[PATH_MAX], other[PATH_MAX];
 
 	if (strchr(tool, '/') != NULL)
 	{
@@ -342,6 +358,9 @@ static bool find_tool(const char* tool, const struct sdk* sdk, const char* toolc
 	if (find_toolchain("XcodeDefault", strlen("XcodeDefault"), dir) && find_in_root(dir, tool, result))
 		return true;
 	if (find_in_root(developer_dir, tool, result))
+		return true;
+	if (find_other_developer_dir(other) && ((join(dir, other, "Toolchains/XcodeDefault.xctoolchain") &&
+		find_in_root(dir, tool, result)) || find_in_root(other, tool, result)))
 		return true;
 
 	const char* path = getenv("PATH");
@@ -384,20 +403,29 @@ static void usage(FILE* out)
 		"  --show-sdk-platform-version show selected SDK platform version\n", out);
 }
 
-static void find_developer_dir(void)
+static bool set_developer_dir(const char* program)
 {
-	char path[PATH_MAX];
-	uint32_t size = sizeof(path);
-
-	if (_NSGetExecutablePath(path, &size) != 0 || realpath(path, developer_dir) == NULL)
-		fail("cannot find the developer directory");
+	strlcpy(developer_dir, program, sizeof(developer_dir));
 	for (int i = 0; i < 3; i++)
 	{
 		char* slash = strrchr(developer_dir, '/');
 		if (slash == NULL)
-			fail("cannot find the developer directory");
+			return false;
 		*slash = '\0';
 	}
+	char dir[PATH_MAX];
+	return (join(dir, developer_dir, "SDKs") && is_dir(dir)) || (join(dir, developer_dir, "Platforms") && is_dir(dir));
+}
+
+// The program is a link in CommandLineTools: the directory it was started from comes before the one it is in.
+static void find_developer_dir(void)
+{
+	char path[PATH_MAX], resolved[PATH_MAX];
+	uint32_t size = sizeof(path);
+
+	if (_NSGetExecutablePath(path, &size) != 0 ||
+		(!(path[0] == '/' && set_developer_dir(path)) && !(realpath(path, resolved) != NULL && set_developer_dir(resolved))))
+		fail("cannot find the developer directory");
 }
 
 static void print_plist_string(const char* dir, const char* name, CFStringRef key, const char* item, const char* sdk_name)
@@ -482,6 +510,12 @@ int main(int argc, char** argv)
 	bool has_sdk = find_sdk(sdk_name, &sdk);
 	if (!has_sdk && (named_sdk || mode > FIND))
 		fail("SDK \"%s\" cannot be located", sdk_name);
+	if (has_sdk && sdk.platform[0] == '\0')
+	{
+		char other[PATH_MAX];
+		if (find_other_developer_dir(other) && (!join(sdk.platform, other, "Platforms/MacOSX.platform") || !is_dir(sdk.platform)))
+			sdk.platform[0] = '\0';
+	}
 	if (has_sdk)
 		note("SDK '%s' is '%s'", sdk_name, sdk.path);
 

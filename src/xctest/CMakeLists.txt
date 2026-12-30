@@ -57,8 +57,11 @@ foreach(tool swift swiftc swift-build swift-test swift-run swift-package swift-f
 	InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/bin/${tool}"
 		${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/bin/${tool})
 endforeach()
-InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/lib/sourcekitdInProc.framework"
-	${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/lib/sourcekitdInProc.framework)
+# The driver looks for its libraries (lib/swift/host) next to the link it was started from.
+foreach(library swift sourcekitdInProc.framework)
+	InstallSymlink("../../../../../Toolchains/swift-latest.xctoolchain/usr/lib/${library}"
+		${CMAKE_INSTALL_PREFIX}/${XCTEST_TOOLCHAIN_USR}/lib/${library})
+endforeach()
 
 # The Swift module: XCTest's assertions and refinements are Swift functions in libXCTestSwiftSupport.dylib, which every
 # file that imports the module links (its link name).

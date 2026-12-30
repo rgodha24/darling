@@ -16,7 +16,7 @@ for tool in $tools; do
 	for dir in "$@"; do
 		[ -n "$dir" ] || continue
 		case "$dir" in
-			/usr/bin|/bin|/usr/sbin|/sbin|/Library/Developer|/Library/Developer/*) continue;;
+			/usr/bin|/bin|/usr/sbin|/sbin|/Library/Developer/CommandLineTools/*|/Library/Developer/DarlingCLT/*) continue;;
 		esac
 		case "$dir" in
 			/*) ;;
@@ -29,6 +29,10 @@ for tool in $tools; do
 			echo "$tool -> $dir/$tool"
 			found=1
 			linked=1
+			# The driver looks for its libraries next to the link it was started from.
+			if [ "$tool" = swift ] && [ -d "$dir/../lib/swift" ]; then
+				mkdir -p "$dest/../lib" && ln -sfn "$(cd "$dir/../lib/swift" && pwd)" "$dest/../lib/swift"
+			fi
 			break
 		fi
 	done
