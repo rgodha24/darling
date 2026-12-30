@@ -10,6 +10,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_kern.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_proc.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/platform_identity.h>
+#include <darling/emulation/xnu_syscall/mach/impl/mach_time.h>
 #include <darling/emulation/linux_premigration/ext/sys/utsname.h>
 #include <darling/emulation/common/simple.h>
 #include <darling/emulation/common/string.h>
@@ -43,6 +44,7 @@ enum {
 	_HW_AVAILCPU_COMPAT,
 	_HW_PACKAGES,
 	_HW_CPUFAMILY,
+	_HW_TBFREQUENCY,
 };
 
 static sysctl_handler(handle_ncpu);
@@ -80,6 +82,9 @@ static sysctl_handler(handle_l1dcachesize);
 static sysctl_handler(handle_l2cachesize);
 static sysctl_handler(handle_l3cachesize);
 static sysctl_handler(handle_packages);
+static sysctl_handler(handle_byteorder);
+static sysctl_handler(handle_tbfrequency);
+static sysctl_handler(handle_tbfrequency_compat);
 
 #if defined(__i386__) || defined(__x86_64__)
 static void cpuid(unsigned int leaf, unsigned int regs[4])
@@ -502,6 +507,9 @@ const struct known_sysctl sysctls_hw[] = {
 	{ .oid = _HW_PHYSICAL_CPU_MAX, .type = CTLTYPE_INT, .exttype = "", .name = "physicalcpu_max", .handler = handle_physicalcpu_max },
 	{ .oid = _HW_LOGICAL_CPU, .type = CTLTYPE_INT, .exttype = "", .name = "logicalcpu", .handler = handle_logicalcpu },
 	{ .oid = _HW_LOGICAL_CPU_MAX, .type = CTLTYPE_INT, .exttype = "", .name = "logicalcpu_max", .handler = handle_logicalcpu_max },
+	{ .oid = HW_BYTEORDER, .type = CTLTYPE_INT, .exttype = "I", .name = "byteorder", .handler = handle_byteorder },
+	{ .oid = _HW_TBFREQUENCY, .type = CTLTYPE_QUAD, .exttype = "Q", .name = "tbfrequency", .handler = handle_tbfrequency },
+	{ .oid = HW_TB_FREQ, .type = CTLTYPE_INT, .exttype = "I", .name = "tbfrequency_compat", .handler = handle_tbfrequency_compat },
 	{ .oid = HW_MEMSIZE, .type = CTLTYPE_QUAD, .exttype = "U", .name = "memsize", .handler = handle_memsize },
 	{ .oid = HW_PAGESIZE, .type = CTLTYPE_INT, .exttype = "I", .name = "pagesize", .handler = handle_pagesize },
 	{ .oid = _HW_CPUTYPE, .type = CTLTYPE_INT, .exttype = "", .name = "cputype", .handler = handle_cputype },
@@ -530,6 +538,36 @@ const struct known_sysctl sysctls_hw[] = {
 #endif
 	{ .oid = -1 }
 };
+
+// 1234 or 4321, <machine/endian.h>
+sysctl_handler(handle_byteorder)
+{
+	sysctl_handle_size(sizeof(int));
+	*((int*) old) = __BYTE_ORDER__;
+	return 0;
+}
+
+// The ticks per second of mach_absolute_time(), as mach_timebase_info() has them
+static uint64_t timebase_frequency(void)
+{
+	struct mach_timebase_info info;
+	mach_timebase_info_trap_impl(&info);
+	return 1000000000ull * info.denom / info.numer;
+}
+
+sysctl_handler(handle_tbfrequency)
+{
+	sysctl_handle_size(sizeof(uint64_t));
+	*((uint64_t*) old) = timebase_frequency();
+	return 0;
+}
+
+sysctl_handler(handle_tbfrequency_compat)
+{
+	sysctl_handle_size(sizeof(int));
+	*((int*) old) = timebase_frequency();
+	return 0;
+}
 
 static const struct host_basic_info* gethostinfo(void)
 {
