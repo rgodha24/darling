@@ -334,6 +334,43 @@ static void test_rewrite(void)
 	check(mldr_tsd_rewrite_reads(NULL, 0, 64) == 0 && mldr_tsd_rewrite_reads(big_slot, 1, 64) == 0, "rewrite: empty and one-word buffers are fine");
 }
 
+// Where the B instruction `insn` at `from` goes
+static uintptr_t branch_target(uint32_t insn, uintptr_t from)
+{
+	int64_t words = insn & 0x03FFFFFF;
+	if (words & 0x02000000)
+		words -= 0x04000000;
+	return (insn >> 26) == 5 ? from + words * 4 : 0;
+}
+
+static void test_lone_read(void)
+{
+	const uintptr_t at = 0x300001000, reach = (uintptr_t)1 << 27;
+	uint32_t reg, insn, v[MLDR_TSD_VENEER_WORDS];
+	int ok = 1;
+
+	for (uint32_t r = 0; r < 31; r++)
+	{
+		insn = MLDR_A64_MRS_TPIDRRO_EL0 | r;
+		ok &= mldr_tsd_is_read(insn, &reg) && reg == r;
+		const uintptr_t veneer = r & 1 ? at + reach - 4 * MLDR_TSD_VENEER_WORDS : at - reach + 4 * MLDR_TSD_VENEER_WORDS;
+		ok &= mldr_tsd_patch_lone(&insn, at, v, veneer, r, 32760);
+		struct mrs m = decode_mrs(v[0]);
+		struct ldr_imm l = decode_ldr_x(v[1]);
+		ok &= branch_target(insn, at) == veneer && branch_target(v[4], veneer + 16) == at + 4;
+		ok &= m.ok && m.op2 == 2 && m.rt == r && l.ok && l.rn == r && l.rt == r && l.offset == 32760;
+		ok &= v[2] == (0xB5000040u | r) && v[3] == (0x0000DA00u | r); // cbnz Xr, .+8; udf #(0xda00 + r)
+	}
+	check(ok, "lone read: branches to a veneer that loads the slot and comes back");
+	check(!mldr_tsd_is_read(MLDR_A64_MRS_TPIDRRO_EL0 | 31, &reg) && !mldr_tsd_is_read(MLDR_A64_MRS_TPIDR_EL0 | 3, &reg),
+		"lone read: XZR and TPIDR_EL0 are not one");
+
+	ok = !mldr_tsd_patch_lone(&insn, at, NULL, 0, 7, 64) && insn == (0x0000DA00u | 7);
+	ok &= !mldr_tsd_patch_lone(&insn, at, v, at + reach, 8, 64) && insn == (0x0000DA00u | 8);
+	ok &= !mldr_tsd_patch_lone(&insn, at, v, at - reach - 4, 9, 64) && insn == (0x0000DA00u | 9);
+	check(ok, "lone read: without a veneer in reach the read becomes the trap");
+}
+
 static uint32_t encode_and_low12(int wide, unsigned rd, unsigned rn)
 {
 	return (wide ? MLDR_A64_AND_X_LOW12 : MLDR_A64_AND_W_LOW12) | (rn << 5) | rd;
@@ -513,6 +550,11 @@ static size_t ref_collect_hits(const uint32_t* insns, size_t count, bool scan_ts
 			n++;
 			i++;
 		}
+		else if (scan_tsd && mldr_tsd_is_read(insns[i], &reg))
+		{
+			if (n < max_out) { out[n] = (struct recorded_hit){ i, MLDR_THREAD_REG_TSD_LONE, reg }; }
+			n++;
+		}
 		else if (mldr_cpu_read_pair(insns[i], insns[i + 1], &reg))
 		{
 			if (n < max_out) { out[n] = (struct recorded_hit){ i, MLDR_THREAD_REG_CPU, reg }; }
@@ -656,6 +698,7 @@ int main(void)
 	test_distinct_dest_rewrite();
 	test_slot_offset();
 	test_rewrite();
+	test_lone_read();
 	test_cpu_encodings();
 	test_cpu_source();
 	test_cpu_pair_detection();

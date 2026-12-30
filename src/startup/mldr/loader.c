@@ -328,6 +328,33 @@ static bool mldr_collect_hit(size_t index, uint8_t kind, uint32_t reg, void* ctx
 	return true;
 }
 
+// Writable memory for `count` veneers that branches from the whole image at [image_start, image_end) reach, or NULL.
+// The pages next to an image are free: its own segments are mapped with MAP_FIXED_NOREPLACE, and nothing else is there yet.
+static uint32_t* mldr_map_tsd_veneers(size_t count, uintptr_t image_start, uintptr_t image_end, size_t host_ps, size_t* length)
+{
+	const uintptr_t step = (uintptr_t) 1 << 20;
+	const size_t bytes = mldr_page_roundup(count * MLDR_TSD_VENEER_WORDS * sizeof(uint32_t), host_ps);
+	image_start &= ~(uintptr_t) (host_ps - 1);
+	image_end = mldr_page_roundup(image_end, host_ps);
+	if (image_end <= image_start || image_end - image_start >= MLDR_TSD_VENEER_REACH
+		|| bytes >= MLDR_TSD_VENEER_REACH - (image_end - image_start))
+		return NULL;
+	const uintptr_t room = MLDR_TSD_VENEER_REACH - (image_end - image_start) - bytes;
+	for (uintptr_t distance = 0; distance <= room; distance += step)
+	{
+		void* mapped = mmap((void*) (image_end + distance), bytes, PROT_READ | PROT_WRITE,
+			MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+		if (mapped == (void*) (image_end + distance))
+		{
+			*length = bytes;
+			return (uint32_t*) mapped;
+		}
+		if (mapped != MAP_FAILED)
+			munmap(mapped, bytes);
+	}
+	return NULL;
+}
+
 static void mldr_rewrite_section_full(uint32_t* insns, size_t count, bool subpage_fallback,
 	uintptr_t mapped_end, int useprot, size_t host_ps, const char* segname, const char* sectname,
 	bool rewrite_tsd, uintptr_t slot_offset, struct mldr_cpu_number_source cpu_source)
@@ -345,7 +372,16 @@ static void mldr_rewrite_section_full(uint32_t* insns, size_t count, bool subpag
 	}
 
 	if (rewrite_tsd)
+	{
 		mldr_tsd_rewrite_reads(insns, count, slot_offset);
+		// no memory for the list of hits: the reads that are left are emulated
+		for (size_t i = 0; i + 1 < count; i++)
+		{
+			uint32_t reg;
+			if (mldr_tsd_is_read(insns[i], &reg))
+				mldr_tsd_patch_lone(&insns[i], (uintptr_t) &insns[i], NULL, 0, reg, slot_offset);
+		}
+	}
 	mldr_cpu_rewrite_reads(insns, count, cpu_source);
 	mldr_svc_rewrite(insns, count);
 
@@ -369,8 +405,11 @@ static void mldr_rewrite_section_full(uint32_t* insns, size_t count, bool subpag
 // happen to look like a pair are never touched. Scans large file-backed sections
 // with pread() in one pass so clean images incur zero __TEXT page faults or
 // PTE churn, and mprotects/flushes only the pages that contain matched pairs.
-static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallback,
-	struct segment_command_64* seg, uintptr_t seg_addr, int useprot, size_t host_ps)
+//
+// Returns the end of the memory it added after the image for veneers, or 0.
+static uintptr_t mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallback,
+	struct segment_command_64* seg, uintptr_t seg_addr, int useprot, size_t host_ps,
+	uintptr_t image_start, uintptr_t image_end)
 {
 	const uintptr_t slot_offset = __darling_arm64_tsd_slot_offset();
 	const bool rewrite_tsd = mldr_tsd_slot_offset_valid(slot_offset);
@@ -380,8 +419,9 @@ static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallb
 
 	// the section headers follow the segment command, inside its cmdsize
 	if (seg->cmdsize < sizeof(*seg) || (seg->cmdsize - sizeof(*seg)) / sizeof(struct section_64) < seg->nsects)
-		return;
+		return 0;
 
+	uintptr_t veneers_end = 0;
 	enum { MLDR_TSD_PREAD_WORDS = 65536 }; // 256 KiB scratch buffer
 	uint32_t* read_buf = NULL;
 	struct section_64* sect = (struct section_64*) (seg + 1);
@@ -498,6 +538,14 @@ static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallb
 			continue;
 		}
 
+		size_t lone = 0;
+		for (size_t h = 0; h < coll.count; h++)
+			lone += coll.hits[h].kind == MLDR_THREAD_REG_TSD_LONE;
+		size_t veneers_length = 0;
+		uint32_t* const veneers = lone == 0 ? NULL
+			: mldr_map_tsd_veneers(lone, image_start, image_end, host_ps, &veneers_length);
+		uint32_t* veneer = veneers;
+
 		size_t k = 0;
 		while (k < coll.count)
 		{
@@ -535,6 +583,13 @@ static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallb
 				if (idx + 1 >= count)
 					continue;
 				uint32_t live_reg = 0;
+				if (coll.hits[h].kind == MLDR_THREAD_REG_TSD_LONE)
+				{
+					if (mldr_tsd_is_read(insns[idx], &live_reg) && live_reg == coll.hits[h].reg
+						&& mldr_tsd_patch_lone(&insns[idx], (uintptr_t) &insns[idx], veneer, (uintptr_t) veneer, live_reg, slot_offset))
+						veneer += MLDR_TSD_VENEER_WORDS;
+					continue;
+				}
 				bool valid = (coll.hits[h].kind == MLDR_THREAD_REG_SVC)
 					? insns[idx] == MLDR_A64_SVC_DARWIN
 					: (coll.hits[h].kind == MLDR_THREAD_REG_TSD)
@@ -560,11 +615,25 @@ static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallb
 			k = end;
 		}
 
+		if (veneers != NULL)
+		{
+			if ((uintptr_t) veneers + veneers_length > veneers_end)
+				veneers_end = (uintptr_t) veneers + veneers_length;
+			__builtin___clear_cache((char*) veneers, (char*) veneer);
+			if (mprotect(veneers, veneers_length, PROT_READ | PROT_EXEC) != 0)
+			{
+				fprintf(stderr, "mldr: cannot make the thread register veneers of %s,%s executable: %s\n",
+					seg->segname, sect->sectname, strerror(errno));
+				exit(1);
+			}
+		}
+
 		if (coll.heap)
 			free(coll.hits);
 	}
 
 	free(read_buf);
+	return veneers_end;
 }
 
 #endif /* GEN_64BIT && __aarch64__ */
@@ -866,6 +935,22 @@ no_slide:;
 	struct mldr_segment_info segs[64];
 	size_t num_segs = 0;
 
+#if defined(GEN_64BIT) && defined(__aarch64__)
+	uintptr_t image_start = UINTPTR_MAX, image_end = 0;
+	for (uint32_t i = 0, p = 0; i < header.ncmds && p < header.sizeofcmds; i++)
+	{
+		const struct SEGMENT_STRUCT* seg = (const struct SEGMENT_STRUCT*) &cmds[p];
+		if (seg->cmd == SEGMENT_COMMAND && strcmp(seg->segname, "__PAGEZERO") != 0 && seg->vmsize != 0)
+		{
+			if (seg->vmaddr + slide < image_start)
+				image_start = seg->vmaddr + slide;
+			if (seg->vmaddr + slide + seg->vmsize > image_end)
+				image_end = mldr_page_roundup(seg->vmaddr + slide + seg->vmsize, mldr_get_macho_page_size(header.cputype));
+		}
+		p += seg->cmdsize;
+	}
+#endif
+
 	for (uint32_t i = 0, p = 0; i < header.ncmds && p < header.sizeofcmds; i++)
 	{
 		struct load_command* lc;
@@ -1072,7 +1157,13 @@ no_slide:;
 #if defined(GEN_64BIT) && defined(__aarch64__)
 				// Native arm64 code only (not an emulated guest's), before the segment is sealed: sealing makes it unchangeable.
 				if ((useprot & PROT_EXEC) && header.cputype == CPU_TYPE_ARM64)
-					mldr_rewrite_tsd_reads(fd, file_offset, subpage_fallback, seg, seg_addr, useprot, host_ps);
+				{
+					uintptr_t veneers_end = mldr_rewrite_tsd_reads(fd, file_offset, subpage_fallback, seg, seg_addr,
+						useprot, host_ps, image_start, image_end);
+					// the program break starts at vm_addr_max
+					if (veneers_end > lr->vm_addr_max)
+						lr->vm_addr_max = veneers_end;
+				}
 #endif
 #if defined(GEN_64BIT) && DARLING_EMU_GUEST_ARM64
 				// Translations of an emulated image's code can be kept across processes: say which file it comes from.

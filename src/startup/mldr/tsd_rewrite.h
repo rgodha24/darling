@@ -48,9 +48,19 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // so its low 3 bits are 0, and a later CPU number mask of Xt still yields the
 // valid CPU 0, the same as a lone TPIDRRO_EL0 read does today.
 //
-// A lone TPIDRRO_EL0 read (for example an older CPU number read, which masks
-// with #7) is left alone: it already yields zero, which is a valid CPU number.
-// CPU number reads from TPIDR_EL0 are handled further below.
+// A TPIDRRO_EL0 read without that AND right after it (code can compare or
+// store the register as it is, as a thread identifier) has no second word to
+// use. It becomes a branch to a veneer outside the image, the one dyld uses
+// for the shared cache and for dylibs (dyld_tsd_rewrite.h):
+//
+//     mrs  Xd, TPIDR_EL0
+//     ldr  Xd, [Xd, #slot]
+//     cbnz Xd, 1f             (does not change the condition flags)
+//     udf  #(0xda00 + d)      slot not filled yet: libsystem_kernel emulates it
+//  1: b    <instruction after the replaced mrs>
+//
+// An older CPU number read, which masks with #7, then yields CPU 0. CPU number
+// reads from TPIDR_EL0 are handled further below.
 //
 // Encodings are from the Arm Architecture Reference Manual for A-profile
 // (DDI 0487): the MRS (register) instruction with TPIDRRO_EL0 (op0=3, op1=3,
@@ -143,6 +153,52 @@ static inline size_t mldr_tsd_rewrite_reads(uint32_t* insns, size_t count, uintp
 		}
 	}
 	return rewritten;
+}
+
+#define MLDR_A64_CBNZ_X_PLUS8        0xB5000040u // CBNZ Xt, .+8
+#define MLDR_A64_B                   0x14000000u // B, +-128 MiB
+#define MLDR_A64_UDF_TSD_TRAP        0x0000DA00u // UDF #(0xda00 + d), see tsd_trap.h in xnu
+
+#define MLDR_TSD_VENEER_WORDS        5
+#define MLDR_TSD_VENEER_REACH        ((uintptr_t)1 << 27)
+
+// Returns true when `insn` is `mrs Xt, TPIDRRO_EL0` with Xt not XZR.
+static inline bool mldr_tsd_is_read(uint32_t insn, uint32_t* reg)
+{
+	*reg = insn & 0x1F;
+	return (insn & MLDR_A64_MRS_MASK) == MLDR_A64_MRS_TPIDRRO_EL0 && *reg != 31;
+}
+
+static inline bool mldr_tsd_branch(uintptr_t from, uintptr_t to, uint32_t* insn)
+{
+	const int64_t delta = (int64_t)(to - from);
+	if ((delta & 3) != 0 || delta < -(int64_t)MLDR_TSD_VENEER_REACH || delta >= (int64_t)MLDR_TSD_VENEER_REACH)
+		return false;
+	*insn = MLDR_A64_B | ((uint32_t)(delta >> 2) & 0x03FFFFFFu);
+	return true;
+}
+
+// Rewrites the read of `reg` in `insn`, which runs at `address`, to branch to a
+// veneer written to `veneer`, which runs at `veneer_address`. Returns false and
+// leaves the trap in `insn` when there is no veneer (NULL) or it is out of
+// reach.
+static inline bool mldr_tsd_patch_lone(uint32_t* insn, uintptr_t address, uint32_t* veneer,
+	uintptr_t veneer_address, uint32_t reg, uintptr_t slot_offset)
+{
+	uint32_t entry, back;
+	if (veneer == NULL || !mldr_tsd_slot_offset_valid(slot_offset) || !mldr_tsd_branch(address, veneer_address, &entry)
+		|| !mldr_tsd_branch(veneer_address + 4 * (MLDR_TSD_VENEER_WORDS - 1), address + 4, &back))
+	{
+		*insn = MLDR_A64_UDF_TSD_TRAP | reg;
+		return false;
+	}
+	veneer[0] = MLDR_A64_MRS_TPIDR_EL0 | reg;
+	veneer[1] = MLDR_A64_LDR_X_UOFFSET | (uint32_t)((slot_offset / 8) << 10) | (reg << 5) | reg;
+	veneer[2] = MLDR_A64_CBNZ_X_PLUS8 | reg;
+	veneer[3] = MLDR_A64_UDF_TSD_TRAP | reg;
+	veneer[4] = back;
+	*insn = entry;
+	return true;
 }
 
 // --- CPU number reads ---------------------------------------------------------
@@ -277,7 +333,8 @@ enum mldr_thread_reg_kind
 {
 	MLDR_THREAD_REG_TSD = 1,
 	MLDR_THREAD_REG_CPU = 2,
-	MLDR_THREAD_REG_SVC = 3,
+	MLDR_THREAD_REG_SVC = 3, // one word, not a pair
+	MLDR_THREAD_REG_TSD_LONE = 4, // one word, not a pair
 };
 
 // Rewrites every Darwin system call instruction in `insns` that another one
@@ -305,10 +362,11 @@ struct mldr_thread_reg_hit
 
 typedef bool (*mldr_thread_reg_hit_fn)(size_t index, uint8_t kind, uint32_t reg, void* ctx);
 
-// Scans `insns[0..count)` in one pass for TSD base read pairs (when
-// `scan_tsd` is true), CPU number read pairs and system calls, invoking `on_hit` with
+// Scans `insns[0..count)` in one pass for TSD base read pairs and lone reads
+// (when `scan_tsd` is true), CPU number read pairs and system calls, invoking `on_hit` with
 // instruction index `base_index + i`. When `has_prev` is true, also checks the
-// boundary pair `(prev_insn, insns[0])` at `base_index - 1`. Stops early if
+// boundary pair `(prev_insn, insns[0])` at `base_index - 1`. The last word of
+// the last chunk is never reported: code does not end in a read. Stops early if
 // `on_hit` returns false; returns the number of hits reported.
 size_t mldr_thread_reg_scan_chunk(const uint32_t* insns, size_t count, size_t base_index,
 	bool has_prev, uint32_t prev_insn, bool scan_tsd, mldr_thread_reg_hit_fn on_hit, void* ctx);

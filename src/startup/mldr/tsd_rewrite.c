@@ -45,6 +45,12 @@ static inline bool check_pair(uint32_t first, uint32_t second, bool scan_tsd,
 		*reg_out = reg;
 		return true;
 	}
+	if (scan_tsd && mldr_tsd_is_read(first, &reg))
+	{
+		*kind_out = MLDR_THREAD_REG_TSD_LONE;
+		*reg_out = reg;
+		return true;
+	}
 	if (mldr_cpu_read_pair(first, second, &reg))
 	{
 		*kind_out = MLDR_THREAD_REG_CPU;
@@ -72,7 +78,7 @@ size_t mldr_thread_reg_scan_chunk(const uint32_t* insns, size_t count, size_t ba
 			hits++;
 			if (on_hit != NULL && !on_hit(base_index - 1, kind, reg, ctx))
 				return hits;
-			i = (kind == MLDR_THREAD_REG_SVC) ? 0 : 1;
+			i = kind == MLDR_THREAD_REG_TSD || kind == MLDR_THREAD_REG_CPU;
 		}
 	}
 
@@ -118,8 +124,7 @@ size_t mldr_thread_reg_scan_chunk(const uint32_t* insns, size_t count, size_t ba
 					hits++;
 					if (on_hit != NULL && !on_hit(base_index + j, kind, reg, ctx))
 						return hits;
-					if (kind != MLDR_THREAD_REG_SVC)
-						j++;
+					j += kind == MLDR_THREAD_REG_TSD || kind == MLDR_THREAD_REG_CPU;
 				}
 			}
 			i = (j > block_end) ? j : block_end;
@@ -138,8 +143,7 @@ size_t mldr_thread_reg_scan_chunk(const uint32_t* insns, size_t count, size_t ba
 			hits++;
 			if (on_hit != NULL && !on_hit(base_index + i, kind, reg, ctx))
 				return hits;
-			if (kind != MLDR_THREAD_REG_SVC)
-				i++;
+			i += kind == MLDR_THREAD_REG_TSD || kind == MLDR_THREAD_REG_CPU;
 		}
 	}
 
