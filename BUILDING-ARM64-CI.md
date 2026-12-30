@@ -54,7 +54,7 @@ Darling builds a dyld shared cache of its own libraries at the first start and a
 
 ## What passes
 
-The macOS CI commands of these 24 projects, unchanged, pass three times in a row on a clean install of this tree (8 vCPU Graviton host, three projects at a time; pi alone). A few tests that wait a fixed time for something (file events in pi) can fail when the host is busy with other work.
+The macOS CI commands of these 24 projects, unchanged, pass three times in a row on a clean install of this tree (built for arm64 and x86-64, 8 vCPU Graviton host, three projects at a time; pi alone). A few tests that wait a fixed time for something (file events in pi) can fail when the host is busy with other work.
 
 | project and commit | command |
 |---|---|
@@ -94,7 +94,7 @@ Swift packages that use only Foundation mostly work, with SwiftPM's sandbox on. 
 - Of 12 real Xcode projects (Rectangle, stats, Mos, FineTune, MonitorControl, Thaw, Sparkle, GitUp, transmission, Amethyst, NetNewsWire, IGListKit) none passes. `xcodebuild` builds, tests and archives a small demo project.
 - Not there: the iOS simulator, notarization, Metal shader compilation, `xcodebuild analyze`.
 
-The branch `arm64-ci-swift` is this branch plus 48 commits for the Swift view of CoreGraphics, Foundation, AppKit and SwiftUI. It changes the SDK that everything is compiled against and is less tested: 22 of the 24 projects (not pi and Apktool) were run once on it and passed.
+The branch `arm64-ci-swift` is this branch plus 48 commits for the Swift view of CoreGraphics, Foundation, AppKit and SwiftUI. It changes the SDK that everything is compiled against and is less tested: 22 of the 24 projects (not pi and Apktool) were run once on it and passed, before the last fix here (a crash when a thread ends while another joins it) was added to both branches.
 
 ## Tests that fail
 
@@ -117,6 +117,8 @@ The changes came with about 280 small tests. Their last full run was on an earli
 - A universal program started by an x86-64 one runs as arm64, where macOS keeps x86-64: `arch -x86_64 bash -c 'uname -m'` prints arm64. `arch -x86_64 uname -m` prints x86_64, and programs that are only x86-64 are not affected.
 - Users inside the guest look and behave as on macOS (owners, modes, sudo, password checks), but they are not kept apart for security: every program runs as the host user that started Darling and can become root in the guest. Isolate jobs from each other on the host.
 - AES, CAST, Blowfish, RC2 and RSA operations with a private key are not constant time: another program on the same machine could learn a key from their timing. Signing on elliptic curves is written to be constant time, but nobody outside has checked it. Don't use this build with keys that matter.
+- An x86-64 program that makes a system call itself (the `syscall` instruction with a macOS number) instead of calling libSystem gets the error of an unknown call. For arm64 programs (`svc #0x80`) this works.
+- Each thread that ends leaves its signal stack behind (two memory regions, until the program ends). A program that starts and ends very many threads grows by that.
 - darlingserver can run out of memory. Seen once in about a day of jobs, on an earlier build: it went from normal (under 250 MB) to 27 GB, probably within half a minute, and the kernel killed it, which ends every program inside Darling. It happened with the tests of folly, the Chrome tests of dioxus and the updater tests of lapce side by side. The cause is not known, and repeating the same jobs twice did not bring it back. Start Darling fresh for each job, or watch darlingserver's memory and restart it above 2 GB.
 - Each program that ends in a sandbox (`sandbox-exec`, SwiftPM) leaves one dead helper process on the host, because darlingserver never waits for it: about 1,600 after 90 minutes of jobs. Restarting Darling clears them.
 - No Metal device is offered on a host without a GPU; set DARLING_METAL_SOFTWARE_DEVICE=1 to get the software one.
