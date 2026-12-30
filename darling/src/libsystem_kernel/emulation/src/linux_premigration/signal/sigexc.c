@@ -943,6 +943,30 @@ static int kqueue_watchers[32][SIGEXC_KQUEUE_WATCHERS];
 // Number of threads currently writing to the eventfds above.
 static int kqueue_notifiers;
 
+bool sigexc_kqueue_watches(int linux_signum)
+{
+	for (int i = 0; i < SIGEXC_KQUEUE_WATCHERS; i++)
+	{
+		if (__atomic_load_n(&kqueue_watchers[linux_signum][i], __ATOMIC_ACQUIRE) != 0)
+			return true;
+	}
+	return false;
+}
+
+// SIGCHLD has the kernel's default disposition when the application's is the default one, and the kernel drops such a
+// signal as soon as a thread that does not block it could take it. While a kqueue filter counts it, it goes to
+// sigexc_handler() instead, which counts it and ignores it. `linux_flags`: those the application gave.
+void sigexc_take_default_sigchld(unsigned long linux_flags)
+{
+	struct linux_sigaction sa;
+	sa.sa_sigaction = (linux_sig_handler*) sigexc_handler;
+	sa.sa_mask = 0x7fffffff | (1ull << (SIGNAL_SIGEXC_SUSPEND-1)); // as install_sigexc_handler()
+	sa.sa_flags = LINUX_SA_RESTORER | LINUX_SA_SIGINFO | LINUX_SA_RESTART | LINUX_SA_ONSTACK
+		| (linux_flags & (LINUX_SA_NOCLDSTOP | LINUX_SA_NOCLDWAIT));
+	sa.sa_restorer = sig_restorer;
+	LINUX_SYSCALL(__NR_rt_sigaction, LINUX_SIGCHLD, &sa, NULL, sizeof(sa.sa_mask));
+}
+
 int sigexc_kqueue_watch(int linux_signum, int fd)
 {
 	if (linux_signum <= 0 || linux_signum >= 32 || fd < 0)
@@ -953,7 +977,14 @@ int sigexc_kqueue_watch(int linux_signum, int fd)
 		int expected = 0;
 		if (__atomic_compare_exchange_n(&kqueue_watchers[linux_signum][i], &expected, fd + 1,
 				false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+		{
+			struct linux_sigaction now;
+			if (linux_signum == LINUX_SIGCHLD
+					&& LINUX_SYSCALL(__NR_rt_sigaction, LINUX_SIGCHLD, NULL, &now, sizeof(now.sa_mask)) == 0
+					&& (bsd_sig_handler*) now.sa_sigaction == XNU_SIG_DFL)
+				sigexc_take_default_sigchld(now.sa_flags);
 			return 0;
+		}
 	}
 	return -ENOSPC;
 }
@@ -1003,7 +1034,7 @@ void sigexc_kqueue_postfork_child(void)
 	kqueue_notifiers = 0;
 }
 
-static void sigexc_kqueue_notify(int linux_signum)
+void sigexc_kqueue_notify(int linux_signum)
 {
 	sigexc_kqueue_count(linux_signum, 1, -1);
 }

@@ -43,6 +43,10 @@ void sigexc_publish_handlers(void);
 // signal filters); returns 0 or a negative BSD errno.
 int sigexc_kqueue_watch(int linux_signum, int fd);
 void sigexc_kqueue_unwatch(int linux_signum, int fd);
+bool sigexc_kqueue_watches(int linux_signum);
+// Counts a delivery on every eventfd registered for the signal.
+void sigexc_kqueue_notify(int linux_signum);
+void sigexc_take_default_sigchld(unsigned long linux_flags);
 // Counts pending signals, which the watcher with eventfd own_fd (or -1) read
 // from a signalfd, on the eventfds of the other watchers.
 void sigexc_kqueue_taken(int linux_signum, int own_fd, int count);

@@ -73,16 +73,23 @@ long sys_sigaction(int signum, const struct bsd___sigaction* nsa, struct bsd_sig
 		sa.sa_flags = sigflags_bsd_to_linux(nsa->sa_flags) | LINUX_SA_RESTORER;
 		sa.sa_restorer = sig_restorer;
 
-		ret = LINUX_SYSCALL(__NR_rt_sigaction, linux_signum,
-			(nsa != NULL) ? &sa : NULL, &olsa,
-			sizeof(sa.sa_mask));
+		// A default SIGCHLD that a kqueue filter counts never gets the kernel's default disposition, not even for a
+		// moment. Asked again afterwards, for a filter that another thread adds meanwhile.
+		const bool default_sigchld = linux_signum == LINUX_SIGCHLD && nsa->sa_sigaction == XNU_SIG_DFL;
+		const bool counted = default_sigchld && sigexc_kqueue_watches(linux_signum);
+
+		ret = LINUX_SYSCALL(__NR_rt_sigaction, linux_signum, counted ? NULL : &sa, &olsa, sizeof(sa.sa_mask));
 
 		if (ret < 0)
 			return errno_linux_to_bsd(ret);
 
+		if (default_sigchld && sigexc_kqueue_watches(linux_signum))
+			sigexc_take_default_sigchld(sa.sa_flags);
+
 		if (osa != NULL)
 		{
-			if ((linux_sig_handler*) olsa.sa_sigaction == handler_linux_to_bsd_wrapper)
+			if ((linux_sig_handler*) olsa.sa_sigaction == handler_linux_to_bsd_wrapper
+					|| (linux_sig_handler*) olsa.sa_sigaction == (linux_sig_handler*) sigexc_handler)
 				osa->sa_sigaction = sig_handlers[linux_signum];
 			else // values such as SIG_DFL
 				osa->sa_sigaction = (bsd_sig_handler*) olsa.sa_sigaction;
@@ -223,6 +230,7 @@ static void handler_linux_to_bsd_wrapper(int linux_signum, struct linux_siginfo*
 	if (ctxt != NULL)
 		sigexc_unpark_abandoned_altstack((struct linux_ucontext*) ctxt);
 	sigexc_interrupt_enter(false);
+	sigexc_kqueue_notify(linux_signum);
 	// the mask the kernel applied for the application's handler
 	linux_sigset_t mask;
 	LINUX_SYSCALL(__NR_rt_sigprocmask, 0 /* LINUX_SIG_BLOCK */, NULL, &mask, sizeof(mask));
