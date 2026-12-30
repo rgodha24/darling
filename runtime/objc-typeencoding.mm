@@ -60,6 +60,26 @@ static int	SubtypeUntil	       (const char *	type,
 
 
 /***********************************************************************
+* SkipBlockSignature.  type is at the '<' of the signature of a block; returns the type after its '>'.
+* Signatures nest, and the names of classes can have a '<' or '>' of their own (@"<NSCopying>").
+**********************************************************************/
+static const char *SkipBlockSignature(const char *type)
+{
+    int level = 0;
+    bool quoted = false;
+
+    for (const char *p = type; *p; p++)
+    {
+        if (*p == '"') quoted = !quoted;
+        else if (quoted) continue;
+        else if (*p == '<') level += 1;
+        else if (*p == '>' && --level == 0) return p + 1;
+    }
+    return type;
+}
+
+
+/***********************************************************************
 * SkipFirstType.
 **********************************************************************/
 static const char *	SkipFirstType	   (const char *	type)
@@ -78,7 +98,15 @@ static const char *	SkipFirstType	   (const char *	type)
                 break;
 
             case '@':   /* objects */
-                if (type[0] == '?') type++;  /* Blocks */
+                if (type[0] == '?') {        /* Blocks */
+                    type++;
+                    /* An extended encoding has the block's signature: @?<v@?@"NSError"> */
+                    if (type[0] == '<')
+                        type = SkipBlockSignature(type);
+                } else if (type[0] == '"') { /* or the name of the class: @"NSString" */
+                    const char *end = strchr(type + 1, '"');
+                    if (end) type = end + 1;
+                }
                 return type;
 
                 /* arrays */
