@@ -164,6 +164,8 @@ enum {
  *      name on top of (deny default), and cargo and pnpm make hard links under its (deny default)
  *      policy, which allows neither. The others are the ones published profiles with (deny
  *      default) deny by name (WebKit's com.apple.WebProcess.sb.in).
+ *      mach-per-user-lookup is the way to the launchd of the user, which makes the mach-lookup check
+ *      itself: Chromium's common.sb has (deny default), allows names with mach-lookup and never this.
  *   U  Darling has the facility but nothing here can hold a process back from it, so a profile
  *      that denies it by name does not compile.
  *   A  Darling has no such facility (or it needs a privilege that a sandboxed process can never
@@ -218,7 +220,7 @@ enum {
 	X("sysctl-write", 0) \
 	X("mach-lookup", 0) \
 	X("mach-register", 0) \
-	X("mach-per-user-lookup", 0) \
+	X("mach-per-user-lookup", DSERVER_SANDBOX_OP_EXPLICIT) \
 	X("mach-cross-domain-lookup", DSERVER_SANDBOX_OP_ABSENT) \
 	X("mach-priv-host-port", DSERVER_SANDBOX_OP_ABSENT) \
 	X("mach-priv-task-port", 0) \
