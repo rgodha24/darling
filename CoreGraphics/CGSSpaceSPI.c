@@ -1,4 +1,5 @@
 #include <CoreGraphics/CoreGraphicsExport.h>
+#include <CoreGraphics/CoreGraphicsPrivate.h>
 #include <stdio.h>
 
 // Private window-server function that QuickTime Player imports; Cocotron declares no prototype for it.
@@ -15,4 +16,28 @@ COREGRAPHICS_EXPORT int CGSAddWindowsToSpaces(void)
         fprintf(stderr, "CoreGraphics: CGSAddWindowsToSpaces is a no-op: there are no spaces\n");
     }
     return 0;
+}
+
+// The only space there is. CGSInternal's CGSSpace.h names the function and its result; a space id is positive.
+COREGRAPHICS_EXPORT CGSSpaceID CGSGetActiveSpace(CGSConnectionID cid)
+{
+    (void) cid;
+    return 1;
+}
+
+// One space, for every window: a copied array with the single number 1, or an empty array when
+// there is no window. mask is the selector of kitty's CGSSpaceSelector (current or all).
+COREGRAPHICS_EXPORT CFArrayRef CGSCopySpacesForWindows(CGSConnectionID cid, uint32_t mask, CFArrayRef windowIDs)
+{
+    (void) cid;
+    (void) mask;
+    if (!windowIDs || CFArrayGetCount(windowIDs) == 0)
+        return CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks);
+    int space = 1;
+    CFNumberRef value = CFNumberCreate(NULL, kCFNumberIntType, &space);
+    if (!value)
+        return NULL;
+    CFArrayRef result = CFArrayCreate(NULL, (const void **) &value, 1, &kCFTypeArrayCallBacks);
+    CFRelease(value);
+    return result;
 }

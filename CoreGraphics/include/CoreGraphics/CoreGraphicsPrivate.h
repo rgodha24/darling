@@ -1,6 +1,7 @@
 #ifndef COREGRAPHICSPRIVATE_H
 #define COREGRAPHICSPRIVATE_H
 #include <CoreGraphics/CoreGraphics.h>
+#include <stddef.h>
 #include <IOKit/hidsystem/IOLLEvent.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_types.h>
@@ -44,6 +45,12 @@ extern void DarlingDisplaySessionResolve(void);
 extern CGError CGSNewConnection(_Nullable CGSDictionaryObj attribs, CGSConnectionID* connId);
 extern CGError CGSReleaseConnection(CGSConnectionID connId);
 extern CGSConnectionID _CGSDefaultConnection(void);
+// CGSInternal (https://github.com/NUIKit/CGSInternal, MIT license): CGSConnection.h declares
+// CGSDefaultConnectionForThread, CGSSpace.h declares CGSGetActiveSpace. There is one space, id 1.
+typedef size_t CGSSpaceID;
+extern CGSConnectionID CGSDefaultConnectionForThread(void);
+extern CGSSpaceID CGSGetActiveSpace(CGSConnectionID cid);
+extern CFArrayRef CGSCopySpacesForWindows(CGSConnectionID cid, uint32_t mask, CFArrayRef windowIDs);
 extern CGError CGSSetDenyWindowServerConnections(Boolean deny);
 // Sets no window server debugging options (there are none here) and succeeds.
 extern CGError CGSSetDebugOptions(uint32_t options);

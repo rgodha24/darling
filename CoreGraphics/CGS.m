@@ -1616,6 +1616,11 @@ CGSConnectionID _CGSDefaultConnection(void)
 	return CGSMainConnectionID();
 }
 
+CGSConnectionID CGSDefaultConnectionForThread(void)
+{
+	return CGSMainConnectionID();
+}
+
 CGPoint CGSCurrentInputPointerPosition(void)
 {
 	return [_CGSConnectionForID(CGSMainConnectionID()) mouseLocation];
