@@ -10,37 +10,9 @@ public import CoreGraphics
 import OpenSwiftUI_SPI
 #endif
 
-#if OPENSWIFTUI_DARLING
-// Darling's CoreGraphics has these only as C functions; the names are the macOS SDK's.
-private func makeCGGradient(_ space: CGColorSpace, _ components: [CGFloat], _ locations: [CGFloat]) -> CGGradient? {
-    CGGradientCreateWithColorComponents(space, components, locations, locations.count)?.takeRetainedValue()
-}
-
-private extension CGContext {
-    func setShouldAntialias(_ shouldAntialias: Bool) {
-        CGContextSetShouldAntialias(self, shouldAntialias)
-    }
-
-    func drawLinearGradient(_ gradient: CGGradient, start: CGPoint, end: CGPoint, options: CGGradientDrawingOptions) {
-        CGContextDrawLinearGradient(self, gradient, start, end, options)
-    }
-
-    func drawRadialGradient(
-        _ gradient: CGGradient, startCenter: CGPoint, startRadius: CGFloat, endCenter: CGPoint, endRadius: CGFloat,
-        options: CGGradientDrawingOptions
-    ) {
-        CGContextDrawRadialGradient(self, gradient, startCenter, startRadius, endCenter, endRadius, options)
-    }
-
-    func setFillColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
-        CGContextSetRGBFillColor(self, red, green, blue, alpha)
-    }
-}
-#elseif canImport(Darwin)
 private func makeCGGradient(_ space: CGColorSpace, _ components: [CGFloat], _ locations: [CGFloat]) -> CGGradient? {
     CGGradient(colorSpace: space, colorComponents: components, locations: locations, count: locations.count)
 }
-#endif
 
 package struct GradientPaint: ResolvedPaint {
     package var gradient: ResolvedGradient

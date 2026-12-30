@@ -12,20 +12,6 @@ private func appKitFalse<T: FixedWidthInteger>() -> T { 0 }
 class AppKitToolbarDelegateBase: NSObject {
     var identifiers: [NSToolbarItem.Identifier] = []
 
-    #if OPENSWIFTUI_DARLING
-    // Darling imports the identifiers as Swift wrappers, but its delegate
-    // expects an NSArray of NSStrings at the Objective-C boundary.
-    @objc(toolbarDefaultItemIdentifiers:)
-    func nativeDefaultItemIdentifiers(_ toolbar: NSToolbar) -> NSArray {
-        let names: [NSString] = identifiers.map { NSString(string: $0.rawValue) }
-        return NSArray(array: names)
-    }
-
-    @objc(toolbarAllowedItemIdentifiers:)
-    func nativeAllowedItemIdentifiers(_ toolbar: NSToolbar) -> NSArray {
-        nativeDefaultItemIdentifiers(toolbar)
-    }
-    #endif
 }
 
 @MainActor
@@ -159,7 +145,6 @@ final class AppKitToolbarBridge: AppKitToolbarDelegateBase, @preconcurrency NSTo
         }
     }
 
-    #if !OPENSWIFTUI_DARLING
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         identifiers
     }
@@ -168,7 +153,6 @@ final class AppKitToolbarBridge: AppKitToolbarDelegateBase, @preconcurrency NSTo
         identifiers
     }
 
-    #endif
 
     func toolbar(
         _ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier,

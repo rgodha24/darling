@@ -137,11 +137,7 @@ final class ListKeyView: NSView {
     private var exit: (() -> Void)?
 
     // The Darling SDK imports this Objective-C selector as a method.
-    #if OPENSWIFTUI_DARLING
-    override func acceptsFirstResponder() -> Bool { delete != nil }
-    #else
     override var acceptsFirstResponder: Bool { delete != nil }
-    #endif
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 

@@ -605,21 +605,12 @@ extension GraphicsContext {
         }
         withCGContext { context in
             let color = color.provider.resolve(in: storage.environment).cgColor
-            #if OPENSWIFTUI_DARLING
-            CGContextSetStrokeColorWithColor(context, color)
-            CGContextSetLineWidth(context, style.lineWidth)
-            CGContextSetLineCap(context, style.lineCap)
-            CGContextSetLineJoin(context, style.lineJoin)
-            CGContextSetMiterLimit(context, style.miterLimit)
-            CGContextBeginPath(context)
-            #else
             context.setStrokeColor(color)
             context.setLineWidth(style.lineWidth)
             context.setLineCap(style.lineCap)
             context.setLineJoin(style.lineJoin)
             context.setMiterLimit(style.miterLimit)
             context.beginPath()
-            #endif
             context.setLineDash(phase: style.dashPhase, lengths: style.dash)
             context.addPath(path.cgPath)
             context.drawPath(using: .stroke)
@@ -741,18 +732,10 @@ extension GraphicsContext {
         }
         context.concatenate(transform)
         if opacity != 1 {
-            #if OPENSWIFTUI_DARLING
-            CGContextSetAlpha(context, CGFloat(opacity))
-            #else
             context.setAlpha(CGFloat(opacity))
-            #endif
         }
         if blendMode != .normal, let mode = CGBlendMode(rawValue: blendMode.rawValue) {
-            #if OPENSWIFTUI_DARLING
-            CGContextSetBlendMode(context, mode)
-            #else
             context.setBlendMode(mode)
-            #endif
         }
         try content(context)
     }

@@ -94,11 +94,7 @@ private struct AppKitTextEditor: NSViewRepresentable {
 
     // Darling declares the delegate as a pair of methods, macOS as a property.
     private static func connect(_ textView: NSTextView, to coordinator: Coordinator?) {
-        #if OPENSWIFTUI_DARLING
-        textView.setDelegate(coordinator)
-        #else
         textView.delegate = coordinator
-        #endif
     }
 
     func makeCoordinator() -> Coordinator {
@@ -109,11 +105,7 @@ private struct AppKitTextEditor: NSViewRepresentable {
         lazy var focus = AppKitFocusBinding(view: self)
 
         // A disabled editor takes no focus. The Darling SDK imports this selector as a method.
-        #if OPENSWIFTUI_DARLING
-        override func acceptsFirstResponder() -> Bool { isEditable }
-        #else
         override var acceptsFirstResponder: Bool { isEditable }
-        #endif
 
         override func doCommand(by selector: Selector) {
             if !focus.handleExitCommand(selector) {

@@ -62,8 +62,8 @@ public final class ImageRenderer<Content: View>: ObservableObject {
               let context = makeBitmap(width: width, height: height) else { return nil }
 
         if isOpaque {
-            CGContextSetRGBFillColor(context, 0, 0, 0, 1)
-            CGContextFillRect(context, CGRect(x: 0, y: 0, width: width, height: height))
+            context.setFillColor(red: 0, green: 0, blue: 0, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         }
         // Anchor the point-space top edge to the top of the integral pixel buffer.
         context.translateBy(x: 0, y: CGFloat(height) - size.height * scale)
@@ -132,7 +132,10 @@ public final class ImageRenderer<Content: View>: ObservableObject {
               let colorSpace = CGColorSpace(name: space) else { return nil }
         let alpha = isOpaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast
         let flags = alpha.rawValue | (bitsPerComponent == 16 ? CGBitmapInfo.floatComponents.rawValue : 0)
-        return CGBitmapContextCreate(nil, width, height, bitsPerComponent, 0, colorSpace, CGBitmapInfo(rawValue: flags))?.takeRetainedValue()
+        return CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: bitsPerComponent,
+            bytesPerRow: 0, space: colorSpace, bitmapInfo: flags
+        )
     }
 }
 #endif

@@ -85,11 +85,7 @@ final class AppKitInspectorCoordinator: AppKitSidePaneCoordinator {
         let view = makeView(contents: [content, inspector], isSideCollapsed: !isPresented) {
             // Only this factory makes an inspector: an item's behavior is read-only.
             // Darling's apinotes give it no initializer name.
-            #if OPENSWIFTUI_DARLING
-            return NSSplitViewItem.inspector(with: $0)
-            #else
             return NSSplitViewItem(inspectorWithViewController: $0)
-            #endif
         }
         // A hidden hosting view withdraws its preferences, so a closed inspector has no toolbar items.
         panes[sideIndex].host.isHiddenForReuse = !isPresented

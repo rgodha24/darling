@@ -624,10 +624,10 @@ extension AttributedString {
             if run.font != nil {
                 return true
             }
-            if run.foregroundColor != nil {
+            if run[AttributeScopes.OpenSwiftUIAttributes.ForegroundColorAttribute.self] != nil {
                 return true
             }
-            if run.backgroundColor != nil {
+            if run[AttributeScopes.OpenSwiftUIAttributes.BackgroundColorAttribute.self] != nil {
                 return true
             }
             if run.strikethroughStyle != nil {

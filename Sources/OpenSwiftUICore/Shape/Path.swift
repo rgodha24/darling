@@ -12,20 +12,7 @@ package import OpenRenderBoxShims
 import OpenSwiftUI_SPI
 public import OpenCoreGraphicsShims
 
-#if OPENSWIFTUI_DARLING
-// Darling's CoreGraphics has these only as C functions; the names are the macOS SDK's.
-private extension CGPath {
-    func copy(dashingWithPhase phase: CGFloat, lengths: [CGFloat]) -> CGPath? {
-        lengths.withUnsafeBufferPointer { CGPathCreateCopyByDashingPath(self, nil, phase, $0.baseAddress, $0.count) }
-    }
-
-    func copy(strokingWithWidth width: CGFloat, lineCap: CGLineCap, lineJoin: CGLineJoin, miterLimit: CGFloat) -> CGPath? {
-        CGPathCreateCopyByStrokingPath(self, nil, width, lineCap, lineJoin, miterLimit)
-    }
-
-    var currentPoint: CGPoint { CGPathGetCurrentPoint(self) }
-}
-#elseif !canImport(CoreGraphics)
+#if !canImport(CoreGraphics)
 // OpenCoreGraphics has no arcs, dashes, strokes or path composition.
 private extension CGPath {
     func addPath(_: CGPath, transform _: CGAffineTransform = .identity) { _openSwiftUIPlatformUnimplementedFailure() }
@@ -332,7 +319,7 @@ public struct Path: Equatable, LosslessStringConvertible, @unchecked Sendable {
             storage = .empty
             return
         }
-        storage = .path(PathBox(path.mutableCopy()!))
+        storage = .path(PathBox(path.mutableCopy()))
     }
     #endif
 

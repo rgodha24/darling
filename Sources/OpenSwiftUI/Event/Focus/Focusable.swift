@@ -131,11 +131,7 @@ final class AppKitFocusBinding {
         // responders. Make that change after the view graph finishes updating.
         DispatchQueue.main.async { [weak self] in
             guard let self, let view = self.view, let window = view.window else { return }
-            #if OPENSWIFTUI_DARLING
-            let acceptsFocus = self.takesRequestedFocusOnly || view.acceptsFirstResponder()
-            #else
             let acceptsFocus = self.takesRequestedFocusOnly || view.acceptsFirstResponder
-            #endif
             if acceptsFocus, self.request?.matches() == true {
                 if !self.hasFocus {
                     window.makeFirstResponder(view)
@@ -263,11 +259,7 @@ private struct FocusResponder: NSViewRepresentable {
         private lazy var focus = AppKitFocusBinding(view: self)
 
         // The Darling SDK imports this Objective-C selector as a method.
-        #if OPENSWIFTUI_DARLING
-        override func acceptsFirstResponder() -> Bool { acceptsKeyboardFocus }
-        #else
         override var acceptsFirstResponder: Bool { acceptsKeyboardFocus }
-        #endif
 
         // Asked each time: the keyboard access setting can change while the view exists.
         private var acceptsKeyboardFocus: Bool {

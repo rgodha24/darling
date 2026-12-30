@@ -4,17 +4,6 @@
 public import CoreGraphics
 import OpenSwiftUI_SPI
 
-#if OPENSWIFTUI_DARLING
-// Darling's CoreGraphics has these only as C functions; the names are those of macOS.
-private extension CGContext {
-    func setShouldAntialias(_ shouldAntialias: Bool) { CGContextSetShouldAntialias(self, shouldAntialias) }
-    func setBlendMode(_ mode: CGBlendMode) { CGContextSetBlendMode(self, mode) }
-    func setFillColor(_ color: CGColor) { CGContextSetFillColorWithColor(self, color) }
-    func fill(_ rect: CGRect) { CGContextFillRect(self, rect) }
-    func beginTransparencyLayer(auxiliaryInfo: CFDictionary?) { CGContextBeginTransparencyLayer(self, auxiliaryInfo) }
-    func endTransparencyLayer() { CGContextEndTransparencyLayer(self) }
-}
-#endif
 
 @available(OpenSwiftUI_v3_0, *)
 extension GraphicsContext {

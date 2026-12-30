@@ -173,28 +173,16 @@ final class AppKitEntriesMenu: NSObject, NSMenuDelegate {
         perform()
     }
 
-    // Asked by a menu that enables its items itself, which would otherwise
-    // enable every button: this object has its action. Darling declares the
-    // method on NSObject and macOS in a protocol, see below.
-    #if OPENSWIFTUI_DARLING
-    override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        let tag = menuItem.tag
-        return MainActor.assumeIsolated { isEntryEnabled(tag) }
-    }
-    #endif
-
     fileprivate func isEntryEnabled(_ tag: Int) -> Bool {
         isEnabled.indices.contains(tag) && isEnabled[tag]
     }
 }
 
-#if !OPENSWIFTUI_DARLING
 extension AppKitEntriesMenu: NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         isEntryEnabled(menuItem.tag)
     }
 }
-#endif
 
 // MARK: - Inputs of the collected content
 

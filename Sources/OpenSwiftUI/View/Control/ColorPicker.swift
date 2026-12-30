@@ -52,18 +52,10 @@ extension ColorPicker where Label == Text {
 extension NSColorWell {
     fileprivate var shownColor: NSColor! {
         get {
-            #if OPENSWIFTUI_DARLING
-            color()
-            #else
             color
-            #endif
         }
         set {
-            #if OPENSWIFTUI_DARLING
-            setColor(newValue)
-            #else
             color = newValue
-            #endif
         }
     }
 }

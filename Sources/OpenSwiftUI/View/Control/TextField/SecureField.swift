@@ -106,11 +106,7 @@ private struct AppKitSecureField: NSViewRepresentable {
 
         // Darling declares the delegate as a pair of methods, macOS as a property.
         func connect(_ coordinator: Coordinator?) {
-            #if OPENSWIFTUI_DARLING
-            setDelegate(coordinator)
-            #else
             delegate = coordinator
-            #endif
         }
 
         override func doCommand(by selector: Selector) {
@@ -179,7 +175,5 @@ private struct AppKitSecureField: NSViewRepresentable {
     }
 }
 
-#if !OPENSWIFTUI_DARLING
 extension AppKitSecureField.Coordinator: NSTextFieldDelegate {}
-#endif
 #endif

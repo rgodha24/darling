@@ -219,7 +219,7 @@ private final class ScrollViewport<Content: View>: NSScrollView, ScrollAnchorVie
         didSet {
             #if OPENSWIFTUI_DARLING
             if flashesIndicatorsOnAppear && !oldValue {
-                scrollerStyle = NSScroller.preferredScrollerStyle()
+                scrollerStyle = NSScroller.preferredScrollerStyle
             }
             #endif
         }
@@ -244,11 +244,7 @@ private final class ScrollViewport<Content: View>: NSScrollView, ScrollAnchorVie
         documentView = document
         host.viewport = self
         // Darling's header declares the name as a string.
-        #if OPENSWIFTUI_DARLING
-        let didLiveScroll = Notification.Name(NSScrollView.didLiveScrollNotification)
-        #else
         let didLiveScroll = NSScrollView.didLiveScrollNotification
-        #endif
         NotificationCenter.default.addObserver(
             self, selector: #selector(userDidScroll(_:)), name: didLiveScroll, object: self
         )

@@ -282,13 +282,8 @@ final class DropTargetView: NSView {
 
 // Darling declares both as methods, macOS as properties.
 private extension NSDraggingInfo {
-    #if OPENSWIFTUI_DARLING
-    var location: NSPoint { draggingLocation() }
-    var pasteboard: NSPasteboard { draggingPasteboard()! }
-    #else
     var location: NSPoint { draggingLocation }
     var pasteboard: NSPasteboard { draggingPasteboard }
-    #endif
 }
 
 // MARK: - Container

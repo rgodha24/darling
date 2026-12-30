@@ -72,26 +72,15 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
             let element = AccessibilityViewElement(attachment)
             let customActions = attachment.actions.compactMap { action -> NSAccessibilityCustomAction? in
                 guard case let .verbatim(name) = action.name else { return nil }
-                #if OPENSWIFTUI_DARLING
-                return NSAccessibilityCustomAction(name: name) { _ in
-                    action.handler()
-                    return true
-                }
-                #else
                 return NSAccessibilityCustomAction(name: name) {
                     action.handler()
                     return true
                 }
-                #endif
             }
             if !customActions.isEmpty {
                 element.setAccessibilityCustomActions(customActions)
             }
-            #if OPENSWIFTUI_DARLING
-            element.setAccessibilityRole("AXGroup")
-            #else
             element.setAccessibilityRole(.group)
-            #endif
             element.setAccessibilityElement(true)
             if let identifier = attachment.identifier {
                 element.setAccessibilityIdentifier(identifier)
@@ -801,26 +790,17 @@ open class NSHostingView<Content>: NSView, NSUserInterfaceValidations, XcodeView
     }
 
     public func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-        // Darling declares the action as a method, not a property.
-        #if OPENSWIFTUI_DARLING
-        let selector: Selector? = item.action()
-        #else
         let selector = item.action
-        #endif
         guard let selector else { return false }
         // Other actions NSView implements, as print: does, stay enabled.
         return responderAction(for: selector)?.isValid ?? super.responds(to: selector)
     }
 
-    // NSResponder and NSView in Darling's AppKit do not implement insertText:, so there is
-    // nothing to override.
-    #if !OPENSWIFTUI_DARLING
     open override func insertText(_ insertString: Any) {
         if !interpretingKeyEvent {
             super.insertText(insertString)
         }
     }
-    #endif
 
     open override func doCommand(by selector: Selector) {
         if interpretingKeyEvent {

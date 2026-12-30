@@ -357,11 +357,7 @@ private struct AppKitTextField: NSViewRepresentable {
 
         // Darling declares the delegate as a pair of methods, macOS as a property.
         func connect(_ coordinator: Coordinator?) {
-            #if OPENSWIFTUI_DARLING
-            setDelegate(coordinator)
-            #else
             delegate = coordinator
-            #endif
         }
 
         func configure(axis: Axis) {
@@ -521,7 +517,5 @@ private struct AppKitTextField: NSViewRepresentable {
     }
 }
 
-#if !OPENSWIFTUI_DARLING
 extension AppKitTextField.Coordinator: NSTextFieldDelegate {}
-#endif
 #endif

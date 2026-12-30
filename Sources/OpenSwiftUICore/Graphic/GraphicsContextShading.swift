@@ -7,42 +7,26 @@ import OpenSwiftUI_SPI
 
 // Darling's CoreGraphics has these only as C functions.
 private extension CGContext {
-    #if OPENSWIFTUI_DARLING
-    func setShouldAntialias(_ shouldAntialias: Bool) { CGContextSetShouldAntialias(self, shouldAntialias) }
-    func setFillColor(_ color: CGColor) { CGContextSetFillColorWithColor(self, color) }
-    func beginPath() { CGContextBeginPath(self) }
-    func drawShading(_ shading: CGShading) { CGContextDrawShading(self, shading) }
-    var clipBounds: CGRect { CGContextGetClipBoundingBox(self) }
-    #else
     var clipBounds: CGRect { boundingBoxOfClipPath }
-    #endif
 }
 
 private func makeAxialShading(
     _ space: CGColorSpace, _ start: CGPoint, _ end: CGPoint, _ function: CGFunction?
 ) -> CGShading? {
     guard let function else { return nil }
-    #if OPENSWIFTUI_DARLING
-    return CGShadingCreateAxial(space, start, end, function, true, true)
-    #else
     return CGShading(
         axialSpace: space, start: start, end: end, function: function, extendStart: true, extendEnd: true
     )
-    #endif
 }
 
 private func makeRadialShading(
     _ space: CGColorSpace, _ center: CGPoint, _ radius: CGFloat, _ function: CGFunction?
 ) -> CGShading? {
     guard let function else { return nil }
-    #if OPENSWIFTUI_DARLING
-    return CGShadingCreateRadial(space, center, 0, center, radius, function, true, true)
-    #else
     return CGShading(
         radialSpace: space, start: center, startRadius: 0, end: center, endRadius: radius, function: function,
         extendStart: true, extendEnd: true
     )
-    #endif
 }
 
 private extension GradientRamp {
@@ -66,13 +50,9 @@ private extension GradientRamp {
         let info = Unmanaged.passRetained(self).toOpaque()
         let domain: [CGFloat] = [0, 1]
         let range: [CGFloat] = [0, 1, 0, 1, 0, 1, 0, 1]
-        #if OPENSWIFTUI_DARLING
-        return CGFunctionCreate(info, 1, domain, 4, range, &callbacks)
-        #else
         return CGFunction(
             info: info, domainDimension: 1, domain: domain, rangeDimension: 4, range: range, callbacks: &callbacks
         )
-        #endif
     }
 }
 #endif

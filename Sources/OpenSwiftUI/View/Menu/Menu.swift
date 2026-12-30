@@ -250,14 +250,9 @@ private protocol PositionedMenu {
 extension NSWindow {
     /// The next drag or release of the left mouse button.
     fileprivate func nextPressEvent(until deadline: Date) -> NSEvent? {
-        #if OPENSWIFTUI_DARLING
-        let mask = 1 << Int(NSEvent.EventType.leftMouseUp.rawValue) | 1 << Int(NSEvent.EventType.leftMouseDragged.rawValue)
-        return nextEvent(matchingMask: mask, until: deadline, inMode: .eventTracking, dequeue: true)
-        #else
         return nextEvent(
             matching: [.leftMouseUp, .leftMouseDragged], until: deadline, inMode: .eventTracking, dequeue: true
         )
-        #endif
     }
 }
 

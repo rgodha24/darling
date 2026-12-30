@@ -7,24 +7,11 @@ public import CoreGraphics
 package import Foundation
 import OpenSwiftUI_SPI
 
-#if OPENSWIFTUI_DARLING
-// Darling's CoreGraphics has these only as C functions; the names are the macOS SDK's.
-private extension CGContext {
-    func setShouldAntialias(_ shouldAntialias: Bool) { CGContextSetShouldAntialias(self, shouldAntialias) }
-    func setAlpha(_ alpha: CGFloat) { CGContextSetAlpha(self, alpha) }
-    func clip(to rect: CGRect) { CGContextClipToRect(self, rect) }
-    func setFillColor(_ color: CGColor) { CGContextSetFillColorWithColor(self, color) }
-    func setQuality(_ quality: CGInterpolationQuality) { CGContextSetInterpolationQuality(self, quality) }
-    var userToDevice: CGAffineTransform { CGContextGetCTM(self) }
-    var clipBounds: CGRect { CGContextGetClipBoundingBox(self) }
-}
-#else
 private extension CGContext {
     func setQuality(_ quality: CGInterpolationQuality) { interpolationQuality = quality }
     var userToDevice: CGAffineTransform { ctm }
     var clipBounds: CGRect { boundingBoxOfClipPath }
 }
-#endif
 
 private extension Image.Interpolation {
     var quality: CGInterpolationQuality? {

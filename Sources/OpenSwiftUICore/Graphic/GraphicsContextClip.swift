@@ -6,22 +6,12 @@ import OpenSwiftUI_SPI
 
 // Darling's CoreGraphics has these only as C functions.
 private extension CGContext {
-    #if OPENSWIFTUI_DARLING
-    func setShouldAntialias(_ shouldAntialias: Bool) { CGContextSetShouldAntialias(self, shouldAntialias) }
-    func beginPath() { CGContextBeginPath(self) }
-    var clipBounds: CGRect { CGContextGetClipBoundingBox(self) }
-    #else
     var clipBounds: CGRect { boundingBoxOfClipPath }
-    #endif
 }
 
 private extension CGPath {
     func withoutOverlaps(using rule: CGPathFillRule) -> CGPath {
-        #if OPENSWIFTUI_DARLING
-        CGPathCreateCopyByNormalizing(self, rule == .evenOdd) ?? self
-        #else
         normalized(using: rule)
-        #endif
     }
 }
 

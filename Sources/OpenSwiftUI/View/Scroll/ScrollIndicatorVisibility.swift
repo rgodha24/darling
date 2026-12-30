@@ -54,11 +54,7 @@ enum ScrollIndicatorRole {
 #if os(macOS)
 extension ScrollIndicatorRole {
     func hasScroller(automatic: Bool) -> Bool {
-        #if OPENSWIFTUI_DARLING
-        let style = NSScroller.preferredScrollerStyle()
-        #else
         let style = NSScroller.preferredScrollerStyle
-        #endif
         return hasScroller(automatic: automatic, isPersistent: style == .legacy)
     }
 }

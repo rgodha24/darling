@@ -11,7 +11,7 @@ extension DisplayList {
         defer { context.restoreGState() }
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: 1, y: -1)
-        CGContextClipToRect(context, CGRect(origin: .zero, size: size))
+        context.clip(to: CGRect(origin: .zero, size: size))
         let renderer = OffscreenDisplayListRenderer(context: context, scale: scale)
         renderer.draw(self)
     }
@@ -44,8 +44,8 @@ private struct OffscreenDisplayListRenderer {
             fill(color, in: bounds)
         case let .shape(path, paint, style):
             if let color = paint.as(type: Color.Resolved.self) {
-                CGContextSetShouldAntialias(context, style.isAntialiased)
-                CGContextSetFillColorWithColor(context, color.cgColor)
+                context.setShouldAntialias(style.isAntialiased)
+                context.setFillColor(color.cgColor)
                 context.addPath(path.cgPath)
                 context.fillPath(using: style.isEOFilled ? .evenOdd : .winding)
             } else if let gradient = paint.resolvedGradient {
@@ -82,20 +82,20 @@ private struct OffscreenDisplayListRenderer {
     private func draw(_ effect: DisplayList.Effect, children: DisplayList, in bounds: CGRect) {
         switch effect {
         case let .opacity(alpha):
-            CGContextSetAlpha(context, CGFloat(alpha))
-            CGContextBeginTransparencyLayer(context, nil)
+            context.setAlpha(CGFloat(alpha))
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
             draw(children)
-            CGContextEndTransparencyLayer(context)
+            context.endTransparencyLayer()
         case .compositingGroup:
-            CGContextBeginTransparencyLayer(context, nil)
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
             draw(children)
-            CGContextEndTransparencyLayer(context)
+            context.endTransparencyLayer()
         case let .clip(path, style, options):
             guard !options.contains(.inverse) else {
                 draw(children)
                 return
             }
-            CGContextSetShouldAntialias(context, style.isAntialiased)
+            context.setShouldAntialias(style.isAntialiased)
             context.addPath(path.cgPath)
             if style.isEOFilled {
                 CGContextEOClip(context)
@@ -111,7 +111,7 @@ private struct OffscreenDisplayListRenderer {
             // The image of the mask is upright, and an image is drawn upwards.
             context.translateBy(x: 0, y: frame.minY + frame.maxY)
             context.scaleBy(x: 1, y: -1)
-            CGContextClipToMask(context, frame, image)
+            context.clip(to: frame, mask: image)
             context.scaleBy(x: 1, y: -1)
             context.translateBy(x: 0, y: -frame.minY - frame.maxY)
             draw(children)
@@ -129,7 +129,7 @@ private struct OffscreenDisplayListRenderer {
 
     /// Draws a mask into an image that covers the visible part of the context.
     private func render(_ mask: DisplayList) -> (CGImage, CGRect)? {
-        let visible = CGContextGetClipBoundingBox(context).integral
+        let visible = context.boundingBoxOfClipPath.integral
         let width = Int((visible.width * scale).rounded(.up))
         let height = Int((visible.height * scale).rounded(.up))
         guard width > 0, height > 0,
@@ -148,8 +148,8 @@ private struct OffscreenDisplayListRenderer {
     }
 
     private func fill(_ color: Color.Resolved, in bounds: CGRect) {
-        CGContextSetFillColorWithColor(context, color.cgColor)
-        CGContextFillRect(context, bounds)
+        context.setFillColor(color.cgColor)
+        context.fill(bounds)
     }
 
     private func draw(_ image: GraphicsImage, in bounds: CGRect) {
@@ -161,7 +161,7 @@ private struct OffscreenDisplayListRenderer {
             context.scaleBy(x: 1, y: -1)
             let frame = CGRect(origin: .zero, size: dimensions)
             if let maskColor = image.maskColor {
-                CGContextClipToMask(context, frame, bitmap)
+                context.clip(to: frame, mask: bitmap)
                 fill(maskColor, in: frame)
             } else {
                 context.draw(bitmap, in: frame)
@@ -176,8 +176,8 @@ private struct OffscreenDisplayListRenderer {
     }
 
     private func drawPlaceholder(in bounds: CGRect) {
-        CGContextSetRGBFillColor(context, 0.6, 0.6, 0.6, 0.2)
-        CGContextFillRect(context, bounds)
+        context.setFillColor(red: 0.6, green: 0.6, blue: 0.6, alpha: 0.2)
+        context.fill(bounds)
     }
 }
 #endif
