@@ -27,6 +27,7 @@
 #include <bootstrap.h>
 #include <errno.h>
 #include <limits.h>
+#include <unistd.h>
 #include <stdlib.h>
 #import <xpc/launchd_defs.h>
 #import <xpc/objects/bundle.h>
@@ -238,11 +239,107 @@ int _launch_service_stats_copy_4ppse_impl(struct some_launch_service_stats_struc
 	return -1;
 };
 
+static void close_launch_fds(launch_data_t data, const char* key, void* context) {
+	launch_data_type_t type = launch_data_get_type(data);
+	if (type == LAUNCH_DATA_DICTIONARY) {
+		launch_data_dict_iterate(data, close_launch_fds, NULL);
+	} else if (type == LAUNCH_DATA_ARRAY) {
+		size_t count = launch_data_array_get_count(data);
+		for (size_t i = 0; i < count; ++i) {
+			close_launch_fds(launch_data_array_get_index(data, i), NULL, NULL);
+		}
+	} else if (type == LAUNCH_DATA_FD) {
+		int fd = launch_data_get_fd(data);
+		if (fd >= 0) {
+			close(fd);
+		}
+	}
+}
+
+extern launch_data_t launch_socket_service_check_in(void);
+
 XPC_EXPORT
-int launch_activate_socket(const char* key, int** fds, size_t* count) {
-	xpc_stub();
-	return -1;
-};
+int launch_activate_socket(const char* key, int** fds_out, size_t* count_out) {
+	if (!key || !fds_out || !count_out) {
+		return EINVAL;
+	}
+	*fds_out = NULL;
+	*count_out = 0;
+
+	errno = 0;
+	launch_data_t response = launch_socket_service_check_in();
+	if (!response) {
+		int error = errno;
+		return error ? error : EIO;
+	}
+	launch_data_type_t response_type = launch_data_get_type(response);
+	if (response_type == LAUNCH_DATA_ERRNO) {
+		int error = launch_data_get_errno(response);
+		launch_data_free(response);
+		return error ? error : EIO;
+	}
+	if (response_type != LAUNCH_DATA_DICTIONARY) {
+		launch_data_free(response);
+		return EIO;
+	}
+
+	int error = 0;
+	launch_data_t sockets = launch_data_dict_lookup(response, LAUNCH_JOBKEY_SOCKETS);
+	launch_data_t array = NULL;
+	if (!sockets || launch_data_get_type(sockets) != LAUNCH_DATA_DICTIONARY) {
+		error = ENOENT;
+		goto out;
+	}
+	array = launch_data_dict_lookup(sockets, key);
+	if (!array || launch_data_get_type(array) != LAUNCH_DATA_ARRAY) {
+		error = ENOENT;
+		goto out;
+	}
+	size_t count = launch_data_array_get_count(array);
+	if (count == 0) {
+		error = ENOENT;
+		goto out;
+	}
+	int* fds = calloc(count, sizeof(int));
+	if (!fds) {
+		error = ENOMEM;
+		goto out;
+	}
+	size_t out = 0;
+	for (size_t i = 0; i < count; ++i) {
+		launch_data_t item = launch_data_array_get_index(array, i);
+		if (launch_data_get_type(item) != LAUNCH_DATA_FD) {
+			continue;
+		}
+		int fd = launch_data_get_fd(item);
+		if (fd < 0) {
+			continue;
+		}
+		int copy = dup(fd);
+		if (copy < 0) {
+			error = errno ? errno : EMFILE;
+			break;
+		}
+		fds[out++] = copy;
+	}
+	if (error) {
+		for (size_t i = 0; i < out; ++i) {
+			close(fds[i]);
+		}
+		free(fds);
+	} else if (out == 0) {
+		free(fds);
+		error = ENOENT;
+	} else {
+		*fds_out = fds;
+		*count_out = out;
+	}
+
+out:
+	close_launch_fds(response, NULL, NULL);
+	launch_data_free(response);
+	return error;
+}
 
 XPC_EXPORT
 int launch_add_external_service(int handle, const char* path, xpc_object_t overlay) {
