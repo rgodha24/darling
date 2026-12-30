@@ -5977,6 +5977,11 @@ static void addDyldImageToUUIDList()
 
 void notifyKernelAboutImage(const struct macho_header* mh, const char* fileInfo)
 {
+#ifdef DARLING
+	// Finding the path of the file means a search of the process's mappings and mounts, and only a trace shows it.
+	if ( !dyld3::kdebug_trace_dyld_enabled(DBG_DYLD_UUID_MAP_A) )
+		return;
+#endif
 	const char *endptr = nullptr;
 	uint64_t tmp = hexToUInt64(fileInfo, &endptr);
 	fsid_t fsid = *reinterpret_cast<fsid_t *>(&tmp);
