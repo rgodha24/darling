@@ -9,7 +9,7 @@
 #include "../tools/plutil.m"
 #undef main
 
-static void checkCommand(int argc, const char **argv, const char *message) {
+static void checkCommand(int argc, const char **argv, const char *path, bool readable) {
     int descriptors[2];
     assert(pipe(descriptors) == 0);
     int saved = dup(STDERR_FILENO);
@@ -19,12 +19,14 @@ static void checkCommand(int argc, const char **argv, const char *message) {
     int status = plutil_main(argc, argv);
     assert(dup2(saved, STDERR_FILENO) >= 0);
     close(saved);
-    char buffer[256] = {0};
+    char buffer[1024] = {0};
     ssize_t count = read(descriptors[0], buffer, sizeof(buffer) - 1);
     close(descriptors[0]);
     assert(count >= 0);
     assert(status == 1);
-    assert(strcmp(buffer, message) == 0);
+    // the file it is about, then why: for a file that cannot be read, the reason Foundation gives
+    assert(strncmp(buffer, path, strlen(path)) == 0 && strncmp(buffer + strlen(path), ": ", 2) == 0);
+    assert((strstr(buffer, "There is no file") == NULL) == readable);
 }
 int main(void) {
     @autoreleasepool {
@@ -35,14 +37,14 @@ int main(void) {
         snprintf(path, sizeof(path), "%s/input", dir);
         const char *lint[] = {"plutil", "-lint", path};
         const char *convert[] = {"plutil", "-convert", "xml1", path};
-        checkCommand(3, lint, "plutil: could not read input file\n");
-        checkCommand(4, convert, "plutil: could not read input file\n");
+        checkCommand(3, lint, path, false);
+        checkCommand(4, convert, path, false);
         int fd = open(path, O_WRONLY | O_CREAT, 0600);
         assert(fd >= 0);
         assert(write(fd, "<broken", 7) == 7);
         assert(close(fd) == 0);
-        checkCommand(3, lint, "plutil: invalid property list\n");
-        checkCommand(4, convert, "plutil: input is not a property list\n");
+        checkCommand(3, lint, path, true);
+        checkCommand(4, convert, path, true);
         NSDictionary *expected = @{ @"answer": @42 };
         NSData *xml = [NSPropertyListSerialization dataWithPropertyList:expected
             format:NSPropertyListXMLFormat_v1_0 options:0 error:NULL];
