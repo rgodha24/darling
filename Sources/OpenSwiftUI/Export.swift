@@ -16,6 +16,12 @@ package typealias UniqueID = OpenSwiftUICore.UniqueID
 @_exported import CoreGraphics
 #endif
 
+#if OPENSWIFTUI_DARLING && os(macOS) && !targetEnvironment(macCatalyst)
+// A program that only imports SwiftUI also has AppKit, and with it Foundation.
+@_exported import AppKit
+@_exported import Foundation
+#endif
+
 #if canImport(OpenCombine)
 public import OpenCombine
 public typealias Published = OpenCombine.Published

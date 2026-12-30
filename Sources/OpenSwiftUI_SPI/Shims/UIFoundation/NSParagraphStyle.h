@@ -226,11 +226,14 @@ OPENSWIFTUI_EXPORT API_AVAILABLE(macos(10.0), ios(6.0), tvos(9.0), watchos(2.0),
 @property (nonatomic) NSTextHorizontalAlignment horizontalAlignment_openswiftui_safe_wrapper
     OPENSWIFTUI_SWIFT_NAME(horizontalAlignment);
 
+// Darling's AppKit declares these two itself.
+#if !(OPENSWIFTUI_DARLING && OPENSWIFTUI_TARGET_OS_OSX && !OPENSWIFTUI_TARGET_OS_MACCATALYST)
 @property (nonatomic) BOOL spansAllLines_openswiftui_safe_wrapper
     OPENSWIFTUI_SWIFT_NAME(spansAllLines);
 
 @property (nonatomic) NSLineBreakMode secondaryLineBreakMode_openswiftui_safe_wrapper
     OPENSWIFTUI_SWIFT_NAME(secondaryLineBreakMode);
+#endif
 
 @end
 
