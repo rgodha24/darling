@@ -757,7 +757,7 @@ private:
 				return true;
 			}
 			// what the machine is, which system calls that need no file tell as well
-			for (const char* name: { "cpuinfo", "meminfo", "loadavg", "uptime", "stat", "version", "filesystems", "vmstat", "sys", "self", "thread-self" }) {
+			for (const char* name: { "cpuinfo", "meminfo", "loadavg", "uptime", "stat", "version", "filesystems", "vmstat", "sys", "self", "thread-self", "net" /* a link into self */ }) {
 				if (isBelow(file.rest, name)) {
 					return true;
 				}
