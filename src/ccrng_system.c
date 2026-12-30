@@ -13,7 +13,7 @@ int ccrng_system_init(struct ccrng_system_state* rng)
 
 void ccrng_system_done(struct ccrng_system_state* rng)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
 static int getrandom_entropy(struct ccrng_state* rng, size_t count, void* out)

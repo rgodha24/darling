@@ -815,11 +815,11 @@ bool ccz_is_prime(const ccz *s, unsigned depth)
 
 void ccz_print(const ccz *s)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
 void ccz_lprint(const char *label, const ccz *s)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 

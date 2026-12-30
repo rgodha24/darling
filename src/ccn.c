@@ -264,7 +264,7 @@ void ccn_mul(cc_size n, cc_unit *r_2n, const cc_unit *s, const cc_unit *t) {
 }
 
 void ccn_mul_ws(cc_size count, cc_unit *r, const cc_unit *s, const cc_unit *t, cc_ws_t ws) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
 cc_unit ccn_mul1(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit v) {
@@ -418,7 +418,7 @@ void ccn_set(cc_size n, cc_unit *r, const cc_unit *s) {
 }
 
 void ccn_zero_multi(cc_size n, cc_unit *r, ...) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
 void ccn_print(cc_size n, const cc_unit *s) {
@@ -434,7 +434,7 @@ void ccn_print(cc_size n, const cc_unit *s) {
 }
 
 void ccn_lprint(cc_size n, const char *label, const cc_unit *s) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 }
 
 int ccn_random_bits(cc_size nbits, cc_unit *r, struct ccrng_state *rng) {

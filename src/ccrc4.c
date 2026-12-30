@@ -65,6 +65,6 @@ const struct ccrc4_info *ccrc4(void) {
 }
 
 int ccrc4_test(const struct ccrc4_info *rc4, const struct ccrc4_vector *v) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 	return 0;
 }

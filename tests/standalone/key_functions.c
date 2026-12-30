@@ -10,6 +10,8 @@
 #include <corecrypto/ccec.h>
 #include <corecrypto/ccec25519.h>
 #include <corecrypto/ccecies.h>
+#include <corecrypto/ccmd2.h>
+#include <corecrypto/ccrng.h>
 #include <corecrypto/ccrsa.h>
 #include <corecrypto/ccrsa_priv.h>
 #include <corecrypto/ccsha2.h>
@@ -182,6 +184,108 @@ static void test_rsa_and_numbers(struct ccrng_state* rng) {
 	ccz_free(&r);
 }
 
+// d * u + v and u * P + v * G are the two halves of the same key, and nothing but the entropy decides which
+static void test_diversify(size_t bits, struct ccrng_state* rng) {
+	const ccec_const_cp_t cp = ccec_get_cp(bits);
+	const size_t size = 2 * ccec_diversify_min_entropy_len(cp);
+	uint8_t entropy[size], a[200], b[200];
+	ccec_full_ctx_decl_cp(cp, key);
+	ccec_full_ctx_decl_cp(cp, full);
+	ccec_pub_ctx_decl_cp(cp, pub);
+
+	CHECK(size == 2 * ((bits + 7) / 8 + 8));
+	CHECK(ccec_generate_key(cp, rng, key) == 0);
+	for (int i = 0; i < 4; ++i) {
+		if (i < 3)
+			CHECK(ccrng_generate(rng, size, entropy) == 0);
+		if (i == 1)
+			memset(entropy, 0xff, size);
+		if (i == 2)
+			memset(entropy, 0, size); // u = v = 1
+		CHECK(ccec_diversify_priv_twin(cp, ccec_ctx_k(key), size, entropy, rng, full) == 0);
+		CHECK(ccec_diversify_pub_twin(cp, ccec_ctx_pub(key), size, entropy, rng, pub) == 0);
+		CHECK(ccec_validate_pub(pub));
+		ccec_export_pub(ccec_ctx_pub(full), a);
+		ccec_export_pub(pub, b);
+		CHECK(memcmp(a, b, ccec_export_pub_size(pub)) == 0);
+		if (i == 2) {
+			cc_unit one_more[ccec_cp_n(cp)];
+			ccn_add1(ccec_cp_n(cp), one_more, ccec_ctx_k(key), 1);
+			CHECK(ccn_cmp(ccec_cp_n(cp), one_more, ccec_ctx_k(full)) == 0);
+		}
+	}
+	CHECK(ccec_diversify_priv_twin(cp, ccec_ctx_k(key), size - 2, entropy, rng, full) != 0);
+	CHECK(ccec_diversify_pub_twin(cp, ccec_ctx_pub(key), size + 1, entropy, rng, pub) != 0);
+}
+
+static void test_uniform(struct ccrng_state* rng) {
+	static const uint64_t bounds[] = {1, 2, 3, 10, 256, 257, (UINT64_C(1) << 63) + 1, UINT64_MAX};
+	uint64_t number = 7;
+
+	CHECK(ccrng_uniform(rng, 0, &number) != 0 && number == 7);
+	for (size_t i = 0; i < sizeof bounds / sizeof bounds[0]; ++i)
+		for (int j = 0; j < 100; ++j)
+			CHECK(ccrng_uniform(rng, bounds[i], &number) == 0 && number < bounds[i]);
+	// with a remainder of 64 bits by this bound, two of three numbers would be in its lower half
+	const uint64_t bound = UINT64_C(3) << 62;
+	int low = 0;
+	for (int j = 0; j < 3000; ++j)
+		low += ccrng_uniform(rng, bound, &number) == 0 && number < bound / 2;
+	CHECK(low > 1300 && low < 1700);
+}
+
+// RFC 1319 A.5, and the state in the middle of a message, which CommonCrypto keeps in a CC_MD2_CTX of its own
+static void test_md2(void) {
+	static const char* const vectors[][2] = {
+		{"", "8350e5a3e24c153df2275c9f80692773"},
+		{"abc", "da853b0d3f88d99b30283a69e6ded6bb"},
+		{"12345678901234567890123456789012345678901234567890123456789012345678901234567890", "d5976f79d83d3a0dc9806c3c66f3efd8"},
+	};
+	const struct ccdigest_info* di = &ccmd2_ltc_di;
+	uint8_t out[16];
+	for (size_t i = 0; i < 3; ++i) {
+		const struct bytes expected = unhex(vectors[i][1]);
+		ccdigest(di, strlen(vectors[i][0]), vectors[i][0], out);
+		CHECK(same(out, &expected));
+	}
+	// the first block of the message above alone: digest state, then the checksum at 48
+	const struct bytes state = unhex("ab5d4cd55485c510428f0168c0f9e1f1"), checksum = unhex("4e9c2605be86532af3c899ce11d4efcb");
+	ccdigest_di_decl(di, ctx);
+	ccdigest_init(di, ctx);
+	ccdigest_update(di, ctx, 16, vectors[2][0]);
+	CHECK(same(ccdigest_state_u8(di, ctx), &state) && same(ccdigest_state_u8(di, ctx) + 48, &checksum));
+}
+
+// RSA keys are made with the larger prime first, whatever order they come in, and not from one prime twice
+static void test_rsa_primes(struct ccrng_state* rng) {
+	static const uint8_t e[] = {1, 0, 1};
+	const cc_size n = ccn_nof(1024);
+	ccrsa_full_ctx_decl(ccn_sizeof_n(n), key);
+	ccrsa_full_ctx_decl(ccn_sizeof_n(n), again);
+	uint8_t p[64], q[64];
+	for (int i = 0; i < 6; ++i) {
+		CHECK(ccrsa_generate_key(1024, key, sizeof e, e, rng) == 0);
+		const cc_size h = cczp_n(ccrsa_ctx_private_zp(key));
+		CHECK(ccn_cmp(h, cczp_prime(ccrsa_ctx_private_zp(key)), cczp_prime(ccrsa_ctx_private_zq(key))) > 0);
+		ccn_write_uint_padded(h, cczp_prime(ccrsa_ctx_private_zp(key)), 64, p);
+		ccn_write_uint_padded(h, cczp_prime(ccrsa_ctx_private_zq(key)), 64, q);
+		ccrsa_ctx_n(again) = n;
+		CHECK(ccrsa_make_priv(again, sizeof e, e, 64, q, 64, p) == 0);
+		CHECK(ccn_cmp(n, ccrsa_ctx_d(key), ccrsa_ctx_d(again)) == 0);
+		CHECK(ccn_cmp(h, ccrsa_ctx_private_qinv(key), ccrsa_ctx_private_qinv(again)) == 0);
+		ccrsa_ctx_n(again) = n;
+		CHECK(ccrsa_make_priv(again, sizeof e, e, 64, p, 64, p) != 0);
+		// 3 * an odd number is no prime
+		uint8_t composite[64];
+		unsigned carry = 0;
+		q[0] = 0x3f;
+		for (int j = 63; j >= 0; --j)
+			composite[j] = (uint8_t)(carry += 3 * q[j]), carry >>= 8;
+		ccrsa_ctx_n(again) = n;
+		CHECK(ccrsa_make_priv(again, sizeof e, e, 64, p, 64, composite) != 0);
+	}
+}
+
 int main(void) {
 	struct ccrng_state* rng = ccrng(NULL);
 	uint8_t out[64];
@@ -189,6 +293,12 @@ int main(void) {
 	for (size_t i = 0; i < sizeof ec_vectors / sizeof ec_vectors[0]; ++i)
 		test_ec(&ec_vectors[i], rng);
 	test_rsa_and_numbers(rng);
+	test_rsa_primes(rng);
+	test_uniform(rng);
+	test_md2();
+	test_diversify(256, rng);
+	test_diversify(384, rng);
+	test_diversify(521, rng);
 
 	struct bytes own = unhex(x25519_private), peer = unhex(x25519_peer), shared = unhex(x25519_shared);
 	ccec25519key secret;

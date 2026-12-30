@@ -48,7 +48,7 @@ int ccec_rfc6637_wrap_key(ccec_pub_ctx_t public_key,
                           const struct ccec_rfc6637_wrap *wrap,
                           const uint8_t *fingerprint,
                           struct ccrng_state *rng) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 	return -1;
 }
 
@@ -62,7 +62,7 @@ int ccec_rfc6637_unwrap_key(ccec_full_ctx_t private_key,
                             const uint8_t *fingerprint,
                             size_t wrapped_key_len,
                             const void  *wrapped_key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 	return -1;
 }
 
@@ -1320,24 +1320,74 @@ const ccec_const_cp_t ccec_curve_for_length_lookup(size_t keylen, ...) {
  
 // Guessed
 int ccec_generate_key_deterministic(ccec_const_cp_t arg0, int arg1, unsigned char *arg2, struct ccrng_state *arg3, int arg4, struct ccec_full_ctx* arg5) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	fprintf(stderr, "DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
 	return -1;
 }
 
+// ---- two scalars from entropy turn a key into another (CCECCryptorTwinDiversifyKey) --------------------------------------
+
+// for one scalar: 8 bytes more than the order make the remainder's bias negligible (FIPS 186-4 appendix B.4.1)
 size_t ccec_diversify_min_entropy_len(ccec_const_cp_t cp) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-};
+	return (ccn_bitlen(ccec_cp_n(cp), ccec_cp_o(cp)) + 7) / 8 + 8;
+}
+
+// u and v are (t mod (order - 1)) + 1, where t is a half of the entropy
+static int ccec_diversify_scalars(ccec_const_cp_t cp, size_t size, const uint8_t* entropy, cc_unit* u, cc_unit* v) {
+	const cc_size n = ccec_cp_n(cp);
+	if (size % 2 != 0 || size / 2 < ccec_diversify_min_entropy_len(cp) || size / 2 > 256)
+		return CCERR_PARAMETER;
+	size /= 2;
+
+	const cc_size wide = ccn_nof_size(size);
+	cc_unit t[wide], limit[n];
+	ccn_sub1(n, limit, ccec_cp_o(cp), 1);
+	for (int i = 0; i < 2; ++i) {
+		cc_unit* const s = i == 0 ? u : v;
+		ccn_read_uint(wide, t, size, entropy + i * size);
+		dbn_divrem(wide, NULL, n, s, t, limit);
+		ccn_add1(n, s, s, 1);
+	}
+	cc_clear(sizeof t, t);
+	return CCERR_OK;
+}
 
 int ccec_diversify_priv_twin(ccec_const_cp_t cp, cc_unit* priv, size_t entropyLen, void* entropy, struct ccrng_state* masking_rng, ccec_full_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-};
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit u[n], v[n], storage[DBN_MONT_UNITS(n)];
+	int status = ccec_diversify_scalars(cp, entropyLen, entropy, u, v);
+	if (status != CCERR_OK)
+		return status;
+
+	struct dbn_mont mont;
+	dbn_mont_init(&mont, n, ccec_cp_o(cp), storage);
+	dbn_mont_mul(&mont, u, u, mont.rr);
+	dbn_mont_mul(&mont, u, u, priv);
+	ccec_ctx_cp(key) = cp;
+	cc_unit* const k = ccec_ctx_k(key);
+	dbn_add_mod(n, k, u, v, ccec_cp_o(cp));
+	status = dbn_is_zero(n, k) ? CCERR_PARAMETER : ccec_make_public_key(cp, key);
+	cc_clear(sizeof u, u);
+	cc_clear(sizeof v, v);
+	cc_clear(sizeof storage, storage);
+	return status;
+}
 
 int ccec_diversify_pub_twin(ccec_const_cp_t cp, ccec_pub_ctx_t pub, size_t entropyLen, void* entropy, struct ccrng_state* masking_rng, ccec_pub_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-};
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit u[n], v[n];
+	int status = ccec_diversify_scalars(cp, entropyLen, entropy, u, v);
+	if (status != CCERR_OK)
+		return status;
+
+	const struct ccec_term terms[] = {{u, ccec_ctx_x(pub), ccec_ctx_y(pub)}, {v, ccec_cp_x(cp), ccec_cp_y(cp)}};
+	ccec_ctx_cp(key) = cp;
+	ccn_zero(n, ccec_ctx_z(key));
+	ccec_ctx_z(key)[0] = 1;
+	status = ccec_multiply(cp, ccec_ctx_x(key), ccec_ctx_y(key), 2, terms);
+	cc_clear(sizeof u, u);
+	cc_clear(sizeof v, v);
+	return status;
+}
 
 // Returns 1 for a valid key, 0 otherwise. All supported curves have cofactor 1, so
 // reduced affine coordinates satisfying the curve equation are enough (SEC 1 v2 3.2.2.1).

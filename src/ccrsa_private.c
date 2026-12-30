@@ -160,11 +160,22 @@ static int set_primes(ccrsa_full_ctx_t key, cc_size en, const cc_unit *e, cc_siz
 
 static int make_key(ccrsa_full_ctx_t key, cc_size en, const cc_unit *e, cc_size pn, const cc_unit *p, cc_size qn, const cc_unit *q)
 {
-	const int status = set_primes(key, en, e, pn, p, qn, q);
+	// p is the larger prime: CCRSAGetCRTComponents() takes no other order
+	const int order = ccn_cmpn(pn, p, qn, q);
+	if (order == 0)
+		return CCERR_PARAMETER;
+	const int status = order > 0 ? set_primes(key, en, e, pn, p, qn, q) : set_primes(key, en, e, qn, q, pn, p);
 	if (status)
 		return status;
-	return ccrsa_crt_makekey(ccrsa_ctx_zm(key), ccrsa_ctx_e(key), ccrsa_ctx_d(key), ccrsa_ctx_private_zp(key),
-		ccrsa_ctx_private_dp(key), ccrsa_ctx_private_qinv(key), ccrsa_ctx_private_zq(key), ccrsa_ctx_private_dq(key));
+	if (ccrsa_crt_makekey(ccrsa_ctx_zm(key), ccrsa_ctx_e(key), ccrsa_ctx_d(key), ccrsa_ctx_private_zp(key),
+		ccrsa_ctx_private_dp(key), ccrsa_ctx_private_qinv(key), ccrsa_ctx_private_zq(key), ccrsa_ctx_private_dq(key)))
+		return CCERR_PARAMETER;
+
+	// ccrsa_priv_crypt() checks its result with the public key: this fails when p or q is not a prime
+	cc_unit x[ccrsa_ctx_n(key)];
+	ccn_zero(ccrsa_ctx_n(key), x);
+	x[0] = 2;
+	return ccrsa_priv_crypt(key, x, x);
 }
 
 int ccrsa_make_priv(ccrsa_full_ctx_t key, size_t expLen, const void* exp, size_t pLen, const void* p, size_t qLen, const void* q)
@@ -629,14 +640,6 @@ int ccrsa_generate_fips186_key(unsigned long nbits, ccrsa_full_ctx_t fk,
 		// and d > 2^(nbits / 2)
 	} while (status == CCERR_OK && ccn_bitlen(n, ccrsa_ctx_d(fk)) <= p_bits);
 
-	if (status == CCERR_OK)
-	{
-		// ccrsa_priv_crypt() checks its result with the public key
-		cc_unit x[n];
-		ccn_zero(n, x);
-		x[0] = 2;
-		status = ccrsa_priv_crypt(fk, x, x);
-	}
 	cc_clear(sizeof p, p);
 	cc_clear(sizeof q, q);
 	cc_clear(sizeof difference, difference);

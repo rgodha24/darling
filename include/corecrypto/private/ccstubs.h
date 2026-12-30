@@ -5,7 +5,7 @@
 #include <corecrypto/cc_error.h>
 
 #define CC_STUB(return_value) \
-	printf("DARLING CORECRYPTO STUB: %s\n", __FUNCTION__); \
+	fprintf(stderr, "DARLING CORECRYPTO STUB: %s\n", __FUNCTION__); \
 	return return_value;
 
 #define CC_STUB_VOID() CC_STUB(;)
