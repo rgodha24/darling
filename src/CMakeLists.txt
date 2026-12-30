@@ -902,6 +902,7 @@ darling_add_unit(libcxx external/libcxx)
 
 darling_add_unit(libdispatch external/libdispatch)
 add_subdirectory(external/cctools)
+add_subdirectory(external/cctools-port/cctools/ld64/guest)
 
 #
 # end core components with C++
