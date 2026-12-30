@@ -69,8 +69,12 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 	// The directories that are watched but whose subdirectories are not yet. While the stream runs, only
 	// used on the FSEvents queue.
 	NSMutableArray* _walkPending;
+	// When each directory in _walkPending was watched (NSNumber CFAbsoluteTime).
+	NSMutableArray* _walkPendingAdded;
 	NSUInteger _walkBudget;
 	bool _walking;
+	bool _walkCancel;
+	CFAbsoluteTime _walkStopAt;
 	struct timespec _createdAt;
 
 	NSMutableArray* _pathArray;

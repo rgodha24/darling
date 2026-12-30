@@ -25,6 +25,7 @@
 #include <errno.h>
 #include <string.h>
 #include <limits.h>
+#include <fcntl.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <darling/emulation/linux_premigration/ext/sys/inotify.h>
@@ -47,6 +48,7 @@ static dispatch_queue_t g_fsEventsQueue = NULL;
 	ino_t ino;
 	// The directory above this one that is watched for entries appearing, while this one does not exist.
 	NSString* anchor;
+	CFAbsoluteTime addedAt;
 }
 @end
 
@@ -99,6 +101,18 @@ static void walkSlice(void* context)
 static void closeFdHandler(void* context)
 {
 	close((int) (intptr_t) context);
+}
+
+static CFAbsoluteTime timeToAbsolute(struct timespec ts)
+{
+	return (CFAbsoluteTime) ts.tv_sec - 978307200.0 + (CFAbsoluteTime) ts.tv_nsec / 1e9;
+}
+
+static FSEventStreamEventFlags modifiedFileFlags(mode_t mode)
+{
+	FSEventStreamEventFlags flags = kFSEventStreamEventFlagItemModified;
+	flags |= S_ISLNK(mode) ? kFSEventStreamEventFlagItemIsSymlink : kFSEventStreamEventFlagItemIsFile;
+	return flags;
 }
 
 static BOOL isStrictlyBelow(NSString* path, NSString* directory)
@@ -195,6 +209,7 @@ static NSString* exclusionPath(NSString* path)
 	_pathArray = [[NSMutableArray alloc] init];
 	_roots = [[NSMutableArray alloc] initWithCapacity: [_pathsToWatch count]];
 	_walkPending = [[NSMutableArray alloc] init];
+	_walkPendingAdded = [[NSMutableArray alloc] init];
 	_walkBudget = FSEVENTS_INITIAL_DIRECTORIES;
 	clock_gettime(CLOCK_REALTIME, &_createdAt);
 
@@ -271,6 +286,7 @@ static NSString* exclusionPath(NSString* path)
 	[_roots release];
 	[_exclusions release];
 	[_walkPending release];
+	[_walkPendingAdded release];
 	[_mountPath release];
 	free(_flagArray);
 	free(_idArray);
@@ -519,6 +535,7 @@ static NSString* exclusionPath(NSString* path)
 				}
 			});
 		}
+		__atomic_store_n(&_walkCancel, false, __ATOMIC_RELEASE);
 		if ([_walkPending count] > 0)
 		{
 			_walking = true;
@@ -533,7 +550,8 @@ static NSString* exclusionPath(NSString* path)
 	if (_running)
 	{
 		dispatch_suspend(_source);
-		// Wait for a read handler that is already running.
+		__atomic_store_n(&_walkCancel, true, __ATOMIC_RELEASE);
+		// Wait for a read or walk handler that is already running.
 		__block bool walking;
 		dispatch_sync(g_fsEventsQueue, ^{
 			walking = _walking;
@@ -562,11 +580,13 @@ static NSString* exclusionPath(NSString* path)
 	// Pick up events the kernel has queued but the read handler has not run for yet.
 	dispatch_sync(g_fsEventsQueue, ^{
 		// So are changes in the part of the tree that is not watched yet.
-		while (_walking && [_walkPending count] > 0 && !__atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
+		while (_walking && [_walkPending count] > 0 && !__atomic_load_n(&_walkCancel, __ATOMIC_ACQUIRE)
+			&& !__atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
 		{
 			@autoreleasepool
 			{
-				[self _walk: _walkPending directories: FSEVENTS_SLICE_DIRECTORIES reportContents: NO reportChanged: YES];
+				[self _walk: _walkPending pendingAdded: _walkPendingAdded directories: FSEVENTS_SLICE_DIRECTORIES
+					reportContents: NO reportChanged: YES];
 			}
 		}
 		[self _readEvents];
@@ -865,20 +885,49 @@ static NSString* exclusionPath(NSString* path)
 	for (int round = 0; round < 8; round++)
 	{
 		BOOL dirty = NO;
+		NSMutableArray* armed = [NSMutableArray array];
 
 		for (FSEventsRoot* root in _roots)
 		{
 			if (root->wd >= 0)
 				continue;
 			if ([self _armRoot: root initial: initial])
+			{
 				dirty = YES;
+				[armed addObject: root];
+			}
 			else if (![self _isString: [self _nearestExistingDirectoryAbove: root->path] equalTo: root->anchor])
 				dirty = YES;
 		}
 
+		// Arm every root before walking any tree, so that a large tree does not delay
+		// watching the other paths (libuv passes every watched file's ancestors too).
+		for (FSEventsRoot* root in armed)
+		{
+			if (initial)
+			{
+				struct stat st;
+				if (stat([root->path UTF8String], &st) == 0 && S_ISDIR(st.st_mode)
+					&& ![_walkPending containsObject: root->path])
+				{
+					[_walkPending addObject: root->path];
+					[_walkPendingAdded addObject: [NSNumber numberWithDouble: root->addedAt]];
+				}
+			}
+			else
+				[self _watchSubdirectoriesOf: root->path reportContents: YES];
+		}
 		if (!dirty)
 			break;
 		[self _rebuildChainWatches];
+	}
+	if (initial && [_walkPending count] > 0)
+	{
+		// Walk what fits in a short time before Start; the rest runs in slices after it.
+		_walkStopAt = CFAbsoluteTimeGetCurrent() + 0.150;
+		[self _walk: _walkPending pendingAdded: _walkPendingAdded directories: NSUIntegerMax
+			reportContents: NO reportChanged: NO];
+		_walkStopAt = 0;
 	}
 }
 
@@ -905,6 +954,7 @@ static NSString* exclusionPath(NSString* path)
 		return NO;
 
 	root->wd = wd;
+	root->addedAt = CFAbsoluteTimeGetCurrent();
 	root->dev = st.st_dev;
 	root->ino = st.st_ino;
 	[root->anchor release];
@@ -930,10 +980,6 @@ static NSString* exclusionPath(NSString* path)
 							? (kFSEventStreamEventFlagItemCreated
 								| (S_ISDIR(st.st_mode) ? kFSEventStreamEventFlagItemIsDir : kFSEventStreamEventFlagItemIsFile)) : 0];
 	}
-	if (initial)
-		[self _startWalkOf: root->path];
-	else
-		[self _watchSubdirectoriesOf: root->path reportContents: YES];
 	return YES;
 }
 
@@ -1093,7 +1139,7 @@ static NSString* exclusionPath(NSString* path)
 
 	NSMutableArray* pending = [[NSMutableArray alloc] initWithObjects: top, nil];
 	// In a tree that is walked while the stream runs, a directory may have been moved before it was watched.
-	[self _walk: pending directories: NSUIntegerMax reportContents: reportContents
+	[self _walk: pending pendingAdded: nil directories: NSUIntegerMax reportContents: reportContents
 		reportChanged: !reportContents && _walkBudget == 0];
 	[pending release];
 }
@@ -1109,20 +1155,25 @@ static NSString* exclusionPath(NSString* path)
 		return;
 
 	[_walkPending addObject: top];
-	_walkBudget = [self _walk: _walkPending directories: _walkBudget reportContents: NO reportChanged: NO];
+	[_walkPendingAdded addObject: [NSNumber numberWithDouble: CFAbsoluteTimeGetCurrent()]];
+	_walkBudget = [self _walk: _walkPending pendingAdded: _walkPendingAdded directories: _walkBudget
+		reportContents: NO reportChanged: NO];
 }
 
 -(void)_walkSlice
 {
-	if (!_walking || __atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
+	if (!_walking || __atomic_load_n(&_walkCancel, __ATOMIC_ACQUIRE)
+		|| __atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
 		return;
 
-	[self _walk: _walkPending directories: FSEVENTS_SLICE_DIRECTORIES reportContents: NO reportChanged: YES];
+	[self _walk: _walkPending pendingAdded: _walkPendingAdded directories: FSEVENTS_SLICE_DIRECTORIES
+		reportContents: NO reportChanged: YES];
 
 	if ([_pathArray count] > 0 && !_deliveryArmed)
 		[self _scheduleDelivery];
 
-	if ([_walkPending count] > 0)
+	if ([_walkPending count] > 0 && !__atomic_load_n(&_walkCancel, __ATOMIC_ACQUIRE)
+		&& !__atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
 		dispatch_async_f(g_fsEventsQueue, self, walkSlice);
 	else
 		_walking = false;
@@ -1132,30 +1183,45 @@ static NSString* exclusionPath(NSString* path)
 // the same file system, and puts those in `pending`. Returns what is left of the budget. With
 // reportChanged, a directory that changed after the stream was created is reported.
 -(NSUInteger)_walk:(NSMutableArray*)pending
+		pendingAdded:(NSMutableArray*)pendingAdded
 		directories:(NSUInteger)budget
 	reportContents:(BOOL)reportContents
 	reportChanged:(BOOL)reportChanged
 {
 	struct stat st;
 	const BOOL fileEvents = (_flags & kFSEventStreamCreateFlagFileEvents) != 0;
+	const CFAbsoluteTime createdAt = timeToAbsolute(_createdAt);
+	unsigned clockCheck = 0;
 
-	for (; budget > 0 && [pending count] > 0; budget--)
+	for (; budget > 0 && [pending count] > 0
+		&& !__atomic_load_n(&_walkCancel, __ATOMIC_ACQUIRE)
+		&& !__atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE); budget--)
 	{
+		if (_walkStopAt != 0 && (++clockCheck & 31) == 0 && CFAbsoluteTimeGetCurrent() >= _walkStopAt)
+			break;
 		NSString* dir = [[pending lastObject] retain];
 		[pending removeLastObject];
+		CFAbsoluteTime added = 0;
+		if (pendingAdded != nil)
+		{
+			added = [[pendingAdded lastObject] doubleValue];
+			[pendingAdded removeLastObject];
+		}
 
 		DIR* d = opendir([dir UTF8String]);
 		if (d != NULL && fstat(dirfd(d), &st) == 0)
 		{
 			const dev_t dev = st.st_dev;
+			const int dfd = dirfd(d);
 			BOOL reportedDir = NO;
 			struct dirent* ent;
 
 			// st_ctime, because programs that unpack or copy files set st_mtime back. It is the time of the
-			// last clock tick, which is up to 10 ms old.
-			const int64_t age = (int64_t) (st.st_ctimespec.tv_sec - _createdAt.tv_sec) * (int64_t) NSEC_PER_SEC
-				+ st.st_ctimespec.tv_nsec - _createdAt.tv_nsec;
-			if (reportChanged && age >= -10 * (int64_t) NSEC_PER_MSEC && ![self _isExcludedDirectory: dir])
+			// last clock tick, which is up to 10 ms old. A change after the directory was watched is
+			// already reported by inotify.
+			const CFAbsoluteTime dirChanged = timeToAbsolute(st.st_ctimespec);
+			if (reportChanged && dirChanged >= createdAt - 0.010 && dirChanged < added
+				&& ![self _isExcludedDirectory: dir])
 			{
 				// Which entry changed is not known.
 				[self _queueEventForPath: dir
@@ -1164,19 +1230,47 @@ static NSString* exclusionPath(NSString* path)
 
 			while ((ent = readdir(d)) != NULL)
 			{
+				if (__atomic_load_n(&_walkCancel, __ATOMIC_ACQUIRE)
+					|| __atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE))
+					break;
 				if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0)
 					continue;
 
 				int type = ent->d_type;
+				struct stat est;
+				BOOL haveStat = NO;
 
-				// Most entries are files, which need no path unless they are reported.
-				if (!reportContents && type != DT_DIR && type != DT_UNKNOWN)
+				// Most entries are files, which need no path unless they are reported. While catching
+				// up on a tree after the stream started, a file modified after Start but before its
+				// directory was watched is reported with the same flags as an inotify modification.
+				if (type == DT_UNKNOWN)
+				{
+					if (fstatat(dfd, ent->d_name, &est, AT_SYMLINK_NOFOLLOW) != 0)
+						continue;
+					haveStat = YES;
+					type = S_ISDIR(est.st_mode) ? DT_DIR : (S_ISLNK(est.st_mode) ? DT_LNK : DT_REG);
+				}
+
+				if (!reportContents && type != DT_DIR)
+				{
+					if (!reportChanged)
+						continue;
+					if ((!haveStat && fstatat(dfd, ent->d_name, &est, AT_SYMLINK_NOFOLLOW) != 0) || S_ISDIR(est.st_mode))
+						continue;
+					const CFAbsoluteTime modified = timeToAbsolute(est.st_mtimespec);
+					if (modified >= createdAt - 0.010 && modified < added)
+					{
+						NSString* path = [self _pathInDirectory: dir name: ent->d_name];
+						if (![self _isBelowExclusion: path])
+						{
+							[self _queueEventForPath: path
+											flags: fileEvents ? modifiedFileFlags(est.st_mode) : 0];
+						}
+					}
 					continue;
+				}
 
 				NSString* path = [self _pathInDirectory: dir name: ent->d_name];
-
-				if (type == DT_UNKNOWN && lstat([path UTF8String], &st) == 0)
-					type = S_ISDIR(st.st_mode) ? DT_DIR : (S_ISLNK(st.st_mode) ? DT_LNK : DT_REG);
 
 				if (reportContents && ![self _isBelowExclusion: path])
 				{
@@ -1200,10 +1294,15 @@ static NSString* exclusionPath(NSString* path)
 					}
 				}
 
-				if (type == DT_DIR && lstat([path UTF8String], &st) == 0 && st.st_dev == dev)
+				if (type == DT_DIR)
 				{
-					if ([self _addSubdirectoryWatch: path])
+					if ((haveStat || fstatat(dfd, ent->d_name, &est, AT_SYMLINK_NOFOLLOW) == 0)
+						&& est.st_dev == dev && [self _addSubdirectoryWatch: path])
+					{
+						if (pendingAdded != nil)
+							[pendingAdded addObject: [NSNumber numberWithDouble: CFAbsoluteTimeGetCurrent()]];
 						[pending addObject: path];
+					}
 				}
 			}
 		}
@@ -1236,7 +1335,11 @@ static NSString* exclusionPath(NSString* path)
 	{
 		NSString* dir = [_walkPending objectAtIndex: i];
 		if ([dir isEqualToString: path] || [dir hasPrefix: prefix])
+		{
 			[_walkPending removeObjectAtIndex: i];
+			if (i < [_walkPendingAdded count])
+				[_walkPendingAdded removeObjectAtIndex: i];
+		}
 	}
 }
 
