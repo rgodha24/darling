@@ -117,7 +117,8 @@ sock_conditions(struct knote *kn, uint32_t events)
     }
     if (events & EPOLLRDHUP)
         conditions |= NOTE_READCLOSED;
-    if (events & EPOLLERR)
+    /* a datagram that was refused resets no connection */
+    if (state >= 0 && (events & EPOLLERR))
         conditions |= NOTE_CONNRESET;
     return conditions;
 }
@@ -131,7 +132,7 @@ evfilt_sock_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
     uint32_t repeated = conditions & SOCK_LEVEL_TRIGGERED & src->kn_sock_delivered;
 
     kevent_int_to_64(&src->kev, dst);
-    if ((conditions & ~repeated) == 0) {
+    if ((conditions & ~repeated) == 0 && !(ev->events & EPOLLERR)) {
         dst->filter = EVFILT_DROP;
         return (0);
     }
