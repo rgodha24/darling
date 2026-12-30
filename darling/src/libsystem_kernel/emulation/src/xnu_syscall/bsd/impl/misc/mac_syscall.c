@@ -19,6 +19,7 @@
 
 #include <darling/emulation/xnu_syscall/bsd/impl/misc/mac_syscall.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/misc/sandbox_policy.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 
 #include <stddef.h>
 #include <string.h>
@@ -31,7 +32,7 @@
 // __mac_syscall() hands a call to the MAC policy module with the given
 // name. Darling has no policy modules, but programs expect the two that
 // every macOS system registers, Sandbox and AMFI. The Sandbox calls that
-// libsystem_sandbox needs are served, enforcing nothing (sandbox_policy.c);
+// libsystem_sandbox needs are served (sandbox_policy.c);
 // AMFI's calls are not documented and none is implemented. Any other name is
 // not a registered policy (ENOPOLICY, as documented in <sys/errno.h>).
 long sys___mac_syscall(const char* policy, int call, void* arg)
@@ -49,6 +50,11 @@ long sys___mac_syscall(const char* policy, int call, void* arg)
 	}
 	if (i == sizeof(name))
 		return -ENAMETOOLONG;
+
+	long error = __darling_sandbox_require("system-mac-syscall", dserver_sandbox_key_mac_policy_name, name,
+		dserver_sandbox_key_mac_syscall_number, (uint32_t) call);
+	if (error < 0)
+		return error;
 
 	// QUIRK: for a call they do not support, the Sandbox policy fails with
 	// ENOTSUP and the AMFI policy with ENOSYS. Undocumented. Evidence:

@@ -8,6 +8,7 @@
 
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/signal/kill.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getpid.h>
 
@@ -292,7 +293,20 @@ static long csops_common(int pid, unsigned int ops, void* useraddr, size_t users
 	}
 }
 
+// XNU: mac_proc_check_get_cs_info() and mac_proc_check_set_cs_info() in csops_internal()
+static long sandbox_allows_csops(int pid) {
+	// Its own signature a process can always look at: bash does when it starts, and complains when it cannot, but runs under
+	// profiles that deny everything else (Gemini CLI's sandbox-macos-permissive-open.sb).
+	if (pid == 0 || pid == sys_getpid())
+		return 0;
+	return __darling_sandbox_require("process-info-codesignature", -1, NULL, dserver_sandbox_key_target, pid);
+}
+
 long sys_csops(int pid, unsigned int ops, void* useraddr, size_t usersize) {
+	long error = sandbox_allows_csops(pid);
+	if (error < 0)
+		return error;
+
 	return csops_common(pid, ops, useraddr, usersize, 0);
 }
 
@@ -305,6 +319,10 @@ long sys_csops_audittoken(int pid, unsigned int ops, void* useraddr, size_t user
 
 	if (audit_token->val[5] != (unsigned int)pid || audit_token->val[7] == 0)
 		return -ESRCH;
+
+	long error = sandbox_allows_csops(pid);
+	if (error < 0)
+		return error;
 
 	return csops_common(pid, ops, useraddr, usersize, audit_token->val[7]);
 }

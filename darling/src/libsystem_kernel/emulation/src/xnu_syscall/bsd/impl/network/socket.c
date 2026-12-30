@@ -4,6 +4,7 @@
 #include <sys/errno.h>
 
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/misc/getrlimit.h>
 #include <darling/emulation/conversion/network/duct.h>
@@ -21,6 +22,14 @@ long sys_socket(int domain, int type, int protocol)
 {
 	int ret;
 	int linux_domain;
+
+	if (domain != PF_INET && domain != PF_INET6)
+	{
+		long error = __darling_sandbox_require("system-socket", -1, NULL, dserver_sandbox_key_socket_domain,
+			DSERVER_SANDBOX_SOCKET(domain, type, protocol));
+		if (error < 0)
+			return error;
+	}
 
 	if (domain == PF_SYSTEM)
 		return kernel_control_open(type, protocol);

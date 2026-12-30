@@ -34,6 +34,7 @@
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
 #include <darling/emulation/common/simple.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/write.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
@@ -345,6 +346,11 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 
 	if (is_script)
 	{
+		// The interpreter is what Linux gets to see, and the script only a file that it reads.
+		long denied = __darling_sandbox_require_path("process-exec", vc.path);
+		if (denied < 0)
+			return denied;
+
 		char *interp, *end;
 		const char** modargvp;
 		int i, j;

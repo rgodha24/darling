@@ -22,20 +22,42 @@
 
 #include <darling/emulation/common/base.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
+
+#include <darlingserver/sandbox-profile.h>
 
 CPP_EXTERN_BEGIN
 
-// Darling-private access to the sandbox state that darlingserver keeps for
-// each process, for libsystem_sandbox. Darling enforces no sandbox; the state
-// only records that a profile was applied. Each returns 0 or a BSD errno value.
+// The sandbox of a process, for libsandbox, libsystem_sandbox and the parts of the emulation that serve what is no
+// object of the Linux kernel (a sysctl name, for one). darlingserver has the policy; Linux and the broker of the
+// sandbox enforce it on every system call (see darlingserver's sandbox-filter.cpp and sandbox-broker.cpp).
 
 /**
- * Records that the calling process applied a sandbox profile. This cannot be
- * undone; forked children and executed images stay sandboxed.
+ * Holds the calling process, all its threads and everything it starts from now on to a compiled profile
+ * (<darlingserver/sandbox-profile.h>). This cannot be undone. Returns 0 or a BSD errno value; when it fails, nothing
+ * is enforced and the process must not go on as if it were. `EPERM`: it is in a sandbox already.
  */
 VISIBLE
-int __darling_sandbox_mark_applied(void);
+int __darling_sandbox_apply(const void* profile, size_t size);
+
+/**
+ * Asks darlingserver whether the sandbox of a process (0: the caller) denies an operation. The keys say what the
+ * string and the number are (dserver_sandbox_key_...); a string key below 0 and a number key of 0 mean none.
+ * Returns 0 or a BSD errno value.
+ */
+VISIBLE
+int __darling_sandbox_check(int32_t pid, const char* operation, int string_key, const char* string,
+	int number_key, uint64_t number, bool* denied);
+
+/** Whether the caller may be in a sandbox. Costs no call to darlingserver. */
+bool __darling_sandboxed(void);
+
+/** 0 when the caller may do this, otherwise a negative BSD errno value: `EPERM` when its sandbox denies it. */
+long __darling_sandbox_require(const char* operation, int string_key, const char* string, int number_key, uint64_t number);
+/** The same for a file that a Linux path names. */
+long __darling_sandbox_require_path(const char* operation, const char* linux_path);
+long __darling_sandbox_require_fcntl(int command);
 
 /**
  * Sets @p applied to whether the process with ID @p pid, or one of the

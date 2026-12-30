@@ -32,6 +32,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getpid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/stat.h>
 #include <darling/emulation/common/simple.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/signal/kill.h>
 #include <sys/signal.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
@@ -75,9 +76,35 @@ extern void* malloc(__SIZE_TYPE__ len);
 extern void free(void* ptr);
 extern int _sysctl_proc(int what, int flag, struct kinfo_proc* out, unsigned long* buflen);
 
+// XNU asks the MAC policy about each of these calls (mac_proc_check_proc_info() in bsd/kern/proc_info.c).
+static long sandbox_allows_proc_info(uint32_t callnum, int32_t pid)
+{
+	const char* operation = NULL;
+
+	switch (callnum)
+	{
+		case 1: return __darling_sandbox_require("process-info-listpids", -1, NULL, 0, 0);
+		case 2: operation = "process-info-pidinfo"; break;
+		case 3: operation = "process-info-pidfdinfo"; break;
+		case 5: operation = "process-info-setcontrol"; break;
+		case 6: operation = "process-info-pidfileportinfo"; break;
+		case 8: operation = "process-info-dirtycontrol"; break;
+		case PROC_INFO_CALL_PIDRUSAGE: operation = "process-info-rusage"; break;
+		default: return 0;
+	}
+	return __darling_sandbox_require(operation, -1, NULL, dserver_sandbox_key_target, pid);
+}
+
 long sys_proc_info(uint32_t callnum, int32_t pid, uint32_t flavor,
 		uint64_t arg, void* buffer, int32_t bufsize)
 {
+	if (__darling_sandboxed())
+	{
+		long error = sandbox_allows_proc_info(callnum, pid);
+		if (error < 0)
+			return error;
+	}
+
 	switch (callnum)
 	{
 		case 4: // proc_kmsgbuf

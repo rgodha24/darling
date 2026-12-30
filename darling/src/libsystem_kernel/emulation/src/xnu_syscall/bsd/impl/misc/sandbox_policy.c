@@ -22,12 +22,15 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <sys/errno.h>
 #include <sys/stat.h>
 
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/stat/types.h>
+#include <darling/emulation/common/bsdthread/per_thread_wd.h>
 #include <darling/emulation/linux_premigration/ext/for-sandbox.h>
+#include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/fstat.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/stat.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getpid.h>
@@ -49,11 +52,13 @@
 // (that 32-bit layout is Darling's own: no Apple library makes these calls
 // in a 32-bit process here).
 //
-// Darling enforces no sandbox (approved by the maintainer 2026-12-20): every
-// check allows, any path or name gets an extension, and consuming one grants
-// nothing a process did not have. What is kept is the state macOS reports:
-// whether a process applied a profile (held by darlingserver, shared with
-// libsystem_sandbox) and the handles a sandboxed process holds.
+// The policy of a sandboxed process is darlingserver's (for-sandbox.h).
+// Profiles are not applied through this policy's calls: macOS' compiled format
+// is not documented, so libsandbox hands its own to __darling_sandbox_apply().
+// Extensions grant nothing: a token would have to be one that a process cannot
+// make up. A sandboxed process whose profile gives an extension of a class any
+// meaning cannot consume one of it; for others the handles are kept, which is
+// all there is to it on macOS as well.
 //
 // Tests: tests/src/sandbox_policy_calls.c (the calls) and
 // tests/src/sandbox_extension_token.c (the public functions on top of them).
@@ -114,7 +119,7 @@ struct sandbox_release_args {
 //   items included;
 // - any other mode bit is EINVAL, a negative descriptor is EINVAL and a
 //   descriptor that is not open is EBADF.
-// Darling enforces no sandbox, so only the access check remains.
+// Nothing here acts for another process, so only the access check remains.
 // Test: tests/src/sandbox_passthrough_access.c in darling.
 #define PASSTHROUGH_ACCESS_BITS   0x7
 #define PASSTHROUGH_SANDBOX_ONLY  0x100
@@ -145,6 +150,65 @@ static bool self_applied_profile(void)
 	return process_applied_profile((int32_t) sys_getpid(), &applied) && applied;
 }
 
+// The path that the rules of a profile are matched with: without symbolic links
+static const char* resolve_path(const char* path, struct vchroot_unexpand_args* resolved)
+{
+	struct vchroot_expand_args args = { .flags = VCHROOT_FOLLOW, .dfd = get_perthread_wd() };
+
+	if (string_length(path) >= sizeof(args.path))
+		return path;
+	strcpy(args.path, path);
+	if (vchroot_expand(&args) < 0)
+		return path;
+	strcpy(resolved->path, args.path);
+	return vchroot_unexpand(resolved) < 0 ? path : resolved->path;
+}
+
+static long sandbox_check_operation(struct sandbox_check_args* args)
+{
+	struct vchroot_unexpand_args resolved;
+	char descriptor_path[4096];
+	const char* string = (const char*) args->filter_argument;
+	int key = -1;
+	bool denied = false;
+
+	// The rest of the type are flags. The numbers are those of enum
+	// sandbox_filter_type in libsystem_sandbox's <sandbox.h>.
+	switch (args->filter_type & 0xff) {
+		case 0: string = NULL; break;
+		case 1:
+			if (string == NULL)
+				return -EFAULT;
+			key = dserver_sandbox_key_path;
+			string = resolve_path(string, &resolved);
+			break;
+		case 2: key = dserver_sandbox_key_global_name; break;
+		case 3: key = dserver_sandbox_key_local_name; break;
+		case 5: key = dserver_sandbox_key_right_name; break;
+		case 6:
+			// two filters have this number, a preference domain and a descriptor
+			if (strncmp(args->operation, "file-", 5) == 0) {
+				struct vchroot_fdpath_args path = { .fd = (int) args->filter_argument, .path = descriptor_path, .maxlen = sizeof(descriptor_path) };
+				int error = vchroot_fdpath(&path);
+				if (error < 0)
+					return errno_linux_to_bsd(error);
+				key = dserver_sandbox_key_path;
+				string = descriptor_path;
+			} else {
+				key = dserver_sandbox_key_preference_domain;
+			}
+			break;
+		case 12: key = dserver_sandbox_key_xpc_service_name; break;
+		default: return -EINVAL;
+	}
+
+	int error = __darling_sandbox_check((int32_t) args->pid, args->operation, key, string, 0, 0, &denied);
+	if (error != 0)
+		return -error;
+	*args->result = denied ? 1 : 0;
+	return 0;
+}
+
 static long sandbox_check(struct sandbox_check_args* args)
 {
 	bool applied;
@@ -157,8 +221,10 @@ static long sandbox_check(struct sandbox_check_args* args)
 	else if (!process_applied_profile((int32_t) args->pid, &applied))
 		return -ESRCH;
 
-	// The process' state is all there is to report: nothing is denied
-	*args->result = (args->operation == NULL && applied) ? 1 : 0;
+	if (args->operation != NULL && applied)
+		return sandbox_check_operation(args);
+
+	*args->result = applied ? 1 : 0;
 	return 0;
 }
 
@@ -168,9 +234,11 @@ static long sandbox_check(struct sandbox_check_args* args)
  * class (16 hex digits), the class, and then for a file "01", the device (8
  * hex digits), the inode (16 hex digits), "01" and the path, for a service
  * its name or I/O Registry class, and for a generic extension nothing. macOS authenticates the tag;
- * here it only tells tokens apart, as nothing is enforced. */
+ * here it only tells tokens apart, as an extension grants nothing. */
 
 #define TOKEN_TAG_DIGITS 64
+// the tag, the type, the flags, the process, its version and the length, each with its ';'
+#define TOKEN_CLASS_OFFSET (TOKEN_TAG_DIGITS + 1 + 2 + 1 + 8 + 1 + 8 + 1 + 8 + 1 + 16 + 1)
 
 struct token_writer {
 	char* out;
@@ -245,6 +313,10 @@ static long sandbox_extension_issue(struct sandbox_issue_args* args)
 			if (args->target == NULL)
 				return -EFAULT;
 			long error = file_identity(args->target, &st, &exists);
+			if (error == 0 && __darling_sandboxed()) {
+				struct vchroot_unexpand_args resolved;
+				error = __darling_sandbox_require("file-issue-extension", dserver_sandbox_key_path, resolve_path(args->target, &resolved), 0, 0);
+			}
 			if (error < 0)
 				return error;
 			break;
@@ -259,6 +331,13 @@ static long sandbox_extension_issue(struct sandbox_issue_args* args)
 			break;
 		default:
 			return -EINVAL;
+	}
+
+	if (args->type != SANDBOX_EXTENSION_TYPE_FILE) {
+		static const char* const operations[] = { NULL, "mach-issue-extension", "iokit-issue-extension", "generic-issue-extension" };
+		long error = __darling_sandbox_require(operations[args->type], dserver_sandbox_key_extension, args->extension_class, 0, 0);
+		if (error < 0)
+			return error;
 	}
 
 	// Leave room for the tag, written last
@@ -384,6 +463,22 @@ static long sandbox_extension_consume(struct sandbox_consume_args* args)
 		*args->handle = 0;
 		return 0;
 	}
+
+	// See the top of this file: nothing would be granted
+	char class_name[256];
+	size_t class_length = 0;
+	const char* class_start = args->token + TOKEN_CLASS_OFFSET;
+	while (class_length < sizeof(class_name) - 1 && class_start[class_length] != ';' && class_start[class_length] != '\0') {
+		class_name[class_length] = class_start[class_length];
+		class_length++;
+	}
+	class_name[class_length] = '\0';
+	bool used = true;
+	int error = __darling_sandbox_check(0, NULL, dserver_sandbox_key_extension, class_name, 0, 0, &used);
+	if (error != 0)
+		return -error;
+	if (used)
+		return -ENOTSUP;
 
 	consumed_lock();
 	for (size_t i = 0; i < consumed_count; i++) {

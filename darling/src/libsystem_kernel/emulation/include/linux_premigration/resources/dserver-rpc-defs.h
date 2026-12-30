@@ -105,6 +105,10 @@ static long int dserver_rpc_hooks_send_message(int socket, const dserver_rpc_hoo
 #elif defined(__NR_socketcall)
 	return LINUX_SOCKETCALL(LINUX_SYS_SENDMSG, socket, message, 0);
 #else
+	// The socket is connected. Without descriptors, make the call that shows in its arguments that it goes nowhere
+	// else: a sandbox lets it through at once, and has to look into the message of a sendmsg().
+	if (message->msg_control == NULL && message->msg_iovlen == 1)
+		return LINUX_SYSCALL(__NR_sendto, socket, message->msg_iov[0].iov_base, message->msg_iov[0].iov_len, 0, NULL, 0);
 	return LINUX_SYSCALL(__NR_sendmsg, socket, message, 0);
 #endif
 };
@@ -297,7 +301,7 @@ retry:
 #ifdef __NR_socketcall
 					ret = LINUX_SOCKETCALL(LINUX_SYS_SENDTO, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
 #else
-					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
+					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, NULL, 0);
 #endif
 					if (ret < 0) {
 						return ret;
@@ -330,7 +334,7 @@ retry:
 #ifdef __NR_socketcall
 					ret = LINUX_SOCKETCALL(LINUX_SYS_SENDTO, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
 #else
-					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
+					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, NULL, 0);
 #endif
 					if (ret < 0) {
 						return ret;
@@ -363,7 +367,7 @@ retry:
 #ifdef __NR_socketcall
 					ret = LINUX_SOCKETCALL(LINUX_SYS_SENDTO, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
 #else
-					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
+					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, NULL, 0);
 #endif
 					if (ret < 0) {
 						return ret;
@@ -396,7 +400,7 @@ retry:
 #ifdef __NR_socketcall
 					ret = LINUX_SOCKETCALL(LINUX_SYS_SENDTO, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
 #else
-					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, dserver_rpc_hooks_get_server_address(), dserver_rpc_hooks_get_server_address_length());
+					ret = LINUX_SYSCALL(__NR_sendto, socket, &reply, sizeof(reply), 0, NULL, 0);
 #endif
 					if (ret < 0) {
 						return ret;

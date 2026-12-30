@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/fcntl/fcntl.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/fstatat.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
@@ -232,6 +233,8 @@ long sys_fsctl(const char* path, unsigned long cmd, void* data, unsigned int opt
 	// is not needed: a buffer larger than the BSD struct stat (144 bytes) receives it
 	char info[256] __attribute__((aligned(8)));
 	long error = sys_fstatat64(get_perthread_wd(), path, (darling_stat64_t*) info, (options & FSOPT_NOFOLLOW) ? BSD_AT_SYMLINK_NOFOLLOW : 0);
+	if (error == 0)
+		error = __darling_sandbox_require("system-fsctl", -1, NULL, dserver_sandbox_key_fsctl_command, (uint32_t) cmd);
 	if (error < 0)
 		return error;
 
@@ -267,6 +270,8 @@ long sys_ffsctl(int fd, unsigned long cmd, void* data, unsigned int options)
 	// Unlike fsctl(), xnu's ffsctl() does answer FSIOC_FD_ONLY_OPEN_ONCE (whether the descriptor is the only open of the
 	// file); here it is a file system command like the others and fails with ENOTTY.
 	long error = sys_fcntl(fd, F_GETFD_COMMAND, 0);
+	if (error >= 0)
+		error = __darling_sandbox_require("system-fsctl", -1, NULL, dserver_sandbox_key_fsctl_command, (uint32_t) cmd);
 	if (error < 0)
 		return error;
 	if ((cmd & 0xffffffffUL) == FSIOC_CAS_BSDFLAGS)

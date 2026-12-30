@@ -11,6 +11,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/fcntl/open.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/simple.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/conversion/fcntl/fcntl.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/conversion/errno.h>
@@ -396,6 +397,10 @@ static long sys_fcntl_common(int fd, int cmd, long arg, bool cancelable)
 {
 	int ret, linux_cmd = cmd_bsd_to_linux(cmd);
 	long original_arg = arg;
+
+	ret = __darling_sandbox_require_fcntl(cmd);
+	if (ret < 0)
+		return ret;
 
 	switch (cmd)
 	{

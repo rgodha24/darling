@@ -7,6 +7,7 @@
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/common/simple.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/conversion/misc/sysctl_inc.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_hw.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_unspec.h>
@@ -81,6 +82,58 @@ long copyout_string_truncated(const char* str, char* out, unsigned long* out_len
 	return 0;
 }
 
+static long sandbox_allows(const char* name, bool writes)
+{
+	long error = __darling_sandbox_require("sysctl-read", dserver_sandbox_key_sysctl_name, name, 0, 0);
+	if (error == 0 && writes)
+		error = __darling_sandbox_require("sysctl-write", dserver_sandbox_key_sysctl_name, name, 0, 0);
+	return error;
+}
+
+// The name that a sandbox profile knows a sysctl by: as sysctl_root() in XNU's kern_newsysctl.c makes it, the names of
+// the nodes and then the numbers that are arguments of the handler.
+static long sandbox_allows_numbers(const int* name, unsigned int nlen, bool writes)
+{
+	// <sys/sysctl.h>, KERN_PROC_*
+	static const char* const selectors[] = { "all", "pid", "pgrp", "session", "tty", "uid", "ruid", "lcid" };
+	const struct known_sysctl* current = &sysctls_root;
+	char text[256];
+	size_t used = 0;
+
+	// libc's sysctlbyname() asks for the numbers of a name first. That gives nothing away, and profiles that only allow the
+	// name itself (OpenAI Codex's seatbelt_base_policy.sbpl for kern.sysv.semmns, tested with getconf) work on macOS.
+	if (nlen == 2 && name[0] == CTL_UNSPEC && name[1] == 3 /* name to number */)
+		return 0;
+
+	text[0] = '\0';
+	for (unsigned int i = 0; i < nlen; i++)
+	{
+		const struct known_sysctl* next = NULL;
+		const char* part = NULL;
+		char number[12];
+
+		for (int j = 0; current != NULL && current->type == CTLTYPE_NODE && current->subctls[j].oid != -1; j++)
+		{
+			if (current->subctls[j].oid == name[i])
+				next = &current->subctls[j];
+		}
+		if (next != NULL)
+			part = next->name;
+		else if (i == 2 && name[0] == CTL_KERN && name[1] == KERN_PROC && name[2] >= 0 && name[2] < 8)
+			part = selectors[name[2]];
+		if (part == NULL)
+		{
+			__simple_snprintf(number, sizeof(number), "%d", name[i]);
+			part = number;
+		}
+		current = next;
+		used += __simple_snprintf(text + used, sizeof(text) - used, i == 0 ? "%s" : ".%s", part);
+		if (used >= sizeof(text) - 1)
+			return -ENAMETOOLONG;
+	}
+	return sandbox_allows(text, writes);
+}
+
 long sys_sysctl(int* name, unsigned int nlen, void* old,
 		unsigned long* oldlen, void* _new, unsigned long newlen)
 {
@@ -118,6 +171,13 @@ long sys_sysctl(int* name, unsigned int nlen, void* old,
 	{
 		// __simple_printf("-->ISDIR: %s\n", current->name);
 		return -EISDIR;
+	}
+
+	if (__darling_sandboxed())
+	{
+		long error = sandbox_allows_numbers(name, nlen, _new != NULL);
+		if (error < 0)
+			return error;
 	}
 
 	long rv = current->handler(name, nlen, old, oldlen, _new, newlen);
@@ -167,6 +227,13 @@ long sys_sysctlbyname(const char* name, unsigned long namelen, void* old, unsign
 
 	if (current->type == CTLTYPE_NODE)
 		return -EISDIR;
+
+	if (__darling_sandboxed())
+	{
+		long error = sandbox_allows(name, _new != NULL);
+		if (error < 0)
+			return error;
+	}
 
 	return current->handler(NULL, 0, old, oldlen, _new, newlen);
 }

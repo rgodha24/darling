@@ -64,6 +64,7 @@ static locale_t vch_c_locale(void)
 #	include <darling/emulation/xnu_syscall/bsd/impl/dirent/getdirentries.h>
 #	include <darling/emulation/conversion/common_at.h>
 
+#include <darlingserver/sandbox-profile.h>
 #include <darlingserver/rpc.h>
 
 typedef struct linux_stat stat_t;
@@ -703,7 +704,9 @@ static int vch_lstat(const char* path, stat_t* st)
 #elif defined(__NR_lstat)
 	return LINUX_SYSCALL(__NR_lstat, path, st);
 #elif __NR_newfstatat
-	return LINUX_SYSCALL(__NR_newfstatat, LINUX_AT_FDCWD, path, st, LINUX_AT_SYMLINK_NOFOLLOW);
+	// The fifth argument, which Linux ignores, tells a sandbox that this is a step of a path that the caller resolves
+	// itself, for which macOS checks nothing but the reading of a symbolic link.
+	return LINUX_SYSCALL(__NR_newfstatat, LINUX_AT_FDCWD, path, st, LINUX_AT_SYMLINK_NOFOLLOW, DSERVER_SANDBOX_PATH_WALK);
 #else
 	return LINUX_SYSCALL(__NR_fstatat64, LINUX_AT_FDCWD, path, st, LINUX_AT_SYMLINK_NOFOLLOW);
 #endif
