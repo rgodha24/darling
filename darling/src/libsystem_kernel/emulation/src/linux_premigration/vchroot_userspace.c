@@ -686,6 +686,7 @@ struct context
 
 static int vchroot_run(const char* path, struct context* ctxt);
 static bool vch_is_mount_link(const char* guest_path, const char* target);
+static bool vch_is_dev_mount(const char* guest_path);
 
 static int vch_lstat(const char* path, stat_t* st)
 {
@@ -985,6 +986,8 @@ static bool vchroot_fast(struct context* ctxt, const char* input_path, int* out_
 	// Resolve back into `path`: for a relative input, current_path is where the walk starts, so it must stay as it is
 	// unless the fast path succeeds.
 	int rv = vch_resolve(path, in_prefix, ctxt->follow, path, sizeof(path));
+	if (rv >= 0 && in_prefix && !ctxt->follow && vch_is_dev_mount(path + prefix_path_len))
+		return false;
 	if (rv >= 0)
 	{
 		memcpy(ctxt->current_path, path, rv + 1);
@@ -1284,7 +1287,9 @@ after_icase:
 					if (status == 0 && (st.st_mode & LINUX_S_IFMT) == LINUX_S_IFLNK)
 					{
 						// Follow symlink if follow is true or if we haven't reached the end of the input path yet
-						if (ctxt->follow || *end)
+						// /dev is a mounted file system on macOS: no lookup sees the link that stands for it here.
+						if (ctxt->follow || *end || (ctxt->current_root_len > 0 &&
+							vch_is_dev_mount(ctxt->current_path + ctxt->current_root_len)))
 						{
 							char link[512];
 							int rv;
@@ -1556,6 +1561,11 @@ static bool vch_top_linked(const char* top, size_t len)
 		return false;
 	target[n] = '\0';
 	return vch_is_mount_link(link + prefix_path_len, target);
+}
+
+static bool vch_is_dev_mount(const char* guest_path)
+{
+	return strcmp(guest_path, "/dev") == 0 && vch_top_linked(guest_path + 1, 3);
 }
 
 int vchroot_unexpand(struct vchroot_unexpand_args* args)
