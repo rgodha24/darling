@@ -24,5 +24,9 @@
 #include <Accelerate/vImage.h>
 #include <Accelerate/BNNS.h>
 #include <Accelerate/Quadrature.h>
+#include <Accelerate/vDSP.h>
+#include <Accelerate/vForce.h>
+#include <Accelerate/cblas.h>
+#include <Accelerate/clapack.h>
 
 #endif
