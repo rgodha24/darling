@@ -321,6 +321,10 @@ set(xnu_syscall_bsd_sources
 	src/xnu_syscall/bsd/impl/sysv_sem/semctl.c
 	src/xnu_syscall/bsd/impl/sysv_sem/semget.c
 	src/xnu_syscall/bsd/impl/sysv_sem/semop.c
+	src/xnu_syscall/bsd/impl/sysv_shm/shmat.c
+	src/xnu_syscall/bsd/impl/sysv_shm/shmctl.c
+	src/xnu_syscall/bsd/impl/sysv_shm/shmdt.c
+	src/xnu_syscall/bsd/impl/sysv_shm/shmget.c
 	src/xnu_syscall/bsd/impl/time/futimes.c
 	src/xnu_syscall/bsd/impl/time/getitimer.c
 	src/xnu_syscall/bsd/impl/time/gettimeofday.c
