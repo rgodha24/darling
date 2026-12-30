@@ -38,7 +38,15 @@ int main(int argc, const char* argv[], const char* envp[], const char* apple[])
             FAIL("no cache, but Current/Foundation.framework is in dyld cache");
      }
 #endif
-
+    if ( hasCache ) {
+        const char* aliases[] = { "System", "c", "dl", "m", "pthread", "proc", "info" };
+        for ( size_t i = 0; i < sizeof(aliases) / sizeof(aliases[0]); ++i ) {
+            char path[64];
+            snprintf(path, sizeof(path), "/usr/lib/lib%s.dylib", aliases[i]);
+            if ( !_dyld_shared_cache_contains_path(path) )
+                FAIL("libSystem alias %s is not in dyld cache", path);
+        }
+    }
 
     PASS("SUCCESS");
 }

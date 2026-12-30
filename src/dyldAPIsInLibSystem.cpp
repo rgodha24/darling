@@ -2451,8 +2451,10 @@ const char* _dyld_shared_cache_real_path(const char* path)
     const dyld_all_image_infos* allInfo = _dyld_get_all_image_infos();
     if ( allInfo != nullptr  ) {
         const DyldSharedCache* cache = (const DyldSharedCache*)(allInfo->sharedCacheBaseAddress);
-        if ( cache != nullptr )
-            return cache->getCanonicalPath(path);
+        if ( cache != nullptr ) {
+            if ( const char* realPath = cache->getCanonicalPath(path) )
+                return realPath;
+        }
     }
 #ifdef DARLING
     return systemLibraryAlias(path);
