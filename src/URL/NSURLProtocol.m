@@ -15,6 +15,7 @@
 #import <objc/runtime.h>
 #import <Foundation/NSURL.h>
 #import <Foundation/NSArray.h>
+#import <CFNetwork/NSCFURLSession.h>
 #import <Foundation/NSLegacyIvarAccess.h>
 
 static NSMutableArray *sRegisteredClasses = nil;
@@ -116,6 +117,11 @@ static NSMutableArray *sRegisteredClasses = nil;
     return YES; //also part of workaround. Should be replaced with NSRequestConcreteImplementation();
 }
 
++ (BOOL)canInitWithTask:(NSURLSessionTask *)task
+{
+    return [self canInitWithRequest:[task _protocolRequest]];
+}
+
 + (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request
 {
     NSRequestConcreteImplementation();
@@ -183,8 +189,17 @@ static NSMutableArray *sRegisteredClasses = nil;
     return self;
 }
 
+- (id)initWithTask:(NSURLSessionTask *)task cachedResponse:(NSCachedURLResponse *)cachedResponse client:(id <NSURLProtocolClient>)client
+{
+    self = [self initWithRequest:[task _protocolRequest] cachedResponse:cachedResponse client:client];
+    if (self != nil)
+        NS_EXTRA(NSURLProtocol, self)->_task = [task retain];
+    return self;
+}
+
 - (void)dealloc
 {
+    [NS_EXTRA(NSURLProtocol, self)->_task release];
     [NS_EXTRA(NSURLProtocol, self)->_client release];
     [NS_EXTRA(NSURLProtocol, self)->_cachedResponse release];
     [NS_EXTRA(NSURLProtocol, self)->_request release];
@@ -195,6 +210,11 @@ static NSMutableArray *sRegisteredClasses = nil;
 - (id <NSURLProtocolClient>)client
 {
     return NS_EXTRA(NSURLProtocol, self)->_client;
+}
+
+- (NSURLSessionTask *)task
+{
+    return NS_EXTRA(NSURLProtocol, self)->_task;
 }
 
 - (NSURLRequest *)request

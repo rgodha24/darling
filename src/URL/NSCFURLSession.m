@@ -13,6 +13,8 @@
 #import "NSCFURLSession.h"
 #import "NSURLSessionCurl.h"
 #import "NSURLSessionCurlErrors.h"
+#import "NSURLSessionProtocol.h"
+#import "NSURLProtocolInternal.h"
 #import "NSURLRequestInternal.h"
 #import "CFHTTPInternal.h"
 #import <CFNetwork/CFNSURLConnection.h>
@@ -89,6 +91,7 @@ static void deliverMetrics(__NSCFURLSession *session, NSURLSessionTask *task, NS
 - (void)_addDelegateBlock:(void (^)(void))block;
 - (void)_taskDidFinish:(NSURLSessionTask *)task;
 - (id)_appleIDStatusCodes;
+- (NSArray *)_registeredProtocolClasses;
 @end
 
 // Scheduling takes over the stream's delegate, and an NSInputStream subclass
@@ -123,6 +126,13 @@ static NSString * const kBodyStreamMode = @"org.darlinghq.NSURLSession.bodyStrea
 - (void)_expireChallenge:(NSUInteger)serial deadline:(CFAbsoluteTime)deadline;
 - (void)_startResourceTimeout;
 - (void)_openTransferWithRequest:(NSURLRequest *)request;
+- (void)_startOwnTransferWithRequest:(NSURLRequest *)request;
+- (void)_offerRequest:(NSURLRequest *)request toProtocolClasses:(NSArray *)classes;
+- (NSArray *)_protocolClasses;
+- (void)_detachProtocol;
+- (void)_deliverProtocolEvents;
+- (void)_expireProtocolLoad:(NSUInteger)serial;
+- (void)_followRedirect;
 - (void)_askAppleIDContext:(NSHTTPURLResponse *)response answer:(_NSURLSessionAppleIDAnswer)answer;
 - (void)_askAppleIDContextAboutResponse;
 @end
@@ -180,6 +190,12 @@ static NSString * const kBodyStreamMode = @"org.darlinghq.NSURLSession.bodyStrea
 - (void)_markShared
 {
     _isSharedSession = YES;
+}
+
+// +[NSURLProtocol registerClass:] is for the shared session; the others have their configuration's classes.
+- (NSArray *)_registeredProtocolClasses
+{
+    return _isSharedSession ? [NSURLProtocol _registeredClasses] : [NSArray array];
 }
 
 - (NSURLSessionConfiguration *)configuration
@@ -683,6 +699,8 @@ static BOOL isSameOrigin(NSURL *a, NSURL *b)
     [_sentBodyStreams release];
     [_delegate release];
     [_settings release];
+    [_protocolRequest release];
+    [_protocolEvents release];
     free(_curlErrorBuffer);
     [super dealloc];
 }
@@ -854,7 +872,10 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
 - (void)_updatePause
 {
     if (_easy == NULL)
+    {
+        [self _deliverProtocolEvents];
         return;
+    }
     BOOL suspended;
     @synchronized(self)
     {
@@ -894,6 +915,7 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
 
 - (void)_abortTransfer
 {
+    [self _detachProtocol];
     if (_easy != NULL)
         _NSURLSessionCurlRemoveHandle(_easy);
     [self _releaseEasy];
@@ -974,6 +996,231 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
     _writePaused = NO;
     _transferDoneWhileAwaiting = NO;
 
+    NSArray *classes = [self _protocolClasses];
+    if ([classes count] == 0)
+        [self _startOwnTransferWithRequest:request];
+    else
+        [self _offerRequest:request toProtocolClasses:classes];
+}
+
+- (NSArray *)_protocolClasses
+{
+    NSURLSessionConfiguration *configuration = [self _configuration];
+    if ([configuration identifier] != nil)
+        return nil; // documented: background sessions do not use them
+    NSArray *classes = [configuration protocolClasses];
+    return [[_session _registeredProtocolClasses] arrayByAddingObjectsFromArray:classes != nil ? classes : [NSArray array]];
+}
+
+- (NSURLRequest *)_protocolRequest
+{
+    @synchronized(self)
+    {
+        NSURLRequest *request = _protocolRequest != nil ? _protocolRequest : _currentRequest;
+        return [[request retain] autorelease];
+    }
+}
+
+- (void)_setProtocolRequest:(NSURLRequest *)request
+{
+    @synchronized(self)
+    {
+        [request retain];
+        [_protocolRequest release];
+        _protocolRequest = request;
+    }
+}
+
+// The request with the session's additional headers. Its body is a stream: a protocol of an NSURLSession never finds it
+// in HTTPBody (as OHHTTPStubs documents for macOS).
+- (NSURLRequest *)_makeProtocolRequest:(NSURLRequest *)request
+{
+    NSMutableURLRequest *result = [[request mutableCopy] autorelease];
+    NSDictionary *headers = [[self _configuration] HTTPAdditionalHeaders];
+    for (NSString *name in headers)
+    {
+        if (isValidHeaderField(name, [headers objectForKey:name]) && [request valueForHTTPHeaderField:name] == nil)
+            [result setValue:[headers objectForKey:name] forHTTPHeaderField:name];
+    }
+    NSData *body = _taskBody != nil ? _taskBody : [request HTTPBody];
+    if (body != nil)
+        [result setHTTPBodyStream:[NSInputStream inputStreamWithData:body]];
+    return result;
+}
+
+// The first class that takes the request loads it, and the session itself if none does.
+- (void)_offerRequest:(NSURLRequest *)request toProtocolClasses:(NSArray *)classes
+{
+    NSUInteger serial = ++_loadSerial;
+    NSURLRequest *offered = [self _makeProtocolRequest:request];
+    [self _setProtocolRequest:offered];
+    NSURLSessionTask *task = _downloadTask != nil ? _downloadTask : self;
+    [task retain]; // a download task is not held by the block
+    _NSURLSessionProtocolPerform(^{
+        _NSURLSessionProtocolClient *client = nil;
+        NSURLProtocol *protocol = nil;
+        for (Class candidate in classes)
+        {
+            if (![candidate canInitWithTask:task])
+                continue;
+            NSURLRequest *canonical = [candidate canonicalRequestForRequest:offered];
+            if (canonical != nil)
+                [self _setProtocolRequest:canonical];
+            client = [[_NSURLSessionProtocolClient alloc] initWithTask:self];
+            protocol = [[candidate alloc] initWithTask:task cachedResponse:nil client:client];
+            break;
+        }
+        _NSURLSessionCurlPerform(^{
+            if (_finished || serial != _loadSerial)
+            {
+                [client _detach];
+                [protocol release];
+                [client release];
+            }
+            else if (protocol == nil)
+            {
+                [client release];
+                [self _startOwnTransferWithRequest:request];
+            }
+            else
+            {
+                _protocol = protocol;
+                _protocolClient = client;
+                _protocolActivity = CFAbsoluteTimeGetCurrent();
+                [self _startResourceTimeout];
+                [self _expireProtocolLoad:serial];
+                _NSURLSessionProtocolPerform(^{
+                    [protocol startLoading];
+                });
+            }
+            [task release];
+        });
+    });
+}
+
+- (void)_detachProtocol
+{
+    if (_protocol == nil)
+        return;
+    NSURLProtocol *protocol = _protocol;
+    _NSURLSessionProtocolClient *client = _protocolClient;
+    _protocol = nil;
+    _protocolClient = nil;
+    _loadSerial++;
+    [_protocolEvents removeAllObjects];
+    if (_protocolTimer != NULL)
+    {
+        dispatch_source_cancel(_protocolTimer);
+        dispatch_release(_protocolTimer);
+        _protocolTimer = NULL;
+    }
+    [client _detach];
+    _NSURLSessionProtocolPerform(^{
+        [protocol stopLoading];
+        [protocol release];
+        [client release];
+    });
+}
+
+- (BOOL)_holdsProtocolEvents
+{
+    @synchronized(self)
+    {
+        return _awaitingDisposition || _suspendCount > 0;
+    }
+}
+
+- (void)_protocolEvent:(void (^)(void))event
+{
+    _protocolActivity = CFAbsoluteTimeGetCurrent();
+    if (_protocolEvents == nil)
+        _protocolEvents = [[NSMutableArray alloc] init];
+    void (^copy)(void) = [event copy];
+    [_protocolEvents addObject:copy];
+    [copy release];
+    [self _deliverProtocolEvents];
+}
+
+- (void)_deliverProtocolEvents
+{
+    while (!_finished && [_protocolEvents count] != 0 && ![self _holdsProtocolEvents])
+    {
+        void (^event)(void) = [[[_protocolEvents objectAtIndex:0] retain] autorelease];
+        [_protocolEvents removeObjectAtIndex:0];
+        event();
+    }
+}
+
+- (void)_expireProtocolLoad:(NSUInteger)serial
+{
+    if (_finished || serial != _loadSerial)
+        return;
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if ([self _holdsProtocolEvents])
+        _protocolActivity = now;
+    NSTimeInterval idle = [self _idleTimeoutForRequest:_currentRequest];
+    CFAbsoluteTime deadline = idle > 0 ? _protocolActivity + idle : INFINITY;
+    if (_resourceDeadline != 0)
+        deadline = fmin(deadline, _resourceDeadline);
+    if (deadline <= now)
+    {
+        [self _finishWithError:[self _errorWithCode:NSURLErrorTimedOut description:@"The request timed out."]];
+        return;
+    }
+    if (deadline == INFINITY)
+        return;
+    if (_protocolTimer == NULL)
+    {
+        _protocolTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0));
+        dispatch_source_set_event_handler(_protocolTimer, ^{
+            _NSURLSessionCurlPerform(^{
+                [self _expireProtocolLoad:serial];
+            });
+        });
+        dispatch_resume(_protocolTimer);
+    }
+    dispatch_source_set_timer(_protocolTimer, dispatch_time(DISPATCH_TIME_NOW, (int64_t)((deadline - now) * NSEC_PER_SEC)), DISPATCH_TIME_FOREVER, 0);
+}
+
+- (void)_protocolRedirectedToRequest:(NSURLRequest *)request response:(NSURLResponse *)response
+{
+    [self _detachProtocol];
+    _redirectRequest = [request copy];
+    _redirectResponse = [(NSHTTPURLResponse *)response retain];
+    [self _followRedirect];
+}
+
+- (void)_protocolReceivedChallenge:(NSURLAuthenticationChallenge *)challenge
+{
+    id <NSURLAuthenticationChallengeSender> sender = [challenge sender];
+    NSURLSessionTask *delegateTask = _downloadTask != nil ? _downloadTask : self;
+    void (^answer)(NSURLSessionAuthChallengeDisposition, NSURLCredential *) = ^(NSURLSessionAuthChallengeDisposition disposition, NSURLCredential *credential) {
+        _NSURLSessionProtocolPerform(^{
+            if (disposition == NSURLSessionAuthChallengeUseCredential && credential != nil)
+                [sender useCredential:credential forAuthenticationChallenge:challenge];
+            else if (disposition == NSURLSessionAuthChallengeCancelAuthenticationChallenge)
+                [sender cancelAuthenticationChallenge:challenge];
+            else if (disposition == NSURLSessionAuthChallengePerformDefaultHandling && [sender respondsToSelector:@selector(performDefaultHandlingForAuthenticationChallenge:)])
+                [sender performDefaultHandlingForAuthenticationChallenge:challenge];
+            else if (disposition == NSURLSessionAuthChallengeRejectProtectionSpace && [sender respondsToSelector:@selector(rejectProtectionSpaceAndContinueWithChallenge:)])
+                [sender rejectProtectionSpaceAndContinueWithChallenge:challenge];
+            else
+                [sender continueWithoutCredentialForAuthenticationChallenge:challenge];
+        });
+    };
+    id delegate = [_session _delegateForTask:delegateTask respondingTo:@selector(URLSession:task:didReceiveChallenge:completionHandler:)];
+    if (delegate == nil)
+    {
+        answer(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+        return;
+    }
+    [_session _addDelegateBlock:^{
+        [delegate URLSession:_session task:delegateTask didReceiveChallenge:challenge completionHandler:answer];
+    }];
+}
+
+- (void)_startOwnTransferWithRequest:(NSURLRequest *)request
+{
     NSURL *url = [request URL];
     NSString *scheme = [[url scheme] lowercaseString];
     if ([scheme isEqualToString:@"file"] || [scheme isEqualToString:@"data"])
@@ -2008,7 +2255,7 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
         [_error release];
         _error = [error copy];
     }
-    if (_easy != NULL)
+    if (_easy != NULL || _protocol != nil)
         [self _abortTransfer];
 
     NSData *data = nil;
@@ -2265,6 +2512,11 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
 - (_NSURLSessionTaskSettings *)_settings
 {
     return _settings;
+}
+
+- (NSURLRequest *)_protocolRequest
+{
+    return [_innerTask _protocolRequest];
 }
 
 - (NSURLSessionTaskMetrics *)_incompleteTaskMetrics

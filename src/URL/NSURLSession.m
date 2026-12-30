@@ -183,6 +183,7 @@ static const NSInteger kDefaultMaximumConnectionsPerHost = 6;
     return nil;
 }
 
+- (NSURLRequest *)_protocolRequest { return [self currentRequest]; }
 - (BOOL)_preconnect { return [[self _settings] preconnect]; }
 - (void)set_preconnect:(BOOL)value { [[self _settings] setPreconnect:value]; }
 - (BOOL)_isTopLevelNavigation { return [[self _settings] isTopLevelNavigation]; }
@@ -500,6 +501,8 @@ _NSURLSessionTLSVersions _NSURLSessionTLSVersionsOfConfiguration(NSURLSessionCon
         _HTTPMaximumConnectionsPerHost = kDefaultMaximumConnectionsPerHost;
         _allowsExpensiveNetworkAccess = YES;
         _allowsConstrainedNetworkAccess = YES;
+        // Not nil on macOS: code adds its classes to the array it finds.
+        _protocolClasses = [[NSArray alloc] init];
         // as on macOS 26.7.3 (test: tests/nsurlsessionconfiguration-spi.m)
         _connectionCacheNumPriorityLevels = 4;
         _connectionCacheMinimumFastLanePriority = 1;

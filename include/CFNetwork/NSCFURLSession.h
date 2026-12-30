@@ -5,7 +5,7 @@
 #import "NSURLSessionTLS.h"
 #import "NSURLSessionUploadStream.h"
 
-@class _NSHSTSStorage, NSURLCredential, NSHTTPCookieStorage, NSURLSessionTaskMetrics, NSOperationQueue, NSString, NSData, NSSet, NSDictionary, NSMutableSet, NSMutableData, NSMutableArray, NSLock, NSHTTPURLResponse;
+@class _NSHSTSStorage, NSURLCredential, NSHTTPCookieStorage, NSURLSessionTaskMetrics, NSOperationQueue, NSString, NSData, NSSet, NSDictionary, NSMutableSet, NSMutableData, NSMutableArray, NSLock, NSHTTPURLResponse, NSURLProtocol, NSURLAuthenticationChallenge, _NSURLSessionProtocolClient;
 
 // Concrete classes behind the abstract NSURLSession API. Instance variables
 // live in these @interfaces so that the i386 (fragile ABI) build can lay them out.
@@ -131,6 +131,8 @@ __attribute__((visibility("hidden")))
 
 @interface NSURLSessionTask (CFNSettings)
 - (_NSURLSessionTaskSettings *)_settings;
+// The request for NSURLProtocol subclasses.
+- (NSURLRequest *)_protocolRequest;
 @end
 
 @interface __NSCFURLSessionDataTask : NSURLSessionDataTask {
@@ -209,6 +211,15 @@ __attribute__((visibility("hidden")))
     int _doneCode;
     void (^_bodyObserver)(int64_t received, int64_t expected);
     _NSURLSessionTaskSettings *_settings;
+    // The NSURLProtocol subclass that loads the request, if there is one. _protocolRequest is what it is given.
+    NSURLProtocol *_protocol;
+    _NSURLSessionProtocolClient *_protocolClient;
+    NSURLRequest *_protocolRequest;
+    // Calls of the protocol that wait for the delegate's disposition or for the task to be resumed.
+    NSMutableArray *_protocolEvents;
+    CFAbsoluteTime _protocolActivity;
+    dispatch_source_t _protocolTimer;
+    NSUInteger _loadSerial;
 }
 
 - (id)_initWithSession:(__NSCFURLSession *)session request:(NSURLRequest *)request identifier:(NSUInteger)identifier completionHandler:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completionHandler;
@@ -224,6 +235,14 @@ __attribute__((visibility("hidden")))
 // The task's body comes from the delegate, not from the request.
 - (void)_setStreamedUploadTask;
 - (void)_setTaskBody:(NSData *)body error:(NSError *)error;
+
+// What the client of the task's protocol passes on; transport thread only.
+- (void)_protocolEvent:(void (^)(void))event;
+- (void)_protocolRedirectedToRequest:(NSURLRequest *)request response:(NSURLResponse *)response;
+- (void)_protocolReceivedChallenge:(NSURLAuthenticationChallenge *)challenge;
+- (void)_deliverResponse:(NSURLResponse *)response;
+- (void)_deliverData:(NSData *)data;
+- (void)_finishWithError:(NSError *)error;
 
 @end
 

@@ -16,19 +16,19 @@
 #import <CFNetwork/CFHTTPCookie.h>
 #import "NSHTTPCookie+private.h"
 
-NSString * const NSHTTPCookieName = @"Name";
-NSString * const NSHTTPCookieValue = @"Value";
-NSString * const NSHTTPCookieOriginURL = @"OriginURL";
-NSString * const NSHTTPCookieVersion = @"Version";
-NSString * const NSHTTPCookieDomain = @"Domain";
-NSString * const NSHTTPCookiePath = @"Path";
-NSString * const NSHTTPCookieSecure = @"Secure";
-NSString * const NSHTTPCookieExpires = @"Expires";
-NSString * const NSHTTPCookieComment = @"Comment";
-NSString * const NSHTTPCookieCommentURL = @"CommentURL";
-NSString * const NSHTTPCookieDiscard = @"Discard";
-NSString * const NSHTTPCookieMaximumAge = @"Max-Age";
-NSString * const NSHTTPCookiePort = @"Port";
+NSHTTPCookiePropertyKey const NSHTTPCookieName = @"Name";
+NSHTTPCookiePropertyKey const NSHTTPCookieValue = @"Value";
+NSHTTPCookiePropertyKey const NSHTTPCookieOriginURL = @"OriginURL";
+NSHTTPCookiePropertyKey const NSHTTPCookieVersion = @"Version";
+NSHTTPCookiePropertyKey const NSHTTPCookieDomain = @"Domain";
+NSHTTPCookiePropertyKey const NSHTTPCookiePath = @"Path";
+NSHTTPCookiePropertyKey const NSHTTPCookieSecure = @"Secure";
+NSHTTPCookiePropertyKey const NSHTTPCookieExpires = @"Expires";
+NSHTTPCookiePropertyKey const NSHTTPCookieComment = @"Comment";
+NSHTTPCookiePropertyKey const NSHTTPCookieCommentURL = @"CommentURL";
+NSHTTPCookiePropertyKey const NSHTTPCookieDiscard = @"Discard";
+NSHTTPCookiePropertyKey const NSHTTPCookieMaximumAge = @"Max-Age";
+NSHTTPCookiePropertyKey const NSHTTPCookiePort = @"Port";
 // Apple's reference does not give these strings: the key is the cookie
 // attribute's name and the values its lower-case values (RFC 6265bis), as on
 // macOS 26.7.3 (test: tests/nshttpcookie-same-site.m).
