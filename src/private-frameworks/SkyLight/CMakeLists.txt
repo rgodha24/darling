@@ -42,4 +42,5 @@ add_framework(SkyLight
 		objc
 		Foundation
 		CoreGraphics
+		QuartzCore
 )

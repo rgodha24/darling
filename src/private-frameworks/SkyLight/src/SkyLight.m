@@ -20,10 +20,20 @@
 
 #include <SkyLight/SkyLight.h>
 #include <CoreGraphics/CoreGraphics.h>
+#import <QuartzCore/CADisplayLink.h>
 #include <stdlib.h>
 #include <stdio.h>
 
 const CFStringRef kSLSGestureScrollTrackpadDevicesKey = CFSTR("kSLSGestureScrollTrackpadDevicesKey");
+
+// SkyLight's CADisplayLink factory, documented in Chromium's ca_display_link_mac.mm:
+// returns a link for the display, or nil if the display is not online.
+CADisplayLink* SLSGetDisplayLink(CGDirectDisplayID display_id, id target, SEL action)
+{
+    if (display_id == kCGNullDirectDisplay || !CGDisplayIsOnline(display_id))
+        return nil;
+    return [CADisplayLink displayLinkWithTarget: target selector: action];
+}
 
 // Observed as a CFString with this value via dlsym in a clean-room probe on macOS 26.
 const CFStringRef kSLSConnectionHasPluginPower = CFSTR("ConnectionHasPluginPower");
