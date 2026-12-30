@@ -2456,6 +2456,18 @@ static BOOL terminateAfterLastWindowClosedSetting(void) {
     return NO;
 }
 
+// NSObject raises for a notification no class handled. An application object that is registered as an observer
+// without overriding this method does not raise on macOS: Chromium's content/browser/accessibility/
+// browser_accessibility_state_impl_mac.mm registers NSApp for NSWorkspace's voiceOverEnabled with
+// NSKeyValueObservingOptionInitial, and its headless/lib/browser/headless_shell_application_mac.mm, the
+// NSApplication subclass of the headless shell, has no override.
+- (void) observeValueForKeyPath: (NSString *) keyPath
+                       ofObject: (id) object
+                         change: (NSDictionary *) change
+                        context: (void *) context
+{
+}
+
 - (void) sendEvent: (NSEvent *) event {
     // Local monitors see every event dispatched here, and may replace it or
     // swallow it by returning nil.
