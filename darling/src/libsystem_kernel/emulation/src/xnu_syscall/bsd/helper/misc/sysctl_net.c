@@ -1,4 +1,5 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_net.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_pcblist.h>
 
 #include <sys/errno.h>
 #include <net/route.h>
@@ -60,6 +61,16 @@ _Static_assert(offsetof(struct rt_msghdr2, rtm_flags) == offsetof(struct rt_msgh
 
 static const struct known_sysctl sysctls_net_inet_udp[] = {
 	{ .oid = _UDPCTL_MAXDGRAM, .type = CTLTYPE_INT, .exttype = "I", .name = "maxdgram", .handler = handle_udp_maxdgram },
+	{ .oid = 1, .type = CTLTYPE_STRUCT, .exttype = "S,xinpcb", .name = "pcblist", .handler = pcblist_udp },
+	{ .oid = 0x101, .type = CTLTYPE_STRUCT, .exttype = "S,xinpcb64", .name = "pcblist64", .handler = pcblist_udp64 },
+	{ .oid = 0x102, .type = CTLTYPE_STRUCT, .exttype = "S,xinpcb_n", .name = "pcblist_n", .handler = pcblist_udp_n },
+	{ .oid = -1 },
+};
+
+static const struct known_sysctl sysctls_net_inet_tcp[] = {
+	{ .oid = 1, .type = CTLTYPE_STRUCT, .exttype = "S,xtcpcb", .name = "pcblist", .handler = pcblist_tcp },
+	{ .oid = 0x101, .type = CTLTYPE_STRUCT, .exttype = "S,xtcpcb64", .name = "pcblist64", .handler = pcblist_tcp64 },
+	{ .oid = 0x102, .type = CTLTYPE_STRUCT, .exttype = "S,xtcpcb_n", .name = "pcblist_n", .handler = pcblist_tcp_n },
 	{ .oid = -1 },
 };
 
@@ -72,11 +83,33 @@ static const struct known_sysctl sysctls_net_inet_ip[] = {
 
 static const struct known_sysctl sysctls_net_inet[] = {
 	{ .oid = IPPROTO_IP, .type = CTLTYPE_NODE, .exttype = "", .name = "ip", .subctls = sysctls_net_inet_ip },
+	{ .oid = IPPROTO_TCP, .type = CTLTYPE_NODE, .exttype = "", .name = "tcp", .subctls = sysctls_net_inet_tcp },
 	{ .oid = IPPROTO_UDP, .type = CTLTYPE_NODE, .exttype = "", .name = "udp", .subctls = sysctls_net_inet_udp },
 	{ .oid = -1 },
 };
 
+static const struct known_sysctl sysctls_net_local_stream[] = {
+	{ .oid = 1, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb", .name = "pcblist", .handler = pcblist_unix_stream },
+	{ .oid = 0x101, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb64", .name = "pcblist64", .handler = pcblist_unix_stream64 },
+	{ .oid = 0x102, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb_n", .name = "pcblist_n", .handler = pcblist_unix_stream_n },
+	{ .oid = -1 },
+};
+
+static const struct known_sysctl sysctls_net_local_dgram[] = {
+	{ .oid = 1, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb", .name = "pcblist", .handler = pcblist_unix_dgram },
+	{ .oid = 0x101, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb64", .name = "pcblist64", .handler = pcblist_unix_dgram64 },
+	{ .oid = 0x102, .type = CTLTYPE_STRUCT, .exttype = "S,xunpcb_n", .name = "pcblist_n", .handler = pcblist_unix_dgram_n },
+	{ .oid = -1 },
+};
+
+static const struct known_sysctl sysctls_net_local[] = {
+	{ .oid = SOCK_STREAM, .type = CTLTYPE_NODE, .exttype = "", .name = "stream", .subctls = sysctls_net_local_stream },
+	{ .oid = SOCK_DGRAM, .type = CTLTYPE_NODE, .exttype = "", .name = "dgram", .subctls = sysctls_net_local_dgram },
+	{ .oid = -1 },
+};
+
 const struct known_sysctl sysctls_net[] = {
+	{ .oid = PF_LOCAL, .type = CTLTYPE_NODE, .exttype = "", .name = "local", .subctls = sysctls_net_local },
 	{ .oid = PF_INET, .type = CTLTYPE_NODE, .exttype = "", .name = "inet", .subctls = sysctls_net_inet },
 	// technically a CTLTYPE_NODE in XNU, but for us that means that it has children and isn't a variable in and of itself.
 	// the actual value doesn't really matter as long as it's not CTLTYPE_NODE

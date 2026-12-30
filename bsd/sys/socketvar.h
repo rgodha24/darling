@@ -470,6 +470,7 @@ struct  xsocket64 {
 #define XSO_KCREG       0x040
 #define XSO_KCB         0x080
 #define XSO_EVT         0x100
+#define XSO_UNPCB       0x200
 
 struct  xsocket_n {
 	u_int32_t               xso_len;        /* length of this structure */
@@ -492,6 +493,12 @@ struct  xsocket_n {
 	uid_t                   so_uid;         /* XXX */
 	pid_t                   so_last_pid;
 	pid_t                   so_e_pid;
+	so_gen_t                so_gencnt;
+	u_int32_t               so_flags;
+	u_int32_t               so_flags1;
+	int32_t                 so_usecount;
+	int32_t                 so_retaincnt;
+	u_int32_t               xso_filter_flags;
 };
 
 struct xsockbuf_n {
