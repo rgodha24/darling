@@ -14,6 +14,9 @@ extern volatile int route_socket_fd_count;
 // right away, as on macOS, where the kernel answers within write(2).
 int route_socket_written(int fd);
 
+// The same for a socket connected to the source-address control (com.apple.netsrc), which answers like that, too.
+void route_socket_answers(int fd);
+
 // Descriptor bookkeeping: close (called before the descriptor is closed) and
 // dup/dup2/F_DUPFD (called after newfd was created).
 void route_socket_close(int fd);

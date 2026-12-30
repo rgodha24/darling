@@ -79,6 +79,12 @@ void route_socket_dup(int oldfd, int newfd)
 	if (oldfd != newfd)
 		route_socket_track(newfd, route_socket_tracked(oldfd));
 }
+
+void route_socket_answers(int fd)
+{
+	route_socket_track(fd, 1);
+}
+
 int route_socket_open(int type, int protocol)
 {
 	(void) protocol;

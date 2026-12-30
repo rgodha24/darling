@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Lubos Dolezel */
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/route_socket.h>
 
 #include <net/if_utun.h>
 #include <sys/errno.h>
@@ -120,8 +121,12 @@ int kernel_control_connect(int fd, const void *address, int length)
         return -EISCONN;
     // The source-address control answers from darlingserver; it has no unit.
     // Test: darling/tests/netsrc-control.c
-    if (target.sc_id == netsrc_control_id)
-        return errno_linux_to_bsd(dserver_rpc_kernel_control_attach_netsrc(fd));
+    if (target.sc_id == netsrc_control_id) {
+        status = errno_linux_to_bsd(dserver_rpc_kernel_control_attach_netsrc(fd));
+        if (status == 0)
+            route_socket_answers(fd);
+        return status;
+    }
     if (target.sc_id != utun_control_id)
         return -ENOENT;
     // The utun control is CTL_FLAG_PRIVILEGED (bsd/net/if_utun.c): only root connects to it.
