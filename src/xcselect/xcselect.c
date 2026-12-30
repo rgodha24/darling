@@ -244,6 +244,29 @@ int xcselect_invoke_xcrun(const char* tool, int argc, char* argv[], int flags)
 			char** argv2;
 			int j = 0;
 
+			// A developer directory without xcrun: a tool it has is still the one to run
+			buf[length] = 0;
+			if (tool != NULL && length + strlen("usr/bin/") + strlen(tool) < 2048)
+			{
+				strcat(buf, "usr/bin/xcrun");
+				if (access(buf, X_OK) != 0)
+				{
+					buf[length] = 0;
+					strcat(buf, "usr/bin/");
+					strcat(buf, tool);
+					if (access(buf, X_OK) == 0)
+					{
+						argv2 = (char**) __builtin_alloca((argc+2) * sizeof(char*));
+						argv2[j++] = buf;
+						for (int i = 0; i < argc; i++, j++)
+							argv2[j] = argv[i];
+						argv2[j] = NULL;
+						execv(buf, argv2);
+						j = 0;
+					}
+				}
+			}
+
 			buf[length] = 0;
 			strcat(buf, "usr/bin/xcrun");
 
