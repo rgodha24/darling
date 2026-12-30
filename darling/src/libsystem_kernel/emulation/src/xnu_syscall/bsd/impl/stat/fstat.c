@@ -68,7 +68,17 @@ long sys_fstat(int fd, struct stat* stat)
 	stat_set_birthtime64(stat, birth.seconds, birth.nanoseconds);
 #endif
 	if (darling_bsdflags_applies(lstat.st_mode))
-		stat_set_flags(stat, darling_bsdflags_get_fd(fd));
+	{
+		struct darling_file_attributes attributes;
+		int has_birth = darling_file_attributes_get_fd(fd, &attributes);
+#if defined(__aarch64__) || defined(__arm64__)
+		if (has_birth)
+			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
+#else
+		(void) has_birth;
+#endif
+		stat_set_flags(stat, attributes.flags);
+	}
 
 	return 0;
 }
@@ -94,7 +104,12 @@ long sys_fstat64(int fd, darling_stat64_t* stat)
 	darling_birthtime_at(fd, "", 0x1000 /* AT_EMPTY_PATH */, &birth);
 	stat_set_birthtime64(stat, birth.seconds, birth.nanoseconds);
 	if (darling_bsdflags_applies(lstat.st_mode))
-		stat_set_flags64(stat, darling_bsdflags_get_fd(fd));
+	{
+		struct darling_file_attributes attributes;
+		if (darling_file_attributes_get_fd(fd, &attributes))
+			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
+		stat_set_flags64(stat, attributes.flags);
+	}
 
 	return 0;
 }

@@ -917,13 +917,20 @@ int bulk)
 			availableCommon &= ~0x00000200U;
 	}
 
-	// ATTR_CMN_FLAGS: the chflags flags kept in an extended attribute (a symlink has none)
-	if ((alist->commonattr & 0x00040000) && darling_bsdflags_applies(fileStat.st_mode)) {
+	// ATTR_CMN_FLAGS, and an ATTR_CMN_CRTIME that was set: kept in an extended attribute (a symlink has none)
+	if ((alist->commonattr & 0x00040200) && darling_bsdflags_applies(fileStat.st_mode)) {
+		struct darling_file_attributes attributes;
 #if HAS_PATH
-		bsdFlags = darling_bsdflags_get_at(vc.dfd, vc.path, (options & FSOPT_NOFOLLOW) ? 1 : 0);
+		if (darling_file_attributes_get_at(vc.dfd, vc.path, (options & FSOPT_NOFOLLOW) ? 1 : 0, &attributes))
 #else
-		bsdFlags = darling_bsdflags_get_fd(fd);
+		if (darling_file_attributes_get_fd(fd, &attributes))
 #endif
+		{
+			birthStat.seconds = attributes.birth_seconds;
+			birthStat.nanoseconds = attributes.birth_nanoseconds;
+			availableCommon |= alist->commonattr & 0x00000200U;
+		}
+		bsdFlags = attributes.flags;
 	}
 
 	// the access control list, a struct kauth_filesec

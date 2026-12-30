@@ -40,9 +40,10 @@ extern int do_linux_fchmodat(int fd, const char* path, int mode, int flag);
 // and not kept: Linux files have no protection class, and nothing is protected by one here), the file's ACL (see
 // filesec_store.h), and its owner/group GUIDs as far as there is nothing to set: Linux files have no GUIDs, so
 // "no GUID" is already what the file has (see setattrlist_check_security()).
-// The creation time is accepted and not kept, as XNU does on a file system that cannot store one: its vnode_setattr()
-// leaves an attribute the file system does not support unset and still succeeds (only the extended security items
-// have a fallback). Linux cannot set a file's birth time, so stat and getattrlist keep reporting the one it has.
+// The creation time is kept in an extended attribute (see bsdflags.h), where stat and getattrlist read it: Linux cannot
+// set a file's birth time. Where there is no such attribute (a symbolic link, some file systems) it is accepted and not
+// kept, as XNU does on a file system that cannot store one: its vnode_setattr() leaves an attribute the file system does
+// not support unset and still succeeds (only the extended security items have a fallback).
 // The Finder info (32 bytes) is kept as the com.apple.FinderInfo extended attribute, where getattrlist and getxattr
 // read it; all-zero Finder info removes the attribute, as on macOS 26.7.3 (see setattrlist-finder-info.c).
 // The other attributes macOS can set (change time, backup time) are not applied.
@@ -224,7 +225,31 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 
 	if (alist->commonattr & ATTR_CMN_CRTIME)
 	{
-		// not kept (see COMMON_SUPPORTED)
+		struct timespec* ts = (struct timespec*) next;
+		const struct darling_birthtime birth = { ts->tv_sec, ts->tv_nsec };
+		struct linux_stat st;
+		if (ts->tv_nsec < 0 || ts->tv_nsec >= 1000000000)
+			return -EINVAL;
+#if HAS_PATH
+		const char* target = vc.path;
+	#ifdef __NR_newfstatat
+		rv = LINUX_SYSCALL(__NR_newfstatat, LINUX_AT_FDCWD, target, &st, linux_at_flag);
+	#else
+		rv = LINUX_SYSCALL(__NR_fstatat64, LINUX_AT_FDCWD, target, &st, linux_at_flag);
+	#endif
+#else
+		char birth_path[32];
+		const char* target = darling_bsdflags_fd_path(fd, birth_path);
+	#ifdef __NR_fstat64
+		rv = LINUX_SYSCALL(__NR_fstat64, fd, &st);
+	#else
+		rv = LINUX_SYSCALL(__NR_fstat, fd, &st);
+	#endif
+#endif
+		if (rv >= 0 && darling_bsdflags_applies(st.st_mode))
+			rv = darling_file_attributes_set(target, NULL, &birth);
+		if (rv < 0 && rv != -95 /* EOPNOTSUPP: not kept, see COMMON_SUPPORTED */)
+			return errno_linux_to_bsd(rv);
 		next += sizeof(struct timespec);
 	}
     if (alist->commonattr & ATTR_CMN_MODTIME)
