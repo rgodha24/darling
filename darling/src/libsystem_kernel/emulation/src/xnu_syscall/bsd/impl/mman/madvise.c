@@ -294,6 +294,61 @@ static int ignored_hint(void* addr, unsigned long len)
 	return range_mapped((unsigned long) addr, len) ? 0 : unmapped_error(addr);
 }
 
+// The unit of mincore(). Linux checks the alignment of the address before it returns 0 for len == 0.
+static unsigned long host_page_size(void)
+{
+	static unsigned long size = 0;
+
+	if (size == 0)
+	{
+		unsigned long probe = 4096;
+
+		while (probe < 65536 && LINUX_SYSCALL(__NR_mincore, probe, 0, 0) == -LINUX_EINVAL)
+			probe *= 2;
+		size = probe;
+	}
+	return size;
+}
+
+// XNU keeps reused pages from being discarded from now on. Under Linux MADV_FREE only a write does that; a write
+// prefault cancels the lazy free without changing what the pages contain. Only pages in memory can be waiting to be
+// discarded. The others are left alone: a prefault would allocate all of a range of which the caller may never use most
+// (JavaScript engines reuse the whole address range they reserved for code).
+static int keep_resident_pages(unsigned long start, unsigned long len)
+{
+	unsigned char residency[2048];
+	const unsigned long page = host_page_size();
+	const unsigned long end = start + len;
+	unsigned long run = 0; // the start of the resident pages before the current one, 0 if there are none
+
+	for (unsigned long chunk = start & ~(page - 1); chunk < end; chunk += sizeof(residency) * page)
+	{
+		unsigned long pages = (end - chunk + page - 1) / page;
+
+		if (pages > sizeof(residency))
+			pages = sizeof(residency);
+		if (LINUX_SYSCALL(__NR_mincore, chunk, pages * page, residency) < 0)
+			return 0;
+
+		for (unsigned long i = 0; i < pages; ++i)
+		{
+			unsigned long address = chunk + i * page;
+
+			if (residency[i] & 1)
+			{
+				if (run == 0)
+					run = address;
+				continue;
+			}
+			if (run != 0 && LINUX_SYSCALL(__NR_madvise, run, address - run, LINUX_MADV_POPULATE_WRITE) < 0)
+				return 0;
+			run = 0;
+		}
+	}
+
+	return run == 0 || LINUX_SYSCALL(__NR_madvise, run, ((end + page - 1) & ~(page - 1)) - run, LINUX_MADV_POPULATE_WRITE) == 0;
+}
+
 long sys_madvise(void* addr, unsigned long len, int advice)
 {
 	int ret;
@@ -320,10 +375,7 @@ long sys_madvise(void* addr, unsigned long len, int advice)
 
 	if (advice == MADV_FREE_REUSE)
 	{
-		// XNU keeps reused pages from being discarded from now on. Under
-		// Linux MADV_FREE only a write does that; a write prefault cancels
-		// the lazy free without changing what the pages contain.
-		if (populate_write_supported() && LINUX_SYSCALL(__NR_madvise, addr, len, LINUX_MADV_POPULATE_WRITE) == 0)
+		if (populate_write_supported() && keep_resident_pages((unsigned long) addr, len))
 			return 0;
 		// XNU's reuse does not fault pages in, so it succeeds where
 		// populating cannot (read-only or special mappings).
