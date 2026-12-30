@@ -9,6 +9,7 @@
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchmod.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
@@ -42,11 +43,9 @@ long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
 	}
 
 	if (mode != -1) {
-		ret = ownership_chmod(fd, -1, NULL, 0, mode);
-		if (ret == 0)
-			ret = LINUX_SYSCALL2(__NR_fchmod, fd, mode);
+		ret = sys_fchmod(fd, mode);
 		if (ret < 0)
-			return errno_linux_to_bsd(ret);
+			return ret;
 	} else if (uid == KAUTH_UID_NONE && gid == KAUTH_GID_NONE) {
 		// nothing to change: still fail for a bad descriptor
 		ret = LINUX_SYSCALL(__NR_fcntl, fd, 1 /* F_GETFD */);

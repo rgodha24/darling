@@ -550,7 +550,12 @@ long xattr_store_list(const struct xattr_target* t, char* namebuf, unsigned long
 			}
 		}
 		else
+		{
+			char link[48];
 			r = xattr_list_to_darwin(__NR_flistxattr, t->fd, namebuf, size, extra, extra_len);
+			if (xs_link_path(t, r == -EBADF ? -LINUX_EBADF : r, link))
+				r = xattr_list_to_darwin(__NR_listxattr, (long) link, namebuf, size, extra, extra_len);
+		}
 	}
 
 	xs_free(extra, extra_size);

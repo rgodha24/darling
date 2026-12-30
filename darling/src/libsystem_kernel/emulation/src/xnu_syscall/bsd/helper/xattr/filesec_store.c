@@ -13,6 +13,7 @@
 #include <darling/emulation/conversion/stat/common.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/opath_fd.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #define FILESEC_LINUX_XATTR XATTR_LINUX_NAMESPACE KAUTH_FILESEC_XATTR
@@ -62,7 +63,13 @@ static void fs_swap_all(struct kauth_filesec* fsec, unsigned int entries)
 static long fs_getxattr_once(const struct xattr_target* t, void* value, unsigned long size)
 {
 	if (t->fd >= 0)
-		return LINUX_SYSCALL(__NR_fgetxattr, t->fd, FILESEC_LINUX_XATTR, value, size);
+	{
+		char link[32];
+		long ret = LINUX_SYSCALL(__NR_fgetxattr, t->fd, FILESEC_LINUX_XATTR, value, size);
+		if (ret == -LINUX_EBADF && darling_opath_proc_path(t->fd, link, sizeof(link)))
+			ret = LINUX_SYSCALL(__NR_getxattr, link, FILESEC_LINUX_XATTR, value, size);
+		return ret;
+	}
 	return LINUX_SYSCALL(t->nofollow ? __NR_lgetxattr : __NR_getxattr, t->path, FILESEC_LINUX_XATTR, value, size);
 }
 
@@ -134,6 +141,13 @@ static long fs_change(const struct xattr_target* t, const void* value, unsigned 
 static long fs_save(const struct xattr_target* t, union filesec_buffer* buf)
 {
 	struct linux_stat st;
+	struct xattr_target by_path = { .fd = -1, .dfd = -1, .nofollow = 0 };
+	char link[32];
+	if (t->fd >= 0 && darling_opath_proc_path(t->fd, link, sizeof(link)))
+	{
+		by_path.path = link;
+		t = &by_path;
+	}
 	unsigned long size = 0;
 	long r = fs_fstat(t, &st);
 

@@ -10,6 +10,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/opath_fd.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
@@ -33,10 +34,14 @@ long sys_chown_expanded(int fd, int dfd, const char* path, unsigned int uid, uns
 	if (fd < 0)
 		return chown_result(LINUX_SYSCALL(__NR_fchownat, dfd, path, uid, gid, linux_flags));
 #ifdef __NR_fchown32
-	return chown_result(LINUX_SYSCALL3(__NR_fchown32, fd, uid, gid));
+	ret = LINUX_SYSCALL3(__NR_fchown32, fd, uid, gid);
 #else
-	return chown_result(LINUX_SYSCALL3(__NR_fchown, fd, uid, gid));
+	ret = LINUX_SYSCALL3(__NR_fchown, fd, uid, gid);
 #endif
+	char link[32];
+	if (ret == -LINUX_EBADF && darling_opath_proc_path(fd, link, sizeof(link)))
+		ret = LINUX_SYSCALL(__NR_fchownat, LINUX_AT_FDCWD, link, uid, gid, 0);
+	return chown_result(ret);
 }
 
 long sys_fchownat(int fd, const char* path, int uid, int gid, int flag)
