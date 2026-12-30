@@ -15,6 +15,7 @@ if (DARLING_BUILD_MACHO)
 				--exclude-prefix usr/lib
 				--runtime-root "$ENV{DESTDIR}@CMAKE_INSTALL_PREFIX@/libexec/darling"
 				--overlay "@CMAKE_BINARY_DIR@/@DARLING_CLT_SDK_SRC@"
+				--tbd
 			RESULT_VARIABLE _sdk_rc)
 		if(NOT _sdk_rc STREQUAL "0")
 			message(FATAL_ERROR "Failed to install Darling SDK to ${_sdk_dst}: ${_sdk_rc}")

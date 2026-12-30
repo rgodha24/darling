@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
 
 
@@ -297,6 +298,57 @@ def _hide_framework_internals(dst_root):
                     output.write(public)
 
 
+
+def _find_readtapi():
+    override = os.environ.get("LLVM_READTAPI")
+    names = [override] if override else []
+    names += ["llvm-readtapi", "llvm-readtapi-21", "llvm-readtapi-20", "tapi"]
+    for name in names:
+        if name and os.path.isabs(name):
+            if os.access(name, os.X_OK):
+                return name
+        elif name:
+            path = shutil.which(name)
+            if path:
+                return path
+    return None
+
+
+def _install_tbd(dst_root, runtime_root):
+    """Make linker stub files from the runtime's dylibs. Zig reads only .tbd files in the SDK."""
+
+    readtapi = _find_readtapi()
+    if readtapi is None:
+        print("install-sdk: llvm-readtapi is needed to make the SDK's .tbd stubs (set LLVM_READTAPI)", file=sys.stderr)
+        return False
+
+    count = 0
+    for relative in ("usr/lib", "usr/lib/system"):
+        source_dir = os.path.join(runtime_root, relative)
+        if not os.path.isdir(source_dir):
+            continue
+        target_dir = os.path.join(dst_root, relative)
+        _ensure_dir(target_dir)
+        for name in sorted(os.listdir(source_dir)):
+            if not name.endswith(".dylib"):
+                continue
+            source = os.path.join(source_dir, name)
+            if not os.path.isfile(source):
+                continue
+            target = os.path.join(target_dir, name[:-len(".dylib")] + ".tbd")
+            temporary = target + ".tmp"
+            result = subprocess.run([readtapi, "-stubify", source, "--filetype=tbd-v4", "-o", temporary],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+            if result.returncode != 0:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+                print(f"install-sdk: llvm-readtapi failed for {source}: {result.stderr.strip()}", file=sys.stderr)
+                return False
+            os.replace(temporary, target)
+            count += 1
+    print(f"install-sdk: wrote {count} .tbd files", file=sys.stderr)
+    return True
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dst", help="Destination MacOSX.sdk directory")
@@ -317,6 +369,11 @@ def main(argv=None):
         "--runtime-root",
         help="Root of the runtime whose libraries the SDK links to (relative links)",
     )
+    parser.add_argument(
+        "--tbd",
+        action="store_true",
+        help="Write .tbd linker stubs for the runtime's dylibs into the SDK",
+    )
     args = parser.parse_args(argv)
 
     excludes = [p.strip("/") for p in args.exclude_prefix if p.strip("/")]
@@ -335,7 +392,11 @@ def main(argv=None):
     _hide_framework_internals(args.dst)
 
     if args.runtime_root:
-        _link_runtime(os.path.abspath(args.dst), os.path.abspath(args.runtime_root))
+        dst_root = os.path.abspath(args.dst)
+        runtime_root = os.path.abspath(args.runtime_root)
+        _link_runtime(dst_root, runtime_root)
+        if args.tbd and not _install_tbd(dst_root, runtime_root):
+            return 1
 
     if stats["dangling"] > 0:
         samples = ", ".join(stats["samples"])
