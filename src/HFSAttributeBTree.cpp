@@ -3,11 +3,13 @@
 #include <cstring>
 #include <stdexcept>
 #include <unicode/unistr.h>
+#include "HFSFork.h"
+#include "HFSVolume.h"
 #include "unichar.h"
 #include "exceptions.h"
 using icu::UnicodeString;
-HFSAttributeBTree::HFSAttributeBTree(std::shared_ptr<HFSFork> fork, CacheZone* zone)
-: HFSBTree(fork, zone, "Attribute")
+HFSAttributeBTree::HFSAttributeBTree(std::shared_ptr<HFSFork> fork, HFSVolume* volume, CacheZone* zone)
+: HFSBTree(fork, zone, "Attribute"), m_volume(volume)
 {
 }
 
@@ -31,6 +33,39 @@ static void checkRecord(const HFSBTreeNode& node, const HFSPlusAttributeDataInli
 		throw io_error("Attribute record outside its B-tree node");
 }
 
+// Attributes are read into memory as a whole; macOS does not make larger ones
+static const uint64_t MAX_ATTRIBUTE_SIZE = 128 * 1024 * 1024;
+
+// The data of the attribute whose record has this index in the node; false if the record is one of further extents
+bool HFSAttributeBTree::readData(HFSBTreeNode& node, int index, std::vector<uint8_t>& data)
+{
+	HFSPlusAttributeDataInline* record = node.getRecordData<HFSPlusAttributeDataInline>(index, sizeof(HFSPlusAttributeDataInline));
+	checkRecord(node, record);
+
+	if (be(record->recordType) == kHFSPlusAttrInlineData)
+	{
+		data.assign(record->attrData, record->attrData + be(record->attrSize));
+		return true;
+	}
+	if (be(record->recordType) != kHFSPlusAttrForkData)
+		return false;
+
+	const HFSPlusAttributeForkData* large = node.getRecordData<HFSPlusAttributeForkData>(index, sizeof(HFSPlusAttributeForkData));
+	HFSFork fork(m_volume, large->fork);
+	const uint64_t size = fork.length();
+	if (size > MAX_ATTRIBUTE_SIZE || size > m_volume->volumeSize())
+		throw io_error("Attribute larger than its volume");
+	uint64_t blocks = 0;
+	for (const HFSPlusExtentDescriptor& extent : large->fork.extents)
+		blocks += be(extent.blockCount);
+	if (blocks * m_volume->blockSize() < size)
+		throw io_error("Attributes with more than eight extents are not supported");
+	data.resize(size);
+	if (size != 0 && uint64_t(fork.read(data.data(), size, 0)) != size)
+		throw io_error("Short read of an attribute");
+	return true;
+}
+
 std::map<std::string, std::vector<uint8_t>> HFSAttributeBTree::getattr(HFSCatalogNodeID cnid)
 {
 	HFSPlusAttributeKey key;
@@ -48,21 +83,14 @@ std::map<std::string, std::vector<uint8_t>> HFSAttributeBTree::getattr(HFSCatalo
 		for (int i = 0; i < leaf.recordCount(); i++)
 		{
 			HFSPlusAttributeKey* recordKey = leaf.getFixedKey<HFSPlusAttributeKey>(i);
-			HFSPlusAttributeDataInline* data;
 			std::vector<uint8_t> vecData;
 			std::string name;
 
 			if (be(recordKey->fileID) != cnid)
 				continue;
 
-			data = leaf.getRecordData<HFSPlusAttributeDataInline>(i, sizeof(HFSPlusAttributeDataInline));
-			checkRecord(leaf, data);
-
-			// process data
-			if (be(data->recordType) != kHFSPlusAttrInlineData)
+			if (!readData(leaf, i, vecData))
 				continue;
-			
-			vecData = std::vector<uint8_t>(data->attrData, &data->attrData[be(data->attrSize)]);
 			name = UnicharToString(nameLength(recordKey), recordKey->attrName);
 			
 			rv[name] = vecData;
@@ -98,7 +126,6 @@ bool HFSAttributeBTree::getattr(HFSCatalogNodeID cnid, const std::string& attrNa
 	for (int i = 0; i < leafNode.recordCount(); i++)
 	{
 		HFSPlusAttributeKey* recordKey = leafNode.getFixedKey<HFSPlusAttributeKey>(i);
-		HFSPlusAttributeDataInline* data;
 		
 		if (be(recordKey->fileID) != cnid)
 			continue;
@@ -107,14 +134,8 @@ bool HFSAttributeBTree::getattr(HFSCatalogNodeID cnid, const std::string& attrNa
 
 		if (recAttrName == ucAttrName)
 		{
-			data = leafNode.getRecordData<HFSPlusAttributeDataInline>(i, sizeof(HFSPlusAttributeDataInline));
-			checkRecord(leafNode, data);
-
-			// process data
-			if (be(data->recordType) != kHFSPlusAttrInlineData)
+			if (!readData(leafNode, i, dataOut))
 				continue;
-		
-			dataOut = std::vector<uint8_t>(data->attrData, &data->attrData[be(data->attrSize)]);
 			return true;
 		}
 	}

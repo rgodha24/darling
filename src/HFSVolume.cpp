@@ -34,7 +34,7 @@ HFSVolume::HFSVolume(std::shared_ptr<Reader> reader)
 	if (m_header.attributesFile.logicalSize != 0)
 	{
 		fork.reset(new HFSFork(this, m_header.attributesFile, kHFSAttributesFileID));
-		m_attributes = new HFSAttributeBTree(fork, &m_btreeZone);
+		m_attributes = new HFSAttributeBTree(fork, this, &m_btreeZone);
 	}
 }
 

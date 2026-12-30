@@ -47,7 +47,7 @@ std::string GPTDisk::makeGUID(const GPT_GUID& guid)
 	ss << std::setw(8) << std::setfill('0') << guid.data1;
 
 	ss << '-';
-	ss << std::setw(4) << std::setfill('0') << guid.data2 << '-' << guid.data3 << '-';
+	ss << std::setw(4) << guid.data2 << '-' << std::setw(4) << guid.data3 << '-';
 
 	for (int i = 0; i < 8; i++)
 	{

@@ -320,6 +320,14 @@ struct HFSPlusAttributeDataInline
 	uint8_t attrData[];
 };
 
+// An attribute that is too large for its B-tree node: the data is in extents of its own
+struct HFSPlusAttributeForkData
+{
+	uint32_t recordType; // kHFSPlusAttrForkData
+	uint32_t reserved;
+	HFSPlusForkData fork;
+};
+
 // File type and creator for symlink
 enum {
 	kSymLinkFileType  = 0x736C6E6B, /* 'slnk' */

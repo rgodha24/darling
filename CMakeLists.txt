@@ -13,6 +13,7 @@ endif ()
 
 set(dmg_sources
 	src/unichar.cpp
+	src/HFSNames.cpp
 	src/MacRoman.cpp
 	src/Reader.cpp
 	src/FileReader.cpp

@@ -1,4 +1,5 @@
 #include "unichar.h"
+#include "HFSNames.h"
 #include <iconv.h>
 #include <unicode/unistr.h>
 #include <unicode/ucnv.h>
@@ -26,13 +27,10 @@ std::string UnicharToString(uint16_t length, const unichar* string)
 
 bool EqualNoCase(const HFSString& str1, const std::string& str2)
 {
-	UErrorCode error = U_ZERO_ERROR;
-	UnicodeString ustr = UnicodeString::fromUTF8(str2);
-	UnicodeString ustr2 = UnicodeString((char*)str1.string, be(str1.length)*2, g_utf16be, error);
-	
-	assert(U_SUCCESS(error));
-	
-	return ustr.caseCompare(ustr2, 0) == 0;
+	unichar name[255];
+	const size_t length = StringToUnichar(str2, name, 255);
+
+	return length <= 255 && CompareHFSNames(str1.string, be(str1.length), name, length, false) == 0;
 }
 
 bool EqualCase(const HFSString& str1, const std::string& str2)

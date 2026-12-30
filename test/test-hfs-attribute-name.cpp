@@ -82,7 +82,7 @@ int main(int argc, char** argv)
 			return;
 		++run;
 		CacheZone zone(16);
-		HFSAttributeBTree tree(std::make_shared<MemoryFork>(makeTree(stored)), &zone);
+		HFSAttributeBTree tree(std::make_shared<MemoryFork>(makeTree(stored)), nullptr, &zone);
 		std::vector<uint8_t> value;
 		bool ok;
 		try

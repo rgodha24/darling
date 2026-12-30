@@ -218,7 +218,7 @@ void listing(const Bytes& tree)
 void attributes(const Bytes& tree, bool byName)
 {
 	CacheZone zone(64);
-	HFSAttributeBTree attributes(std::make_shared<MemoryFork>(tree), &zone);
+	HFSAttributeBTree attributes(std::make_shared<MemoryFork>(tree), nullptr, &zone);
 	std::vector<uint8_t> value;
 	if (byName)
 		require(attributes.getattr(5, "x", value) && value.size() == 1);

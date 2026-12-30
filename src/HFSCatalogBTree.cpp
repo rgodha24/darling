@@ -3,6 +3,7 @@
 #include "exceptions.h"
 #include <unicode/unistr.h>
 #include "unichar.h"
+#include "HFSNames.h"
 #include <sstream>
 #include <cstddef>
 #include <cstring>
@@ -25,84 +26,21 @@ bool HFSCatalogBTree::isCaseSensitive() const
 	return m_volume->isHFSX() && m_header.keyCompareType == KeyCompareType::kHFSBinaryCompare;
 }
 
+static int compareKeys(const HFSPlusCatalogKey* index, const HFSPlusCatalogKey* desired, bool caseSensitive)
+{
+	if (be(index->parentID) != be(desired->parentID))
+		return be(index->parentID) < be(desired->parentID) ? -1 : 1;
+	return CompareHFSNames(index->nodeName.string, be(index->nodeName.length), desired->nodeName.string, be(desired->nodeName.length), caseSensitive);
+}
+
 int HFSCatalogBTree::caseInsensitiveComparator(const Key* indexKey, const Key* desiredKey)
 {
-	const HFSPlusCatalogKey* catIndexKey = reinterpret_cast<const HFSPlusCatalogKey*>(indexKey);
-	const HFSPlusCatalogKey* catDesiredKey = reinterpret_cast<const HFSPlusCatalogKey*>(desiredKey);
-	UnicodeString desiredName, indexName;
-	UErrorCode error = U_ZERO_ERROR;
-
-	//std::cout << "desired: " << be(catDesiredKey->parentID) << ", index: " << be(catIndexKey->parentID) << "\n";
-	if (be(catDesiredKey->parentID) < be(catIndexKey->parentID))
-	{
-		//std::cout << "\t -> bigger\n";
-		return 1;
-	}
-	else if (be(catDesiredKey->parentID) > be(catIndexKey->parentID))
-	{
-		//std::cout << "\t -> smaller\n";
-		return -1;
-	}
-
-	desiredName = UnicodeString((char*)catDesiredKey->nodeName.string, be(catDesiredKey->nodeName.length)*2, g_utf16be, error);
-	indexName = UnicodeString((char*)catIndexKey->nodeName.string, be(catIndexKey->nodeName.length)*2, g_utf16be, error);
-	
-	// Hack for "\0\0\0\0HFS+ Private Data" which should come as last in ordering (issue #11)
-	if (indexName.charAt(0) == 0)
-		return 1;
-	else if (desiredName.charAt(0) == 0)
-		return -1;
-	
-	{
-		//std::string des, idx;
-		//desiredName.toUTF8String(des);
-		//indexName.toUTF8String(idx);
-		
-		int r = indexName.caseCompare(desiredName, 0);
-		
-		//std::cout << "desired: " << des << " - index: " << idx << " -> r=" << r << std::endl;
-
-		return r;
-	}
-	
-	return 0;
+	return compareKeys(reinterpret_cast<const HFSPlusCatalogKey*>(indexKey), reinterpret_cast<const HFSPlusCatalogKey*>(desiredKey), false);
 }
 
 int HFSCatalogBTree::caseSensitiveComparator(const Key* indexKey, const Key* desiredKey)
 {
-	const HFSPlusCatalogKey* catIndexKey = reinterpret_cast<const HFSPlusCatalogKey*>(indexKey);
-	const HFSPlusCatalogKey* catDesiredKey = reinterpret_cast<const HFSPlusCatalogKey*>(desiredKey);
-	UnicodeString desiredName, indexName;
-	UErrorCode error = U_ZERO_ERROR;
-
-	if (be(catDesiredKey->parentID) < be(catIndexKey->parentID))
-		return 1;
-	else if (be(catDesiredKey->parentID) > be(catIndexKey->parentID))
-		return -1;
-
-	desiredName = UnicodeString((char*)catDesiredKey->nodeName.string, be(catDesiredKey->nodeName.length)*2, g_utf16be, error);
-	indexName = UnicodeString((char*)catIndexKey->nodeName.string, be(catIndexKey->nodeName.length)*2, g_utf16be, error);
-	
-	// Hack for "\0\0\0\0HFS+ Private Data" which should come as last in ordering (issue #11)
-	if (indexName.charAt(0) == 0)
-		return 1;
-	else if (desiredName.charAt(0) == 0)
-		return 1;
-
-	if (desiredName.length() > 0)
-	{
-		//std::string des, idx;
-		//desiredName.toUTF8String(des);
-		//indexName.toUTF8String(idx);
-		
-		int r = indexName.caseCompare(desiredName, 0);
-		
-		// std::cout << "desired: " << des << " - index: " << idx << " -> r=" << r << std::endl;
-
-		return r;
-	}
-
-	return 0;
+	return compareKeys(reinterpret_cast<const HFSPlusCatalogKey*>(indexKey), reinterpret_cast<const HFSPlusCatalogKey*>(desiredKey), true);
 }
 
 int HFSCatalogBTree::idOnlyComparator(const Key* indexKey, const Key* desiredKey)
@@ -261,6 +199,13 @@ int HFSCatalogBTree::stat(std::string path, HFSPlusCatalogFileOrFolder* s)
 		//	return -ENAMETOOLONG;
 
 		last = findHFSPlusCatalogFileOrFolderForParentIdAndName(parentID, elem);
+		if (last == nullptr)
+		{
+			// the names in the catalog are decomposed, and macOS finds a file by its composed name too
+			std::string decomposed;
+			if (DecomposeHFSName(elem, decomposed) && decomposed != elem)
+				last = findHFSPlusCatalogFileOrFolderForParentIdAndName(parentID, decomposed);
+		}
 		if (last==nullptr)
 			return -ENOENT;
 
