@@ -19,6 +19,7 @@
 
 #include "sbpl.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <setjmp.h>
@@ -778,8 +779,31 @@ static struct value* evaluate_let(struct interpreter* in, struct value* form, st
 	return evaluate_body(in, form, inner);
 }
 
+/* (let name ((variable value) ...) body ...), a loop: ((letrec ((name (lambda (variable ...) body ...))) name) value ...) */
+static struct value* evaluate_named_let(struct interpreter* in, struct value* form, struct frame* env)
+{
+	struct value* name = need(in, &form, "a name");
+	struct value* bindings = need(in, &form, "bindings");
+	struct value *variables = &nil, *values = &nil, **last_variable = &variables, **last_value = &values;
+	struct frame* inner = allocate(in, sizeof(*inner));
+
+	for (; bindings->type == t_pair; bindings = bindings->tail) {
+		struct value* binding = bindings->head;
+		*last_variable = cons(in, need(in, &binding, "a name"), &nil);
+		last_variable = &(*last_variable)->tail;
+		*last_value = cons(in, evaluate(in, need(in, &binding, "a value"), env), &nil);
+		last_value = &(*last_value)->tail;
+	}
+	inner->parent = env;
+	struct value* loop = special_lambda(in, cons(in, variables, form), inner);
+	define(in, inner, name->string, loop);
+	return apply(in, loop, values);
+}
+
 static struct value* special_let(struct interpreter* in, struct value* form, struct frame* env)
 {
+	if (form->type == t_pair && form->head->type == t_symbol)
+		return evaluate_named_let(in, form, env);
 	return evaluate_let(in, form, env, false);
 }
 
@@ -1034,14 +1058,14 @@ static bool operation_has_key(const char* name, const struct filter* f)
 		{ "mach-task-name", K(target) },
 		{ "mach-issue-extension", K(extension) | K(global_name) },
 		{ "mach-", K(global_name) | K(local_name) | K(xpc_service_name) | K(extension) },
-		{ "network-", K(path) | K(extension) | K(socket_domain) | K(socket_type) | K(socket_protocol) },
+		{ "network-", K(path) | K(extension) | K(socket_domain) | K(socket_type) | K(socket_protocol) | K(control_name) },
 		{ "system-socket", K(socket_domain) | K(socket_type) | K(socket_protocol) },
 		{ "system-fcntl", K(fcntl_command) },
 		{ "system-fsctl", K(fsctl_command) },
 		{ "system-mac-syscall", K(mac_policy_name) | K(mac_syscall_number) },
 		{ "ipc-posix-", K(ipc_posix_name) },
 		{ "sysctl-", K(sysctl_name) },
-		{ "iokit-", K(iokit_class) | K(iokit_property) | K(extension) },
+		{ "iokit-", K(iokit_class) | K(iokit_property) | K(iokit_connection) | K(extension) },
 		{ "user-preference-", K(preference_domain) },
 		{ "managed-preference-", K(preference_domain) },
 		{ "authorization-right-obtain", K(right_name) },
@@ -1052,6 +1076,8 @@ static bool operation_has_key(const char* name, const struct filter* f)
 
 	if (f->type == dserver_sandbox_node_address)
 		return strncmp(name, "network-", 8) == 0;
+	if (f->type == dserver_sandbox_node_string && f->key == dserver_sandbox_key_system_attribute)
+		return true;
 	for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
 		if (strncmp(name, table[i].prefix, strlen(table[i].prefix)) == 0)
 			return (table[i].keys >> f->key) & 1;
@@ -1078,8 +1104,39 @@ static bool filter_applies(const char* pattern, const struct filter* f)
 	return false;
 }
 
+static bool filter_has_key(const struct filter* f, int key)
+{
+	if (f->type == dserver_sandbox_node_string)
+		return f->key == key;
+	if (f->type < dserver_sandbox_node_string) {
+		for (const struct filter* child = f->children; child; child = child->next) {
+			if (filter_has_key(child, key))
+				return true;
+		}
+	}
+	return false;
+}
+
+static bool filter_has_not(const struct filter* f)
+{
+	if (f->type == dserver_sandbox_node_not)
+		return true;
+	if (f->type < dserver_sandbox_node_string) {
+		for (const struct filter* child = f->children; child; child = child->next) {
+			if (filter_has_not(child))
+				return true;
+		}
+	}
+	return false;
+}
+
 static void add_rule(struct interpreter* in, struct rule rule)
 {
+	/* iokitd does not say which service a user client is for, so this filter never matches: an
+	 * allow rule is stricter than it asks, and what would be less strict does not compile. */
+	if (rule.filter && filter_has_key(rule.filter, dserver_sandbox_key_iokit_connection)
+		&& (rule.action == dserver_sandbox_deny || filter_has_not(rule.filter)))
+		fail(in, "denying an iokit-connection cannot be enforced");
 	if (rule.action == dserver_sandbox_deny) {
 		for (size_t i = 0; i < OPERATION_COUNT; i++) {
 			if ((operations[i].flags & DSERVER_SANDBOX_OP_UNENFORCEABLE) && operation_matches(rule.operation, operations[i].name))
@@ -1171,13 +1228,8 @@ static struct value* builtin_rule(struct interpreter* in, struct value* argument
 		rule.operation = parts.operations[i];
 		add_rule(in, rule);
 		/* the older name, with the class of the user client (codex: (iokit-registry-entry-class "RootDomainUserClient")) */
-		if (strcmp(rule.operation, "iokit-open") == 0) {
-			struct rule client = rule, service = rule;
-			client.operation = "iokit-open-user-client";
-			service.operation = "iokit-open-service";
-			if (rule.action == dserver_sandbox_allow)
-				service.filter = NULL;
-			add_rule(in, client);
+		if (rule.action == dserver_sandbox_allow && rule.filter && strcmp(rule.operation, "iokit-open*") == 0) {
+			struct rule service = { .action = rule.action, .operation = "iokit-open-service" };
 			add_rule(in, service);
 		}
 	}
@@ -1270,6 +1322,18 @@ static struct value* builtin_param(struct interpreter* in, struct value* argumen
 		fail(in, "param: expected a string");
 	const char* value = find_parameter(in, name->string);
 	return value ? make_string(in, t_string, value, strlen(value)) : &falsehood;
+}
+
+/* What published profiles ask about the system. Neither is so in Darling (sysctl kern.hv_vmm_present
+ * is 0), and no check has such a key, so the filter does not match. */
+static struct value* special_system_attribute(struct interpreter* in, struct value* form, struct frame* env)
+{
+	(void)env;
+	static const struct string_filter attribute = { "system-attribute", dserver_sandbox_key_system_attribute, dserver_sandbox_match_literal, NULL };
+	struct value* name = need(in, &form, "an attribute");
+	if (name->type != t_symbol || (strcmp(name->string, "apple-internal") != 0 && strcmp(name->string, "virtual-device") != 0))
+		fail(in, "unknown system-attribute");
+	return builtin_string_filter(in, cons(in, make_string(in, t_string, name->string, strlen(name->string)), &nil), &attribute);
 }
 
 static struct value* special_defined(struct interpreter* in, struct value* form, struct frame* env)
@@ -1381,6 +1445,58 @@ static int64_t need_number(struct interpreter* in, struct value** arguments)
 	return v->number;
 }
 
+static struct value* builtin_substring(struct interpreter* in, struct value* arguments, const void* data)
+{
+	(void)data;
+	struct value* text = need(in, &arguments, "a string");
+	if (text->type != t_string)
+		fail(in, "substring: expected a string");
+	const int64_t length = (int64_t)strlen(text->string), start = need_number(in, &arguments);
+	const int64_t end = arguments->type == t_pair ? need_number(in, &arguments) : length;
+	if (start < 0 || end < start || end > length)
+		fail(in, "substring: out of range");
+	return make_string(in, t_string, text->string + start, (size_t)(end - start));
+}
+
+/* The base is 10 unless there is another one: 2, 8 or 16. */
+static int need_base(struct interpreter* in, struct value* arguments)
+{
+	const int64_t base = arguments->type == t_pair ? need_number(in, &arguments) : 10;
+	if (base != 2 && base != 8 && base != 10 && base != 16)
+		fail(in, "expected 2, 8, 10 or 16");
+	return (int)base;
+}
+
+/* #f for what is no number */
+static struct value* builtin_string_to_number(struct interpreter* in, struct value* arguments, const void* data)
+{
+	(void)data;
+	struct value* text = need(in, &arguments, "a string");
+	if (text->type != t_string)
+		fail(in, "string->number: expected a string");
+	char* end;
+	errno = 0;
+	const long long number = strtoll(text->string, &end, need_base(in, arguments));
+	if (end == text->string || *end != '\0' || errno == ERANGE || isspace((unsigned char)text->string[0]))
+		return &falsehood;
+	return make_number(in, number);
+}
+
+static struct value* builtin_number_to_string(struct interpreter* in, struct value* arguments, const void* data)
+{
+	(void)data;
+	const int64_t number = need_number(in, &arguments);
+	const int base = need_base(in, arguments);
+	char text[66], *p = text + sizeof(text);
+	uint64_t rest = number < 0 ? -(uint64_t)number : (uint64_t)number;
+	do
+		*--p = "0123456789abcdef"[rest % base];
+	while ((rest /= base) != 0);
+	if (number < 0)
+		*--p = '-';
+	return make_string(in, t_string, p, (size_t)(text + sizeof(text) - p));
+}
+
 static struct value* builtin_arithmetic(struct interpreter* in, struct value* arguments, const void* data)
 {
 	const char what = *(const char*)data;
@@ -1402,6 +1518,10 @@ static struct value* builtin_arithmetic(struct interpreter* in, struct value* ar
 			return boolean(a < b);
 		case '>':
 			return boolean(a > b);
+		case 'l':
+			return boolean(a <= b);
+		case 'g':
+			return boolean(a >= b);
 		default:
 			return boolean(a == b);
 	}
@@ -1509,7 +1629,9 @@ static const struct string_filter string_filters[] = {
 	{ "right-name", dserver_sandbox_key_right_name, dserver_sandbox_match_literal, NULL },
 	{ "iokit-registry-entry-class", dserver_sandbox_key_iokit_class, dserver_sandbox_match_literal, NULL },
 	{ "iokit-user-client-class", dserver_sandbox_key_iokit_class, dserver_sandbox_match_literal, NULL },
+	{ "iokit-connection", dserver_sandbox_key_iokit_connection, dserver_sandbox_match_literal, NULL },
 	{ "iokit-property", dserver_sandbox_key_iokit_property, dserver_sandbox_match_literal, NULL },
+	{ "control-name", dserver_sandbox_key_control_name, dserver_sandbox_match_literal, NULL },
 	{ "mac-policy-name", dserver_sandbox_key_mac_policy_name, dserver_sandbox_match_literal, NULL },
 	NAMES("global-name", dserver_sandbox_key_global_name)
 	NAMES("local-name", dserver_sandbox_key_local_name)
@@ -1555,6 +1677,7 @@ static const struct {
 	{ "with", special_with },
 	{ "with-filter", special_with_filter },
 	{ "defined?", special_defined },
+	{ "system-attribute", special_system_attribute },
 	{ "debug", special_debug },
 };
 
@@ -1580,6 +1703,9 @@ static const struct {
 	{ "from", builtin_address_filter, NUMBER(dserver_sandbox_local) },
 	{ "string-append", builtin_string_append, NULL },
 	{ "string-length", builtin_string_length, NULL },
+	{ "substring", builtin_substring, NULL },
+	{ "string->number", builtin_string_to_number, NULL },
+	{ "number->string", builtin_number_to_string, NULL },
 	{ "regex-quote", builtin_regex_quote, NULL },
 	{ "equal?", builtin_equal, NULL },
 	{ "eqv?", builtin_equal, NULL },
@@ -1598,6 +1724,8 @@ static const struct {
 	{ "-", builtin_arithmetic, "-" },
 	{ "<", builtin_arithmetic, "<" },
 	{ ">", builtin_arithmetic, ">" },
+	{ "<=", builtin_arithmetic, "l" },
+	{ ">=", builtin_arithmetic, "g" },
 	{ "=", builtin_arithmetic, "=" },
 	{ "list", builtin_list, NULL },
 	{ "cons", builtin_cons, NULL },
