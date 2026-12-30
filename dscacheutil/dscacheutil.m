@@ -23,7 +23,12 @@
 
 #import <OpenDirectory/NSOpenDirectory.h>
 #import <Foundation/Foundation.h>
+#ifdef DARLING
+#import <notify.h>
+#import <notify_keys.h>
+#else
 #import <DSlibinfoMIG.h>
+#endif
 #import <netdb.h>
 #import <unistd.h>
 #import <pwd.h>
@@ -415,6 +420,11 @@ int query( char *inQueryCategory, char *inQueryKey, char *inQueryValue )
 
 int flushcache( void )
 {
+#ifdef DARLING
+	// No daemon keeps lookup results: each process has a cache of its own, which this empties
+	if ( notify_post(kNotifyDSCacheInvalidation) == NOTIFY_STATUS_OK )
+		return 0;
+#else
 	char					reply[16384]	= { 0, };
     mach_msg_type_number_t	replyCnt		= 0;
     vm_offset_t				ooreply			= 0;
@@ -431,7 +441,8 @@ int flushcache( void )
 			return 0;
 		}
 	}
-	
+#endif
+
 	fprintf( stderr, "Flushcache failed, unable to talk to daemon\n" );
 	
 	return EIO;

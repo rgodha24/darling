@@ -40,6 +40,10 @@ install(FILES
 	DESTINATION libexec/darling/usr/share/man/man8
 )
 
+add_darling_executable(dscacheutil dscacheutil/dscacheutil.m)
+target_link_libraries(dscacheutil Foundation OpenDirectory)
+install(TARGETS dscacheutil DESTINATION libexec/darling/usr/bin)
+
 add_darling_executable(dscl
 	dscl/dscl.m
 	dscl/DSCLCommandHistory.m
