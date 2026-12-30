@@ -17,6 +17,11 @@ large.append(contentsOf: [8, 9])
 check(large.count == 100_002 && large.last == 9, "append to large Data")
 let slice = large[99_999..<100_002]
 check(Array(slice) == [7, 8, 9], "slices")
+let smallSlice = Data([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])[3..<20]
+let copyBuffer = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 20)
+copyBuffer.initialize(repeating: 0)
+check(smallSlice.copyBytes(to: copyBuffer) == 17 && Array(copyBuffer[0..<17]) == Array(4...20), "copyBytes of a slice")
+copyBuffer.deallocate()
 check(Data("héllo".utf8).count == 6, "Data from a UTF-8 view")
 
 // Mutation and equality
