@@ -60,6 +60,7 @@ generate_sdk_subframework(CarbonCore
 
 add_framework(CarbonCore
 	FAT
+	CIRCULAR # Foundation links the first pass
 	CURRENT_VERSION
 	VERSION ${SUBFRAMEWORK_VERSION}
 	PARENT "CoreServices"
@@ -77,6 +78,10 @@ add_framework(CarbonCore
 		icucore
 		iconv
 )
+# a circular framework compiles its sources in an object library, which does not see the dependencies' headers
+if (TARGET CarbonCore_obj)
+	target_link_libraries(CarbonCore_obj PRIVATE icucore iconv)
+endif ()
 
 if (ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
 	add_darling_executable(carboncore_classic_alias_test ARCHS i386 SOURCES
