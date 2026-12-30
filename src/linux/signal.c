@@ -180,13 +180,20 @@ signalfd_create(int epfd, void *ptr, int signum)
     }
     fcntl(sigfd, F_SETFD, FD_CLOEXEC);
 
+#ifndef DARLING
     /* Block the signal handler from being invoked */
     if (sigprocmask(SIG_BLOCK, &sigmask, NULL) < 0) {
         dbg_perror("sigprocmask(2)");
         goto errout;
     }
+#endif
 
 #ifdef DARLING
+    /*
+     * The mask stays as it is: the filter coexists with signal() and
+     * sigaction(), and a handler still runs. A signal taken by a thread is
+     * counted on the eventfd.
+     */
     {
         /* Signals already pending were sent before this registration; older ones still get them. */
         int pending = signalfd_reset(sigfd);
