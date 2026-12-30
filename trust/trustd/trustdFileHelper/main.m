@@ -97,7 +97,9 @@ int
 main(int argc, const char *argv[])
 {
     [NSError _setFileNameLocalizationEnabled:NO];
+#ifndef DARLING // see securityd/src/main.cpp
     enter_sandbox();
+#endif
 
     static NSXPCListener *listener = nil;
 

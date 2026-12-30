@@ -83,6 +83,9 @@ int main(int argc, char *argv[])
 	// tell the keychain (client) layer to turn off the server interface
 	SecKeychainSetServerMode();
 
+    // Darling runs its own daemons unconfined: the profile (com.apple.securityd.sb) also denies what
+    // cannot be held back here, such as generated code, and libsandbox does not take a rule that would not be enforced.
+#ifndef DARLING
     const char *params[] = {"LEGACY_TOKENS_ENABLED", "NO", NULL};
     char* errorbuf = NULL;
     if (sandbox_init_with_parameters("com.apple.securityd", SANDBOX_NAMED, params, &errorbuf)) {
@@ -94,6 +97,7 @@ int main(int argc, char *argv[])
     } else {
         secnotice("SecServer", "entered sandbox");
     }
+#endif
 
 	// program arguments (preset to defaults)
 	bool debugMode = false;

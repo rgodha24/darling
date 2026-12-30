@@ -1685,6 +1685,7 @@ int main(int argc, char *argv[])
         errx(1, "failed to get home directory for secd");
     }
 
+#ifndef DARLING // see securityd/src/main.cpp
     char *errorbuf = NULL;
     const char	*sandbox_params[] = {"_HOME", homedir, NULL};
     int32_t rc = sandbox_init_with_parameters(SECD_PROFILE_NAME, SANDBOX_NAMED, sandbox_params, &errorbuf);
@@ -1692,6 +1693,7 @@ int main(int argc, char *argv[])
         errx(1, "Failed to instantiate sandbox: %d %s", rc, errorbuf);
         /* errx will quit the process */
     }
+#endif
 #endif /* TARGET_OS_OSX */
 
     const char *serviceName = kSecuritydXPCServiceName;
