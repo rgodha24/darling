@@ -1102,6 +1102,9 @@ static int vchroot_expand_ex(struct vchroot_expand_args* args, bool allow_fast, 
 		*used_fast = fast;
 	if (!fast)
 		rv = vchroot_run(input_path, &ctxt);
+	// A name with a slash after it is that of a directory. (The fast path leaves every other one to the walk.)
+	if (rv == 0 && ctxt.not_dir == -LINUX_ENOTDIR && input_path[strlen(input_path) - 1] == '/')
+		rv = -LINUX_ENOTDIR;
 	if (ctxt.current_path_len > 0)
 		strcpy(args->path, ctxt.current_path);
 	else

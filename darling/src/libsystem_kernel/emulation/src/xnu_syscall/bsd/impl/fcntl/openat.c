@@ -32,6 +32,13 @@
 #endif
 
 extern int strcmp(const char *s1, const char *s2);
+extern __SIZE_TYPE__ strlen(const char* s);
+
+#ifdef __NR_newfstatat
+#	define OPENAT_STATAT __NR_newfstatat
+#else
+#	define OPENAT_STATAT __NR_fstatat64
+#endif
 extern char* strcpy(char* dst, const char* src);
 
 // O_SYMLINK opens the object itself; unlike what its name suggests it only differs from a plain open when the object
@@ -350,6 +357,17 @@ lookup:
 	// that for other syscalls, we either have to check for this and use an
 	// `l` variant (e.g. `llistxattr` instead of `listxatrr`) or we're screwed
 
+	// No file is made under a name with a slash after it (lookup_validate_creation_path() in bsd/vfs/vfs_lookup.c):
+	// ENOENT if there is no such directory. Linux answers EISDIR whether there is one or not.
+	if ((flags & BSD_O_CREAT) && filename[0] != '\0' && filename[strlen(filename) - 1] == '/')
+	{
+		struct linux_stat st;
+		if ((flags & BSD_O_EXCL) && LINUX_SYSCALL(OPENAT_STATAT, vc.dfd, vc.path, &st, 0) >= 0)
+			return -EEXIST;
+		flags &= ~(BSD_O_CREAT | BSD_O_EXCL);
+		linux_flags &= ~(LINUX_O_CREAT | LINUX_O_EXCL);
+	}
+
 	const bool with_acl = (flags & BSD_O_CREAT) && (xsec != NULL || ownership_is_foreign() ||
 		filesec_parent_has_acl(vc.dfd, vc.path));
 	long acl_error = 0;
@@ -364,12 +382,21 @@ lookup:
 		retried = true;
 		goto lookup;
 	}
+	if (ret == -LINUX_ENXIO)
+	{
+		// a socket: vn_authorize_open_existing() in bsd/vfs/vfs_subr.c
+		struct linux_stat st;
+		if (LINUX_SYSCALL(OPENAT_STATAT, vc.dfd, vc.path, &st, 0) >= 0 && (st.st_mode & 0170000) == 0140000 /* S_IFSOCK */)
+			ret = -LINUX_EOPNOTSUPP;
+	}
 	if (ret >= 0 && (flags & BSD_O_EXEC))
 		ret = check_exec_only(ret, flags);
 	if (ret < 0)
 		// under O_RESOLVE_BENEATH, EXDEV is openat2() refusing to leave dfd
 		ret = (flags & BSD_O_RESOLVE_BENEATH) ? errno_vchroot_to_bsd(ret) : errno_linux_to_bsd(ret);
-	else if (linux_flags & LINUX_O_PATH)
+	// O_SEARCH/O_EXEC (through O_PATH) keep the O_PATH descriptor: like XNU, the vnode still allows
+	// the descriptor calls that do not need read or write, while read/getdirentries fail with EBADF.
+	else if ((linux_flags & LINUX_O_PATH) && !(flags & BSD_O_EXEC))
 		ret = reopen_non_symlink(ret, linux_flags);
 
 	ret = nofile_limit_check_new(ret);
