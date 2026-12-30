@@ -23,6 +23,9 @@
 
 #import <UserNotifications/UNNotificationTrigger.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNCalendarNotificationTrigger : UNNotificationTrigger {
     NSDateComponents *_dateComponents;
 }
@@ -34,5 +37,8 @@
 - (nullable NSDate *)nextTriggerDate;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

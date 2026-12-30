@@ -21,7 +21,10 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATIONACTION_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotificationActionIcon.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_OPTIONS(NSUInteger, UNNotificationActionOptions) {
     UNNotificationActionOptionNone = 0,
@@ -52,5 +55,8 @@ typedef NS_OPTIONS(NSUInteger, UNNotificationActionOptions) {
 @property(readonly, copy) UNNotificationActionIcon *icon;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

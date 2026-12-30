@@ -22,7 +22,10 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATION_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotificationRequest.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 @interface UNNotification : NSObject <NSCopying, NSSecureCoding> {
     NSDate *_date;
@@ -35,5 +38,8 @@
 @property(readonly, copy) UNNotificationRequest *request;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

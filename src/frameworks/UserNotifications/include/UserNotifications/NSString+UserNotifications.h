@@ -24,6 +24,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+
 @interface NSString (UNUserNotificationCenterSupport)
 
 // A string for a notification's title or body that is localized when the notification is presented, not when this is called:
@@ -31,6 +32,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)localizedUserNotificationStringForKey:(NSString *)key arguments:(nullable NSArray *)arguments;
 
 @end
+
 
 NS_ASSUME_NONNULL_END
 

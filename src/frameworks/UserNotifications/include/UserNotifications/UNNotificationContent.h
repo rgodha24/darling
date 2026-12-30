@@ -22,8 +22,11 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATIONCONTENT_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotificationAttachment.h>
 #import <UserNotifications/UNNotificationSound.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSUInteger, UNNotificationInterruptionLevel) {
     UNNotificationInterruptionLevelPassive = 0,
@@ -73,8 +76,11 @@ typedef NS_ENUM(NSUInteger, UNNotificationInterruptionLevel) {
 @property(readonly) double relevanceScore;
 @property(readonly, copy) NSString *filterCriteria;
 
-- (UNNotificationContent *)contentByUpdatingWithProvider:(id<UNNotificationContentProviding>)provider error:(NSError **)outError;
+- (UNNotificationContent *)contentByUpdatingWithProvider:(id<UNNotificationContentProviding>)provider error:(NSError * _Nullable * _Nullable)outError;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

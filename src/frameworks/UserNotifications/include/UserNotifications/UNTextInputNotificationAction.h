@@ -23,6 +23,9 @@
 
 #import <UserNotifications/UNNotificationAction.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNTextInputNotificationAction : UNNotificationAction {
     NSString *_textInputButtonTitle;
     NSString *_textInputPlaceholder;
@@ -45,5 +48,8 @@
 @property(readonly, copy) NSString *textInputPlaceholder;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

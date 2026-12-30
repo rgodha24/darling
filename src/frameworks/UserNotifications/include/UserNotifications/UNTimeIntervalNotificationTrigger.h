@@ -23,6 +23,9 @@
 
 #import <UserNotifications/UNNotificationTrigger.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNTimeIntervalNotificationTrigger : UNNotificationTrigger {
     NSTimeInterval _timeInterval;
 }
@@ -34,5 +37,8 @@
 - (nullable NSDate *)nextTriggerDate;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

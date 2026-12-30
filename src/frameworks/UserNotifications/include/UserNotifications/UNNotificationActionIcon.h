@@ -22,6 +22,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 // Holds the image name an action was given. Nothing on Darling draws it yet.
 @interface UNNotificationActionIcon : NSObject <NSCopying, NSSecureCoding> {
     NSString *_imageName;
@@ -32,5 +35,8 @@
 + (instancetype)iconWithTemplateImageName:(NSString *)templateImageName;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

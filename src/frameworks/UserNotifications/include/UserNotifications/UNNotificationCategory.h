@@ -21,7 +21,10 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATIONCATEGORY_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotificationAction.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_OPTIONS(NSUInteger, UNNotificationCategoryOptions) {
     UNNotificationCategoryOptionNone = 0,
@@ -66,5 +69,8 @@ typedef NS_OPTIONS(NSUInteger, UNNotificationCategoryOptions) {
 @property(readonly, copy) NSString *categorySummaryFormat;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

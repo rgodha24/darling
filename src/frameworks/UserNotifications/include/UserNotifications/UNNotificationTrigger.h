@@ -23,6 +23,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNNotificationTrigger : NSObject <NSCopying, NSSecureCoding> {
     BOOL _repeats;
 }
@@ -30,5 +33,8 @@
 @property(readonly) BOOL repeats;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

@@ -23,6 +23,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 // Option keys of +attachmentWithIdentifier:URL:options:error:. The value of the type hint is
 // a uniform type identifier string.
 extern NSString *const UNNotificationAttachmentOptionsTypeHintKey;
@@ -50,5 +53,8 @@ extern NSString *const UNErrorDomain;
 @property(readonly, copy) NSString *type;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

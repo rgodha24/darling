@@ -23,6 +23,9 @@
 
 #import <UserNotifications/UNNotificationContent.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNMutableNotificationContent : UNNotificationContent
 
 @property(copy) NSArray<UNNotificationAttachment *> *attachments;
@@ -43,5 +46,8 @@
 @property(copy) NSString *filterCriteria;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

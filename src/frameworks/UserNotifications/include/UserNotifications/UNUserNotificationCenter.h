@@ -23,6 +23,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @protocol UNUserNotificationCenterDelegate;
 @class UNUserNotificationCenter, UNNotificationSettings, UNNotificationRequest, UNNotificationCategory, UNNotification, UNNotificationResponse;
 
@@ -68,16 +71,16 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
 
 + (UNUserNotificationCenter *) currentNotificationCenter;
 
-@property(assign) id<UNUserNotificationCenterDelegate> delegate;
+@property(nullable, assign) id<UNUserNotificationCenterDelegate> delegate;
 @property(readonly) BOOL supportsContentExtensions;
 
 - (void) requestAuthorizationWithOptions: (UNAuthorizationOptions) options
-                       completionHandler: (void (^)(BOOL granted, NSError *error)) completionHandler;
+                       completionHandler: (void (^)(BOOL granted, NSError * _Nullable error)) completionHandler;
 
 - (void) getNotificationSettingsWithCompletionHandler: (void (^)(UNNotificationSettings *settings)) completionHandler;
 
 - (void) addNotificationRequest: (UNNotificationRequest *) request
-           withCompletionHandler: (void (^)(NSError *error)) completionHandler;
+           withCompletionHandler: (void (^)(NSError * _Nullable error)) completionHandler;
 
 - (void) getPendingNotificationRequestsWithCompletionHandler: (void (^)(NSArray<UNNotificationRequest *> *requests)) completionHandler;
 - (void) removePendingNotificationRequestsWithIdentifiers: (NSArray<NSString *> *) identifiers;
@@ -88,9 +91,12 @@ didReceiveNotificationResponse:(UNNotificationResponse *)response
 - (void) removeAllDeliveredNotifications;
 
 - (void) setNotificationCategories: (NSSet<UNNotificationCategory *> *) categories;
-- (void) setBadgeCount: (NSInteger) newBadgeCount withCompletionHandler: (void (^)(NSError *error)) completionHandler;
+- (void) setBadgeCount: (NSInteger) newBadgeCount withCompletionHandler: (void (^)(NSError * _Nullable error)) completionHandler;
 - (void) getNotificationCategoriesWithCompletionHandler: (void (^)(NSSet<UNNotificationCategory *> *categories)) completionHandler;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

@@ -19,6 +19,12 @@
 
 #include <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @protocol BSXPCCoding
 
 @end
+
+
+NS_ASSUME_NONNULL_END

@@ -22,6 +22,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 // The string returned by +[NSString localizedUserNotificationStringForKey:arguments:]. It is an NSString whose characters are
 // the key; the localization (and the substitution of the arguments) is deferred until the notification is delivered, which
 // resolvedString performs.
@@ -44,5 +47,8 @@
 - (NSString *)resolvedStringUsingBundle:(NSBundle *)bundle;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

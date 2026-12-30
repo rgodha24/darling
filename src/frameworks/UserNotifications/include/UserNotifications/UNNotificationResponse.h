@@ -22,7 +22,10 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATIONRESPONSE_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotification.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const UNNotificationDefaultActionIdentifier;
 extern NSString *const UNNotificationDismissActionIdentifier;
@@ -38,5 +41,8 @@ extern NSString *const UNNotificationDismissActionIdentifier;
 @property(readonly, copy) NSString *actionIdentifier;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

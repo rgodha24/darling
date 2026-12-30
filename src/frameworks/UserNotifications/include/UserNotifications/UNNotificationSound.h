@@ -23,7 +23,10 @@
 
 #import <Foundation/Foundation.h>
 
-typedef NSString *UNNotificationSoundName;
+NS_ASSUME_NONNULL_BEGIN
+
+
+typedef NSString *UNNotificationSoundName NS_TYPED_EXTENSIBLE_ENUM;
 
 @interface UNNotificationSound : NSObject <NSCopying, NSSecureCoding> {
     NSString *_soundName;
@@ -43,5 +46,8 @@ typedef NSString *UNNotificationSoundName;
 @property(readonly, getter=isCritical) BOOL critical;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

@@ -22,8 +22,11 @@
 #define _USERNOTIFICATIONS_UNNOTIFICATIONREQUEST_H_
 
 #import <Foundation/Foundation.h>
+
 #import <UserNotifications/UNNotificationContent.h>
 #import <UserNotifications/UNNotificationTrigger.h>
+
+NS_ASSUME_NONNULL_BEGIN
 
 @interface UNNotificationRequest : NSObject <NSCopying, NSSecureCoding> {
     NSString *_identifier;
@@ -40,5 +43,8 @@
 @property(readonly, copy, nullable) UNNotificationTrigger *trigger;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

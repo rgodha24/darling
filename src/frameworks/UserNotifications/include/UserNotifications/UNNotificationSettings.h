@@ -23,6 +23,9 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 typedef NS_ENUM(NSInteger, UNAuthorizationStatus) {
     UNAuthorizationStatusNotDetermined = 0,
     UNAuthorizationStatusDenied,
@@ -84,5 +87,8 @@ typedef NS_ENUM(NSInteger, UNShowPreviewsSetting) {
 @property(readonly) UNNotificationSetting directMessagesSetting;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif

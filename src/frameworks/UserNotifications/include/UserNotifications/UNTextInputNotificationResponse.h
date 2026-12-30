@@ -23,6 +23,9 @@
 
 #import <UserNotifications/UNNotificationResponse.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+
 @interface UNTextInputNotificationResponse : UNNotificationResponse {
     NSString *_userText;
 }
@@ -32,5 +35,8 @@
 @property(readonly, copy) NSString *userText;
 
 @end
+
+
+NS_ASSUME_NONNULL_END
 
 #endif
