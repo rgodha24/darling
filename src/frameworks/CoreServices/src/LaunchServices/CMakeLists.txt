@@ -50,6 +50,9 @@ add_framework(LaunchServices
 		NSURL+LaunchServices.m
 		UTType.m
 
+	RESOURCES
+		Info.plist Info.plist
+
 	DEPENDENCIES
 		CoreFoundation
 		Foundation
