@@ -4856,7 +4856,7 @@ CFURLRef CFURLCreateCopyAppendingPathComponent(CFAllocatorRef allocator, CFURLRe
             pathRg.length ++;
         }
         CFStringInsert(newString, pathRg.location + pathRg.length, newComp);
-        if (isDirectory) {
+        if (isDirectory && (CFStringGetLength(newComp) == 0 || CFStringGetCharacterAtIndex(newComp, CFStringGetLength(newComp) - 1) != '/')) {
             CFStringInsert(newString, pathRg.location + pathRg.length + CFStringGetLength(newComp), CFSTR("/"));
         }
         CFRelease(newComp);
