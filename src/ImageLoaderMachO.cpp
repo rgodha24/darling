@@ -3109,12 +3109,14 @@ void ImageLoaderMachO::segProtect(unsigned int segIndex, const ImageLoader::Link
 
 #if DARLING && __arm64__
 // mldr rewrites these reads only in the main executable and dyld; Linux keeps
-// TPIDRRO_EL0 at zero (see dyld_tsd_rewrite.h). Pages without a hit are only read.
+// TPIDRRO_EL0 at zero (see dyld_tsd_rewrite.h). The same goes for the Darwin system call
+// instruction. Pages without a hit are only read.
 // Images loaded from memory (NSCreateObjectFileImageFromMemory) are not covered.
 void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 {
 	const unsigned long slot = sys_thread_get_native_tsd_slot_offset();
-	if ( (machHeader()->cputype != CPU_TYPE_ARM64) || !dyld_tsd_slot_offset_valid(slot) )
+	const bool slotValid = dyld_tsd_slot_offset_valid(slot);
+	if ( machHeader()->cputype != CPU_TYPE_ARM64 )
 		return;
 	for (unsigned int i = 0, e = segmentCount(); i < e; ++i) {
 		if ( !segExecutable(i) || !segReadable(i) )
@@ -3135,7 +3137,8 @@ void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 			uint32_t* const end = insn + size / sizeof(uint32_t);
 			for (insn = (uint32_t*)dyld_tsd_next_read(insn, end); insn + 1 < end; insn = (uint32_t*)dyld_tsd_next_read(insn + 1, end)) {
 				uint32_t dest;
-				if ( !dyld_tsd_read_pair(insn[0], insn[1], &dest) )
+				const bool systemCall = (insn[0] == DYLD_A64_SVC_DARWIN);
+				if ( !systemCall && !(slotValid && dyld_tsd_read_pair(insn[0], insn[1], &dest)) )
 					continue;
 				// one host page, or two when the pair crosses a border
 				const uintptr_t page = (uintptr_t)insn & -pageSize;
@@ -3147,11 +3150,14 @@ void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
 						protection |= protectionForSegIndex(this, j);
 				}
 				if ( ::mprotect((void*)page, length, PROT_READ | PROT_WRITE) != 0 )
-					dyld::throwf("cannot make TSD read at %p writable, errno=%d, in %s", insn, errno, this->getPath());
-				dyld_tsd_patch_pair(insn, dest, slot);
+					dyld::throwf("cannot make instruction at %p writable, errno=%d, in %s", insn, errno, this->getPath());
+				if ( systemCall )
+					insn[0] = DYLD_A64_UDF_SVC_TRAP;
+				else
+					dyld_tsd_patch_pair(insn, dest, slot);
 				sys_icache_invalidate(insn, 2 * sizeof(uint32_t));
 				if ( ::mprotect((void*)page, length, protection) != 0 )
-					dyld::throwf("cannot restore protection after TSD rewrite at %p, errno=%d, in %s", insn, errno, this->getPath());
+					dyld::throwf("cannot restore protection after rewrite at %p, errno=%d, in %s", insn, errno, this->getPath());
 			}
 		}
 	}

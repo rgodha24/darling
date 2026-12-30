@@ -59,9 +59,9 @@ static const char* const kSearchDirs[] = { "/usr/lib", "/System/Library" };
 
 static bool verbose = false;
 
-// Whether the code has thread-specific data reads that dyld rewrites for each process when it loads the library from its file.
+// Whether the code has thread-specific data reads or system calls that dyld rewrites for each process when it loads the library from its file.
 // Libraries built for Darling have none.
-static bool needsTSDRewrite(const dyld3::MachOAnalyzer* image)
+static bool needsRewrite(const dyld3::MachOAnalyzer* image)
 {
 	__block bool result = false;
 #if __arm64__
@@ -73,7 +73,7 @@ static bool needsTSDRewrite(const dyld3::MachOAnalyzer* image)
 		const uint32_t* const end = insn + section.sectSize / sizeof(uint32_t);
 		for (insn = dyld_tsd_next_read(insn, end); insn + 1 < end; insn = dyld_tsd_next_read(insn + 1, end)) {
 			uint32_t dest;
-			if (dyld_tsd_read_pair(insn[0], insn[1], &dest)) {
+			if (insn[0] == DYLD_A64_SVC_DARWIN || dyld_tsd_read_pair(insn[0], insn[1], &dest)) {
 				result = true;
 				stop = true;
 				return;
@@ -98,8 +98,8 @@ static MappedMachO loadDylib(const dyld3::closure::FileSystem& fileSystem, const
 	});
 	if (!eligible)
 		return MappedMachO();
-	if (needsTSDRewrite(image)) {
-		diag.error("reads the thread-specific data register");
+	if (needsRewrite(image)) {
+		diag.error("reads the thread-specific data register or makes system calls itself");
 		return MappedMachO();
 	}
 	return MappedMachO(path, image, file.sliceLen, false, false, file.sliceOffset, info.st_mtime, info.st_ino);

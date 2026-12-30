@@ -125,22 +125,32 @@ static inline bool dyld_tsd_read_pair(uint32_t first, uint32_t second, uint32_t*
     return true;
 }
 
+// ---- System calls -----------------------------------------------------------
+//
+// Darwin's `svc #0x80` would be a Linux call with the number in x8. It becomes a
+// UDF for which libsystem_kernel's SIGILL handler makes the Darwin call (see
+// svc_trap.h in xnu, which defines the word).
+
+#define DYLD_A64_SVC_DARWIN        0xD4001001u   // svc #0x80
+#define DYLD_A64_UDF_SVC_TRAP      0x0000DA80u
+
 // The first `mrs Xd, TPIDRRO_EL0` in [insn, end), or end. Almost no code has one, so this looks at 16 words at a time.
 static inline const uint32_t* dyld_tsd_next_read(const uint32_t* insn, const uint32_t* end)
 {
 #if defined(__aarch64__) || defined(__arm64__)
     const uint32x4_t mask = vdupq_n_u32(DYLD_A64_MRS_MASK);
     const uint32x4_t read = vdupq_n_u32(DYLD_A64_MRS_TPIDRRO_EL0);
+    const uint32x4_t svc = vdupq_n_u32(DYLD_A64_SVC_DARWIN);
     for (; end - insn >= 16; insn += 16) {
-        const uint32x4_t a = vceqq_u32(vandq_u32(vld1q_u32(insn), mask), read);
-        const uint32x4_t b = vceqq_u32(vandq_u32(vld1q_u32(insn + 4), mask), read);
-        const uint32x4_t c = vceqq_u32(vandq_u32(vld1q_u32(insn + 8), mask), read);
-        const uint32x4_t d = vceqq_u32(vandq_u32(vld1q_u32(insn + 12), mask), read);
+        const uint32x4_t a = vorrq_u32(vceqq_u32(vandq_u32(vld1q_u32(insn), mask), read), vceqq_u32(vld1q_u32(insn), svc));
+        const uint32x4_t b = vorrq_u32(vceqq_u32(vandq_u32(vld1q_u32(insn + 4), mask), read), vceqq_u32(vld1q_u32(insn + 4), svc));
+        const uint32x4_t c = vorrq_u32(vceqq_u32(vandq_u32(vld1q_u32(insn + 8), mask), read), vceqq_u32(vld1q_u32(insn + 8), svc));
+        const uint32x4_t d = vorrq_u32(vceqq_u32(vandq_u32(vld1q_u32(insn + 12), mask), read), vceqq_u32(vld1q_u32(insn + 12), svc));
         if ( vmaxvq_u32(vorrq_u32(vorrq_u32(a, b), vorrq_u32(c, d))) != 0 )
             break;
     }
 #endif
-    while ( (insn < end) && ((*insn & DYLD_A64_MRS_MASK) != DYLD_A64_MRS_TPIDRRO_EL0) )
+    while ( (insn < end) && ((*insn & DYLD_A64_MRS_MASK) != DYLD_A64_MRS_TPIDRRO_EL0) && (*insn != DYLD_A64_SVC_DARWIN) )
         ++insn;
     return insn;
 }
