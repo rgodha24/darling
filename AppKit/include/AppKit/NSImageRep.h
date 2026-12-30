@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
 
+#import <AppKit/NSPasteboard.h>
+
 @class NSArray, NSData, NSPasteboard, NSURL;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -54,30 +56,30 @@ typedef NS_ENUM(NSInteger, NSImageLayoutDirection) {
 #endif
 }
 
-+ (NSArray<Class> *) registeredImageRepClasses;
+@property (class, nonatomic, readonly, copy) NSArray<Class> *registeredImageRepClasses;
 + (void) registerImageRepClass: (Class) aClass;
 + (void) unregisterImageRepClass: (Class) aClass;
 
 + (NSArray<NSString *> *) imageFileTypes;
 + (NSArray<NSString *> *) imageUnfilteredFileTypes;
-+ (NSArray<NSString *> *) imageTypes;
-+ (NSArray<NSString *> *) imageUnfilteredTypes;
-+ (NSArray *) imagePasteboardTypes;
-+ (NSArray *) imageUnfilteredPasteboardTypes;
+@property (class, nonatomic, readonly) NSArray<NSString *> *imageTypes;
+@property (class, nonatomic, readonly) NSArray<NSString *> *imageUnfilteredTypes;
++ (NSArray<NSPasteboardType> *) imagePasteboardTypes;
++ (NSArray<NSPasteboardType> *) imageUnfilteredPasteboardTypes;
 
 + (BOOL) canInitWithData: (NSData *) data;
 + (BOOL) canInitWithPasteboard: (NSPasteboard *) pasteboard;
 
 + (nullable Class) imageRepClassForData: (NSData *) data;
 + (nullable Class) imageRepClassForFileType: (NSString *) type;
-+ (nullable Class) imageRepClassForPasteboardType: (null_unspecified NSString *) type;
++ (nullable Class) imageRepClassForPasteboardType: (NSPasteboardType) type;
 
 + (nullable NSArray<NSImageRep *> *) imageRepsWithContentsOfFile: (NSString *) path;
 + (nullable NSArray<NSImageRep *> *) imageRepsWithContentsOfURL: (NSURL *) url;
 + (nullable NSArray<NSImageRep *> *) imageRepsWithPasteboard: (NSPasteboard *) pasteboard;
-+ (null_unspecified id) imageRepWithContentsOfFile: (NSString *) path;
-+ (null_unspecified id) imageRepWithContentsOfURL: (NSURL *) url;
-+ (null_unspecified id) imageRepWithPasteboard: (NSPasteboard *) pasteboard;
++ (nullable id) imageRepWithContentsOfFile: (NSString *) path;
++ (nullable id) imageRepWithContentsOfURL: (NSURL *) url;
++ (nullable id) imageRepWithPasteboard: (NSPasteboard *) pasteboard;
 
 - (nullable instancetype) initWithCoder:(NSCoder *) coder;
 
@@ -86,7 +88,7 @@ typedef NS_ENUM(NSInteger, NSImageLayoutDirection) {
 @property(nonatomic) NSInteger pixelsHigh;
 @property(nonatomic, getter=isOpaque) BOOL opaque;
 @property (getter=hasAlpha) BOOL alpha;
-@property(null_unspecified, nonatomic, copy) NSString *colorSpaceName;
+@property (nonatomic, copy) NSColorSpaceName colorSpaceName;
 @property(nonatomic) NSInteger bitsPerSample;
 
 

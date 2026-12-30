@@ -23,8 +23,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     BOOL _echosBullets;
 }
 
-- (BOOL) echosBullets;
+@property (nonatomic) BOOL echosBullets;
 
-- (void) setEchosBullets: (BOOL) yorn;
 
 @end

@@ -37,17 +37,17 @@
     NS_LEGACY_IVAR_PAD(_NSPopoverTouchBarItemReserved, 16)
 }
 
-@property(retain) NSTouchBar *popoverTouchBar;
-@property(retain) NSTouchBar *pressAndHoldTouchBar;
-@property(retain) __kindof NSView *collapsedRepresentation;
-@property(nonatomic, retain) NSImage *collapsedRepresentationImage;
-@property(nonatomic, retain) NSString *collapsedRepresentationLabel;
-@property(copy) NSString *customizationLabel;
+@property (retain, nonnull) NSTouchBar *popoverTouchBar;
+@property (retain, nullable) NSTouchBar *pressAndHoldTouchBar;
+@property (retain, nonnull) __kindof NSView *collapsedRepresentation;
+@property (nonatomic, retain, nullable) NSImage *collapsedRepresentationImage;
+@property (nonatomic, retain, nonnull) NSString *collapsedRepresentationLabel;
+@property (copy, null_unspecified) NSString *customizationLabel;
 @property BOOL showsCloseButton;
 @property(readonly) NSView *view;
 
-- (void) showPopover: (id) sender;
-- (void) dismissPopover: (id) sender;
-- (NSGestureRecognizer *) makeStandardActivatePopoverGestureRecognizer;
+- (void) showPopover: (nullable id) sender;
+- (void) dismissPopover: (nullable id) sender;
+- (nonnull NSGestureRecognizer *) makeStandardActivatePopoverGestureRecognizer;
 
 @end

@@ -23,45 +23,44 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @protocol NSTextAttachmentCell <NSObject>
 
-- (NSTextAttachment *) attachment;
+@property (nonatomic, retain, nullable) NSTextAttachment *attachment;
 
-- (void) setAttachment: (NSTextAttachment *) attachment;
 
 - (NSSize) cellSize;
 - (NSPoint) cellBaselineOffset;
-- (NSRect) cellFrameForTextContainer: (NSTextContainer *) textContainer
+- (NSRect) cellFrameForTextContainer: (nonnull NSTextContainer *) textContainer
                 proposedLineFragment: (NSRect) proposedRect
                        glyphPosition: (NSPoint) glyphPoint
                       characterIndex: (unsigned) characterIndex;
 
 - (BOOL) wantsToTrackMouse;
-- (BOOL) wantsToTrackMouseForEvent: (NSEvent *) event
+- (BOOL) wantsToTrackMouseForEvent: (nonnull NSEvent *) event
                             inRect: (NSRect) rect
-                            ofView: (NSView *) view
+                            ofView: (nullable NSView *) view
                   atCharacterIndex: (unsigned) characterIndex;
 
-- (BOOL) trackMouse: (NSEvent *) event
+- (BOOL) trackMouse: (nonnull NSEvent *) event
                   inRect: (NSRect) rect
-                  ofView: (NSView *) view
+                  ofView: (nullable NSView *) view
         atCharacterIndex: (unsigned) characterIndex
             untilMouseUp: (BOOL) untilMouseUp;
-- (BOOL) trackMouse: (NSEvent *) event
+- (BOOL) trackMouse: (nonnull NSEvent *) event
               inRect: (NSRect) rect
-              ofView: (NSView *) view
+              ofView: (nullable NSView *) view
         untilMouseUp: (BOOL) untilMouseUp;
 
 - (void) highlight: (BOOL) highlight
          withFrame: (NSRect) frame
-            inView: (NSView *) view;
+            inView: (nullable NSView *) view;
 
 - (void) drawWithFrame: (NSRect) frame
-                inView: (NSView *) view
+                inView: (nullable NSView *) view
         characterIndex: (unsigned) characterIndex
-         layoutManager: (NSLayoutManager *) layoutManager;
+         layoutManager: (nonnull NSLayoutManager *) layoutManager;
 - (void) drawWithFrame: (NSRect) frame
-                inView: (NSView *) view
+                inView: (nullable NSView *) view
         characterIndex: (unsigned) characterIndex;
-- (void) drawWithFrame: (NSRect) frame inView: (NSView *) view;
+- (void) drawWithFrame: (NSRect) frame inView: (nullable NSView *) view;
 
 @end
 

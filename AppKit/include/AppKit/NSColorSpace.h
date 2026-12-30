@@ -37,24 +37,23 @@ typedef NS_ENUM(NSInteger, NSColorSpaceModel) {
     NS_LEGACY_IVAR_PAD(_NSColorSpaceReserved, 28)
 }
 
-@property(class, strong, readonly) NSColorSpace *deviceRGBColorSpace;
-@property(class, strong, readonly) NSColorSpace *sRGBColorSpace;
-@property(class, strong, readonly) NSColorSpace *displayP3ColorSpace;
-@property(class, strong, readonly) NSColorSpace *genericRGBColorSpace;
-@property(class, strong, readonly) NSColorSpace *genericGrayColorSpace;
-@property(class, strong, readonly) NSColorSpace *genericGamma22GrayColorSpace;
-@property(class, strong, readonly) NSColorSpace *extendedSRGBColorSpace;
-@property(class, strong, readonly) NSColorSpace *deviceGrayColorSpace;
-@property(class, strong, readonly) NSColorSpace *deviceCMYKColorSpace;
-@property(class, strong, readonly) NSColorSpace *genericCMYKColorSpace;
-@property(class, strong, readonly) NSColorSpace *adobeRGB1998ColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *deviceRGBColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *sRGBColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *displayP3ColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *genericRGBColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *genericGrayColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *genericGamma22GrayColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *extendedSRGBColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *deviceGrayColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *deviceCMYKColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *genericCMYKColorSpace;
+@property (class, strong, readonly, nonnull) NSColorSpace *adobeRGB1998ColorSpace;
 
-+ (NSColorSpace *) deviceRGBColorSpace;
 
 - initWithCGColorSpace: (CGColorSpaceRef) cgColorSpace;
-- (nullable instancetype) initWithICCProfileData: (NSData *) iccData;
+- (nullable instancetype) initWithICCProfileData: (nonnull NSData *) iccData;
 
-- (CGColorSpaceRef) CGColorSpace;
+@property (nonatomic, readonly, nullable) CGColorSpaceRef CGColorSpace;
 
 @property(nullable, readonly, copy) NSString *localizedName;
 @property(readonly) NSColorSpaceModel colorSpaceModel;

@@ -32,9 +32,9 @@
     NSViewController *_viewController;
     NS_LEGACY_IVAR_PAD(_NSCustomTouchBarItemReserved, 24)
 }
-@property(retain) NSView *view;
+@property (retain, nonnull) NSView *view;
 @property(strong, nullable) NSViewController *viewController;
-@property(copy) NSString *customizationLabel;
+@property (copy, null_unspecified) NSString *customizationLabel;
 @end
 
 // Undocumented, used by Xcode

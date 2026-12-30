@@ -4,6 +4,9 @@
 #import <AppKit/NSLayoutManager.h>
 #import <AppKit/NSText.h>
 
+#import <AppKit/NSAttributedString.h>
+@class NSArray;
+
 @class NSLayoutManager, NSParagraphStyle, NSTextTab;
 
 typedef NS_ENUM(NSInteger, NSTypesetterBehavior) {
@@ -40,9 +43,9 @@ typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
     NS_EXTRA_IVARS_END(NSTypesetter)
 }
 
-+ (NSTypesetterBehavior) defaultTypesetterBehavior;
+@property (class, nonatomic, readonly) NSTypesetterBehavior defaultTypesetterBehavior;
 
-+ (NSSize) printingAdjustmentInLayoutManager: (NSLayoutManager *) layoutManager
++ (NSSize) printingAdjustmentInLayoutManager: (nonnull NSLayoutManager *) layoutManager
                 forNominallySpacedGlyphRange: (NSRange) glyphRange
                                 packedGlyphs:
                                         (const unsigned char *) packedGlyphs
@@ -52,17 +55,12 @@ typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
 
 + sharedSystemTypesetter;
 
-- (NSTypesetterBehavior) typesetterBehavior;
-- (float) hyphenationFactor;
-- (CGFloat) lineFragmentPadding;
-- (BOOL) usesFontLeading;
-- (BOOL) bidiProcessingEnabled;
+@property (nonatomic) NSTypesetterBehavior typesetterBehavior;
+@property (nonatomic) float hyphenationFactor;
+@property (nonatomic) CGFloat lineFragmentPadding;
+@property (nonatomic) BOOL usesFontLeading;
+@property (nonatomic) BOOL bidiProcessingEnabled;
 
-- (void) setTypesetterBehavior: (NSTypesetterBehavior) behavior;
-- (void) setHyphenationFactor: (float) factor;
-- (void) setLineFragmentPadding: (CGFloat) padding;
-- (void) setUsesFontLeading: (BOOL) flag;
-- (void) setBidiProcessingEnabled: (BOOL) flag;
 
 // glyph storage
 
@@ -123,30 +121,29 @@ typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
 - (UTF32Char) hyphenCharacterForGlyphAtIndex: (NSUInteger) glyphIndex;
 
 - (NSRect) boundingBoxForControlGlyphAtIndex: (NSUInteger) glyphIndex
-                            forTextContainer: (NSTextContainer *) textContainer
+                            forTextContainer: (nonnull NSTextContainer *) textContainer
                         proposedLineFragment: (NSRect) proposedRect
                                glyphPosition: (NSPoint) glyphPosition
                               characterIndex: (NSUInteger) characterIndex;
 //--
 
-- (NSAttributedString *) attributedString;
-- (NSDictionary *) attributesForExtraLineFragment;
+@property (nonatomic, copy, nullable) NSAttributedString *attributedString;
+@property (nonatomic, readonly, copy, nonnull) NSDictionary<NSAttributedStringKey, id> *attributesForExtraLineFragment;
 
-- (NSLayoutManager *) layoutManager;
+@property (nonatomic, readonly, retain, nullable) NSLayoutManager *layoutManager;
 
-- (NSArray *) textContainers;
-- (NSTextContainer *) currentTextContainer;
+@property (nonatomic, readonly, copy, nullable) NSArray *textContainers;
+@property (nonatomic, readonly, retain, nullable) NSTextContainer *currentTextContainer;
 
-- (NSParagraphStyle *) currentParagraphStyle;
-- (NSRange) paragraphCharacterRange;
-- (NSRange) paragraphGlyphRange;
-- (NSRange) paragraphSeparatorCharacterRange;
-- (NSRange) paragraphSeparatorGlyphRange;
+@property (nonatomic, readonly, retain, nullable) NSParagraphStyle *currentParagraphStyle;
+@property (nonatomic, readonly) NSRange paragraphCharacterRange;
+@property (nonatomic, readonly) NSRange paragraphGlyphRange;
+@property (nonatomic, readonly) NSRange paragraphSeparatorCharacterRange;
+@property (nonatomic, readonly) NSRange paragraphSeparatorGlyphRange;
 - (NSTypesetterControlCharacterAction) actionForControlCharacterAtIndex:
         (NSUInteger) characterIndex;
-- (NSFont *) substituteFontForFont: (NSFont *) font;
+- (nonnull NSFont *) substituteFontForFont: (nonnull NSFont *) font;
 
-- (void) setAttributedString: (NSAttributedString *) text;
 - (void) setHardInvalidation: (BOOL) invalidate
                forGlyphRange: (NSRange) glyphRange;
 - (void) setParagraphGlyphRange: (NSRange) glyphRange
@@ -158,9 +155,9 @@ typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
 - (void) beginParagraph;
 - (void) endParagraph;
 
-- (CGFloat) baselineOffsetInLayoutManager: (NSLayoutManager *) layoutManager
+- (CGFloat) baselineOffsetInLayoutManager: (nonnull NSLayoutManager *) layoutManager
                                glyphIndex: (NSUInteger) glyphIndex;
-- (NSTextTab *) textTabForGlyphLocation: (CGFloat) location
+- (nullable NSTextTab *) textTabForGlyphLocation: (CGFloat) location
                        writingDirection: (NSWritingDirection) direction
                             maxLocation: (CGFloat) maxLocation;
 
@@ -178,7 +175,7 @@ typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
 
 - (NSUInteger) layoutParagraphAtPoint: (NSPoint *) point;
 
-- (void) layoutGlyphsInLayoutManager: (NSLayoutManager *) layoutManager
+- (void) layoutGlyphsInLayoutManager: (nonnull NSLayoutManager *) layoutManager
                 startingAtGlyphIndex: (NSUInteger) startGlyphIndex
             maxNumberOfLineFragments: (NSUInteger) maxFragments
                       nextGlyphIndex: (NSUInteger *) nextGlyph;

@@ -61,7 +61,7 @@ enum {
     NSCrayonModeColorPanel = NSColorPanelModeCrayon,
 };
 
-APPKIT_EXPORT NSString *const NSColorPanelColorDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSColorPanelColorDidChangeNotification;
 
 @interface NSColorPanel : NSPanel {
     NSButton *setColorButton;
@@ -86,29 +86,29 @@ APPKIT_EXPORT NSString *const NSColorPanelColorDidChangeNotification;
     NS_LEGACY_IVAR_PAD(_NSColorPanelReserved, 56)
 }
 
-+ (BOOL) sharedColorPanelExists;
+@property (class, nonatomic, readonly) BOOL sharedColorPanelExists;
 @property(class, readonly, retain, nonnull) NSColorPanel *sharedColorPanel;
 
-+ (void) setPickerMask: (NSUInteger) mask;
++ (void) setPickerMask: (NSColorPanelOptions) mask;
 + (void) setPickerMode: (NSColorPanelMode) mode;
 
-+ (BOOL) dragColor: (NSColor *) color
-         withEvent: (NSEvent *) event
-          fromView: (NSView *) view;
++ (BOOL) dragColor: (nonnull NSColor *) color
+         withEvent: (nonnull NSEvent *) event
+          fromView: (nonnull NSView *) view;
 
-@property(nonatomic, retain) NSColor *color;
-- (CGFloat) alpha;
+@property (nonatomic, retain, nonnull) NSColor *color;
+@property (nonatomic, readonly) CGFloat alpha;
 @property(nonatomic) NSColorPanelMode mode;
 @property(nonatomic) BOOL showsAlpha;
 @property(nonatomic, getter=isContinuous) BOOL continuous;
-@property(nonatomic, retain) NSView *accessoryView;
+@property (nonatomic, retain, nullable) NSView *accessoryView;
 
 
-- (void) setAction: (SEL) action;
+- (void) setAction: (nullable SEL) action;
 - (void) setTarget: target;
 
-- (void) attachColorList: (NSColorList *) colorList;
-- (void) detachColorList: (NSColorList *) colorList;
+- (void) attachColorList: (nonnull NSColorList *) colorList;
+- (void) detachColorList: (nonnull NSColorList *) colorList;
 
 @end
 

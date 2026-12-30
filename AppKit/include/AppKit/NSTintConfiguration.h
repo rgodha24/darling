@@ -29,18 +29,18 @@
 }
 
 // The system default for the context of the content (the Accent Color for a source list icon)
-@property(class, readonly, retain) NSTintConfiguration *defaultTintConfiguration;
+@property (class, readonly, retain, nonnull) NSTintConfiguration *defaultTintConfiguration;
 // Prefers a monochrome appearance, whatever the Accent Color is
-@property(class, readonly, retain) NSTintConfiguration *monochromeTintConfiguration;
+@property (class, readonly, retain, nonnull) NSTintConfiguration *monochromeTintConfiguration;
 // The color, whenever the app's preferred Accent Color is in use (the Accent Color otherwise)
-+ (instancetype) tintConfigurationWithPreferredColor: (NSColor *) color;
++ (nonnull instancetype) tintConfigurationWithPreferredColor: (nonnull NSColor *) color;
 // The color, whatever the Accent Color is
-+ (instancetype) tintConfigurationWithFixedColor: (NSColor *) color;
++ (nonnull instancetype) tintConfigurationWithFixedColor: (nonnull NSColor *) color;
 
 // The color the configuration was created with, nil for the default and the monochrome configuration
-@property(readonly, retain) NSColor *baseTintColor;
+@property (readonly, retain, nullable) NSColor *baseTintColor;
 // The color that matches the effective tint, nil when it cannot be represented by one color
-@property(readonly, retain) NSColor *equivalentContentTintColor;
+@property (readonly, retain, nullable) NSColor *equivalentContentTintColor;
 // Whether the effect depends on the user's preferred Accent Color
 @property(readonly) BOOL adaptsToUserAccentColor;
 

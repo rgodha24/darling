@@ -25,16 +25,13 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSTokenFieldReserved, 20)
 }
 
-+ (NSTimeInterval) defaultCompletionDelay;
-+ (NSCharacterSet *) defaultTokenizingCharacterSet;
+@property (class, nonatomic, readonly) NSTimeInterval defaultCompletionDelay;
+@property (class, nonatomic, readonly, retain, nonnull) NSCharacterSet *defaultTokenizingCharacterSet;
 
-- (NSTokenStyle) tokenStyle;
-- (NSCharacterSet *) tokenizingCharacterSet;
-- (NSTimeInterval) completionDelay;
+@property (nonatomic) NSTokenStyle tokenStyle;
+@property (nonatomic, retain, null_unspecified) NSCharacterSet *tokenizingCharacterSet;
+@property (nonatomic) NSTimeInterval completionDelay;
 
-- (void) setTokenStyle: (NSTokenStyle) style;
-- (void) setTokenizingCharacterSet: (NSCharacterSet *) set;
-- (void) setCompletionDelay: (NSTimeInterval) delay;
 
 @end
 

@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSView.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+typedef NSString *NSRulerViewUnitName NS_TYPED_EXTENSIBLE_ENUM;
+
 @class NSString, NSMutableArray, NSScrollView, NSRulerMarker, NSMeasurementUnit;
 
 typedef NS_ENUM(NSUInteger, NSRulerOrientation) {
@@ -44,43 +46,33 @@ typedef NS_ENUM(NSUInteger, NSRulerOrientation) {
     NS_LEGACY_IVAR_PAD(_NSRulerViewReserved, 20)
 }
 
-+ (void) registerUnitWithName: (NSString *) name
-                        abbreviation: (NSString *) abbreviation
++ (void) registerUnitWithName: (nonnull NSRulerViewUnitName) name
+                        abbreviation: (nonnull NSString *) abbreviation
         unitToPointsConversionFactor: (CGFloat) conversionFactor
-                         stepUpCycle: (NSArray *) stepUpCycle
-                       stepDownCycle: (NSArray *) stepDownCycle;
+                         stepUpCycle: (nonnull NSArray<NSNumber *> *) stepUpCycle
+                       stepDownCycle: (nonnull NSArray<NSNumber *> *) stepDownCycle;
 
 - initWithScrollView: (NSScrollView *) scrollView
          orientation: (NSRulerOrientation) orientation;
 
-- (NSScrollView *) scrollView;
-- (NSView *) clientView;
-- (NSView *) accessoryView;
-- (NSArray *) markers;
-- (NSString *) measurementUnits;
-- (NSRulerOrientation) orientation;
-- (CGFloat) ruleThickness;
-- (CGFloat) reservedThicknessForMarkers;
-- (CGFloat) reservedThicknessForAccessoryView;
-- (CGFloat) originOffset;
-- (CGFloat) baselineLocation;
-- (CGFloat) requiredThickness;
+@property (nonatomic, retain, nullable) NSScrollView *scrollView;
+@property (nonatomic, retain, nullable) NSView *clientView;
+@property (nonatomic, retain, nullable) NSView *accessoryView;
+@property (nonatomic, copy, nullable) NSArray<NSRulerMarker *> *markers;
+@property (nonatomic, copy, nonnull) NSRulerViewUnitName measurementUnits;
+@property (nonatomic) NSRulerOrientation orientation;
+@property (nonatomic) CGFloat ruleThickness;
+@property (nonatomic) CGFloat reservedThicknessForMarkers;
+@property (nonatomic) CGFloat reservedThicknessForAccessoryView;
+@property (nonatomic) CGFloat originOffset;
+@property (nonatomic, readonly) CGFloat baselineLocation;
+@property (nonatomic, readonly) CGFloat requiredThickness;
 
-- (void) setScrollView: (NSScrollView *) scrollView;
-- (void) setClientView: (NSView *) view;
-- (void) setAccessoryView: (NSView *) view;
-- (void) setMarkers: (NSArray *) markers;
-- (void) addMarker: (NSRulerMarker *) marker;
-- (void) removeMarker: (NSRulerMarker *) marker;
-- (void) setMeasurementUnits: (NSString *) unitName;
-- (void) setOrientation: (NSRulerOrientation) orientation;
-- (void) setRuleThickness: (CGFloat) value;
-- (void) setReservedThicknessForMarkers: (CGFloat) value;
-- (void) setReservedThicknessForAccessoryView: (CGFloat) value;
-- (void) setOriginOffset: (CGFloat) value;
+- (void) addMarker: (nonnull NSRulerMarker *) marker;
+- (void) removeMarker: (nonnull NSRulerMarker *) marker;
 
-- (BOOL) trackMarker: (NSRulerMarker *) marker
-        withMouseEvent: (NSEvent *) event;
+- (BOOL) trackMarker: (nonnull NSRulerMarker *) marker
+        withMouseEvent: (nonnull NSEvent *) event;
 
 - (void) moveRulerlineFromLocation: (CGFloat) fromLocation
                         toLocation: (CGFloat) toLocation;
@@ -100,31 +92,31 @@ typedef NS_ENUM(NSUInteger, NSRulerOrientation) {
 
 @interface NSView (NSRulerMarker_clientView)
 
-- (void) rulerView: (NSRulerView *) rulerView
-        willSetClientView: (NSView *) clientView;
+- (void) rulerView: (nonnull NSRulerView *) rulerView
+        willSetClientView: (nonnull NSView *) clientView;
 
-- (void) rulerView: (NSRulerView *) rulerView
-        handleMouseDown: (NSEvent *) event;
+- (void) rulerView: (nonnull NSRulerView *) rulerView
+        handleMouseDown: (nonnull NSEvent *) event;
 
-- (BOOL) rulerView: (NSRulerView *) rulerView
-        shouldAddMarker: (NSRulerMarker *) marker;
-- (CGFloat) rulerView: (NSRulerView *) rulerView
-        willAddMarker: (NSRulerMarker *) marker
+- (BOOL) rulerView: (nonnull NSRulerView *) rulerView
+        shouldAddMarker: (nonnull NSRulerMarker *) marker;
+- (CGFloat) rulerView: (nonnull NSRulerView *) rulerView
+        willAddMarker: (nonnull NSRulerMarker *) marker
            atLocation: (CGFloat) location;
-- (void) rulerView: (NSRulerView *) rulerView
-        didAddMarker: (NSRulerMarker *) marker;
+- (void) rulerView: (nonnull NSRulerView *) rulerView
+        didAddMarker: (nonnull NSRulerMarker *) marker;
 
-- (BOOL) rulerView: (NSRulerView *) rulerView
-        shouldRemoveMarker: (NSRulerMarker *) marker;
-- (void) rulerView: (NSRulerView *) rulerView
-        didRemoveMarker: (NSRulerMarker *) marker;
+- (BOOL) rulerView: (nonnull NSRulerView *) rulerView
+        shouldRemoveMarker: (nonnull NSRulerMarker *) marker;
+- (void) rulerView: (nonnull NSRulerView *) rulerView
+        didRemoveMarker: (nonnull NSRulerMarker *) marker;
 
-- (BOOL) rulerView: (NSRulerView *) rulerView
-        shouldMoveMarker: (NSRulerMarker *) marker;
-- (CGFloat) rulerView: (NSRulerView *) rulerView
-        willMoveMarker: (NSRulerMarker *) marker
+- (BOOL) rulerView: (nonnull NSRulerView *) rulerView
+        shouldMoveMarker: (nonnull NSRulerMarker *) marker;
+- (CGFloat) rulerView: (nonnull NSRulerView *) rulerView
+        willMoveMarker: (nonnull NSRulerMarker *) marker
             toLocation: (CGFloat) location;
-- (void) rulerView: (NSRulerView *) rulerView
-        didMoveMarker: (NSRulerMarker *) marker;
+- (void) rulerView: (nonnull NSRulerView *) rulerView
+        didMoveMarker: (nonnull NSRulerMarker *) marker;
 
 @end

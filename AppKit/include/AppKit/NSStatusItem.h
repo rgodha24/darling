@@ -64,7 +64,7 @@ typedef NS_OPTIONS(NSUInteger, NSStatusItemBehavior) {
     NSStatusItemNotifier *_notifier;
     NS_EXTRA_IVARS_END_IN_SUPER(NSStatusItem)
 }
-@property (readonly, nonnull) NSStatusBar *statusBar;
+@property (readonly, nullable) NSStatusBar *statusBar;
 
 @property(nonatomic) NSStatusItemBehavior behavior;
 
@@ -74,16 +74,15 @@ typedef NS_OPTIONS(NSUInteger, NSStatusItemBehavior) {
 
 @property(nonatomic, getter=isVisible) BOOL visible;
 
-@property(nonatomic) SEL action;
-@property(nonatomic) SEL doubleAction;
+@property (nonatomic, nullable) SEL action;
+@property (nonatomic, nullable) SEL doubleAction;
 @property(nullable, nonatomic, assign) id target;
 
 @property(nullable, nonatomic, retain) NSImage *image;
 @property(nullable, nonatomic, retain) NSImage *alternateImage;
 
 @property(nullable, nonatomic, copy) NSString *title;
-- (nullable NSString *) toolTip;
-- (void) setToolTip: (nullable NSString *) toolTip;
+@property (nonatomic, copy, nullable) NSString *toolTip;
 @property(nullable, nonatomic, copy) NSAttributedString *attributedTitle;
 
 @property(nullable, nonatomic, retain) NSView *view;
@@ -97,7 +96,7 @@ typedef NS_OPTIONS(NSUInteger, NSStatusItemBehavior) {
 @property(nullable, nonatomic, retain) NSMenu *menu;
 
 - (void) popUpStatusItemMenu: (NSMenu *) menu;
-- (NSInteger) sendActionOn: (NSInteger) mask;
+- (NSInteger) sendActionOn: (NSEventMask) mask;
 
 - (void) drawStatusBarBackgroundInRect: (NSRect) rect
                          withHighlight: (BOOL) highlight;

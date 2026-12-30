@@ -94,7 +94,7 @@ typedef NS_ENUM(NSInteger, NSColorRenderingIntent) {
 @property NSCompositingOperation compositingOperation;
 @property(nonatomic) NSPoint patternPhase;
 
-- (nullable CIContext *) CIContext;
+@property (nonatomic, readonly, retain, nullable) CIContext *CIContext;
 
 - (void) saveGraphicsState;
 - (void) restoreGraphicsState;

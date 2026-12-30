@@ -33,14 +33,14 @@ typedef NS_ENUM(NSInteger, NSPageLayoutResult) {
 
 + (NSPageLayout *) pageLayout;
 
-- (int) runModalWithPrintInfo: (NSPrintInfo *) printInfo;
+- (int) runModalWithPrintInfo: (nonnull NSPrintInfo *) printInfo;
 - (int) runModal;
 // Runs the panel modally (not as a sheet), then sends didEndSelector
 // (pageLayoutDidEnd:returnCode:contextInfo:) to the delegate.
-- (void) beginSheetWithPrintInfo: (NSPrintInfo *) printInfo
-                  modalForWindow: (NSWindow *) docWindow
-                        delegate: (id) delegate
-                  didEndSelector: (SEL) didEndSelector
+- (void) beginSheetWithPrintInfo: (nonnull NSPrintInfo *) printInfo
+                  modalForWindow: (nonnull NSWindow *) docWindow
+                        delegate: (nullable id) delegate
+                  didEndSelector: (nullable SEL) didEndSelector
                      contextInfo: (void *) contextInfo;
 
 @end

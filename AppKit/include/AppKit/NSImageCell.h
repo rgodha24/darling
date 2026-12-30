@@ -46,12 +46,9 @@ typedef NS_ENUM(NSUInteger, NSImageFrameStyle) {
     NSImageFrameStyle _frameStyle;
 }
 
-- (NSImageAlignment) imageAlignment;
-- (NSImageFrameStyle) imageFrameStyle;
-- (NSImageScaling) imageScaling;
+@property (nonatomic) NSImageAlignment imageAlignment;
+@property (nonatomic) NSImageFrameStyle imageFrameStyle;
+@property (nonatomic) NSImageScaling imageScaling;
 
-- (void) setImageAlignment: (NSImageAlignment) alignment;
-- (void) setImageFrameStyle: (NSImageFrameStyle) frameStyle;
-- (void) setImageScaling: (NSImageScaling) imageScaling;
 
 @end

@@ -37,7 +37,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 + (NSArray *) imageRepsWithData: (NSData *) data;
 + imageRepWithData: (NSData *) data;
 
-- (NSData *) PICTRepresentation;
-- (NSRect) boundingBox;
+@property (nonatomic, readonly, copy, nonnull) NSData *PICTRepresentation;
+@property (nonatomic, readonly) NSRect boundingBox;
 
 @end

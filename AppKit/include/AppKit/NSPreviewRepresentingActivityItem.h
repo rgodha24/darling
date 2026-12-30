@@ -33,10 +33,10 @@ APPKIT_EXPORT
     NSImage *_icon;
 }
 
-- (instancetype) initWithItem: (id) item
-                        title: (NSString *) title
-                        image: (NSImage *) image
-                         icon: (NSImage *) icon;
+- (nonnull instancetype) initWithItem: (nonnull id) item
+                        title: (nullable NSString *) title
+                        image: (nullable NSImage *) image
+                         icon: (nullable NSImage *) icon;
 
 @property(readonly, retain) id item;
 @property(readonly, copy) NSString *title;

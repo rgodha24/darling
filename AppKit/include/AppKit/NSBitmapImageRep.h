@@ -150,7 +150,7 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
            samplesPerPixel: (NSInteger) samplesPerPixel
                   hasAlpha: (BOOL) hasAlpha
                   isPlanar: (BOOL) isPlanar
-            colorSpaceName: (null_unspecified NSString *) colorSpaceName
+            colorSpaceName: (NSColorSpaceName) colorSpaceName
               bitmapFormat: (NSBitmapFormat) bitmapFormat
                bytesPerRow: (NSInteger) bytesPerRow
               bitsPerPixel: (NSInteger) bitsPerPixel;
@@ -162,7 +162,7 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
            samplesPerPixel: (NSInteger) samplesPerPixel
                   hasAlpha: (BOOL) hasAlpha
                   isPlanar: (BOOL) isPlanar
-            colorSpaceName: (null_unspecified NSString *) colorSpaceName
+            colorSpaceName: (NSColorSpaceName) colorSpaceName
                bytesPerRow: (NSInteger) bytesPerRow
               bitsPerPixel: (NSInteger) bitsPerPixel;
 
@@ -195,8 +195,8 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
 - (nullable NSColor *) colorAtX: (NSInteger) x y: (NSInteger) y;
 - (void) setColor: (NSColor *) color atX: (NSInteger) x y: (NSInteger) y;
 
-- (nullable id) valueForProperty: (null_unspecified NSString *) property;
-- (void) setProperty: (null_unspecified NSString *) property withValue: (nullable id) value;
+- (nullable id) valueForProperty: (NSBitmapImageRepPropertyKey) property;
+- (void) setProperty: (NSBitmapImageRepPropertyKey) property withValue: (nullable id) value;
 
 - (void) colorizeByMappingGray: (CGFloat) gray
                        toColor: (nullable NSColor *) color
@@ -218,7 +218,7 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
 
 @property(nullable, readonly) CGImageRef CGImage CF_RETURNS_NOT_RETAINED;
 
-@property(nullable, readonly, strong) NSColorSpace *colorSpace;
+@property (readonly, strong) NSColorSpace *colorSpace;
 
 - (nullable NSBitmapImageRep *) bitmapImageRepByConvertingToColorSpace: (NSColorSpace *) targetSpace
                                                        renderingIntent: (NSColorRenderingIntent) renderingIntent;

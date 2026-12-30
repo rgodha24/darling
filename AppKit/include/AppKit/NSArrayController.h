@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSObjectController.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@class NSSortDescriptor;
+
 @class NSPredicate, NSIndexSet, NSMutableIndexSet;
 
 @interface NSArrayController : NSObjectController {
@@ -43,81 +45,73 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #pragma mark -
 #pragma mark Managing Sort Descriptors
 
-- (void) setSortDescriptors: (NSArray *) descriptors;
-- (NSArray *) sortDescriptors;
+@property (nonatomic, copy, nonnull) NSArray<NSSortDescriptor *> *sortDescriptors;
 
 #pragma mark -
 #pragma mark Arranging Objects
 
-- (NSArray *) arrangeObjects: (NSArray *) objects;
-- (id) arrangedObjects;
+- (nonnull NSArray *) arrangeObjects: (nonnull NSArray *) objects;
+@property (nonatomic, readonly, retain, nonnull) id arrangedObjects;
 - (void) rearrangeObjects;
 
 #pragma mark -
 #pragma mark Selection Attributes
 
-- (void) setAvoidsEmptySelection: (BOOL) flag;
-- (BOOL) avoidsEmptySelection;
-- (void) setPreservesSelection: (BOOL) flag;
-- (BOOL) preservesSelection;
-- (void) setAlwaysUsesMultipleValuesMarker: (BOOL) flag;
-- (BOOL) alwaysUsesMultipleValuesMarker;
+@property (nonatomic) BOOL avoidsEmptySelection;
+@property (nonatomic) BOOL preservesSelection;
+@property (nonatomic) BOOL alwaysUsesMultipleValuesMarker;
 
 #pragma mark -
 #pragma mark Managing Selections
 
-- (NSUInteger) selectionIndex;
+@property (nonatomic, readonly) NSUInteger selectionIndex;
 - (BOOL) setSelectionIndex: (NSUInteger) index;
-- (void) setSelectsInsertedObjects: (BOOL) flag;
-- (BOOL) selectsInsertedObjects;
-- (BOOL) setSelectionIndexes: (NSIndexSet *) indices;
-- (NSIndexSet *) selectionIndexes;
-- (BOOL) addSelectionIndexes: (NSIndexSet *) indices;
-- (BOOL) removeSelectionIndexes: (NSIndexSet *) indices;
-- (BOOL) setSelectedObjects: (NSArray *) objects;
-- (NSArray *) selectedObjects;
-- (BOOL) addSelectedObjects: (NSArray *) objects;
-- (BOOL) removeSelectedObjects: (NSArray *) objects;
+@property (nonatomic) BOOL selectsInsertedObjects;
+- (BOOL) setSelectionIndexes: (nonnull NSIndexSet *) indices;
+@property (nonatomic, readonly, copy, nonnull) NSIndexSet *selectionIndexes;
+- (BOOL) addSelectionIndexes: (nonnull NSIndexSet *) indices;
+- (BOOL) removeSelectionIndexes: (nonnull NSIndexSet *) indices;
+- (BOOL) setSelectedObjects: (nonnull NSArray *) objects;
+@property (nonatomic, readonly, copy, null_unspecified) NSArray *selectedObjects;
+- (BOOL) addSelectedObjects: (nonnull NSArray *) objects;
+- (BOOL) removeSelectedObjects: (nonnull NSArray *) objects;
 - (void) selectNext: sender;
-- (BOOL) canSelectNext;
+@property (nonatomic, readonly) BOOL canSelectNext;
 - (void) selectPrevious: sender;
-- (BOOL) canSelectPrevious;
+@property (nonatomic, readonly) BOOL canSelectPrevious;
 
 #pragma mark -
 #pragma mark Inserting
 
-- (BOOL) canInsert;
-- (void) insert: (id) sender;
+@property (nonatomic, readonly) BOOL canInsert;
+- (void) insert: (nullable id) sender;
 
 #pragma mark -
 #pragma mark Adding and Removing Objects
 
-- (void) add: (id) sender;
-- (void) addObject: (id) object;
-- (void) addObjects: (NSArray *) objects;
-- (void) insertObject: (id) object atArrangedObjectIndex: (NSUInteger) index;
-- (void) insertObjects: (NSArray *) objects
-        atArrangedObjectIndexes: (NSIndexSet *) indices;
+- (void) add: (nullable id) sender;
+- (void) addObject: (nonnull id) object;
+- (void) addObjects: (nonnull NSArray *) objects;
+- (void) insertObject: (nonnull id) object atArrangedObjectIndex: (NSUInteger) index;
+- (void) insertObjects: (nonnull NSArray *) objects
+        atArrangedObjectIndexes: (nonnull NSIndexSet *) indices;
 - (void) removeObjectAtArrangedObjectIndex: (NSUInteger) index;
-- (void) removeObjectsAtArrangedObjectIndexes: (NSIndexSet *) indices;
-- (void) remove: (id) sender;
-- (void) removeObject: (id) object;
-- (void) removeObjects: (NSArray *) objects;
+- (void) removeObjectsAtArrangedObjectIndexes: (nonnull NSIndexSet *) indices;
+- (void) remove: (nullable id) sender;
+- (void) removeObject: (nonnull id) object;
+- (void) removeObjects: (nonnull NSArray *) objects;
 
 #pragma mark -
 #pragma mark Filtering Content
 
-- (void) setClearsFilterPredicateOnInsertion: (BOOL) flag;
-- (BOOL) clearsFilterPredicateOnInsertion;
-- (void) setFilterPredicate: (NSPredicate *) predicate;
-- (NSPredicate *) filterPredicate;
+@property (nonatomic) BOOL clearsFilterPredicateOnInsertion;
+@property (nonatomic, retain, nullable) NSPredicate *filterPredicate;
 
 #pragma mark -
 #pragma mark Automatic Content Rearranging
 
-- (void) setAutomaticallyRearrangesObjects: (BOOL) flag;
-- (BOOL) automaticallyRearrangesObjects;
-- (NSArray *) automaticRearrangementKeyPaths;
+@property (nonatomic) BOOL automaticallyRearrangesObjects;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSString *> *automaticRearrangementKeyPaths;
 - (void) didChangeArrangementCriteria;
 
 @end

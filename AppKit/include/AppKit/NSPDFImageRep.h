@@ -33,11 +33,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 + (NSArray *) imageRepsWithData: (NSData *) data;
 + imageRepWithData: (NSData *) data;
 
-- (NSData *) PDFRepresentation;
+@property (nonatomic, readonly, copy, nonnull) NSData *PDFRepresentation;
 
-- (NSInteger) pageCount;
-- (NSInteger) currentPage;
+@property (nonatomic, readonly) NSInteger pageCount;
+@property (nonatomic) NSInteger currentPage;
 
-- (void) setCurrentPage: (NSInteger) page;
 
 @end

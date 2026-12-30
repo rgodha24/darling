@@ -34,22 +34,22 @@ APPKIT_EXPORT const NSPasteboardType NSSoundPboardType;
 }
 
 // The delegate is notified when playback finishes. It is not retained.
-@property(nonatomic, assign) id<NSSoundDelegate> delegate;
+@property (nonatomic, assign, nullable) id<NSSoundDelegate> delegate;
 
 + (NSArray *) soundUnfilteredFileTypes;
 // Uniform Type Identifiers of the audio the class can play
-+ (NSArray<NSString *> *) soundUnfilteredTypes;
+@property (class, nonatomic, readonly) NSArray<NSString *> *soundUnfilteredTypes;
 
 // The sound registered under the name (see -setName:), or else the sound file of that name found in the main
 // bundle, ~/Library/Sounds, /Library/Sounds, /Network/Library/Sounds and /System/Library/Sounds, in that order.
-+ (NSSound *) soundNamed: (NSSoundName) name;
++ (nullable NSSound *) soundNamed: (nonnull NSSoundName) name;
 
-- (id) initWithContentsOfFile: (NSString *) path
+- (nullable id) initWithContentsOfFile: (nonnull NSString *) path
                   byReference: (BOOL) byReference;
-- (id) initWithContentsOfURL: (NSURL *) url byReference: (BOOL) byReference;
-- (id) initWithData: (NSData *) data;
-- (BOOL) setName: (NSSoundName) name;
-- (NSSoundName) name;
+- (nullable id) initWithContentsOfURL: (nonnull NSURL *) url byReference: (BOOL) byReference;
+- (nullable id) initWithData: (nonnull NSData *) data;
+- (BOOL) setName: (nullable NSSoundName) name;
+@property (nonatomic, readonly, nullable) NSSoundName name;
 
 - (BOOL) play;
 - (BOOL) pause;
@@ -65,7 +65,7 @@ APPKIT_EXPORT const NSPasteboardType NSSoundPboardType;
 // A looping sound does not tell its delegate that it has finished, unless it is stopped.
 @property BOOL loops;
 // The UID of the audio device to play on; nil follows the default output device
-@property(copy) NSSoundPlaybackDeviceIdentifier playbackDeviceIdentifier;
+@property (copy, nullable) NSSoundPlaybackDeviceIdentifier playbackDeviceIdentifier;
 
 @end
 
@@ -76,6 +76,6 @@ APPKIT_EXPORT const NSPasteboardType NSSoundPboardType;
 @protocol NSSoundDelegate <NSObject>
 
 @optional
-- (void) sound: (NSSound *) sound didFinishPlaying: (BOOL) successfully;
+- (void) sound: (nonnull NSSound *) sound didFinishPlaying: (BOOL) successfully;
 
 @end

@@ -25,6 +25,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // Legacy ObjC ABI (i386): instance size must stay 0x64, Apple's; the ivars
 // before the extras sit at Apple's offsets. Add new state to the extra
 // struct, never as an ivar.
+@protocol NSTextFieldDelegate;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface NSTextField : NSControl <NSTextContent> {
@@ -52,15 +54,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property BOOL allowsWritingTools;
 @property BOOL allowsWritingToolsAffordance;
 
-- (null_unspecified id) delegate;
-- (void) setDelegate: (null_unspecified id) delegate;
+@property (nonatomic, assign, nullable) id<NSTextFieldDelegate> delegate;
 
 @property(nullable, nonatomic, retain) NSColor *backgroundColor;
 @property(nullable, nonatomic, retain) NSColor *textColor;
 @property(nonatomic) BOOL drawsBackground;
 
-- (NSTextFieldBezelStyle) bezelStyle;
-- (void) setBezelStyle: (NSTextFieldBezelStyle) style;
 
 @property(nonatomic) BOOL allowsEditingTextAttributes;
 

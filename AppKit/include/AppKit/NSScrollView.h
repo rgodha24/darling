@@ -29,9 +29,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSScrollViewDidEndLiveScrollNotification;
-APPKIT_EXPORT NSString *const NSScrollViewWillStartLiveScrollNotification;
-APPKIT_EXPORT NSString *const NSScrollViewDidLiveScrollNotification;
+APPKIT_EXPORT NSNotificationName const NSScrollViewDidEndLiveScrollNotification;
+APPKIT_EXPORT NSNotificationName const NSScrollViewWillStartLiveScrollNotification;
+APPKIT_EXPORT NSNotificationName const NSScrollViewDidLiveScrollNotification;
 
 typedef NS_ENUM(NSInteger, NSScrollElasticity) {
     NSScrollElasticityAutomatic = 0,
@@ -131,8 +131,7 @@ typedef NS_ENUM(NSInteger, NSScrollViewFindBarPosition) {
                       controlSize: (NSControlSize)controlSize 
                     scrollerStyle: (NSScrollerStyle)scrollerStyle;
 
-+ (void) setRulerViewClass: (nullable Class) aClass;
-+ (Class) rulerViewClass;
+@property (class, nonatomic, null_unspecified) Class rulerViewClass;
 
 @property (readonly) NSSize contentSize;
 
@@ -161,10 +160,6 @@ typedef NS_ENUM(NSInteger, NSScrollViewFindBarPosition) {
 @property(nonatomic) BOOL scrollsDynamically;
 @property(nonatomic) BOOL autohidesScrollers;
 
-- (NSScrollElasticity) horizontalScrollElasticity;
-- (NSScrollElasticity) verticalScrollElasticity;
-- (void) setHorizontalScrollElasticity: (NSScrollElasticity) elasticity;
-- (void) setVerticalScrollElasticity: (NSScrollElasticity) elasticity;
 
 @property(nullable, nonatomic, retain) NSCursor *documentCursor;
 @property(nonatomic) CGFloat magnification;
@@ -176,10 +171,6 @@ typedef NS_ENUM(NSInteger, NSScrollViewFindBarPosition) {
 - (void) magnifyToFitRect: (NSRect) rect;
 
 - (void) setDocumentView: (nullable __kindof NSView *) view;
-- (NSScrollerKnobStyle) scrollerKnobStyle;
-- (void) setScrollerKnobStyle: (NSScrollerKnobStyle) knobStyle;
-- (NSScrollerStyle) scrollerStyle;
-- (void) setScrollerStyle: (NSScrollerStyle) scrollerStyle;
 
 // Not in Apple's public documentation (GUESS, rung 6, NEEDS-REAL-MAC): the name comes
 // from the runtime log of Dictionary.app's nib, which sends -setAllowedPocketEdges: to

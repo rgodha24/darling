@@ -4,6 +4,8 @@
 #import <AppKit/NSStoryboardSegue.h>
 #import <AppKit/NSUserInterfaceItemIdentification.h>
 
+#import <AppKit/NSNib.h>
+
 @class NSView, NSStoryboard, NSViewController;
 @protocol NSViewControllerPresentationAnimator;
 
@@ -52,12 +54,12 @@ typedef NS_OPTIONS(NSUInteger, NSViewControllerTransitionOptions) {
     NS_EXTRA_IVARS_END(NSViewController)
 }
 
-- (instancetype) initWithNibName: (null_unspecified NSString *) name bundle: (nullable NSBundle *) bundle;
+- (instancetype) initWithNibName: (nullable NSNibName) name bundle: (nullable NSBundle *) bundle;
 
-- (null_unspecified NSString *) nibName;
-- (nullable NSBundle *) nibBundle;
+@property (nonatomic, readonly, copy, nullable) NSNibName nibName;
+@property (nonatomic, readonly, retain, nullable) NSBundle *nibBundle;
 
-@property (retain, null_resettable) NSView *view;
+@property (retain) NSView *view;
 @property(copy) NSArray<__kindof NSViewController *> *childViewControllers;
 @property(nullable, readonly) NSViewController *parentViewController;
 
@@ -81,9 +83,8 @@ typedef NS_OPTIONS(NSUInteger, NSViewControllerTransitionOptions) {
 // NSZeroSize until set. A window whose size follows the view takes this size.
 @property NSSize preferredContentSize;
 @property(nullable, nonatomic, copy) NSString *title;
-- (nullable id) representedObject;
+@property (nonatomic, retain, nullable) id representedObject;
 
-- (void) setRepresentedObject: (nullable id) object;
 
 
 

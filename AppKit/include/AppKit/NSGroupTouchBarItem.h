@@ -26,6 +26,6 @@
     NSTouchBar *_groupTouchBar;
     NS_LEGACY_IVAR_PAD(_NSGroupTouchBarItemReserved, 20)
 }
-+ (instancetype) alertStyleGroupItemWithIdentifier: (NSTouchBarItemIdentifier) identifier;
-@property(retain) NSTouchBar *groupTouchBar;
++ (nonnull instancetype) alertStyleGroupItemWithIdentifier: (nonnull NSTouchBarItemIdentifier) identifier;
+@property (retain, nonnull) NSTouchBar *groupTouchBar;
 @end

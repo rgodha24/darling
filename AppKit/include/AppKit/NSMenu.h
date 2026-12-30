@@ -181,9 +181,12 @@ typedef NS_OPTIONS(NSUInteger, NSMenuProperties) {
 - (void) setMenuRepresentation: (id) representation;
 @end
 
+// Swift only has the protocol: a class that adopts it does not override anything.
+#ifndef __swift__
 @interface NSObject (NSMenu_validateItem)
 - (BOOL) validateMenuItem: (NSMenuItem *) item;
 @end
+#endif
 
 // Objects that validate menu items adopt this protocol (macOS 11); the NSObject category above is the
 // older informal form of it.
@@ -199,7 +202,7 @@ typedef NS_OPTIONS(NSUInteger, NSMenuProperties) {
                          onScreen: (nullable NSScreen *) screen;
 - (BOOL) menuHasKeyEquivalent: (NSMenu*) menu
                      forEvent: (NSEvent*) event
-                       target: (_Nullable id* _Nonnull) target
+                       target: (id*) target
                        action: (_Nullable SEL* _Nonnull) action;
 - (void) menuNeedsUpdate: (NSMenu*) menu;
 - (void) menuWillOpen: (NSMenu *) menu;

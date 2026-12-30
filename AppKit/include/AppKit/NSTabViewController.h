@@ -51,7 +51,7 @@ typedef NS_ENUM(NSInteger, NSTabViewControllerTabStyle) {
 @property NSTabViewControllerTabStyle tabStyle;
 // The tab view the controller manages. It is created when asked for and not set: a tab view with no tabs and no
 // border. The controller is the tab view's delegate. The controller's view is a plain view that holds the tab view.
-@property(retain) NSTabView *tabView;
+@property (retain, nonnull) NSTabView *tabView;
 @property NSViewControllerTransitionOptions transitionOptions;
 // Whether the controller's title follows the title of the selected tab's view controller.
 @property BOOL canPropagateSelectedChildViewControllerTitle;
@@ -59,17 +59,17 @@ typedef NS_ENUM(NSInteger, NSTabViewControllerTabStyle) {
 @property(copy) NSArray<NSTabViewItem *> *tabViewItems;
 @property NSInteger selectedTabViewItemIndex;
 
-- (void) addTabViewItem: (NSTabViewItem *) tabViewItem;
-- (void) insertTabViewItem: (NSTabViewItem *) tabViewItem atIndex: (NSInteger) index;
-- (void) removeTabViewItem: (NSTabViewItem *) tabViewItem;
-- (nullable NSTabViewItem *) tabViewItemForViewController: (NSViewController *) viewController;
+- (void) addTabViewItem: (nonnull NSTabViewItem *) tabViewItem;
+- (void) insertTabViewItem: (nonnull NSTabViewItem *) tabViewItem atIndex: (NSInteger) index;
+- (void) removeTabViewItem: (nonnull NSTabViewItem *) tabViewItem;
+- (nullable NSTabViewItem *) tabViewItemForViewController: (nonnull NSViewController *) viewController;
 
 // The toolbar that the controller gives its window in the toolbar style. A subclass can add items; it calls super.
-- (nullable NSToolbarItem *) toolbar: (NSToolbar *) toolbar
-               itemForItemIdentifier: (NSToolbarItemIdentifier) itemIdentifier
+- (nullable NSToolbarItem *) toolbar: (nonnull NSToolbar *) toolbar
+               itemForItemIdentifier: (nonnull NSToolbarItemIdentifier) itemIdentifier
            willBeInsertedIntoToolbar: (BOOL) flag;
-- (NSArray<NSToolbarItemIdentifier> *) toolbarDefaultItemIdentifiers: (NSToolbar *) toolbar;
-- (NSArray<NSToolbarItemIdentifier> *) toolbarAllowedItemIdentifiers: (NSToolbar *) toolbar;
-- (NSArray<NSToolbarItemIdentifier> *) toolbarSelectableItemIdentifiers: (NSToolbar *) toolbar;
+- (nonnull NSArray<NSToolbarItemIdentifier> *) toolbarDefaultItemIdentifiers: (nonnull NSToolbar *) toolbar;
+- (nonnull NSArray<NSToolbarItemIdentifier> *) toolbarAllowedItemIdentifiers: (nonnull NSToolbar *) toolbar;
+- (nonnull NSArray<NSToolbarItemIdentifier> *) toolbarSelectableItemIdentifiers: (nonnull NSToolbar *) toolbar;
 
 @end

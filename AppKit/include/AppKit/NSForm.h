@@ -34,15 +34,15 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) setInterlineSpacing: (CGFloat) value;
 
 - (void) setTitleAlignment: (NSTextAlignment) value;
-- (void) setTitleFont: (NSFont *) value;
+- (void) setTitleFont: (nonnull NSFont *) value;
 - (void) setTitleBaseWritingDirection: (NSWritingDirection) value;
 
 - (void) setTextAlignment: (NSTextAlignment) value;
-- (void) setTextFont: (NSFont *) value;
+- (void) setTextFont: (nonnull NSFont *) value;
 - (void) setTextBaseWritingDirection: (NSWritingDirection) value;
 
-- (NSFormCell *) addEntry: (NSString *) title;
-- (NSFormCell *) insertEntry: (NSString *) title atIndex: (NSInteger) index;
+- (nonnull NSFormCell *) addEntry: (nonnull NSString *) title;
+- (NSFormCell *) insertEntry: (nonnull NSString *) title atIndex: (NSInteger) index;
 - (void) removeEntryAtIndex: (NSInteger) index;
 
 - (void) selectTextAtIndex: (NSInteger) index;

@@ -64,17 +64,17 @@ APPKIT_EXPORT const CGFloat NSSplitViewItemUnspecifiedDimension;
     NS_EXTRA_IVARS_END(NSSplitViewItem)
 }
 
-+ (instancetype) splitViewItemWithViewController: (NSViewController *) viewController;
++ (nonnull instancetype) splitViewItemWithViewController: (nonnull NSViewController *) viewController;
 // A collapsible item whose holding priority is NSLayoutPriorityDefaultLow + 10.
-+ (instancetype) sidebarWithViewController: (NSViewController *) viewController;
-+ (instancetype) contentListWithViewController: (NSViewController *) viewController;
++ (nonnull instancetype) sidebarWithViewController: (nonnull NSViewController *) viewController;
++ (nonnull instancetype) contentListWithViewController: (nonnull NSViewController *) viewController;
 // A collapsible item whose thickness is fixed at 270 (the documented macOS 14
 // inspector size) and whose holding priority is NSLayoutPriorityDefaultLow + 11.
-+ (instancetype) inspectorWithViewController: (NSViewController *) viewController;
++ (nonnull instancetype) inspectorWithViewController: (nonnull NSViewController *) viewController;
 
 @property(readonly) NSSplitViewItemBehavior behavior;
 
-@property(retain) NSViewController *viewController;
+@property (retain, nonnull) NSViewController *viewController;
 // The item's own state. The item's view sits in a wrapper view that is the arranged subview of the split view
 // (the controller adds the wrapper, not the view). Collapsing hides that wrapper and the split view lays out
 // without it; the item's view itself is not hidden, and hiding the item's view does not collapse the item.
@@ -102,12 +102,12 @@ APPKIT_EXPORT const CGFloat NSSplitViewItemUnspecifiedDimension;
 // view gets the rest. macOS 26.7.3 lets the view extend under them and gives it safe area insets instead.
 @property(nonatomic, copy) NSArray<NSSplitViewItemAccessoryViewController *> *topAlignedAccessoryViewControllers API_AVAILABLE(macos(26.0));
 @property(nonatomic, copy) NSArray<NSSplitViewItemAccessoryViewController *> *bottomAlignedAccessoryViewControllers API_AVAILABLE(macos(26.0));
-- (void) addTopAlignedAccessoryViewController: (NSSplitViewItemAccessoryViewController *) viewController API_AVAILABLE(macos(26.0));
-- (void) insertTopAlignedAccessoryViewController: (NSSplitViewItemAccessoryViewController *) viewController
+- (void) addTopAlignedAccessoryViewController: (nonnull NSSplitViewItemAccessoryViewController *) viewController API_AVAILABLE(macos(26.0));
+- (void) insertTopAlignedAccessoryViewController: (nonnull NSSplitViewItemAccessoryViewController *) viewController
                                          atIndex: (NSInteger) index API_AVAILABLE(macos(26.0));
 - (void) removeTopAlignedAccessoryViewControllerAtIndex: (NSInteger) index API_AVAILABLE(macos(26.0));
-- (void) addBottomAlignedAccessoryViewController: (NSSplitViewItemAccessoryViewController *) viewController API_AVAILABLE(macos(26.0));
-- (void) insertBottomAlignedAccessoryViewController: (NSSplitViewItemAccessoryViewController *) viewController
+- (void) addBottomAlignedAccessoryViewController: (nonnull NSSplitViewItemAccessoryViewController *) viewController API_AVAILABLE(macos(26.0));
+- (void) insertBottomAlignedAccessoryViewController: (nonnull NSSplitViewItemAccessoryViewController *) viewController
                                             atIndex: (NSInteger) index API_AVAILABLE(macos(26.0));
 - (void) removeBottomAlignedAccessoryViewControllerAtIndex: (NSInteger) index API_AVAILABLE(macos(26.0));
 

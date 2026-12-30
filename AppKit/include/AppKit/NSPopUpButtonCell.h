@@ -52,60 +52,54 @@ typedef NS_ENUM(NSUInteger, NSPopUpArrowPosition) {
 
 - initTextCell: (NSString *) string pullsDown: (BOOL) pullDown;
 
-- (NSPopUpArrowPosition) arrowPosition;
-- (BOOL) pullsDown;
-- (NSMenu *) menu;
-- (BOOL) autoenablesItems;
-- (NSRectEdge) preferredEdge;
-- (BOOL) usesItemFromMenu;
+@property (nonatomic) NSPopUpArrowPosition arrowPosition;
+@property (nonatomic) BOOL pullsDown;
+@property (nonatomic, retain, nullable) NSMenu *menu;
+@property (nonatomic) BOOL autoenablesItems;
+@property (nonatomic) NSRectEdge preferredEdge;
+@property (nonatomic) BOOL usesItemFromMenu;
 // Whether the selected item of a pop-up (not pull-down) menu is the one with the on state.
 @property BOOL altersStateOfSelectedItem;
 
-- (NSArray *) itemArray;
-- (NSInteger) numberOfItems;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSMenuItem *> *itemArray;
+@property (nonatomic, readonly) NSInteger numberOfItems;
 
-- (NSMenuItem *) itemAtIndex: (NSInteger) index;
-- (NSMenuItem *) itemWithTitle: (NSString *) title;
-- (NSMenuItem *) lastItem;
+- (nullable NSMenuItem *) itemAtIndex: (NSInteger) index;
+- (nullable NSMenuItem *) itemWithTitle: (nonnull NSString *) title;
+@property (nonatomic, readonly, retain, nullable) NSMenuItem *lastItem;
 
-- (NSInteger) indexOfItem: (NSMenuItem *) item;
-- (NSInteger) indexOfItemWithTitle: (NSString *) title;
+- (NSInteger) indexOfItem: (nonnull NSMenuItem *) item;
+- (NSInteger) indexOfItemWithTitle: (nonnull NSString *) title;
 - (NSInteger) indexOfItemWithTag: (NSInteger) tag;
 - (NSInteger) indexOfItemWithRepresentedObject: object;
 - (NSInteger) indexOfItemWithTarget: target andAction: (SEL) action;
 
-- (NSMenuItem *) selectedItem;
-- (NSString *) titleOfSelectedItem;
-- (NSInteger) indexOfSelectedItem;
+@property (nonatomic, readonly, retain, nullable) NSMenuItem *selectedItem;
+@property (nonatomic, readonly, copy, nullable) NSString *titleOfSelectedItem;
+@property (nonatomic, readonly) NSInteger indexOfSelectedItem;
 
-- (void) setArrowPosition: (NSPopUpArrowPosition) position;
-- (void) setPullsDown: (BOOL) flag;
-- (void) setMenu: (NSMenu *) menu;
-- (void) setAutoenablesItems: (BOOL) value;
-- (void) setPreferredEdge: (NSRectEdge) edge;
-- (void) setUsesItemFromMenu: (BOOL) flag;
 
-- (void) addItemWithTitle: (NSString *) title;
-- (void) addItemsWithTitles: (NSArray *) titles;
+- (void) addItemWithTitle: (nonnull NSString *) title;
+- (void) addItemsWithTitles: (nonnull NSArray<NSString *> *) titles;
 
 - (void) removeAllItems;
 - (void) removeItemAtIndex: (NSInteger) index;
-- (void) removeItemWithTitle: (NSString *) title;
+- (void) removeItemWithTitle: (nonnull NSString *) title;
 
-- (void) insertItemWithTitle: (NSString *) title atIndex: (NSInteger) index;
+- (void) insertItemWithTitle: (nonnull NSString *) title atIndex: (NSInteger) index;
 
-- (void) selectItem: (NSMenuItem *) item;
+- (void) selectItem: (nullable NSMenuItem *) item;
 - (void) selectItemAtIndex: (NSInteger) index;
-- (void) selectItemWithTitle: (NSString *) title;
+- (void) selectItemWithTitle: (nonnull NSString *) title;
 - (BOOL) selectItemWithTag: (NSInteger) tag;
 
-- (NSString *) itemTitleAtIndex: (NSInteger) index;
-- (NSArray *) itemTitles;
+- (nonnull NSString *) itemTitleAtIndex: (NSInteger) index;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSString *> *itemTitles;
 
 - (void) synchronizeTitleAndSelectedItem;
 
-- (void) attachPopUpWithFrame: (NSRect) cellFrame inView: (NSView *) controlView;
-- (void) performClickWithFrame: (NSRect) cellFrame inView: (NSView *) controlView;
+- (void) attachPopUpWithFrame: (NSRect) cellFrame inView: (nonnull NSView *) controlView;
+- (void) performClickWithFrame: (NSRect) cellFrame inView: (nonnull NSView *) controlView;
 - (void) dismissPopUp;
 
 @end

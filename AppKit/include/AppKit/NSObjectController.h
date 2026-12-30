@@ -40,38 +40,31 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
         BOOL _awokeFromNib;
     NS_EXTRA_IVARS_END(NSObjectController)
 }
-- (void) setContent: (id) content;
-- (id) content;
+@property (nonatomic, retain, nullable) id content;
 
-- (id) selection;
-- (NSArray *) selectedObjects;
+@property (nonatomic, readonly, retain, nonnull) id selection;
+@property (nonatomic, readonly, copy, nonnull) NSArray *selectedObjects;
 
 - initWithContent: (id) content;
 
-- (Class) objectClass;
-- (NSString *) entityName;
-- (NSPredicate *) fetchPredicate;
-- (NSManagedObjectContext *) managedObjectContext;
-- (BOOL) usesLazyFetching;
+@property (nonatomic, null_unspecified) Class objectClass;
+@property (nonatomic, copy, nullable) NSString *entityName;
+@property (nonatomic, retain, nullable) NSPredicate *fetchPredicate;
+@property (nonatomic, retain, nullable) NSManagedObjectContext *managedObjectContext;
+@property (nonatomic) BOOL usesLazyFetching;
 @property (getter=isEditable) BOOL editable;
-- (BOOL) automaticallyPreparesContent;
+@property (nonatomic) BOOL automaticallyPreparesContent;
 
-- (void) setObjectClass: (Class) objectClass;
-- (void) setEntityName: (NSString *) name;
-- (void) setFetchPredicate: (NSPredicate *) predicate;
-- (void) setManagedObjectContext: (NSManagedObjectContext *) context;
-- (void) setUsesLazyFetching: (BOOL) flag;
-- (void) setAutomaticallyPreparesContent: (BOOL) flag;
 
 //-(void)addObject:object;
 
 - newObject;
 
-- (BOOL) canAdd;
-- (BOOL) canRemove;
-- (void) add: (id) sender;
-- (void) fetch: (id) sender;
-- (void) remove: (id) sender;
+@property (nonatomic, readonly) BOOL canAdd;
+@property (nonatomic, readonly) BOOL canRemove;
+- (void) add: (nullable id) sender;
+- (void) fetch: (nullable id) sender;
+- (void) remove: (nullable id) sender;
 //-(void)removeObject:object;
 
 - (void) prepareContent;
@@ -81,7 +74,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
                     merge: (BOOL) merge
                     error: (NSError **) error;
 
-- (BOOL) validateUserInterfaceItem: (id<NSValidatedUserInterfaceItem>) item;
+- (BOOL) validateUserInterfaceItem: (nonnull id<NSValidatedUserInterfaceItem>) item;
 - (BOOL) validateMenuItem: (NSMenuItem *) menuItem;
 
 @end

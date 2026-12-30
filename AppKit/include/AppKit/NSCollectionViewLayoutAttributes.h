@@ -34,20 +34,20 @@
     NS_LEGACY_IVAR_PAD(_NSCollectionViewLayoutAttributesReserved, 215)
 }
 
-+ (instancetype) layoutAttributesForItemWithIndexPath: (NSIndexPath *) indexPath;
-+ (instancetype) layoutAttributesForInterItemGapBeforeIndexPath: (NSIndexPath *) indexPath;
-+ (instancetype) layoutAttributesForSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind) elementKind
-                                              withIndexPath: (NSIndexPath *) indexPath;
-+ (instancetype) layoutAttributesForDecorationViewOfKind: (NSCollectionViewDecorationElementKind) decorationViewKind
-                                           withIndexPath: (NSIndexPath *) indexPath;
++ (nonnull instancetype) layoutAttributesForItemWithIndexPath: (nonnull NSIndexPath *) indexPath;
++ (nonnull instancetype) layoutAttributesForInterItemGapBeforeIndexPath: (nonnull NSIndexPath *) indexPath;
++ (nonnull instancetype) layoutAttributesForSupplementaryViewOfKind: (nonnull NSCollectionViewSupplementaryElementKind) elementKind
+                                              withIndexPath: (nonnull NSIndexPath *) indexPath;
++ (nonnull instancetype) layoutAttributesForDecorationViewOfKind: (nonnull NSCollectionViewDecorationElementKind) decorationViewKind
+                                           withIndexPath: (nonnull NSIndexPath *) indexPath;
 
 @property NSRect frame;
 @property NSSize size;
 @property CGFloat alpha;
 @property NSInteger zIndex;
 @property(getter=isHidden) BOOL hidden;
-@property(strong) NSIndexPath *indexPath;
+@property (strong, nullable) NSIndexPath *indexPath;
 @property(readonly) NSCollectionElementCategory representedElementCategory;
-@property(readonly) NSString *representedElementKind;
+@property (readonly, nullable) NSString *representedElementKind;
 
 @end

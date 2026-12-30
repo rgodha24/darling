@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSView.h>
 
+@class NSView;
+
 @class NSFont;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -65,17 +67,16 @@ typedef NS_ENUM(NSUInteger, NSBoxType) {
 @property(nonatomic) NSBorderType borderType;
 @property(nonatomic, copy) NSString *title;
 @property(nonatomic, retain) NSFont *titleFont;
-- (null_unspecified id) contentView;
+@property (nonatomic, retain, nullable) NSView *contentView;
 @property(nonatomic) NSSize contentViewMargins;
 @property(nonatomic) NSTitlePosition titlePosition;
 @property(nonatomic, getter=isTransparent) BOOL transparent;
 
-- (void) setContentView: (nullable __kindof NSView *) view;
 - (void) setTitleWithMnemonic: (null_unspecified NSString *) value;
 
-- (NSRect) titleRect;
-- (NSRect) borderRect;
-- (id) titleCell;
+@property (nonatomic, readonly) NSRect titleRect;
+@property (nonatomic, readonly) NSRect borderRect;
+@property (nonatomic, readonly, retain) id titleCell;
 
 - (void) setFrameFromContentFrame: (NSRect) content;
 - (void) sizeToFit;

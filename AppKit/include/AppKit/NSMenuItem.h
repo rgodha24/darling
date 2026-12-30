@@ -90,7 +90,7 @@ NS_ASSUME_NONNULL_BEGIN
                         action: (nullable SEL) action
                  keyEquivalent: (NSString *) keyEquivalent;
 
-- (nullable NSMenu *) menu;
+@property (nonatomic, readonly, retain, nullable) NSMenu *menu;
 // The item whose submenu holds this item, nil for an item of a top-level menu.
 @property(nullable, readonly, nonatomic) NSMenuItem *parentItem;
 @property(nonatomic, copy) NSString *title;
@@ -99,7 +99,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (null_unspecified NSString *) mnemonic;
 @property(nonatomic) NSUInteger mnemonicLocation;
 @property(nullable, weak) id target;
-@property(nonatomic) SEL action;
+@property (nonatomic, nullable) SEL action;
 @property(nonatomic) NSInteger indentationLevel;
 @property(nonatomic) NSInteger tag;
 @property(nonatomic) NSControlStateValue state;

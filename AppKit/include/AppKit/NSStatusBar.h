@@ -31,7 +31,7 @@ static const CGFloat NSSquareStatusItemLength = -2;
     NSMutableArray *_statusItems;
     NS_LEGACY_IVAR_PAD(_NSStatusBarReserved, 12)
 }
-@property (class, readonly, strong, nonnull) NSStatusBar *systemStatusBar;
+@property (class, readonly, strong) NSStatusBar *systemStatusBar;
 
 @property (readonly, getter=isVertical) BOOL vertical;
 - (void) removeStatusItem: (NSStatusItem *) item;

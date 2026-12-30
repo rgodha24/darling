@@ -19,6 +19,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSController.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+#import <Foundation/NSDictionary.h>
+
 @class NSUserDefaults, NSDictionary;
 
 @interface NSUserDefaultsController : NSController {
@@ -34,16 +36,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - initWithDefaults: (NSUserDefaults *) defaults
         initialValues: (NSDictionary *) values;
 
-- (NSUserDefaults *) defaults;
-- (NSDictionary *) initialValues;
-- (BOOL) appliesImmediately;
+@property (nonatomic, readonly, retain, nonnull) NSUserDefaults *defaults;
+@property (nonatomic, copy, nullable) NSDictionary<NSString *, id> *initialValues;
+@property (nonatomic) BOOL appliesImmediately;
 
-- (void) setInitialValues: (NSDictionary *) values;
-- (void) setAppliesImmediately: (BOOL) flag;
 
 - values;
 
-- (BOOL) hasUnappliedChanges;
+@property (nonatomic, readonly) BOOL hasUnappliedChanges;
 
 - (void) save: sender;
 - (void) revert: sender;

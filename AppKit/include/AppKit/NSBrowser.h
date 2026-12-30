@@ -20,9 +20,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSControl.h>
 
+@class NSCell;
+
 @class NSMatrix, NSScroller;
 
-APPKIT_EXPORT NSString *const NSBrowserColumnConfigurationDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSBrowserColumnConfigurationDidChangeNotification;
 
 typedef NS_ENUM(NSUInteger, NSBrowserColumnResizingType) {
     NSBrowserNoColumnResizing = 0,
@@ -86,8 +88,8 @@ typedef NS_ENUM(NSUInteger, NSBrowserDropOperation) {
 }
 
 - delegate;
-@property(nonatomic, retain) NSColor *backgroundColor;
-@property(nonatomic) SEL doubleAction;
+@property (nonatomic, retain, nonnull) NSColor *backgroundColor;
+@property (nonatomic, nullable) SEL doubleAction;
 @property(nonatomic) Class matrixClass;
 @property(nonatomic) NSInteger maxVisibleColumns;
 @property(nonatomic) BOOL hasHorizontalScroller;
@@ -102,48 +104,47 @@ typedef NS_ENUM(NSUInteger, NSBrowserDropOperation) {
 @property(nonatomic) BOOL reusesColumns;
 
 @property(nonatomic) NSInteger lastColumn;
-- (NSInteger) lastVisibleColumn;
-- (NSInteger) firstVisibleColumn;
+@property (nonatomic, readonly) NSInteger lastVisibleColumn;
+@property (nonatomic, readonly) NSInteger firstVisibleColumn;
 
-- (NSMatrix *) matrixInColumn: (NSInteger) column;
-- (NSInteger) columnOfMatrix: (NSMatrix *) matrix;
-- (NSString *) titleOfColumn: (NSInteger) column;
+- (nullable NSMatrix *) matrixInColumn: (NSInteger) column;
+- (NSInteger) columnOfMatrix: (nonnull NSMatrix *) matrix;
+- (nullable NSString *) titleOfColumn: (NSInteger) column;
 
-- (NSArray *) selectedCells;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSCell *> *selectedCells;
 - selectedCell;
 - selectedCellInColumn: (NSInteger) column;
-- (NSInteger) selectedColumn;
+@property (nonatomic, readonly) NSInteger selectedColumn;
 - (NSInteger) selectedRowInColumn: (NSInteger) column;
-- (NSInteger) clickedColumn;
-- (NSInteger) clickedRow;
-- (CGFloat) minColumnWidth;
-- (void) setMinColumnWidth: (CGFloat) columnWidth;
+@property (nonatomic, readonly) NSInteger clickedColumn;
+@property (nonatomic, readonly) NSInteger clickedRow;
+@property (nonatomic) CGFloat minColumnWidth;
 - (CGFloat) defaultColumnWidth;
 - (void) setDefaultColumnWidth: (CGFloat) columnWidth;
 @property(nonatomic) BOOL autohidesScroller;
 @property(nonatomic) BOOL prefersAllColumnUserResizing;
 @property(nonatomic) CGFloat rowHeight;
-@property(nullable, nonatomic, copy) NSString *columnsAutosaveName;
+@property (nonatomic, copy, nonnull) NSString *columnsAutosaveName;
 @property(nonatomic) NSBrowserColumnResizingType columnResizingType;
 
 - (nullable id) itemAtRow: (NSInteger) row inColumn: (NSInteger) column;
 - (nullable id) parentForItemsInColumn: (NSInteger) column;
 
-- (CGFloat) titleHeight;
+@property (nonatomic, readonly) CGFloat titleHeight;
 - (NSRect) titleFrameOfColumn: (NSInteger) column;
 - (NSRect) frameOfColumn: (NSInteger) column;
 - (NSRect) frameOfInsideOfColumn: (NSInteger) column;
 
 - (void) setDelegate: delegate;
-- (void) setCellClass: (Class) aClass;
-@property(nonatomic, retain) id cellPrototype;
+- (void) setCellClass: (nonnull Class) aClass;
+@property (nonatomic, retain, null_unspecified) id cellPrototype;
 
-- (void) setTitle: (NSString *) title ofColumn: (NSInteger) column;
+- (void) setTitle: (nonnull NSString *) title ofColumn: (NSInteger) column;
 
 - (void) selectRow: (NSInteger) row inColumn: (NSInteger) column;
-- (NSIndexSet *) selectedRowIndexesInColumn: (NSInteger) column API_AVAILABLE(macos(10.6));
-- (void) selectRowIndexes: (NSIndexSet *) indexes inColumn: (NSInteger) column API_AVAILABLE(macos(10.6));
-- (void) setPath: (NSString *) path;
+- (nullable NSIndexSet *) selectedRowIndexesInColumn: (NSInteger) column API_AVAILABLE(macos(10.6));
+- (void) selectRowIndexes: (nonnull NSIndexSet *) indexes inColumn: (NSInteger) column API_AVAILABLE(macos(10.6));
+- (void) setPath: (nonnull NSString *) path;
 
 - (BOOL) sendAction;
 - (void) doClick: sender;
@@ -167,27 +168,27 @@ typedef NS_ENUM(NSUInteger, NSBrowserDropOperation) {
 @end
 
 @protocol NSBrowserDelegate <NSObject>
-- (BOOL) browser: (NSBrowser *) browser isColumnValid: (NSInteger) column;
+- (BOOL) browser: (nonnull NSBrowser *) browser isColumnValid: (NSInteger) column;
 
-- (NSInteger) browser: (NSBrowser *) browser
+- (NSInteger) browser: (nonnull NSBrowser *) browser
         numberOfRowsInColumn: (NSInteger) column;
-- (void) browser: (NSBrowser *) browser
+- (void) browser: (nonnull NSBrowser *) browser
         createRowsForColumn: (NSInteger) column
-                   inMatrix: (NSMatrix *) matrix;
+                   inMatrix: (nonnull NSMatrix *) matrix;
 
-- (BOOL) browser: (NSBrowser *) browser
+- (BOOL) browser: (nonnull NSBrowser *) browser
         selectRow: (NSInteger) row
          inColumn: (NSInteger) column;
-- (BOOL) browser: (NSBrowser *) browser
-        selectCellWithString: (NSString *) title
+- (BOOL) browser: (nonnull NSBrowser *) browser
+        selectCellWithString: (nonnull NSString *) title
                     inColumn: (NSInteger) column;
 
-- (NSString *) browser: (NSBrowser *) browser titleOfColumn: (NSInteger) column;
+- (nullable NSString *) browser: (nonnull NSBrowser *) browser titleOfColumn: (NSInteger) column;
 
-- (void) browserWillScroll: (NSBrowser *) browser;
-- (void) browserDidScroll: (NSBrowser *) browser;
+- (void) browserWillScroll: (nonnull NSBrowser *) browser;
+- (void) browserDidScroll: (nonnull NSBrowser *) browser;
 
-- (void) browserColumnConfigurationDidChange: (NSNotification *) notification;
+- (void) browserColumnConfigurationDidChange: (nonnull NSNotification *) notification;
 
 - (void) browser: (NSBrowser *) browser
         willDisplayCell: cell
@@ -195,14 +196,14 @@ typedef NS_ENUM(NSUInteger, NSBrowserDropOperation) {
                  column: (NSInteger) column;
 
 @optional
-- (nullable id) rootItemForBrowser: (NSBrowser *) browser;
-- (NSInteger) browser: (NSBrowser *) browser
+- (nullable id) rootItemForBrowser: (nonnull NSBrowser *) browser;
+- (NSInteger) browser: (nonnull NSBrowser *) browser
         numberOfChildrenOfItem: (nullable id) item;
-- (id) browser: (NSBrowser *) browser
+- (nonnull id) browser: (nonnull NSBrowser *) browser
          child: (NSInteger) index
         ofItem: (nullable id) item;
-- (BOOL) browser: (NSBrowser *) browser isLeafItem: (id) item;
-- (nullable id) browser: (NSBrowser *) browser
-        objectValueForItem: (id) item;
+- (BOOL) browser: (nonnull NSBrowser *) browser isLeafItem: (nullable id) item;
+- (nullable id) browser: (nonnull NSBrowser *) browser
+        objectValueForItem: (nullable id) item;
 
 @end

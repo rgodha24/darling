@@ -35,8 +35,8 @@ APPKIT_EXPORT NSString *const NSTextContentStorageUnsupportedAttributeAddedNotif
     BOOL _includesTextListMarkers;
 }
 
-@property(readonly, copy) NSArray *textLayoutManagers;
-@property(assign) NSTextLayoutManager *primaryTextLayoutManager;
+@property (readonly, copy, nonnull) NSArray<NSTextLayoutManager *> *textLayoutManagers;
+@property (assign, nullable) NSTextLayoutManager *primaryTextLayoutManager;
 @property BOOL automaticallySynchronizesTextLayoutManagers;
 @property BOOL automaticallySynchronizesToBackingStore;
 @property(readonly) BOOL hasEditingTransaction;
@@ -44,8 +44,8 @@ APPKIT_EXPORT NSString *const NSTextContentStorageUnsupportedAttributeAddedNotif
 // Stored only: there are no text list elements.
 @property BOOL includesTextListMarkers;
 
-- (void) addTextLayoutManager: (NSTextLayoutManager *) textLayoutManager;
-- (void) removeTextLayoutManager: (NSTextLayoutManager *) textLayoutManager;
+- (void) addTextLayoutManager: (nonnull NSTextLayoutManager *) textLayoutManager;
+- (void) removeTextLayoutManager: (nonnull NSTextLayoutManager *) textLayoutManager;
 
 - (id<NSTextLocation>) locationFromLocation: (id<NSTextLocation>) location
                                  withOffset: (NSInteger) offset;
@@ -63,6 +63,6 @@ APPKIT_EXPORT NSString *const NSTextContentStorageUnsupportedAttributeAddedNotif
 }
 
 @property(retain) NSTextStorage *textStorage;
-@property(copy) NSAttributedString *attributedString;
+@property (copy, nullable) NSAttributedString *attributedString;
 
 @end

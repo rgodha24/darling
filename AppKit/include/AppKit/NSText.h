@@ -97,9 +97,9 @@ typedef NS_ENUM(NSInteger, NSWritingDirection) {
 };
 #endif // !__NSWRITING_DIRECTION_SHARED_SECTION__
 
-APPKIT_EXPORT NSString *const NSTextDidBeginEditingNotification;
-APPKIT_EXPORT NSString *const NSTextDidEndEditingNotification;
-APPKIT_EXPORT NSString *const NSTextDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSTextDidBeginEditingNotification;
+APPKIT_EXPORT NSNotificationName const NSTextDidEndEditingNotification;
+APPKIT_EXPORT NSNotificationName const NSTextDidChangeNotification;
 
 typedef NS_ENUM(NSInteger, NSTextMovement) {
     NSTextMovementReturn = 0x10,
@@ -123,7 +123,7 @@ typedef NS_ENUM(NSInteger, NSTextMovement) {
 - (nullable instancetype) initWithCoder: (NSCoder *) coder;
 - (instancetype) initWithFrame: (NSRect) frameRect;
 
-- (null_unspecified id) delegate;
+@property (nonatomic, assign, nullable) id<NSTextDelegate> delegate;
 @property(nonatomic, copy) NSString *string;
 - (nullable NSData *) RTFFromRange: (NSRange) range;
 - (nullable NSData *) RTFDFromRange: (NSRange) range;
@@ -150,7 +150,6 @@ typedef NS_ENUM(NSInteger, NSTextMovement) {
 
 @property(nonatomic) NSRange selectedRange;
 
-- (void) setDelegate: (null_unspecified id) delegate;
 
 - (void) replaceCharactersInRange: (NSRange) range
                        withString: (NSString *) string;

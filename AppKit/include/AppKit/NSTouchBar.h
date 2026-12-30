@@ -38,20 +38,20 @@ typedef NSString *NSTouchBarCustomizationIdentifier;
     NS_LEGACY_IVAR_PAD(_NSTouchBarReserved, 20)
 }
 
-@property(assign) id<NSTouchBarDelegate> delegate;
-@property(copy) NSArray *defaultItemIdentifiers;
-@property(copy) NSTouchBarCustomizationIdentifier customizationIdentifier;
-@property(nonatomic, copy) NSArray *customizationAllowedItemIdentifiers;
-@property(copy) NSArray *customizationRequiredItemIdentifiers;
+@property (assign, nullable) id<NSTouchBarDelegate> delegate;
+@property (copy, nonnull) NSArray<NSTouchBarItemIdentifier> *defaultItemIdentifiers;
+@property (copy, nullable) NSTouchBarCustomizationIdentifier customizationIdentifier;
+@property (nonatomic, copy, nonnull) NSArray<NSTouchBarItemIdentifier> *customizationAllowedItemIdentifiers;
+@property (copy, nonnull) NSArray<NSTouchBarItemIdentifier> *customizationRequiredItemIdentifiers;
 @property(copy, nullable) NSTouchBarItemIdentifier principalItemIdentifier;
-@property(readonly, copy) NSArray *itemIdentifiers;
+@property (readonly, copy, nonnull) NSArray<NSTouchBarItemIdentifier> *itemIdentifiers;
 
-- (NSTouchBarItem *) itemForIdentifier: (NSTouchBarItemIdentifier) identifier;
+- (nullable NSTouchBarItem *) itemForIdentifier: (nonnull NSTouchBarItemIdentifier) identifier;
 
 @end
 
 @protocol NSTouchBarDelegate <NSObject>
 @optional
-- (NSTouchBarItem *) touchBar: (NSTouchBar *) touchBar
-        makeItemForIdentifier: (NSTouchBarItemIdentifier) identifier;
+- (nullable NSTouchBarItem *) touchBar: (nonnull NSTouchBar *) touchBar
+        makeItemForIdentifier: (nonnull NSTouchBarItemIdentifier) identifier;
 @end

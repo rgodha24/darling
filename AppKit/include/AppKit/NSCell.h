@@ -28,6 +28,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSNotification.h>
 #import <AppKit/NSAccessibilityProtocols.h>
 
+@class NSFormatter;
+
 @class NSBezierPath, NSFont, NSImage, NSView;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -198,9 +200,9 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 #pragma mark -
 #pragma mark Class Methods
 
-+ (NSFocusRingType) defaultFocusRingType;
-+ (nullable NSMenu *) defaultMenu;
-+ (BOOL) prefersTrackingUntilMouseUp;
+@property (class, nonatomic, readonly) NSFocusRingType defaultFocusRingType;
+@property (class, nonatomic, readonly, retain, nullable) NSMenu *defaultMenu;
+@property (class, nonatomic, readonly) BOOL prefersTrackingUntilMouseUp;
 
 #pragma mark -
 
@@ -211,11 +213,11 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 @property(nonatomic) NSCellType type;
 @property NSControlStateValue state;
 
-- (nullable id) target;
+@property (nonatomic, assign, nullable) id target;
 @property(nullable, nonatomic) SEL action;
 @property(nonatomic) NSInteger tag;
 @property(nonatomic) NSInteger entryType;
-@property(null_unspecified, nonatomic, retain) id formatter;
+@property (nonatomic, retain, nullable) NSFormatter *formatter;
 @property (nullable, retain) NSFont *font;
 @property(nullable, nonatomic, retain) NSImage *image;
 @property(nonatomic) NSTextAlignment alignment;
@@ -224,7 +226,7 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 @property NSWritingDirection baseWritingDirection;
 @property(nonatomic) BOOL wraps;
 @property(nonatomic, copy) NSString *title;
-- (NSInteger) sendActionOn: (NSInteger) mask;
+- (NSInteger) sendActionOn: (NSEventMask) mask;
 
 @property(nonatomic, getter=isEnabled) BOOL enabled;
 @property(nonatomic, getter=isEditable) BOOL editable;
@@ -237,8 +239,8 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 @property(nonatomic) BOOL refusesFirstResponder;
 @property(nonatomic, getter=isHighlighted) BOOL highlighted;
 
-- (BOOL) hasValidObjectValue;
-- (nullable id) objectValue;
+@property (nonatomic, readonly) BOOL hasValidObjectValue;
+@property (nonatomic, retain, nullable) id objectValue;
 @property(nonatomic, copy) NSString *stringValue;
 @property(nonatomic) int intValue;
 @property(nonatomic) float floatValue;
@@ -261,22 +263,20 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 @property(nonatomic) NSBackgroundStyle backgroundStyle;
 
 // The background style the cell draws its interior for (read-only).
-- (NSBackgroundStyle) interiorBackgroundStyle;
+@property (nonatomic, readonly) NSBackgroundStyle interiorBackgroundStyle;
 
 
-- (NSControlStateValue) nextState;
+@property (nonatomic, readonly) NSControlStateValue nextState;
 - (void) setNextState;
 @property(nonatomic) BOOL allowsMixedState;
 @property(nonatomic) BOOL allowsEditingTextAttributes;
 
-- (void) setTarget: (nullable id) target;
 
 
 - (void) setFloatingPointFormat: (BOOL) fpp
                            left: (NSUInteger) left
                           right: (NSUInteger) right;
 
-- (void) setObjectValue: (null_unspecified id<NSCopying>) value;
 
 - (void) takeObjectValueFrom: (nullable id) sender;
 - (void) takeStringValueFrom: (nullable id) sender;
@@ -285,7 +285,7 @@ APPKIT_EXPORT NSNotificationName NSControlTintDidChangeNotification;
 - (void) takeDoubleValueFrom: (nullable id) sender;
 - (void) takeIntegerValueFrom: (nullable id) sender;
 
-- (NSSize) cellSize;
+@property (nonatomic, readonly) NSSize cellSize;
 - (NSSize) cellSizeForBounds: (NSRect) rect;
 
 - (NSRect) imageRectForBounds: (NSRect) rect;

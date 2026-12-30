@@ -19,6 +19,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSObjectController.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@class NSSortDescriptor;
+
 @class NSIndexPath, NSTreeNode;
 
 @interface NSTreeController : NSObjectController <NSCoding, NSCopying> {
@@ -35,35 +37,27 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSTreeControllerReserved, 20)
 }
 
-- (NSString *) childrenKeyPath;
-- (NSString *) countKeyPath;
-- (NSString *) leafKeyPath;
-- (NSArray *) sortDescriptors;
-- (BOOL) avoidsEmptySelection;
-- (BOOL) preservesSelection;
-- (BOOL) selectsInsertedObjects;
-- (BOOL) alwaysUsesMultipleValuesMarker;
+@property (nonatomic, copy, nullable) NSString *childrenKeyPath;
+@property (nonatomic, copy, nullable) NSString *countKeyPath;
+@property (nonatomic, copy, nullable) NSString *leafKeyPath;
+@property (nonatomic, copy, nonnull) NSArray<NSSortDescriptor *> *sortDescriptors;
+@property (nonatomic) BOOL avoidsEmptySelection;
+@property (nonatomic) BOOL preservesSelection;
+@property (nonatomic) BOOL selectsInsertedObjects;
+@property (nonatomic) BOOL alwaysUsesMultipleValuesMarker;
 
-- (void) setChildrenKeyPath: (NSString *) keyPath;
-- (void) setCountKeyPath: (NSString *) keyPath;
-- (void) setLeafKeyPath: (NSString *) keyPath;
-- (void) setSortDescriptors: (NSArray *) descriptors;
-- (void) setAvoidsEmptySelection: (BOOL) flag;
-- (void) setPreservesSelection: (BOOL) flag;
-- (void) setSelectsInsertedObjects: (BOOL) flag;
-- (void) setAlwaysUsesMultipleValuesMarker: (BOOL) flag;
 
 // A proxy root node: its childNodes are NSTreeNodes for the content objects.
-- (id) arrangedObjects;
+@property (nonatomic, readonly, retain, nonnull) NSTreeNode *arrangedObjects;
 - (void) rearrangeObjects;
 
-- (NSArray *) selectedObjects;
-- (NSArray *) selectedNodes;
-- (NSIndexPath *) selectionIndexPath;
-- (NSArray *) selectionIndexPaths;
-- (BOOL) setSelectionIndexPath: (NSIndexPath *) indexPath;
-- (BOOL) setSelectionIndexPaths: (NSArray *) indexPaths;
-- (BOOL) addSelectionIndexPaths: (NSArray *) indexPaths;
-- (BOOL) removeSelectionIndexPaths: (NSArray *) indexPaths;
+@property (nonatomic, readonly, copy, nonnull) NSArray *selectedObjects;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSTreeNode *> *selectedNodes;
+@property (nonatomic, readonly, retain, nullable) NSIndexPath *selectionIndexPath;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSIndexPath *> *selectionIndexPaths;
+- (BOOL) setSelectionIndexPath: (nullable NSIndexPath *) indexPath;
+- (BOOL) setSelectionIndexPaths: (nonnull NSArray<NSIndexPath *> *) indexPaths;
+- (BOOL) addSelectionIndexPaths: (nonnull NSArray<NSIndexPath *> *) indexPaths;
+- (BOOL) removeSelectionIndexPaths: (nonnull NSArray<NSIndexPath *> *) indexPaths;
 
 @end

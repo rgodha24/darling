@@ -19,6 +19,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/Foundation.h>
 
+#import <AppKit/NSPasteboard.h>
+
 @class NSPasteboard, NSWindow, NSImage, NSView, NSDraggingItem, NSDraggingSession, NSDictionary, NSArray, NSURL;
 
 typedef NS_OPTIONS(NSUInteger, NSDragOperation) {
@@ -64,16 +66,16 @@ typedef NS_OPTIONS(NSUInteger, NSSpringLoadingOptions) {
 };
 
 @protocol NSDraggingInfo <NSObject>
-- (NSPasteboard *) draggingPasteboard;
-- (NSDragOperation) draggingSourceOperationMask;
-- (NSPoint) draggingLocation;
-- (NSImage *) draggedImage;
-- (NSPoint) draggedImageLocation;
-- (NSWindow *) draggingDestinationWindow;
-- (id) draggingSource;
+@property (nonatomic, readonly, retain, nonnull) NSPasteboard *draggingPasteboard;
+@property (nonatomic, readonly) NSDragOperation draggingSourceOperationMask;
+@property (nonatomic, readonly) NSPoint draggingLocation;
+@property (nonatomic, readonly, retain, nullable) NSImage *draggedImage;
+@property (nonatomic, readonly) NSPoint draggedImageLocation;
+@property (nonatomic, readonly, retain, nullable) NSWindow *draggingDestinationWindow;
+@property (nonatomic, readonly, retain, nullable) id draggingSource;
 - (void) slideDraggedImageTo: (NSPoint) point;
-- (NSInteger) draggingSequenceNumber;
-- (NSArray *) namesOfPromisedFilesDroppedAtDestination: (NSURL *) destination;
+@property (nonatomic, readonly) NSInteger draggingSequenceNumber;
+- (nullable NSArray<NSString *> *) namesOfPromisedFilesDroppedAtDestination: (nonnull NSURL *) destination;
 
 // What a destination sees of the items, and may change for the rest of the drag
 @property NSDraggingFormation draggingFormation;
@@ -81,9 +83,9 @@ typedef NS_OPTIONS(NSUInteger, NSSpringLoadingOptions) {
 @property NSInteger numberOfValidItemsForDrop;
 #if __BLOCKS__
 - (void) enumerateDraggingItemsWithOptions: (NSDraggingItemEnumerationOptions) enumOpts
-                                   forView: (NSView *) view
-                                   classes: (NSArray<Class> *) classArray
-                             searchOptions: (NSDictionary *) searchOptions
+                                   forView: (nullable NSView *) view
+                                   classes: (nonnull NSArray<Class> *) classArray
+                             searchOptions: (nonnull NSDictionary<NSPasteboardReadingOptionKey, id> *) searchOptions
                                 usingBlock: (void (^)(NSDraggingItem *draggingItem, NSInteger idx, BOOL *stop)) block;
 #endif /* __BLOCKS__ */
 @property(readonly) NSSpringLoadingHighlight springLoadingHighlight;
@@ -92,28 +94,28 @@ typedef NS_OPTIONS(NSUInteger, NSSpringLoadingOptions) {
 
 @protocol NSDraggingDestination <NSObject>
 @optional
-- (BOOL) prepareForDragOperation: (id<NSDraggingInfo>) sender;
-- (BOOL) performDragOperation: (id<NSDraggingInfo>) sender;
-- (void) concludeDragOperation: (id<NSDraggingInfo>) sender;
+- (BOOL) prepareForDragOperation: (nonnull id<NSDraggingInfo>) sender;
+- (BOOL) performDragOperation: (nonnull id<NSDraggingInfo>) sender;
+- (void) concludeDragOperation: (nullable id<NSDraggingInfo>) sender;
 
-- (NSDragOperation) draggingEntered: (id<NSDraggingInfo>) sender;
-- (void) draggingExited: (id<NSDraggingInfo>) sender;
-- (NSDragOperation) draggingUpdated: (id<NSDraggingInfo>) sender;
-- (void) draggingEnded: (id<NSDraggingInfo>) sender;
+- (NSDragOperation) draggingEntered: (nonnull id<NSDraggingInfo>) sender;
+- (void) draggingExited: (nullable id<NSDraggingInfo>) sender;
+- (NSDragOperation) draggingUpdated: (nonnull id<NSDraggingInfo>) sender;
+- (void) draggingEnded: (nonnull id<NSDraggingInfo>) sender;
 
 - (BOOL) wantsPeriodicDraggingUpdates;
 @end
 
 @protocol NSDraggingSource <NSObject>
-- (NSDragOperation) draggingSession: (NSDraggingSession *) session
+- (NSDragOperation) draggingSession: (nonnull NSDraggingSession *) session
     sourceOperationMaskForDraggingContext: (NSDraggingContext) context;
 @optional
-- (void) draggingSession: (NSDraggingSession *) session willBeginAtPoint: (NSPoint) screenPoint;
-- (void) draggingSession: (NSDraggingSession *) session movedToPoint: (NSPoint) screenPoint;
-- (void) draggingSession: (NSDraggingSession *) session
+- (void) draggingSession: (nonnull NSDraggingSession *) session willBeginAtPoint: (NSPoint) screenPoint;
+- (void) draggingSession: (nonnull NSDraggingSession *) session movedToPoint: (NSPoint) screenPoint;
+- (void) draggingSession: (nonnull NSDraggingSession *) session
             endedAtPoint: (NSPoint) screenPoint
                operation: (NSDragOperation) operation;
-- (BOOL) ignoreModifierKeysForDraggingSession: (NSDraggingSession *) session;
+- (BOOL) ignoreModifierKeysForDraggingSession: (nonnull NSDraggingSession *) session;
 @end
 
 // The source methods of -dragImage:at:offset:event:pasteboard:source:slideBack:, which came before

@@ -22,7 +22,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <AppKit/AppKitExport.h>
 
-APPKIT_EXPORT NSString *const NSTextInputContextKeyboardSelectionDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSTextInputContextKeyboardSelectionDidChangeNotification;
+
+#import <Foundation/NSArray.h>
 
 typedef NSString *NSTextInputSourceIdentifier;
 
@@ -37,22 +39,21 @@ typedef NSString *NSTextInputSourceIdentifier;
 }
 
 // The context of the key window's first responder, or nil.
-+ (NSTextInputContext *) currentInputContext;
-+ (NSString *) localizedNameForInputSource: (NSTextInputSourceIdentifier) inputSourceIdentifier;
+@property (class, nonatomic, readonly, retain, nullable) NSTextInputContext *currentInputContext;
++ (nullable NSString *) localizedNameForInputSource: (nonnull NSTextInputSourceIdentifier) inputSourceIdentifier;
 // Not in the public headers (GUESS from one application's use: it sends hasPrefix: to the result, so a string). There is one
 // input source here, so this answers the user's current locale identifier.
 + (NSString *) localeForInputSource: (NSTextInputSourceIdentifier) inputSourceIdentifier;
-- (instancetype) initWithClient: (id<NSTextInputClient>) client;
-@property(readonly) id<NSTextInputClient> client;
+- (nonnull instancetype) initWithClient: (nonnull id<NSTextInputClient>) client;
+@property (readonly, nonnull) id<NSTextInputClient> client;
 
-- (BOOL) handleEvent: (NSEvent *) event;
+- (BOOL) handleEvent: (nonnull NSEvent *) event;
 - (void) activate;
 - (void) deactivate;
 - (void) discardMarkedText;
 - (void) invalidateCharacterCoordinates;
-- (NSTextInputSourceIdentifier) selectedKeyboardInputSource;
-- (void) setSelectedKeyboardInputSource: (NSTextInputSourceIdentifier) inputSourceIdentifier;
-- (NSArray *) keyboardInputSources;
+@property (nonatomic, nullable) NSTextInputSourceIdentifier selectedKeyboardInputSource;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSTextInputSourceIdentifier> *keyboardInputSources;
 // The locales of the input sources allowed while the context is active; nil, the default, allows all.
 // Stored only: the input source is the host's, and it is not switched or filtered by locale here.
 @property(copy) NSArray<NSString *> *allowedInputSourceLocales;

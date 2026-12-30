@@ -76,11 +76,11 @@ typedef uint32_t NSOpenGLPixelFormatAttribute;
     NS_LEGACY_IVAR_PAD(_NSOpenGLPixelFormatReserved, 12)
 }
 
-- (instancetype) initWithAttributes:
+- (nullable instancetype) initWithAttributes:
         (const NSOpenGLPixelFormatAttribute *) attributes;
 
 @property(readonly, nullable) CGLPixelFormatObj CGLPixelFormatObj;
-- (GLint) numberOfVirtualScreens;
+@property (nonatomic, readonly) GLint numberOfVirtualScreens;
 
 - (void) getValues: (GLint *) values
             forAttribute: (NSOpenGLPixelFormatAttribute) attribute

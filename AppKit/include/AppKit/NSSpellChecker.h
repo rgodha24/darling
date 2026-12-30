@@ -23,18 +23,18 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSTextCheckingResult.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+@class NSTextCheckingResult;
+
 @class NSView, NSMenu, NSViewController, NSPanel, NSMutableDictionary,
         NSMutableSet;
 
-APPKIT_EXPORT NSString
-        *const NSSpellCheckerDidChangeAutomaticTextReplacementNotification;
-APPKIT_EXPORT NSString *const NSSpellCheckerDidChangeAutomaticTextCompletionNotification;
-APPKIT_EXPORT NSString
-        *const NSSpellCheckerDidChangeAutomaticSpellingCorrectionNotification;
-APPKIT_EXPORT NSString
-        *const NSSpellCheckerDidChangeAutomaticQuoteSubstitutionNotification;
-APPKIT_EXPORT NSString
-        *const NSSpellCheckerDidChangeAutomaticDashSubstitutionNotification;
+APPKIT_EXPORT NSNotificationName const NSSpellCheckerDidChangeAutomaticTextReplacementNotification;
+APPKIT_EXPORT NSNotificationName const NSSpellCheckerDidChangeAutomaticTextCompletionNotification;
+APPKIT_EXPORT NSNotificationName const NSSpellCheckerDidChangeAutomaticSpellingCorrectionNotification;
+APPKIT_EXPORT NSNotificationName const NSSpellCheckerDidChangeAutomaticQuoteSubstitutionNotification;
+APPKIT_EXPORT NSNotificationName const NSSpellCheckerDidChangeAutomaticDashSubstitutionNotification;
 
 typedef NSString *NSTextCheckingOptionKey NS_TYPED_ENUM;
 APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingOrthographyKey;
@@ -81,85 +81,83 @@ typedef NS_ENUM(NSInteger, NSCorrectionResponse) {
 #pragma mark Getting the Spell Checker
 
 @property(class, readonly, retain, nonnull) NSSpellChecker *sharedSpellChecker;
-+ (BOOL) sharedSpellCheckerExists;
+@property (class, nonatomic, readonly) BOOL sharedSpellCheckerExists;
 
 #pragma mark -
 #pragma mark Configuring Spell Checkers Languages
 
 @property(nonnull, readonly, copy) NSArray<NSString *> *availableLanguages;
-- (NSArray *) userPreferredLanguages;
-- (BOOL) automaticallyIdentifiesLanguages;
-- (void) setAutomaticallyIdentifiesLanguages: (BOOL) flag;
-- (NSString *) language;
-- (BOOL) setLanguage: (NSString *) language;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSString *> *userPreferredLanguages;
+@property (nonatomic) BOOL automaticallyIdentifiesLanguages;
+- (nonnull NSString *) language;
+- (BOOL) setLanguage: (nonnull NSString *) language;
 
 #pragma mark -
 #pragma mark Managing Panels
 
-- (NSPanel *) spellingPanel;
-- (NSPanel *) substitutionsPanel;
-- (void) updateSpellingPanelWithGrammarString: (NSString *) problemString
-                                       detail: (NSDictionary *) detail;
+@property (nonatomic, readonly, retain, nonnull) NSPanel *spellingPanel;
+@property (nonatomic, readonly, retain, nonnull) NSPanel *substitutionsPanel;
+- (void) updateSpellingPanelWithGrammarString: (nonnull NSString *) problemString
+                                       detail: (nonnull NSDictionary<NSString *, id> *) detail;
 - (void) updatePanels;
-- (NSView *) accessoryView;
-- (void) setAccessoryView: (NSView *) view;
-- (NSViewController *) substitutionsPanelAccessoryViewController;
+@property (nonatomic, retain, nullable) NSView *accessoryView;
+@property (nonatomic, readonly, retain, nullable) NSViewController *substitutionsPanelAccessoryViewController;
 - (void) setSubstitutionsPanelAccessoryViewController:
         (NSViewController *) viewController;
 
 #pragma mark -
 #pragma mark Checking Strings for Spelling and Grammar
 
-- (NSInteger) countWordsInString: (NSString *) string
-                        language: (NSString *) language;
-- (NSRange) checkSpellingOfString: (NSString *) string
+- (NSInteger) countWordsInString: (nonnull NSString *) string
+                        language: (nullable NSString *) language;
+- (NSRange) checkSpellingOfString: (nonnull NSString *) string
                        startingAt: (NSInteger) offset;
-- (NSRange) checkSpellingOfString: (NSString *) string
+- (NSRange) checkSpellingOfString: (nonnull NSString *) string
                        startingAt: (NSInteger) offset
-                         language: (NSString *) language
+                         language: (nullable NSString *) language
                              wrap: (BOOL) wrap
            inSpellDocumentWithTag: (NSInteger) tag
                         wordCount: (NSInteger *) wordCount;
-- (NSRange) checkGrammarOfString: (NSString *) string
+- (NSRange) checkGrammarOfString: (nonnull NSString *) string
                       startingAt: (NSInteger) start
-                        language: (NSString *) language
+                        language: (nullable NSString *) language
                             wrap: (BOOL) wrap
           inSpellDocumentWithTag: (NSInteger) documentTag
                          details: (NSArray **) outDetails;
-- (NSArray *) checkString: (NSString *) string
+- (nonnull NSArray<NSTextCheckingResult *> *) checkString: (nonnull NSString *) string
                          range: (NSRange) range
                          types: (NSTextCheckingTypes) types
-                       options: (NSDictionary *) options
+                       options: (nullable NSDictionary<NSTextCheckingOptionKey, id> *) options
         inSpellDocumentWithTag: (NSInteger) tag
                    orthography: (NSOrthography **) orthography
                      wordCount: (NSInteger *) wordCount;
 
 #if defined(NS_BLOCKS) || defined(__BLOCKS__)
-- (NSInteger) requestCheckingOfString: (NSString *) stringToCheck
+- (NSInteger) requestCheckingOfString: (nonnull NSString *) stringToCheck
                                 range: (NSRange) range
                                 types: (NSTextCheckingTypes) checkingTypes
-                              options: (NSDictionary *) options
+                              options: (nullable NSDictionary<NSTextCheckingOptionKey, id> *) options
                inSpellDocumentWithTag: (NSInteger) tag
                     completionHandler:
-                            (void (^)(NSInteger sequenceNumber,
+                            (void (^ _Nullable)(NSInteger sequenceNumber,
                                       NSArray *results,
                                       NSOrthography *orthography,
                                       NSInteger wordCount)) completionHandler;
 
 - (NSInteger) requestCandidatesForSelectedRange: (NSRange) selectedRange
-                                       inString: (NSString *) stringToCheck
+                                       inString: (nonnull NSString *) stringToCheck
                                           types: (NSTextCheckingTypes) checkingTypes
-                                        options: (NSDictionary *) options
+                                        options: (nullable NSDictionary<NSTextCheckingOptionKey, id> *) options
                          inSpellDocumentWithTag: (NSInteger) tag
                               completionHandler:
-                                      (void (^)(NSInteger sequenceNumber,
+                                      (void (^ _Nullable)(NSInteger sequenceNumber,
                                                 NSArray<NSTextCheckingResult *> *candidates))
                                               completionHandler;
 #endif
 
-- (NSArray *) guessesForWordRange: (NSRange) range
-                         inString: (NSString *) string
-                         language: (NSString *) language
+- (nullable NSArray<NSString *> *) guessesForWordRange: (NSRange) range
+                         inString: (nonnull NSString *) string
+                         language: (nullable NSString *) language
            inSpellDocumentWithTag: (NSInteger) tag;
 
 #pragma mark -
@@ -167,55 +165,55 @@ typedef NS_ENUM(NSInteger, NSCorrectionResponse) {
 
 + (NSInteger) uniqueSpellDocumentTag;
 - (void) closeSpellDocumentWithTag: (NSInteger) tag;
-- (void) ignoreWord: (NSString *) word inSpellDocumentWithTag: (NSInteger) tag;
-- (void) setIgnoredWords: (NSArray *) ignoredWords
+- (void) ignoreWord: (nonnull NSString *) word inSpellDocumentWithTag: (NSInteger) tag;
+- (void) setIgnoredWords: (nonnull NSArray<NSString *> *) ignoredWords
         inSpellDocumentWithTag: (NSInteger) tag;
-- (NSArray *) ignoredWordsInSpellDocumentWithTag: (NSInteger) tag;
-- (void) setWordFieldStringValue: (NSString *) string;
-- (void) updateSpellingPanelWithMisspelledWord: (NSString *) word;
-- (NSArray *) completionsForPartialWordRange: (NSRange) partialWordRange
-                                    inString: (NSString *) string
-                                    language: (NSString *) language
+- (nullable NSArray<NSString *> *) ignoredWordsInSpellDocumentWithTag: (NSInteger) tag;
+- (void) setWordFieldStringValue: (nonnull NSString *) string;
+- (void) updateSpellingPanelWithMisspelledWord: (nonnull NSString *) word;
+- (nullable NSArray<NSString *> *) completionsForPartialWordRange: (NSRange) partialWordRange
+                                    inString: (nonnull NSString *) string
+                                    language: (nullable NSString *) language
                       inSpellDocumentWithTag: (NSInteger) tag;
-- (BOOL) hasLearnedWord: (NSString *) word;
-- (void) unlearnWord: (NSString *) word;
-- (void) learnWord: (NSString *) word;
-- (NSArray *) userQuotesArrayForLanguage: (NSString *) language;
-- (NSDictionary *) userReplacementsDictionary;
+- (BOOL) hasLearnedWord: (nonnull NSString *) word;
+- (void) unlearnWord: (nonnull NSString *) word;
+- (void) learnWord: (nonnull NSString *) word;
+- (nonnull NSArray<NSString *> *) userQuotesArrayForLanguage: (nonnull NSString *) language;
+@property (nonatomic, readonly, copy, nonnull) NSDictionary<NSString *, NSString *> *userReplacementsDictionary;
 
 #pragma mark -
 #pragma mark Data Detector Interaction
 
-- (NSMenu *) menuForResult: (NSTextCheckingResult *) result
-                    string: (NSString *) checkedString
-                   options: (NSDictionary *) options
+- (nullable NSMenu *) menuForResult: (nonnull NSTextCheckingResult *) result
+                    string: (nonnull NSString *) checkedString
+                   options: (nullable NSDictionary<NSTextCheckingOptionKey, id> *) options
                 atLocation: (NSPoint) location
-                    inView: (NSView *) view;
+                    inView: (nonnull NSView *) view;
 
 #pragma mark -
 #pragma mark Automatic Spelling Correction
 
-- (NSString *) correctionForWordRange: (NSRange) range
-                             inString: (NSString *) string
-                             language: (NSString *) language
+- (nullable NSString *) correctionForWordRange: (NSRange) range
+                             inString: (nonnull NSString *) string
+                             language: (nonnull NSString *) language
                inSpellDocumentWithTag: (NSInteger) tag;
 @property (class, readonly, getter=isAutomaticSpellingCorrectionEnabled) BOOL automaticSpellingCorrectionEnabled;
 
 #if defined(NS_BLOCKS) || defined(__BLOCKS__)
 - (void) showCorrectionIndicatorOfType: (NSCorrectionIndicatorType) type
-                         primaryString: (NSString *) primaryString
-                    alternativeStrings: (NSArray *) alternativeStrings
+                         primaryString: (nonnull NSString *) primaryString
+                    alternativeStrings: (nonnull NSArray<NSString *> *) alternativeStrings
                        forStringInRect: (NSRect) rect
-                                  view: (NSView *) view
-                     completionHandler: (void (^)(NSString *acceptedString))
+                                  view: (nonnull NSView *) view
+                     completionHandler: (void (^ _Nullable)(NSString *acceptedString))
                                                 completionBlock;
 #endif
 
-- (void) dismissCorrectionIndicatorForView: (NSView *) view;
+- (void) dismissCorrectionIndicatorForView: (nonnull NSView *) view;
 - (void) recordResponse: (NSCorrectionResponse) response
-                  toCorrection: (NSString *) correction
-                       forWord: (NSString *) word
-                      language: (NSString *) language
+                  toCorrection: (nonnull NSString *) correction
+                       forWord: (nonnull NSString *) word
+                      language: (nullable NSString *) language
         inSpellDocumentWithTag: (NSInteger) tag;
 
 #pragma mark -

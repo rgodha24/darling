@@ -5,7 +5,6 @@
     NS_LEGACY_IVAR_PAD(_NSPathComponentCellReserved, 24)
 }
 
-- (NSURL *) URL;
-- (void) setURL: (NSURL *) value;
+@property (nonatomic, copy, nullable) NSURL *URL;
 
 @end

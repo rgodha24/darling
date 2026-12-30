@@ -49,7 +49,7 @@ typedef NSString *NSFontCollectionActionTypeKey NS_TYPED_ENUM;
 }
 
 + (NSFontCollection *) fontCollectionWithDescriptors: (NSArray<NSFontDescriptor *> *) queryDescriptors;
-+ (NSFontCollection *) fontCollectionWithAllAvailableDescriptors;
+@property (class, nonatomic, readonly, retain) NSFontCollection *fontCollectionWithAllAvailableDescriptors;
 + (nullable NSFontCollection *) fontCollectionWithLocale: (NSLocale *) locale;
 
 + (BOOL) showFontCollection: (NSFontCollection *) collection
@@ -86,8 +86,8 @@ typedef NSString *NSFontCollectionActionTypeKey NS_TYPED_ENUM;
 @interface NSMutableFontCollection: NSFontCollection
 
 + (NSMutableFontCollection *) fontCollectionWithDescriptors: (NSArray<NSFontDescriptor *> *) queryDescriptors;
-+ (NSMutableFontCollection *) fontCollectionWithAllAvailableDescriptors;
-+ (nullable NSMutableFontCollection *) fontCollectionWithLocale: (NSLocale *) locale;
+@property (class, nonatomic, readonly, retain) NSMutableFontCollection *fontCollectionWithAllAvailableDescriptors;
++ (NSMutableFontCollection *) fontCollectionWithLocale: (NSLocale *) locale;
 + (nullable NSMutableFontCollection *) fontCollectionWithName: (NSFontCollectionName) name;
 + (nullable NSMutableFontCollection *) fontCollectionWithName: (NSFontCollectionName) name
                                                    visibility: (NSFontCollectionVisibility) visibility;

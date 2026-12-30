@@ -25,8 +25,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @class NSString, NSAttributedString;
 
-APPKIT_EXPORT NSString *const NSContextHelpModeDidActivateNotification;
-APPKIT_EXPORT NSString *const NSContextHelpModeDidDeactivateNotification;
+APPKIT_EXPORT NSNotificationName const NSContextHelpModeDidActivateNotification;
+APPKIT_EXPORT NSNotificationName const NSContextHelpModeDidDeactivateNotification;
 
 APPKIT_EXPORT NSString *const NSHelpManagerSystemBook;
 
@@ -45,7 +45,7 @@ APPKIT_EXPORT NSString *const NSHelpManagerSystemBook;
 
 - (void) showContextHelpForObject: object locationHint: (NSPoint) hintPoint;
 
-- (void) findString: (NSString *) string inBook: (NSString *) bookName;
-- (void) openHelpAnchor: (NSString *) anchor inBook: (NSString *) bookName;
+- (void) findString: (nonnull NSString *) string inBook: (nullable NSString *) bookName;
+- (void) openHelpAnchor: (nonnull NSString *) anchor inBook: (nullable NSString *) bookName;
 
 @end

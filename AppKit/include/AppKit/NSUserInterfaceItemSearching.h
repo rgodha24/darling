@@ -8,6 +8,6 @@
 @end
 
 @interface NSApplication (NSUserInterfaceItemSearching)
-- (void) registerUserInterfaceItemSearchHandler: (id<NSUserInterfaceItemSearching>) handler;
-- (void) unregisterUserInterfaceItemSearchHandler: (id<NSUserInterfaceItemSearching>) handler;
+- (void) registerUserInterfaceItemSearchHandler: (nonnull id<NSUserInterfaceItemSearching>) handler;
+- (void) unregisterUserInterfaceItemSearchHandler: (nonnull id<NSUserInterfaceItemSearching>) handler;
 @end

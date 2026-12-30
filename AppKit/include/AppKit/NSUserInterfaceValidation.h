@@ -3,8 +3,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @protocol NSValidatedUserInterfaceItem
-- (NSInteger) tag;
-- (nullable SEL) action;
+@property (nonatomic, readonly) NSInteger tag;
+@property (nonatomic, readonly, nullable) SEL action;
 @end
 
 @protocol NSUserInterfaceValidations

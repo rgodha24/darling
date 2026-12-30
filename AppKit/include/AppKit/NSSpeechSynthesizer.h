@@ -22,6 +22,8 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSString.h>
 
+typedef NSString *NSSpeechSynthesizerVoiceName NS_TYPED_ENUM;
+
 typedef NSString *NSVoiceGenderName NS_STRING_ENUM;
 
 APPKIT_EXPORT NSVoiceGenderName const NSVoiceGenderFemale;
@@ -117,9 +119,9 @@ APPKIT_EXPORT NSSpeechSynthesizerInfoKey const NSSpeechSynthesizerInfoVersion;
 @interface NSSpeechSynthesizer : NSObject {
     NS_LEGACY_IVAR_PAD(_NSSpeechSynthesizerReserved, 4)
 }
-+ (NSArray<NSString *> *) availableVoices;
-+ (NSString *) defaultVoice;
-+ (NSDictionary<NSVoiceAttributeKey, id> *) attributesForVoice: (NSString *) voice;
+@property (class, nonatomic, readonly) NSArray<NSString *> *availableVoices;
+@property (class, nonatomic, readonly, copy, nonnull) NSSpeechSynthesizerVoiceName defaultVoice;
++ (nonnull NSDictionary<NSVoiceAttributeKey, id> *) attributesForVoice: (nonnull NSSpeechSynthesizerVoiceName) voice;
 @end
 
 @protocol NSSpeechSynthesizerDelegate <NSObject>

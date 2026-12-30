@@ -64,30 +64,30 @@ typedef NS_ENUM(NSInteger, NSPopoverAppearance) {
 @property NSPopoverBehavior behavior;
 @property BOOL animates;
 @property NSSize contentSize;
-@property(retain) NSViewController *contentViewController;
-@property(assign) id<NSPopoverDelegate> delegate;
+@property (retain, nullable) NSViewController *contentViewController;
+@property (assign, nullable) id<NSPopoverDelegate> delegate;
 @property NSRect positioningRect;
 @property(readonly, getter=isShown) BOOL shown;
 // Without an appearance of its own, the effective one is the vibrant
 // appearance that matches the application's.
-@property(strong) NSAppearance *appearance;
-@property(readonly, strong) NSAppearance *effectiveAppearance;
+@property (strong, nullable) NSAppearance *appearance;
+@property (readonly, strong, nonnull) NSAppearance *effectiveAppearance;
 
 - (void) showRelativeToRect: (NSRect) positioningRect
-                     ofView: (NSView *) positioningView
+                     ofView: (nonnull NSView *) positioningView
               preferredEdge: (NSRectEdge) preferredEdge;
-- (void) performClose: (id) sender;
+- (void) performClose: (nullable id) sender;
 - (void) close;
 
 @end
 
 @protocol NSPopoverDelegate <NSObject>
 @optional
-- (BOOL) popoverShouldClose: (NSPopover *) popover;
-- (void) popoverWillShow: (NSNotification *) notification;
-- (void) popoverDidShow: (NSNotification *) notification;
-- (void) popoverWillClose: (NSNotification *) notification;
-- (void) popoverDidClose: (NSNotification *) notification;
+- (BOOL) popoverShouldClose: (nonnull NSPopover *) popover;
+- (void) popoverWillShow: (nonnull NSNotification *) notification;
+- (void) popoverDidShow: (nonnull NSNotification *) notification;
+- (void) popoverWillClose: (nonnull NSNotification *) notification;
+- (void) popoverDidClose: (nonnull NSNotification *) notification;
 @end
 
 APPKIT_EXPORT NSString * const NSPopoverCloseReasonKey;

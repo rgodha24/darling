@@ -2,6 +2,8 @@
 #import <AppKit/NSSavePanel.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@protocol NSPathCellDelegate;
+
 @class NSPathComponentCell, NSURL, NSColor;
 
 typedef NS_ENUM(NSInteger, NSPathStyle) {
@@ -23,48 +25,39 @@ typedef NS_ENUM(NSInteger, NSPathStyle) {
     NS_LEGACY_IVAR_PAD(_NSPathCellReserved, 32)
 }
 
-- (void) mouseEntered: (NSEvent *) event
+- (void) mouseEntered: (nonnull NSEvent *) event
             withFrame: (NSRect) frame
-               inView: (NSView *) view;
-- (void) mouseExited: (NSEvent *) event
+               inView: (nonnull NSView *) view;
+- (void) mouseExited: (nonnull NSEvent *) event
            withFrame: (NSRect) frame
-              inView: (NSView *) view;
+              inView: (nonnull NSView *) view;
 
-- (NSArray *) allowedTypes;
-- (void) setAllowedTypes: (NSArray *) allowedTypes;
+@property (nonatomic, copy, nullable) NSArray<NSString *> *allowedTypes;
 
-- (NSPathStyle) pathStyle;
-- (void) setPathStyle: (NSPathStyle) style;
+@property (nonatomic) NSPathStyle pathStyle;
 
 - (id) objectValue;
-- (void) setObjectValue: (id<NSCopying>) obj;
+- (void) setObjectValue: (nullable id<NSCopying>) obj;
 
-- (NSAttributedString *) placeholderAttributedString;
-- (void) setPlaceholderAttributedString: (NSAttributedString *) string;
-- (NSString *) placeholderString;
-- (void) setPlaceholderString: (NSString *) string;
-- (NSColor *) backgroundColor;
-- (void) setBackgroundColor: (NSColor *) color;
+@property (nonatomic, copy, nullable) NSAttributedString *placeholderAttributedString;
+@property (nonatomic, copy, nullable) NSString *placeholderString;
+@property (nonatomic, retain, nullable) NSColor *backgroundColor;
 
-+ (Class) pathComponentCellClass;
-- (NSRect) rectOfPathComponentCell: (NSPathComponentCell *) cell
+@property (class, nonatomic, readonly, nonnull) Class pathComponentCellClass;
+- (NSRect) rectOfPathComponentCell: (nonnull NSPathComponentCell *) cell
                          withFrame: (NSRect) frame
-                            inView: (NSView *) view;
-- (NSPathComponentCell *) pathComponentCellAtPoint: (NSPoint) point
+                            inView: (nonnull NSView *) view;
+- (nullable NSPathComponentCell *) pathComponentCellAtPoint: (NSPoint) point
                                          withFrame: (NSRect) frame
-                                            inView: (NSView *) view;
-- (NSPathComponentCell *) clickedPathComponentCell;
-- (NSArray *) pathComponentCells;
-- (void) setPathComponentCells: (NSArray *) cells;
+                                            inView: (nonnull NSView *) view;
+@property (nonatomic, readonly, retain, nullable) NSPathComponentCell *clickedPathComponentCell;
+@property (nonatomic, copy, nonnull) NSArray<NSPathComponentCell *> *pathComponentCells;
 
-- (SEL) doubleAction;
-- (void) setDoubleAction: (SEL) action;
+@property (nonatomic, nullable) SEL doubleAction;
 
-- (NSURL *) URL;
-- (void) setURL: (NSURL *) url;
+@property (nonatomic, copy, nullable) NSURL *URL;
 
-- (id) delegate;
-- (void) setDelegate: (id) delegate;
+@property (nonatomic, assign, nullable) id<NSPathCellDelegate> delegate;
 
 @end
 

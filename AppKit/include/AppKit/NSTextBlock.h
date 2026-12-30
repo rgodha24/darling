@@ -73,11 +73,11 @@ typedef NS_ENUM(NSInteger, NSTextBlockLayer) {
 
 - init;
 
-- (NSColor *) backgroundColor;
-- (NSColor *) borderColorForEdge: (NSRectEdge) edge;
-- (NSTextBlockVerticalAlignment) verticalAlignment;
-- (CGFloat) contentWidth;
-- (NSTextBlockValueType) contentWidthValueType;
+@property (nonatomic, retain, nullable) NSColor *backgroundColor;
+- (nullable NSColor *) borderColorForEdge: (NSRectEdge) edge;
+@property (nonatomic) NSTextBlockVerticalAlignment verticalAlignment;
+@property (nonatomic, readonly) CGFloat contentWidth;
+@property (nonatomic, readonly) NSTextBlockValueType contentWidthValueType;
 - (CGFloat) valueForDimension: (NSTextBlockDimension) dimension;
 - (NSTextBlockValueType) valueTypeForDimension:
         (NSTextBlockDimension) dimension;
@@ -85,10 +85,8 @@ typedef NS_ENUM(NSInteger, NSTextBlockLayer) {
 - (NSTextBlockValueType) widthValueTypeForLayer: (NSTextBlockLayer) layer
                                            edge: (NSRectEdge) edge;
 
-- (void) setBackgroundColor: (NSColor *) color;
-- (void) setBorderColor: (NSColor *) color;
-- (void) setBorderColor: (NSColor *) color forEdge: (NSRectEdge) edge;
-- (void) setVerticalAlignment: (NSTextBlockVerticalAlignment) alignment;
+- (void) setBorderColor: (nullable NSColor *) color;
+- (void) setBorderColor: (nullable NSColor *) color forEdge: (NSRectEdge) edge;
 - (void) setContentWidth: (CGFloat) width type: (NSTextBlockValueType) type;
 - (void) setValue: (CGFloat) value
                 type: (NSTextBlockValueType) type
@@ -103,16 +101,16 @@ typedef NS_ENUM(NSInteger, NSTextBlockLayer) {
 
 - (NSRect) rectForLayoutAtPoint: (NSPoint) point
                          inRect: (NSRect) rect
-                  textContainer: (NSTextContainer *) textContainer
+                  textContainer: (nonnull NSTextContainer *) textContainer
                  characterRange: (NSRange) range;
 - (NSRect) boundsRectForContentRect: (NSRect) contentRect
                              inRect: (NSRect) rect
-                      textContainer: (NSTextContainer *) textContainer
+                      textContainer: (nonnull NSTextContainer *) textContainer
                      characterRange: (NSRange) range;
 
 - (void) drawBackgroundWithFrame: (NSRect) frame
-                          inView: (NSView *) view
+                          inView: (nullable NSView *) view
                   characterRange: (NSRange) range
-                   layoutManager: (NSLayoutManager *) layoutManager;
+                   layoutManager: (nonnull NSLayoutManager *) layoutManager;
 
 @end

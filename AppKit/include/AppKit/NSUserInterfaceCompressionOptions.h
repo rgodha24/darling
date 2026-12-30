@@ -24,21 +24,21 @@ API_AVAILABLE(macos(10.13))
     NSSet *_identifiers;
 }
 
-@property (class, readonly, copy) NSUserInterfaceCompressionOptions *hideImagesOption;
-@property (class, readonly, copy) NSUserInterfaceCompressionOptions *hideTextOption;
-@property (class, readonly, copy) NSUserInterfaceCompressionOptions *reduceMetricsOption;
-@property (class, readonly, copy) NSUserInterfaceCompressionOptions *breakEqualWidthsOption;
-@property (class, readonly, copy) NSUserInterfaceCompressionOptions *standardOptions;
+@property (class, readonly, copy, nonnull) NSUserInterfaceCompressionOptions *hideImagesOption;
+@property (class, readonly, copy, nonnull) NSUserInterfaceCompressionOptions *hideTextOption;
+@property (class, readonly, copy, nonnull) NSUserInterfaceCompressionOptions *reduceMetricsOption;
+@property (class, readonly, copy, nonnull) NSUserInterfaceCompressionOptions *breakEqualWidthsOption;
+@property (class, readonly, copy, nonnull) NSUserInterfaceCompressionOptions *standardOptions;
 
-- (instancetype) init;
-- (instancetype) initWithIdentifier: (NSString *) identifier;
-- (instancetype) initWithCompressionOptions: (NSSet<NSUserInterfaceCompressionOptions *> *) options;
+- (nonnull instancetype) init;
+- (nonnull instancetype) initWithIdentifier: (nonnull NSString *) identifier;
+- (nonnull instancetype) initWithCompressionOptions: (NSSet<NSUserInterfaceCompressionOptions *> *) options;
 
 @property (readonly, getter=isEmpty) BOOL empty;
 
-- (BOOL) containsOptions: (NSUserInterfaceCompressionOptions *) options;
-- (BOOL) intersectsOptions: (NSUserInterfaceCompressionOptions *) options;
-- (NSUserInterfaceCompressionOptions *) optionsByAddingOptions: (NSUserInterfaceCompressionOptions *) options;
-- (NSUserInterfaceCompressionOptions *) optionsByRemovingOptions: (NSUserInterfaceCompressionOptions *) options;
+- (BOOL) containsOptions: (nonnull NSUserInterfaceCompressionOptions *) options;
+- (BOOL) intersectsOptions: (nonnull NSUserInterfaceCompressionOptions *) options;
+- (nonnull NSUserInterfaceCompressionOptions *) optionsByAddingOptions: (nonnull NSUserInterfaceCompressionOptions *) options;
+- (nonnull NSUserInterfaceCompressionOptions *) optionsByRemovingOptions: (nonnull NSUserInterfaceCompressionOptions *) options;
 
 @end

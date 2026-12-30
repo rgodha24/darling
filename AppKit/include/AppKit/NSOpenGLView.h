@@ -44,11 +44,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable instancetype) initWithFrame: (NSRect) frame
          pixelFormat: (nullable NSOpenGLPixelFormat*) pixelFormat;
 
-- (nullable NSOpenGLPixelFormat *) pixelFormat;
-- (nullable NSOpenGLContext *) openGLContext;
+@property (nonatomic, retain, nullable) NSOpenGLPixelFormat *pixelFormat;
+@property (nonatomic, retain, nullable) NSOpenGLContext *openGLContext;
 
-- (void) setPixelFormat: (nullable NSOpenGLPixelFormat *) pixelFormat;
-- (void) setOpenGLContext: (nullable NSOpenGLContext *) context;
 
 - (void) update;
 - (void) reshape;

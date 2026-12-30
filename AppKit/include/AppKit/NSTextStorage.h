@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <Foundation/Foundation.h>
 
+@protocol NSTextStorageDelegate;
+
 @class NSLayoutManager, NSFont, NSColor;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -32,8 +34,8 @@ typedef NS_OPTIONS(NSUInteger, NSTextStorageEditActions) {
     NSTextStorageEditedCharacters = (1 << 1),
 };
 
-APPKIT_EXPORT NSString *const NSTextStorageWillProcessEditingNotification;
-APPKIT_EXPORT NSString *const NSTextStorageDidProcessEditingNotification;
+APPKIT_EXPORT NSNotificationName const NSTextStorageWillProcessEditingNotification;
+APPKIT_EXPORT NSNotificationName const NSTextStorageDidProcessEditingNotification;
 
 // Legacy ObjC ABI (i386): instance size must stay 0x1c, Apple's; the ivars
 // before the extras sit in the same words on every ABI. Add new state to the
@@ -49,16 +51,15 @@ APPKIT_EXPORT NSString *const NSTextStorageDidProcessEditingNotification;
     NS_EXTRA_IVARS_END(NSTextStorage)
 }
 
-- (null_unspecified id) delegate;
-- (null_unspecified NSArray *) layoutManagers;
+@property (nonatomic, assign, nullable) id<NSTextStorageDelegate> delegate;
+@property (nonatomic, readonly, copy) NSArray<NSLayoutManager *> *layoutManagers;
 
-- (NSInteger) changeInLength;
-- (NSTextStorageEditActions) editedMask;
-- (NSRange) editedRange;
+@property (nonatomic, readonly) NSInteger changeInLength;
+@property (nonatomic, readonly) NSTextStorageEditActions editedMask;
+@property (nonatomic, readonly) NSRange editedRange;
 
-- (void) setDelegate: (null_unspecified id) delegate;
-- (void) addLayoutManager: (null_unspecified NSLayoutManager *) layoutManager;
-- (void) removeLayoutManager: (null_unspecified NSLayoutManager *) layoutManager;
+- (void) addLayoutManager: (NSLayoutManager *) layoutManager;
+- (void) removeLayoutManager: (NSLayoutManager *) layoutManager;
 
 - (void) processEditing;
 

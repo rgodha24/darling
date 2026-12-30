@@ -43,17 +43,14 @@ enum {
     NS_LEGACY_IVAR_PAD(_NSTokenFieldCellReserved, 60)
 }
 
-+ (NSTimeInterval) defaultCompletionDelay;
-+ (NSCharacterSet *) defaultTokenizingCharacterSet;
+@property (class, nonatomic, readonly) NSTimeInterval defaultCompletionDelay;
+@property (class, nonatomic, readonly, retain, nonnull) NSCharacterSet *defaultTokenizingCharacterSet;
 
-- (NSTokenStyle) tokenStyle;
-- (NSCharacterSet *) tokenizingCharacterSet;
-- (NSTimeInterval) completionDelay;
+@property (nonatomic) NSTokenStyle tokenStyle;
+@property (nonatomic, retain, null_unspecified) NSCharacterSet *tokenizingCharacterSet;
+@property (nonatomic) NSTimeInterval completionDelay;
 - delegate;
 
-- (void) setTokenStyle: (NSTokenStyle) style;
-- (void) setTokenizingCharacterSet: (NSCharacterSet *) set;
-- (void) setCompletionDelay: (NSTimeInterval) delay;
 - (void) setDelegate: delegate;
 
 @end
@@ -62,7 +59,7 @@ enum {
 
 @optional
 // The string a token shows for a represented object; nil for none.
-- (NSString *) tokenFieldCell: (NSTokenFieldCell *) tokenFieldCell
-        displayStringForRepresentedObject: (id) representedObject;
+- (nullable NSString *) tokenFieldCell: (nonnull NSTokenFieldCell *) tokenFieldCell
+        displayStringForRepresentedObject: (nonnull id) representedObject;
 
 @end

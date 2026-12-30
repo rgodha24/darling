@@ -32,18 +32,13 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSStepperCellReserved, 24)
 }
 
-- (double) minValue;
-- (double) increment;
-- (double) maxValue;
+@property (nonatomic) double minValue;
+@property (nonatomic) double increment;
+@property (nonatomic) double maxValue;
 
-- (BOOL) autorepeat;
-- (BOOL) valueWraps;
+@property (nonatomic) BOOL autorepeat;
+@property (nonatomic) BOOL valueWraps;
 
-- (void) setMinValue: (double) value;
-- (void) setMaxValue: (double) value;
-- (void) setIncrement: (double) value;
 
-- (void) setAutorepeat: (BOOL) flag;
-- (void) setValueWraps: (BOOL) flag;
 
 @end

@@ -37,25 +37,25 @@
     NS_EXTRA_IVARS_END(NSFilePromiseProvider)
 }
 
-@property(copy) NSString *fileType;
+@property (copy, nonnull) NSString *fileType;
 // not retained
-@property(assign) id<NSFilePromiseProviderDelegate> delegate;
-@property(retain) id userInfo;
+@property (assign, nullable) id<NSFilePromiseProviderDelegate> delegate;
+@property (retain, nullable) id userInfo;
 
-- (instancetype) initWithFileType: (NSString *) fileType
-                         delegate: (id<NSFilePromiseProviderDelegate>) delegate;
+- (nonnull instancetype) initWithFileType: (nonnull NSString *) fileType
+                         delegate: (nonnull id<NSFilePromiseProviderDelegate>) delegate;
 
 @end
 
 @protocol NSFilePromiseProviderDelegate <NSObject>
 @required
-- (NSString *) filePromiseProvider: (NSFilePromiseProvider *) filePromiseProvider
-                   fileNameForType: (NSString *) fileType;
+- (nonnull NSString *) filePromiseProvider: (nonnull NSFilePromiseProvider *) filePromiseProvider
+                   fileNameForType: (nonnull NSString *) fileType;
 #if __BLOCKS__
-- (void) filePromiseProvider: (NSFilePromiseProvider *) filePromiseProvider
-           writePromiseToURL: (NSURL *) url
+- (void) filePromiseProvider: (nonnull NSFilePromiseProvider *) filePromiseProvider
+           writePromiseToURL: (nonnull NSURL *) url
            completionHandler: (void (^)(NSError *errorOrNil)) completionHandler;
 #endif /* __BLOCKS__ */
 @optional
-- (NSOperationQueue *) operationQueueForFilePromiseProvider: (NSFilePromiseProvider *) filePromiseProvider;
+- (nonnull NSOperationQueue *) operationQueueForFilePromiseProvider: (nonnull NSFilePromiseProvider *) filePromiseProvider;
 @end

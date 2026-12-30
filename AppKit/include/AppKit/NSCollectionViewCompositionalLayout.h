@@ -60,12 +60,12 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
 }
 
 // A fraction of the width or height of the containing group.
-+ (instancetype) fractionalWidthDimension: (CGFloat) fractionalWidth;
-+ (instancetype) fractionalHeightDimension: (CGFloat) fractionalHeight;
++ (nonnull instancetype) fractionalWidthDimension: (CGFloat) fractionalWidth;
++ (nonnull instancetype) fractionalHeightDimension: (CGFloat) fractionalHeight;
 // A point value.
-+ (instancetype) absoluteDimension: (CGFloat) absoluteDimension;
++ (nonnull instancetype) absoluteDimension: (CGFloat) absoluteDimension;
 // A point value, an estimate: the actual size is known when the content is rendered.
-+ (instancetype) estimatedDimension: (CGFloat) estimatedDimension;
++ (nonnull instancetype) estimatedDimension: (CGFloat) estimatedDimension;
 // An estimate; the items of a group are all given the largest of their sizes.
 + (instancetype) uniformAcrossSiblingsWithEstimate: (CGFloat) estimatedDimension;
 
@@ -84,11 +84,11 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     NSCollectionLayoutDimension *_heightDimension;
 }
 
-+ (instancetype) sizeWithWidthDimension: (NSCollectionLayoutDimension *) width
-                        heightDimension: (NSCollectionLayoutDimension *) height;
++ (nonnull instancetype) sizeWithWidthDimension: (nonnull NSCollectionLayoutDimension *) width
+                        heightDimension: (nonnull NSCollectionLayoutDimension *) height;
 
-@property(readonly) NSCollectionLayoutDimension *widthDimension;
-@property(readonly) NSCollectionLayoutDimension *heightDimension;
+@property (readonly, nonnull) NSCollectionLayoutDimension *widthDimension;
+@property (readonly, nonnull) NSCollectionLayoutDimension *heightDimension;
 
 @end
 
@@ -99,8 +99,8 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
 }
 
 // A flexible spacing is a minimum (>=); a fixed spacing is exact (==).
-+ (instancetype) flexibleSpacing: (CGFloat) flexibleSpacing;
-+ (instancetype) fixedSpacing: (CGFloat) fixedSpacing;
++ (nonnull instancetype) flexibleSpacing: (CGFloat) flexibleSpacing;
++ (nonnull instancetype) fixedSpacing: (CGFloat) fixedSpacing;
 
 @property(readonly) CGFloat spacing;
 @property(readonly) BOOL isFlexibleSpacing;
@@ -117,15 +117,15 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
 }
 
 // Additional outsets around items; an edge may be omitted.
-+ (instancetype) spacingForLeading: (NSCollectionLayoutSpacing *) leading
-                               top: (NSCollectionLayoutSpacing *) top
-                          trailing: (NSCollectionLayoutSpacing *) trailing
-                            bottom: (NSCollectionLayoutSpacing *) bottom;
++ (nonnull instancetype) spacingForLeading: (nullable NSCollectionLayoutSpacing *) leading
+                               top: (nullable NSCollectionLayoutSpacing *) top
+                          trailing: (nullable NSCollectionLayoutSpacing *) trailing
+                            bottom: (nullable NSCollectionLayoutSpacing *) bottom;
 
-@property(readonly) NSCollectionLayoutSpacing *leading;
-@property(readonly) NSCollectionLayoutSpacing *top;
-@property(readonly) NSCollectionLayoutSpacing *trailing;
-@property(readonly) NSCollectionLayoutSpacing *bottom;
+@property (readonly, nullable) NSCollectionLayoutSpacing *leading;
+@property (readonly, nullable) NSCollectionLayoutSpacing *top;
+@property (readonly, nullable) NSCollectionLayoutSpacing *trailing;
+@property (readonly, nullable) NSCollectionLayoutSpacing *bottom;
 
 @end
 
@@ -136,10 +136,10 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     BOOL _fractional;
 }
 
-+ (instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges;
-+ (instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges
++ (nonnull instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges;
++ (nonnull instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges
                         absoluteOffset: (NSPoint) absoluteOffset;
-+ (instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges
++ (nonnull instancetype) layoutAnchorWithEdges: (NSDirectionalRectEdge) edges
                       fractionalOffset: (NSPoint) fractionalOffset;
 
 @property(readonly) NSDirectionalRectEdge edges;
@@ -157,8 +157,8 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     NSArray *_supplementaryItems;
 }
 
-+ (instancetype) itemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize;
-+ (instancetype) itemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
++ (nonnull instancetype) itemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize;
++ (nonnull instancetype) itemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
                  supplementaryItems:
                          (NSArray<NSCollectionLayoutSupplementaryItem *> *)
                                  supplementaryItems;
@@ -167,7 +167,7 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
 @property NSDirectionalEdgeInsets contentInsets;
 // Additional space surrounding the item when laying out.
 @property(copy, nullable) NSCollectionLayoutEdgeSpacing *edgeSpacing;
-@property(readonly) NSCollectionLayoutSize *layoutSize;
+@property (readonly, nonnull) NSCollectionLayoutSize *layoutSize;
 @property(readonly) NSArray<NSCollectionLayoutSupplementaryItem *> *supplementaryItems;
 
 @end
@@ -180,17 +180,17 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     NSCollectionLayoutAnchor *_itemAnchor;
 }
 
-+ (instancetype) supplementaryItemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                     elementKind: (NSString *) elementKind
-                                 containerAnchor: (NSCollectionLayoutAnchor *) containerAnchor;
-+ (instancetype) supplementaryItemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                     elementKind: (NSString *) elementKind
-                                 containerAnchor: (NSCollectionLayoutAnchor *) containerAnchor
-                                      itemAnchor: (NSCollectionLayoutAnchor *) itemAnchor;
++ (nonnull instancetype) supplementaryItemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                     elementKind: (nonnull NSString *) elementKind
+                                 containerAnchor: (nonnull NSCollectionLayoutAnchor *) containerAnchor;
++ (nonnull instancetype) supplementaryItemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                     elementKind: (nonnull NSString *) elementKind
+                                 containerAnchor: (nonnull NSCollectionLayoutAnchor *) containerAnchor
+                                      itemAnchor: (nonnull NSCollectionLayoutAnchor *) itemAnchor;
 
 @property NSInteger zIndex;
-@property(readonly) NSString *elementKind;
-@property(readonly) NSCollectionLayoutAnchor *containerAnchor;
+@property (readonly, nonnull) NSString *elementKind;
+@property (readonly, nonnull) NSCollectionLayoutAnchor *containerAnchor;
 @property(readonly, nullable) NSCollectionLayoutAnchor *itemAnchor;
 
 @end
@@ -203,11 +203,11 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     NSPoint _offset;
 }
 
-+ (instancetype) boundarySupplementaryItemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                             elementKind: (NSString *) elementKind
++ (nonnull instancetype) boundarySupplementaryItemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                             elementKind: (nonnull NSString *) elementKind
                                                alignment: (NSRectAlignment) alignment;
-+ (instancetype) boundarySupplementaryItemWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                             elementKind: (NSString *) elementKind
++ (nonnull instancetype) boundarySupplementaryItemWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                             elementKind: (nonnull NSString *) elementKind
                                                alignment: (NSRectAlignment) alignment
                                           absoluteOffset: (NSPoint) absoluteOffset;
 
@@ -224,11 +224,11 @@ typedef NS_ENUM(NSInteger, NSRectAlignment) {
     NSString *_elementKind;
 }
 
-+ (instancetype) backgroundDecorationItemWithElementKind: (NSString *) elementKind;
++ (nonnull instancetype) backgroundDecorationItemWithElementKind: (nonnull NSString *) elementKind;
 
 // Default 0; the other items of a section are promoted to 1.
 @property NSInteger zIndex;
-@property(readonly) NSString *elementKind;
+@property (readonly, nonnull) NSString *elementKind;
 
 @end
 
@@ -255,8 +255,8 @@ typedef NSArray<NSCollectionLayoutGroupCustomItem *> * (^NSCollectionLayoutGroup
 #endif /* __BLOCKS__ */
 }
 
-+ (instancetype) horizontalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                       subitem: (NSCollectionLayoutItem *) subitem
++ (nonnull instancetype) horizontalGroupWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                       subitem: (nonnull NSCollectionLayoutItem *) subitem
                                          count: (NSInteger) count;
 // count instances of the subitem, each with its own size.
 + (instancetype) horizontalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
@@ -265,18 +265,18 @@ typedef NSArray<NSCollectionLayoutGroupCustomItem *> * (^NSCollectionLayoutGroup
 + (instancetype) verticalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
                               repeatingSubitem: (NSCollectionLayoutItem *) subitem
                                          count: (NSInteger) count;
-+ (instancetype) horizontalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
++ (nonnull instancetype) horizontalGroupWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
                                       subitems: (NSArray<NSCollectionLayoutItem *> *) subitems;
-+ (instancetype) verticalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
-                                     subitem: (NSCollectionLayoutItem *) subitem
++ (nonnull instancetype) verticalGroupWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
+                                     subitem: (nonnull NSCollectionLayoutItem *) subitem
                                        count: (NSInteger) count;
-+ (instancetype) verticalGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
++ (nonnull instancetype) verticalGroupWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
                                     subitems: (NSArray<NSCollectionLayoutItem *> *) subitems;
 
 // The group has no subitems and the provider is kept, not called: there is no layout engine here.
 // Raises NSInternalInconsistencyException for a nil layout size or a nil provider.
 #if __BLOCKS__
-+ (instancetype) customGroupWithLayoutSize: (NSCollectionLayoutSize *) layoutSize
++ (nonnull instancetype) customGroupWithLayoutSize: (nonnull NSCollectionLayoutSize *) layoutSize
                               itemProvider: (NSCollectionLayoutGroupCustomItemProvider) itemProvider;
 #endif /* __BLOCKS__ */
 
@@ -286,7 +286,7 @@ typedef NSArray<NSCollectionLayoutGroupCustomItem *> * (^NSCollectionLayoutGroup
 @property(copy) NSArray<NSCollectionLayoutSupplementaryItem *> *supplementaryItems;
 
 // A description of the group for debugging its layout; do not parse it.
-- (NSString *) visualDescription;
+- (nonnull NSString *) visualDescription;
 
 @end
 
@@ -297,9 +297,9 @@ typedef NSArray<NSCollectionLayoutGroupCustomItem *> * (^NSCollectionLayoutGroup
     NSInteger _zIndex;
 }
 
-+ (instancetype) customItemWithFrame: (NSRect) frame;
++ (nonnull instancetype) customItemWithFrame: (NSRect) frame;
 // The zIndex is 0 for the first form.
-+ (instancetype) customItemWithFrame: (NSRect) frame zIndex: (NSInteger) zIndex;
++ (nonnull instancetype) customItemWithFrame: (NSRect) frame zIndex: (NSInteger) zIndex;
 
 @property(readonly) NSRect frame;
 @property(readonly) NSInteger zIndex;
@@ -320,8 +320,8 @@ typedef NS_ENUM(NSInteger, NSCollectionLayoutSectionOrthogonalScrollingBehavior)
 
 // An item that is on screen, as a visible items invalidation handler sees it.
 @protocol NSCollectionLayoutVisibleItem <NSObject>
-@property(readonly) NSString *name;
-@property(readonly) NSIndexPath *indexPath;
+@property (readonly, nonnull) NSString *name;
+@property (readonly, nonnull) NSIndexPath *indexPath;
 @property(readonly, nullable) NSString *representedElementKind;
 @property(readonly) NSCollectionElementCategory representedElementCategory;
 @property CGFloat alpha;
@@ -356,7 +356,7 @@ typedef void (^NSCollectionLayoutSectionVisibleItemsInvalidationHandler)(
 #endif /* __BLOCKS__ */
 }
 
-+ (instancetype) sectionWithGroup: (NSCollectionLayoutGroup *) group;
++ (nonnull instancetype) sectionWithGroup: (nonnull NSCollectionLayoutGroup *) group;
 
 @property NSDirectionalEdgeInsets contentInsets;
 @property CGFloat interGroupSpacing;
@@ -378,7 +378,7 @@ typedef void (^NSCollectionLayoutSectionVisibleItemsInvalidationHandler)(
 @end
 
 @protocol NSCollectionLayoutEnvironment <NSObject>
-@property(readonly) id<NSCollectionLayoutContainer> container;
+@property (readonly, nonnull) id<NSCollectionLayoutContainer> container;
 @end
 
 #if __BLOCKS__
@@ -412,17 +412,17 @@ typedef NSCollectionLayoutSection * (^NSCollectionViewCompositionalLayoutSection
     NSCollectionViewCompositionalLayoutConfiguration *_configuration;
 }
 
-- (instancetype) initWithSection: (NSCollectionLayoutSection *) section;
-- (instancetype) initWithSection: (NSCollectionLayoutSection *) section
-                   configuration: (NSCollectionViewCompositionalLayoutConfiguration *) configuration;
+- (nonnull instancetype) initWithSection: (nonnull NSCollectionLayoutSection *) section;
+- (nonnull instancetype) initWithSection: (nonnull NSCollectionLayoutSection *) section
+                   configuration: (nonnull NSCollectionViewCompositionalLayoutConfiguration *) configuration;
 #if __BLOCKS__
-- (instancetype) initWithSectionProvider: (NSCollectionViewCompositionalLayoutSectionProvider) sectionProvider;
+- (nonnull instancetype) initWithSectionProvider: (NSCollectionViewCompositionalLayoutSectionProvider) sectionProvider;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (instancetype) initWithSectionProvider: (NSCollectionViewCompositionalLayoutSectionProvider) sectionProvider
-                           configuration: (NSCollectionViewCompositionalLayoutConfiguration *) configuration;
+- (nonnull instancetype) initWithSectionProvider: (NSCollectionViewCompositionalLayoutSectionProvider) sectionProvider
+                           configuration: (nonnull NSCollectionViewCompositionalLayoutConfiguration *) configuration;
 #endif /* __BLOCKS__ */
 
-@property(copy) NSCollectionViewCompositionalLayoutConfiguration *configuration;
+@property (copy, nonnull) NSCollectionViewCompositionalLayoutConfiguration *configuration;
 
 @end

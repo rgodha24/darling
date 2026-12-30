@@ -20,9 +20,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKit.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@class NSColorList;
+
 @class NSColor;
 
-APPKIT_EXPORT NSString *const NSColorListDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSColorListDidChangeNotification;
 
 @interface NSColorList : NSObject {
     NSMutableArray *_keys;
@@ -32,25 +34,25 @@ APPKIT_EXPORT NSString *const NSColorListDidChangeNotification;
     NS_LEGACY_IVAR_PAD(_NSColorListReserved, 16)
 }
 
-+ (NSArray *) availableColorLists;
+@property (class, nonatomic, readonly, copy, nonnull) NSArray<NSColorList *> *availableColorLists;
 
 - initWithName: (NSString *) name fromFile: (NSString *) path;
 - initWithName: (NSString *) name;
 
-+ (NSColorList *) colorListNamed: (NSString *) name;
++ (nullable NSColorList *) colorListNamed: (nonnull NSColorListName) name;
 
 @property (readonly, getter=isEditable) BOOL editable;
-- (NSString *) name;
-- (NSArray *) allKeys;
-- (NSColor *) colorWithKey: (NSString *) key;
+@property (nonatomic, readonly, copy, nullable) NSColorListName name;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSColorName> *allKeys;
+- (nullable NSColor *) colorWithKey: (nonnull NSColorName) key;
 
-- (void) setColor: (NSColor *) color forKey: (NSString *) key;
-- (void) removeColorWithKey: (NSString *) key;
-- (void) insertColor: (NSColor *) color
-                 key: (NSString *) key
+- (void) setColor: (nonnull NSColor *) color forKey: (nonnull NSColorName) key;
+- (void) removeColorWithKey: (nonnull NSColorName) key;
+- (void) insertColor: (nonnull NSColor *) color
+                 key: (nonnull NSColorName) key
              atIndex: (NSUInteger) index;
 
-- (BOOL) writeToFile: (NSString *) path;
+- (BOOL) writeToFile: (nullable NSString *) path;
 - (void) removeFile;
 
 @end

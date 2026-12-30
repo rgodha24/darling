@@ -51,33 +51,33 @@ typedef NS_ENUM(NSInteger, NSCollectionUpdateAction) {
     NS_LEGACY_IVAR_PAD(_NSCollectionViewLayoutReserved, 116)
 }
 
-@property(readonly, weak) NSCollectionView *collectionView;
+@property (readonly, weak, nullable) NSCollectionView *collectionView;
 
 - (void) invalidateLayout;
-- (void) invalidateLayoutWithContext: (NSCollectionViewLayoutInvalidationContext *) context;
+- (void) invalidateLayoutWithContext: (nonnull NSCollectionViewLayoutInvalidationContext *) context;
 
-- (void) registerClass: (Class) viewClass forDecorationViewOfKind: (NSCollectionViewDecorationElementKind) elementKind;
-- (void) registerNib: (NSNib *) nib forDecorationViewOfKind: (NSCollectionViewDecorationElementKind) elementKind;
+- (void) registerClass: (nullable Class) viewClass forDecorationViewOfKind: (nonnull NSCollectionViewDecorationElementKind) elementKind;
+- (void) registerNib: (nullable NSNib *) nib forDecorationViewOfKind: (nonnull NSCollectionViewDecorationElementKind) elementKind;
 
 @end
 
 @interface NSCollectionViewLayout (NSSubclassingHooks)
 
-@property(class, readonly) Class layoutAttributesClass;
-@property(class, readonly) Class invalidationContextClass;
+@property (class, readonly, nonnull) Class layoutAttributesClass;
+@property (class, readonly, nonnull) Class invalidationContextClass;
 
 - (void) prepareLayout;
 - (NSArray<__kindof NSCollectionViewLayoutAttributes *> *) layoutAttributesForElementsInRect: (NSRect) rect;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (NSIndexPath *) indexPath;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind) elementKind
-                                                                      atIndexPath: (NSIndexPath *) indexPath;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForDecorationViewOfKind: (NSCollectionViewDecorationElementKind) elementKind
-                                                                   atIndexPath: (NSIndexPath *) indexPath;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForDropTargetAtPoint: (NSPoint) pointInCollectionView;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForInterItemGapBeforeIndexPath: (NSIndexPath *) indexPath;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (nonnull NSIndexPath *) indexPath;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForSupplementaryViewOfKind: (nonnull NSCollectionViewSupplementaryElementKind) elementKind
+                                                                      atIndexPath: (nonnull NSIndexPath *) indexPath;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForDecorationViewOfKind: (nonnull NSCollectionViewDecorationElementKind) elementKind
+                                                                   atIndexPath: (nonnull NSIndexPath *) indexPath;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForDropTargetAtPoint: (NSPoint) pointInCollectionView;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForInterItemGapBeforeIndexPath: (nonnull NSIndexPath *) indexPath;
 
 - (BOOL) shouldInvalidateLayoutForBoundsChange: (NSRect) newBounds;
-- (NSCollectionViewLayoutInvalidationContext *) invalidationContextForBoundsChange: (NSRect) newBounds;
+- (nonnull NSCollectionViewLayoutInvalidationContext *) invalidationContextForBoundsChange: (NSRect) newBounds;
 
 - (NSPoint) targetContentOffsetForProposedContentOffset: (NSPoint) proposedContentOffset;
 

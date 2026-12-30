@@ -35,18 +35,18 @@
     NS_EXTRA_IVARS_END(NSMenuItemCell)
  }
 
-@property(retain) NSMenuItem *menuItem;
+@property (retain, nullable) NSMenuItem *menuItem;
 @property BOOL needsSizing;
 @property BOOL needsDisplay;
 
 - (void) calcSize;
 
-- (CGFloat) stateImageWidth;
-- (CGFloat) imageWidth;
-- (CGFloat) titleWidth;
-- (CGFloat) keyEquivalentWidth;
+@property (nonatomic, readonly) CGFloat stateImageWidth;
+@property (nonatomic, readonly) CGFloat imageWidth;
+@property (nonatomic, readonly) CGFloat titleWidth;
+@property (nonatomic, readonly) CGFloat keyEquivalentWidth;
 
 // The first step of -drawWithFrame:inView:, ahead of the interior: empty here, a pop-up button cell draws its bezel.
-- (void) drawBorderAndBackgroundWithFrame: (NSRect) cellFrame inView: (NSView *) controlView;
+- (void) drawBorderAndBackgroundWithFrame: (NSRect) cellFrame inView: (nonnull NSView *) controlView;
 
 @end

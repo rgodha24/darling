@@ -42,23 +42,15 @@ enum {
     NS_LEGACY_IVAR_PAD(_NSSearchFieldCellReserved, 16)
 }
 
-- (NSArray *) recentSearches;
-- (NSString *) recentsAutosaveName;
-- (NSInteger) maximumRecents;
-- (BOOL) sendsWholeSearchString;
-- (BOOL) sendsSearchStringImmediately;
-- (NSButtonCell *) searchButtonCell;
-- (NSButtonCell *) cancelButtonCell;
-- (NSMenu *) searchMenuTemplate;
+@property (nonatomic, copy, null_unspecified) NSArray<NSString *> *recentSearches;
+@property (nonatomic, copy, nullable) NSString *recentsAutosaveName;
+@property (nonatomic) NSInteger maximumRecents;
+@property (nonatomic) BOOL sendsWholeSearchString;
+@property (nonatomic) BOOL sendsSearchStringImmediately;
+@property (nonatomic, retain, nullable) NSButtonCell *searchButtonCell;
+@property (nonatomic, retain, nullable) NSButtonCell *cancelButtonCell;
+@property (nonatomic, retain, nullable) NSMenu *searchMenuTemplate;
 
-- (void) setRecentSearches: (NSArray *) searches;
-- (void) setRecentsAutosaveName: (NSString *) name;
-- (void) setMaximumRecents: (NSInteger) value;
-- (void) setSendsWholeSearchString: (BOOL) flag;
-- (void) setSendsSearchStringImmediately: (BOOL) flag;
-- (void) setSearchButtonCell: (NSButtonCell *) cell;
-- (void) setCancelButtonCell: (NSButtonCell *) cell;
-- (void) setSearchMenuTemplate: (NSMenu *) menu;
 
 - (NSRect) searchTextRectForBounds: (NSRect) rect;
 - (NSRect) searchButtonRectForBounds: (NSRect) rect;

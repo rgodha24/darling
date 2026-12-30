@@ -31,13 +31,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSTableHeaderViewReserved1, 28)
 }
 
-- (NSTableView *) tableView;
+@property (nonatomic, retain, nullable) NSTableView *tableView;
 
-- (NSInteger) resizedColumn;
-- (NSInteger) draggedColumn;
-- (CGFloat) draggedDistance;
+@property (nonatomic, readonly) NSInteger resizedColumn;
+@property (nonatomic, readonly) NSInteger draggedColumn;
+@property (nonatomic, readonly) CGFloat draggedDistance;
 
-- (void) setTableView: (NSTableView *) tableView;
 
 - (NSRect) headerRectOfColumn: (NSInteger) column;
 - (NSInteger) columnAtPoint: (NSPoint) point;

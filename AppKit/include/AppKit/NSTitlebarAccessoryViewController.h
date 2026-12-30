@@ -14,7 +14,7 @@
     NS_LEGACY_IVAR_PAD(_NSTitlebarAccessoryViewControllerReserved, 20)
 }
 
-@property (retain) NSScrollEdgeEffectStyle *preferredScrollEdgeEffectStyle;
+@property (retain, nonnull) NSScrollEdgeEffectStyle *preferredScrollEdgeEffectStyle;
 // Stored only: accessories aren't placed in the title bar.
 @property BOOL automaticallyAdjustsSize;
 @property (getter=isHidden) BOOL hidden;

@@ -22,6 +22,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSDragging.h>
 #import <AppKit/NSPasteboard.h>
 
+@class NSColor;
+
 @class NSCollectionViewLayout, NSCollectionView, NSCollectionViewLayoutAttributes, NSNib, NSDraggingSession;
 @protocol NSCollectionViewDelegate;
 typedef NSString *NSCollectionViewSupplementaryElementKind NS_SWIFT_BRIDGED_TYPEDEF;
@@ -45,13 +47,13 @@ typedef NS_OPTIONS(NSUInteger, NSCollectionViewScrollPosition) {
 };
 
 @protocol NSCollectionViewDataSource <NSObject>
-- (NSInteger)collectionView:(NSCollectionView *)view numberOfItemsInSection:(NSInteger)section;
-- (NSCollectionViewItem *)collectionView:(NSCollectionView *)view itemForRepresentedObjectAtIndexPath:(NSIndexPath *)path;
+- (NSInteger)collectionView:(nonnull NSCollectionView *)view numberOfItemsInSection:(NSInteger)section;
+- (nonnull NSCollectionViewItem *)collectionView:(nonnull NSCollectionView *)view itemForRepresentedObjectAtIndexPath:(nonnull NSIndexPath *)path;
 @optional
-- (NSInteger)numberOfSectionsInCollectionView:(NSCollectionView *)view;
-- (NSView *)collectionView:(NSCollectionView *)collectionView
-    viewForSupplementaryElementOfKind:(NSCollectionViewSupplementaryElementKind)kind
-                          atIndexPath:(NSIndexPath *)indexPath;
+- (NSInteger)numberOfSectionsInCollectionView:(nonnull NSCollectionView *)view;
+- (nonnull NSView *)collectionView:(nonnull NSCollectionView *)collectionView
+    viewForSupplementaryElementOfKind:(nonnull NSCollectionViewSupplementaryElementKind)kind
+                          atIndexPath:(nonnull NSIndexPath *)indexPath;
 @end
 
 @interface NSCollectionView : NSView <NSDraggingSource> {
@@ -96,80 +98,67 @@ typedef NS_OPTIONS(NSUInteger, NSCollectionViewScrollPosition) {
     NS_LEGACY_IVAR_PAD(_NSCollectionViewReserved, 54)
 }
 
-- (NSArray *) content;
-- (NSCollectionViewItem *) itemPrototype;
+@property (nonatomic, copy, nonnull) NSArray *content;
+@property (nonatomic, retain, nullable) NSCollectionViewItem *itemPrototype;
 
-- (BOOL) isSelectable;
 
-- (NSSize) minItemSize;
-- (NSSize) maxItemSize;
+@property (nonatomic) NSSize minItemSize;
+@property (nonatomic) NSSize maxItemSize;
 
-- (NSUInteger) maxNumberOfRows;
-- (NSUInteger) maxNumberOfColumns;
+@property (nonatomic) NSUInteger maxNumberOfRows;
+@property (nonatomic) NSUInteger maxNumberOfColumns;
 
-- (NSArray *) backgroundColors;
-- (BOOL) allowsMultipleSelection;
-- (NSIndexSet *) selectionIndexes;
+@property (nonatomic, copy, null_unspecified) NSArray<NSColor *> *backgroundColors;
 
-- (void) setContent: (NSArray *) value;
-- (void) setItemPrototype: (NSCollectionViewItem *) value;
-- (void) setSelectable: (BOOL) value;
 
-- (void) setMinItemSize: (NSSize) value;
-- (void) setMaxItemSize: (NSSize) value;
-- (void) setMaxNumberOfRows: (NSUInteger) value;
-- (void) setMaxNumberOfColumns: (NSUInteger) value;
 
-- (void) setBackgroundColors: (NSArray *) value;
-- (void) setAllowsMultipleSelection: (BOOL) value;
-- (void) setSelectionIndexes: (NSIndexSet *) value;
 
 @property (readonly, getter=isFirstResponder) BOOL firstResponder;
 - (NSCollectionViewItem *) newItemForRepresentedObject: object;
 
-@property(assign) id<NSCollectionViewDataSource> dataSource;
-@property(assign) id<NSCollectionViewDelegate> delegate;
+@property (assign, nullable) id<NSCollectionViewDataSource> dataSource;
+@property (assign, nullable) id<NSCollectionViewDelegate> delegate;
 - (void)reloadData;
-- (NSInteger)numberOfSections;
+@property (nonatomic, readonly) NSInteger numberOfSections;
 - (NSInteger)numberOfItemsInSection:(NSInteger)section;
-- (NSCollectionViewItem *)itemAtIndexPath:(NSIndexPath *)path;
-@property(retain) NSCollectionViewLayout *collectionViewLayout;
+- (nullable NSCollectionViewItem *)itemAtIndexPath:(nonnull NSIndexPath *)path;
+@property (retain, nullable) NSCollectionViewLayout *collectionViewLayout;
 @property(copy) NSSet<NSIndexPath *> *selectionIndexPaths;
 @property(getter=isSelectable) BOOL selectable;
 @property BOOL allowsMultipleSelection;
 @property BOOL allowsEmptySelection;
-@property(copy) NSIndexSet *selectionIndexes;
+@property (copy, nonnull) NSIndexSet *selectionIndexes;
 
 - (void) selectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
                   scrollPosition: (NSCollectionViewScrollPosition) scrollPosition;
 - (void) deselectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
-- (IBAction) selectAll: (id) sender;
-- (IBAction) deselectAll: (id) sender;
+- (IBAction) selectAll: (nullable id) sender;
+- (IBAction) deselectAll: (nullable id) sender;
 
-- (void) registerClass: (Class) itemClass forItemWithIdentifier: (NSString *) identifier;
-- (void) registerNib: (NSNib *) nib forItemWithIdentifier: (NSString *) identifier;
-- (NSCollectionViewItem *) makeItemWithIdentifier: (NSString *) identifier
-                                     forIndexPath: (NSIndexPath *) indexPath;
-- (void) registerClass: (Class) viewClass
-    forSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind) kind
-                withIdentifier: (NSUserInterfaceItemIdentifier) identifier;
-- (void) registerNib: (NSNib *) nib
-    forSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind) kind
-                withIdentifier: (NSUserInterfaceItemIdentifier) identifier;
-- (NSView *) makeSupplementaryViewOfKind: (NSCollectionViewSupplementaryElementKind) elementKind
-                          withIdentifier: (NSUserInterfaceItemIdentifier) identifier
-                            forIndexPath: (NSIndexPath *) indexPath;
+- (void) registerClass: (nullable Class) itemClass forItemWithIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier;
+- (void) registerNib: (nullable NSNib *) nib forItemWithIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier;
+- (nonnull NSCollectionViewItem *) makeItemWithIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier
+                                     forIndexPath: (nonnull NSIndexPath *) indexPath;
+- (void) registerClass: (nullable Class) viewClass
+    forSupplementaryViewOfKind: (nonnull NSCollectionViewSupplementaryElementKind) kind
+                withIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier;
+- (void) registerNib: (nullable NSNib *) nib
+    forSupplementaryViewOfKind: (nonnull NSCollectionViewSupplementaryElementKind) kind
+                withIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier;
+- (nonnull NSView *) makeSupplementaryViewOfKind: (nonnull NSCollectionViewSupplementaryElementKind) elementKind
+                          withIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier
+                            forIndexPath: (nonnull NSIndexPath *) indexPath;
 
 - (NSArray<NSCollectionViewItem *> *) visibleItems;
 - (NSSet<NSIndexPath *> *) indexPathsForVisibleItems;
-- (NSIndexPath *) indexPathForItem: (NSCollectionViewItem *) item;
-- (NSIndexPath *) indexPathForItemAtPoint: (NSPoint) point;
-- (NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (NSIndexPath *) indexPath;
+- (nullable NSIndexPath *) indexPathForItem: (nonnull NSCollectionViewItem *) item;
+- (nullable NSIndexPath *) indexPathForItemAtPoint: (NSPoint) point;
+- (nullable NSCollectionViewLayoutAttributes *) layoutAttributesForItemAtIndexPath: (nonnull NSIndexPath *) indexPath;
 - (NSRect) frameForItemAtIndex: (NSUInteger) index;
 - (void) scrollToItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
                     scrollPosition: (NSCollectionViewScrollPosition) scrollPosition;
 
-@property(retain) NSView *backgroundView;
+@property (retain, nullable) NSView *backgroundView;
 @property BOOL backgroundViewScrollsWithContent;
 
 - (void) setDraggingSourceOperationMask: (NSDragOperation) mask forLocal: (BOOL) localDestination;
@@ -184,49 +173,49 @@ typedef NS_OPTIONS(NSUInteger, NSCollectionViewScrollPosition) {
 
 @protocol NSCollectionViewDelegate <NSObject>
 @optional
-- (NSSet<NSIndexPath *> *) collectionView: (NSCollectionView *) collectionView
+- (NSSet<NSIndexPath *> *) collectionView: (nonnull NSCollectionView *) collectionView
            shouldChangeItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
                         toHighlightState: (NSCollectionViewItemHighlightState) highlightState;
-- (void) collectionView: (NSCollectionView *) collectionView
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
     didChangeItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
               toHighlightState: (NSCollectionViewItemHighlightState) highlightState;
-- (NSSet<NSIndexPath *> *) collectionView: (NSCollectionView *) collectionView
+- (NSSet<NSIndexPath *> *) collectionView: (nonnull NSCollectionView *) collectionView
            shouldSelectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
-- (NSSet<NSIndexPath *> *) collectionView: (NSCollectionView *) collectionView
+- (NSSet<NSIndexPath *> *) collectionView: (nonnull NSCollectionView *) collectionView
          shouldDeselectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
-- (void) collectionView: (NSCollectionView *) collectionView didSelectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
-- (void) collectionView: (NSCollectionView *) collectionView
+- (void) collectionView: (nonnull NSCollectionView *) collectionView didSelectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
     didDeselectItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
 
-- (void) collectionView: (NSCollectionView *) collectionView
-                       willDisplayItem: (NSCollectionViewItem *) item
-    forRepresentedObjectAtIndexPath: (NSIndexPath *) indexPath;
-- (void) collectionView: (NSCollectionView *) collectionView
-                  didEndDisplayingItem: (NSCollectionViewItem *) item
-    forRepresentedObjectAtIndexPath: (NSIndexPath *) indexPath;
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
+                       willDisplayItem: (nonnull NSCollectionViewItem *) item
+    forRepresentedObjectAtIndexPath: (nonnull NSIndexPath *) indexPath;
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
+                  didEndDisplayingItem: (nonnull NSCollectionViewItem *) item
+    forRepresentedObjectAtIndexPath: (nonnull NSIndexPath *) indexPath;
 
-- (BOOL) collectionView: (NSCollectionView *) collectionView
+- (BOOL) collectionView: (nonnull NSCollectionView *) collectionView
     canDragItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
-                   withEvent: (NSEvent *) event;
-- (id<NSPasteboardWriting>) collectionView: (NSCollectionView *) collectionView
-        pasteboardWriterForItemAtIndexPath: (NSIndexPath *) indexPath;
-- (BOOL) collectionView: (NSCollectionView *) collectionView
+                   withEvent: (nonnull NSEvent *) event;
+- (nullable id<NSPasteboardWriting>) collectionView: (nonnull NSCollectionView *) collectionView
+        pasteboardWriterForItemAtIndexPath: (nonnull NSIndexPath *) indexPath;
+- (BOOL) collectionView: (nonnull NSCollectionView *) collectionView
     writeItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths
-              toPasteboard: (NSPasteboard *) pasteboard;
-- (void) collectionView: (NSCollectionView *) collectionView
-        draggingSession: (NSDraggingSession *) session
+              toPasteboard: (nonnull NSPasteboard *) pasteboard;
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
+        draggingSession: (nonnull NSDraggingSession *) session
        willBeginAtPoint: (NSPoint) screenPoint
    forItemsAtIndexPaths: (NSSet<NSIndexPath *> *) indexPaths;
-- (void) collectionView: (NSCollectionView *) collectionView
-        draggingSession: (NSDraggingSession *) session
+- (void) collectionView: (nonnull NSCollectionView *) collectionView
+        draggingSession: (nonnull NSDraggingSession *) session
            endedAtPoint: (NSPoint) screenPoint
           dragOperation: (NSDragOperation) operation;
-- (NSDragOperation) collectionView: (NSCollectionView *) collectionView
-                      validateDrop: (id<NSDraggingInfo>) draggingInfo
+- (NSDragOperation) collectionView: (nonnull NSCollectionView *) collectionView
+                      validateDrop: (nonnull id<NSDraggingInfo>) draggingInfo
                  proposedIndexPath: (NSIndexPath **) proposedDropIndexPath
                      dropOperation: (NSCollectionViewDropOperation *) proposedDropOperation;
-- (BOOL) collectionView: (NSCollectionView *) collectionView
-             acceptDrop: (id<NSDraggingInfo>) draggingInfo
-              indexPath: (NSIndexPath *) indexPath
+- (BOOL) collectionView: (nonnull NSCollectionView *) collectionView
+             acceptDrop: (nonnull id<NSDraggingInfo>) draggingInfo
+              indexPath: (nonnull NSIndexPath *) indexPath
           dropOperation: (NSCollectionViewDropOperation) dropOperation;
 @end

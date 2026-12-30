@@ -30,13 +30,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSShadowReserved, 20)
 }
 
-- (NSSize) shadowOffset;
-- (NSColor *) shadowColor;
-- (CGFloat) shadowBlurRadius;
+@property (nonatomic) NSSize shadowOffset;
+@property (nonatomic, retain, nullable) NSColor *shadowColor;
+@property (nonatomic) CGFloat shadowBlurRadius;
 
-- (void) setShadowOffset: (NSSize) offset;
-- (void) setShadowColor: (NSColor *) color;
-- (void) setShadowBlurRadius: (CGFloat) radius;
 
 - (void) set;
 

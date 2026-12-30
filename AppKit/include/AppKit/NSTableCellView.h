@@ -33,9 +33,9 @@
     NS_LEGACY_IVAR_PAD(_NSTableCellViewReserved, 4)
 }
 
-@property (assign) IBOutlet NSTextField *textField;
-@property (assign) IBOutlet NSImageView *imageView;
-@property (retain) id objectValue;
+@property (assign, nullable) IBOutlet NSTextField *textField;
+@property (assign, nullable) IBOutlet NSImageView *imageView;
+@property (retain, nullable) id objectValue;
 @property NSBackgroundStyle backgroundStyle;
 @property NSTableViewRowSizeStyle rowSizeStyle;
 

@@ -20,10 +20,8 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSRange.h>
+#import <AppKit/NSAccessibilityConstants.h>
 
-// Role and subrole values are the NSAccessibilityRole and NSAccessibilitySubrole strings of
-// NSAccessibilityConstants.h, which cannot be imported here: through NSAttributedString.h
-// it leads back to NSView.h, which imports this header.
 @class NSArray, NSString, NSNumber, NSAttributedString, NSAccessibilityCustomAction;
 
 // The minimum an object exposed to assistive applications provides.
@@ -31,11 +29,11 @@
 
 @required
 - (NSRect) accessibilityFrame;
-- (id) accessibilityParent;
+- (nullable id) accessibilityParent;
 
 @optional
 - (BOOL) isAccessibilityFocused;
-- (NSString *) accessibilityIdentifier;
+- (nonnull NSString *) accessibilityIdentifier;
 
 @end
 
@@ -47,8 +45,8 @@
 @property(getter = isAccessibilityElement) BOOL accessibilityElement;
 @property NSRect accessibilityFrame;
 @property(getter = isAccessibilityFocused) BOOL accessibilityFocused;
-@property(assign) id accessibilityParent;
-@property(copy) NSString *accessibilityIdentifier;
+@property (assign, nullable) id accessibilityParent;
+@property (copy, nullable) NSString *accessibilityIdentifier;
 
 @optional
 // The actions. YES when the action was performed.
@@ -64,58 +62,58 @@
 - (BOOL) accessibilityPerformShowDefaultUI;
 - (BOOL) accessibilityPerformShowMenu;
 // Whether an accessibility client may call the method.
-- (BOOL) isAccessibilitySelectorAllowed: (SEL) selector;
-@property(copy) NSString *accessibilityRole;
-@property(copy) NSString *accessibilityRoleDescription;
-@property(copy) NSString *accessibilitySubrole;
-@property(copy) NSString *accessibilityLabel;
-@property(copy) NSString *accessibilityTitle;
-@property(strong) id accessibilityValue;
-@property(copy) NSString *accessibilityValueDescription;
-@property(copy) NSString *accessibilityHelp;
-@property(copy) NSString *accessibilityPlaceholderValue;
+- (BOOL) isAccessibilitySelectorAllowed: (nonnull SEL) selector;
+@property (copy, nullable) NSAccessibilityRole accessibilityRole;
+@property (copy, nullable) NSString *accessibilityRoleDescription;
+@property (copy, nullable) NSAccessibilitySubrole accessibilitySubrole;
+@property (copy, nullable) NSString *accessibilityLabel;
+@property (copy, nullable) NSString *accessibilityTitle;
+@property (strong, nullable) id accessibilityValue;
+@property (copy, nullable) NSString *accessibilityValueDescription;
+@property (copy, nullable) NSString *accessibilityHelp;
+@property (copy, nullable) NSString *accessibilityPlaceholderValue;
 // The URL of the file the element represents, as a string (macOS 10.10); stored only.
-@property(copy) NSString *accessibilityDocument;
-@property(strong) id accessibilityMinValue;
-@property(strong) id accessibilityMaxValue;
+@property (copy, nullable) NSString *accessibilityDocument;
+@property (strong, nullable) id accessibilityMinValue;
+@property (strong, nullable) id accessibilityMaxValue;
 @property(getter = isAccessibilityEnabled) BOOL accessibilityEnabled;
 @property(getter = isAccessibilitySelected) BOOL accessibilitySelected;
 @property(getter = isAccessibilityRequired) BOOL accessibilityRequired;
 @property(getter = isAccessibilityExpanded) BOOL accessibilityExpanded;
-@property(copy) NSArray *accessibilityChildren;
-@property(copy) NSArray *accessibilitySelectedChildren;
-@property(copy) NSArray *accessibilityVisibleChildren;
-@property(copy) NSArray *accessibilityRows;
-@property(copy) NSArray *accessibilityColumns;
+@property (copy, nullable) NSArray *accessibilityChildren;
+@property (copy, nullable) NSArray *accessibilitySelectedChildren;
+@property (copy, nullable) NSArray *accessibilityVisibleChildren;
+@property (copy, nullable) NSArray *accessibilityRows;
+@property (copy, nullable) NSArray *accessibilityColumns;
 @property(getter = isAccessibilityHidden) BOOL accessibilityHidden;
-@property NSInteger accessibilityOrientation; // an NSAccessibilityOrientation
-@property(copy) NSArray *accessibilityContents;
-@property(copy) NSArray *accessibilityLinkedUIElements;
+@property NSAccessibilityOrientation accessibilityOrientation; // an NSAccessibilityOrientation
+@property (copy, nullable) NSArray *accessibilityContents;
+@property (copy, nullable) NSArray *accessibilityLinkedUIElements;
 // The elements that share keyboard focus with this one, such as the parts of a compound control;
 // stored only.
-@property(copy) NSArray *accessibilitySharedFocusElements;
-@property(copy) NSArray *accessibilityServesAsTitleForUIElements;
-@property(assign) id accessibilityTitleUIElement;
-@property(assign) id accessibilityWindow;
-@property(assign) id accessibilityTopLevelUIElement;
+@property (copy, nullable) NSArray *accessibilitySharedFocusElements;
+@property (copy, nullable) NSArray *accessibilityServesAsTitleForUIElements;
+@property (assign, nullable) id accessibilityTitleUIElement;
+@property (assign, nullable) id accessibilityWindow;
+@property (assign, nullable) id accessibilityTopLevelUIElement;
 @property(copy) NSArray<NSAccessibilityCustomAction *> *accessibilityCustomActions;
 // Of a window
 @property(getter = isAccessibilityMain) BOOL accessibilityMain;
 @property(getter = isAccessibilityMinimized) BOOL accessibilityMinimized;
 @property(getter = isAccessibilityModal) BOOL accessibilityModal;
-@property(strong) id accessibilityCloseButton;
-@property(strong) id accessibilityMinimizeButton;
-@property(strong) id accessibilityZoomButton;
-@property(strong) id accessibilityDefaultButton;
-@property(strong) id accessibilityCancelButton;
+@property (strong, nullable) id accessibilityCloseButton;
+@property (strong, nullable) id accessibilityMinimizeButton;
+@property (strong, nullable) id accessibilityZoomButton;
+@property (strong, nullable) id accessibilityDefaultButton;
+@property (strong, nullable) id accessibilityCancelButton;
 // Of the application
 @property(getter = isAccessibilityFrontmost) BOOL accessibilityFrontmost;
-@property(copy) NSArray *accessibilityWindows;
-@property(strong) id accessibilityMainWindow;
-@property(strong) id accessibilityFocusedWindow;
-@property(strong) id accessibilityApplicationFocusedUIElement;
-@property(strong) id accessibilityMenuBar;
-@property(strong) id accessibilityExtrasMenuBar;
+@property (copy, nullable) NSArray *accessibilityWindows;
+@property (strong, nullable) id accessibilityMainWindow;
+@property (strong, nullable) id accessibilityFocusedWindow;
+@property (strong, nullable) id accessibilityApplicationFocusedUIElement;
+@property (strong, nullable) id accessibilityMenuBar;
+@property (strong, nullable) id accessibilityExtrasMenuBar;
 
 @end
 
@@ -126,13 +124,13 @@
 // The role protocols. An object adopts the one for its role and answers the methods it requires.
 @protocol NSAccessibilityButton <NSAccessibilityElement>
 @required
-- (NSString *) accessibilityLabel;
+- (nullable NSString *) accessibilityLabel;
 - (BOOL) accessibilityPerformPress;
 @end
 
 @protocol NSAccessibilitySwitch <NSAccessibilityButton>
 @required
-- (NSString *) accessibilityValue;
+- (nullable NSString *) accessibilityValue;
 @optional
 - (BOOL) accessibilityPerformIncrement;
 - (BOOL) accessibilityPerformDecrement;
@@ -140,25 +138,25 @@
 
 @protocol NSAccessibilityRadioButton <NSAccessibilityButton>
 @required
-- (NSNumber *) accessibilityValue;
+- (nullable NSNumber *) accessibilityValue;
 @end
 
 @protocol NSAccessibilityCheckBox <NSAccessibilityButton>
 @required
-- (NSNumber *) accessibilityValue;
+- (nullable NSNumber *) accessibilityValue;
 @end
 
 @protocol NSAccessibilityStaticText <NSAccessibilityElement>
 @required
-- (NSString *) accessibilityValue;
+- (nullable NSString *) accessibilityValue;
 @optional
-- (NSAttributedString *) accessibilityAttributedStringForRange: (NSRange) range;
+- (nullable NSAttributedString *) accessibilityAttributedStringForRange: (NSRange) range;
 - (NSRange) accessibilityVisibleCharacterRange;
 @end
 
 @protocol NSAccessibilityNavigableStaticText <NSAccessibilityStaticText>
 @required
-- (NSString *) accessibilityStringForRange: (NSRange) range;
+- (nullable NSString *) accessibilityStringForRange: (NSRange) range;
 - (NSInteger) accessibilityLineForIndex: (NSInteger) index;
 - (NSRange) accessibilityRangeForLine: (NSInteger) lineNumber;
 - (NSRect) accessibilityFrameForRange: (NSRange) range;
@@ -166,39 +164,35 @@
 
 @protocol NSAccessibilityProgressIndicator <NSAccessibilityGroup>
 @required
-- (NSNumber *) accessibilityValue;
+- (nullable NSNumber *) accessibilityValue;
 @end
 
 @protocol NSAccessibilityStepper <NSAccessibilityElement>
 @required
-- (NSString *) accessibilityLabel;
+- (nullable NSString *) accessibilityLabel;
 - (BOOL) accessibilityPerformIncrement;
 - (BOOL) accessibilityPerformDecrement;
 @optional
-- (id) accessibilityValue;
+- (nullable id) accessibilityValue;
 @end
 
 @protocol NSAccessibilitySlider <NSAccessibilityElement>
 @required
-- (NSString *) accessibilityLabel;
-- (id) accessibilityValue;
+- (nullable NSString *) accessibilityLabel;
+- (nullable id) accessibilityValue;
 - (BOOL) accessibilityPerformIncrement;
 - (BOOL) accessibilityPerformDecrement;
 @end
 
 @protocol NSAccessibilityImage <NSAccessibilityElement>
 @required
-- (NSString *) accessibilityLabel;
+- (nullable NSString *) accessibilityLabel;
 @end
-
-// The token of an element that is loaded on demand (declared in the SDK in NSAccessibilityConstants.h, which this
-// header cannot import)
-typedef id<NSSecureCoding, NSObject> NSAccessibilityLoadingToken;
 
 // Elements that are loaded when an assistive technology asks for them (custom rotor results)
 @protocol NSAccessibilityElementLoading <NSObject>
 @required
-- (id<NSAccessibilityElement>) accessibilityElementWithToken: (NSAccessibilityLoadingToken) token;
+- (nullable id<NSAccessibilityElement>) accessibilityElementWithToken: (NSAccessibilityLoadingToken) token;
 @optional
 - (NSRange) accessibilityRangeInTargetElementWithToken: (NSAccessibilityLoadingToken) token;
 @end

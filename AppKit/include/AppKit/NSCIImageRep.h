@@ -27,6 +27,6 @@
     CIImage *_image;
 }
 + (instancetype) imageRepWithCIImage: (CIImage *) image;
-- (instancetype) initWithCIImage: (CIImage *) image;
-- (CIImage *) CIImage;
+- (nonnull instancetype) initWithCIImage: (CIImage *) image;
+@property (nonatomic, readonly, retain) CIImage *CIImage;
 @end

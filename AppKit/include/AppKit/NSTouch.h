@@ -66,17 +66,17 @@ typedef NS_OPTIONS(NSUInteger, NSTouchTypeMask) {
     NSInteger _clickCount;
 }
 
-@property (readonly, retain) id<NSObject, NSCopying> identity;
+@property (readonly, retain, nonnull) id<NSObject, NSCopying> identity;
 @property (readonly) NSTouchPhase phase;
 @property (readonly) NSTouchType type;
 @property (readonly) BOOL isResting;
 // Where the finger is on its device, when the source of the touch says (otherwise zero).
 @property (readonly) NSPoint normalizedPosition;
 @property (readonly) NSSize deviceSize;
-@property (readonly, assign) id device;
+@property (readonly, assign, nullable) id device;
 
-- (NSPoint) locationInView: (NSView *) view;
-- (NSPoint) previousLocationInView: (NSView *) view;
+- (NSPoint) locationInView: (nullable NSView *) view;
+- (NSPoint) previousLocationInView: (nullable NSView *) view;
 
 @end
 

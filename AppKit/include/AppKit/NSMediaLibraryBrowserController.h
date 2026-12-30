@@ -36,12 +36,12 @@ APPKIT_EXPORT
     NS_EXTRA_IVARS_END(NSMediaLibraryBrowserController)
 }
 
-+ (NSMediaLibraryBrowserController *) sharedMediaLibraryBrowserController;
+@property (class, nonatomic, readonly, retain, nonnull) NSMediaLibraryBrowserController *sharedMediaLibraryBrowserController;
 
 @property NSRect frame;
 @property NSMediaLibrary mediaLibraries;
 @property(getter=isVisible) BOOL visible;
 
-- (void) togglePanel: (id) sender;
+- (void) togglePanel: (nullable id) sender;
 
 @end

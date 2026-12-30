@@ -39,21 +39,17 @@ typedef NS_ENUM(NSUInteger, NSTextTableLayoutAlgorithm) {
     NS_EXTRA_IVARS_END(NSTextTable)
 }
 
-- (NSUInteger) numberOfColumns;
-- (BOOL) collapsesBorders;
-- (BOOL) hidesEmptyCells;
-- (NSTextTableLayoutAlgorithm) layoutAlgorithm;
+@property (nonatomic) NSUInteger numberOfColumns;
+@property (nonatomic) BOOL collapsesBorders;
+@property (nonatomic) BOOL hidesEmptyCells;
+@property (nonatomic) NSTextTableLayoutAlgorithm layoutAlgorithm;
 
-- (void) setNumberOfColumns: (NSUInteger) numberOfColumns;
-- (void) setCollapsesBorders: (BOOL) yorn;
-- (void) setHidesEmptyCells: (BOOL) yorn;
-- (void) setLayoutAlgorithm: (NSTextTableLayoutAlgorithm) algorithm;
 
 #if 0
--(NSRect)boundsRectForBlock:(NSTextTableBlock *)block contentRect:(NSRect)contentRect inRect:(NSRect)rect textContainer:(NSTextContainer *)textContainer characterRange:(NSRange)range;
--(NSRect)rectForBlock:(NSTextTableBlock *)block layoutAtPoint:(NSPoint)point inRect:(NSRect)rect textContainer:(NSTextContainer *)textContainer characterRange:(NSRange)range;
+-(NSRect)boundsRectForBlock:(nonnull NSTextTableBlock *)block contentRect:(NSRect)contentRect inRect:(NSRect)rect textContainer:(nonnull NSTextContainer *)textContainer characterRange:(NSRange)range;
+-(NSRect)rectForBlock:(nonnull NSTextTableBlock *)block layoutAtPoint:(NSPoint)point inRect:(NSRect)rect textContainer:(nonnull NSTextContainer *)textContainer characterRange:(NSRange)range;
 
--(void)drawBackgroundForBlock:(NSTextTableBlock *)block withFrame:(NSRect)frame inView:(NSView *)view characterRange:(NSRange)range layoutManager:(NSLayoutManager *)layoutManager;
+-(void)drawBackgroundForBlock:(nonnull NSTextTableBlock *)block withFrame:(NSRect)frame inView:(nonnull NSView *)view characterRange:(NSRange)range layoutManager:(nonnull NSLayoutManager *)layoutManager;
 #endif
 
 @end

@@ -29,20 +29,19 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_SIDE_IVARS_END(NSBrowserCell)
 }
 
-+ (NSImage *) branchImage;
-+ (NSImage *) highlightedBranchImage;
+@property (class, nonatomic, readonly, retain, nullable) NSImage *branchImage;
+@property (class, nonatomic, readonly, retain, nullable) NSImage *highlightedBranchImage;
 
 @property (getter=isLeaf) BOOL leaf;
 @property (getter=isLoaded) BOOL loaded;
-- (NSImage *) alternateImage;
+@property (nonatomic, retain, nullable) NSImage *alternateImage;
 
 - (void) setImage: (NSImage *) value;
-- (void) setAlternateImage: (NSImage *) value;
 
 - (void) set;
 - (void) reset;
 
-- (NSColor *) highlightColorInView: (NSView *) view;
+- (nullable NSColor *) highlightColorInView: (nonnull NSView *) view;
 
 - (NSColor *) highlightColorWithFrame: (NSRect) frame inView: (NSView *) view;
 

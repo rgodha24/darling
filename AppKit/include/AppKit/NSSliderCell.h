@@ -60,27 +60,19 @@ enum {
     NS_LEGACY_IVAR_PAD(_NSSliderCellReserved, 8)
 }
 
-- (NSSliderType) sliderType;
+@property (nonatomic) NSSliderType sliderType;
 
-- (double) minValue;
-- (double) maxValue;
-- (double) altIncrementValue;
+@property (nonatomic) double minValue;
+@property (nonatomic) double maxValue;
+@property (nonatomic) double altIncrementValue;
 
-- (NSInteger) numberOfTickMarks;
-- (NSTickMarkPosition) tickMarkPosition;
-- (BOOL) allowsTickMarkValuesOnly;
-- (CGFloat) knobThickness;
+@property (nonatomic) NSInteger numberOfTickMarks;
+@property (nonatomic) NSTickMarkPosition tickMarkPosition;
+@property (nonatomic) BOOL allowsTickMarkValuesOnly;
+@property (nonatomic) CGFloat knobThickness;
 
-- (void) setSliderType: (NSSliderType) value;
 
-- (void) setMinValue: (double) minValue;
-- (void) setMaxValue: (double) maxValue;
-- (void) setAltIncrementValue: (double) value;
 
-- (void) setNumberOfTickMarks: (NSInteger) number;
-- (void) setTickMarkPosition: (NSTickMarkPosition) position;
-- (void) setAllowsTickMarkValuesOnly: (BOOL) valuesOnly;
-- (void) setKnobThickness: (CGFloat) thickness;
 
 @property (readwrite, getter=isVertical) BOOL vertical;
 
@@ -90,7 +82,7 @@ enum {
 - (void) drawTickMarks;
 - (double) closestTickMarkValueToValue: (double) value;
 
-- (NSRect) trackRect;
+@property (nonatomic, readonly) NSRect trackRect;
 
 - (NSRect) rectOfTickMarkAtIndex: (NSInteger) index;
 

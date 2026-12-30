@@ -21,12 +21,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSView.h>
 #import <AppKit/NSLayoutConstraint.h>
 
+@protocol NSSplitViewDelegate;
+
 @class NSView, NSColor;
 
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSSplitViewDidResizeSubviewsNotification;
-APPKIT_EXPORT NSString *const NSSplitViewWillResizeSubviewsNotification;
+APPKIT_EXPORT NSNotificationName const NSSplitViewDidResizeSubviewsNotification;
+APPKIT_EXPORT NSNotificationName const NSSplitViewWillResizeSubviewsNotification;
 
 typedef NS_ENUM(NSInteger, NSSplitViewDividerStyle) {
     NSSplitViewDividerStyleThick = 1,
@@ -50,7 +52,7 @@ typedef NS_ENUM(NSInteger, NSSplitViewDividerStyle) {
     NS_EXTRA_IVARS_END(NSSplitView)
 }
 
-@property(null_unspecified, nonatomic, assign) id delegate;
+@property (nonatomic, assign, nullable) id<NSSplitViewDelegate> delegate;
 @property(nonatomic, getter=isVertical) BOOL vertical;
 
 
@@ -66,7 +68,7 @@ typedef NS_ENUM(NSInteger, NSSplitViewDividerStyle) {
 
 - (void) adjustSubviews;
 
-- (CGFloat) dividerThickness;
+@property (nonatomic, readonly) CGFloat dividerThickness;
 @property(readonly, copy) NSColor *dividerColor;
 - (void) drawDividerInRect: (NSRect) rect;
 
@@ -74,7 +76,7 @@ typedef NS_ENUM(NSInteger, NSSplitViewDividerStyle) {
 
 @property(nonatomic) NSSplitViewDividerStyle dividerStyle;
 
-@property(null_unspecified, nonatomic, copy) NSString *autosaveName;
+@property (nonatomic, copy, nullable) NSString *autosaveName;
 
 /* Get the minimum or maximum possible position of a divider */
 - (CGFloat) minPossiblePositionOfDividerAtIndex: (NSInteger) index;

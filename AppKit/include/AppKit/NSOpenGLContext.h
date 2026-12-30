@@ -77,14 +77,14 @@ static const NSOpenGLContextParameter NSOpenGLCPStateValidation = NSOpenGLContex
     NS_SIDE_IVARS_END(NSOpenGLContext)
 }
 
-+ (NSOpenGLContext *) currentContext;
+@property (class, nonatomic, readonly, retain, nullable) NSOpenGLContext *currentContext;
 + (void) clearCurrentContext;
 
 - initWithFormat: (NSOpenGLPixelFormat *) pixelFormat
         shareContext: (NSOpenGLContext *) shareContext;
-- (instancetype) initWithCGLContextObj: (CGLContextObj) context;
+- (nullable instancetype) initWithCGLContextObj: (CGLContextObj) context;
 
-- (NSView *) view;
+@property (nonatomic, retain, nullable) NSView *view;
 - (NSOpenGLPixelBuffer *) pixelBuffer;
 - (unsigned long) pixelBufferCubeMapFace;
 - (long) pixelBufferMipMapLevel;
@@ -94,12 +94,10 @@ static const NSOpenGLContextParameter NSOpenGLCPStateValidation = NSOpenGLContex
         forParameter: (NSOpenGLContextParameter) parameter;
 - (void) setValues: (const GLint *) vals
         forParameter: (NSOpenGLContextParameter) parameter;
-- (void) setView: (NSView *) view;
 
 - (void) makeCurrentContext;
 
-- (int) currentVirtualScreen;
-- (void) setCurrentVirtualScreen: (int) screen;
+@property (nonatomic) int currentVirtualScreen;
 - (void) setFullScreen;
 - (void) setOffscreen: (void *) bytes
                 width: (long) width

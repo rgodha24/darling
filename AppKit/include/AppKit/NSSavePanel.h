@@ -127,10 +127,6 @@ enum {
 @property(null_resettable, nonatomic, copy) NSString *nameFieldLabel;
 @property(nonatomic) BOOL showsTagField;
 @property(nullable, nonatomic, copy) NSArray<NSString *> *tagNames;
-- (void) setExtensionHidden: (BOOL) flag;
-- (BOOL) isExtensionHidden;
-- (void) setCanSelectHiddenExtension: (BOOL) flag;
-- (BOOL) canSelectHiddenExtension;
 
 - (void) cancelOperation: (nullable id) sender;
 #if __BLOCKS__

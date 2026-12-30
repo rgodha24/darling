@@ -725,11 +725,11 @@ static const CGFloat kImageMargin = 2.;
             autorelease];
 }
 
-- (int) highlightsBy {
+- (NSCellStyleMask) highlightsBy {
     return NS_EXTRA(NSButtonCell, self)->_highlightsBy;
 }
 
-- (int) showsStateBy {
+- (NSCellStyleMask) showsStateBy {
     return NS_EXTRA(NSButtonCell, self)->_showsStateBy;
 }
 
@@ -737,7 +737,7 @@ static const CGFloat kImageMargin = 2.;
     return NS_EXTRA(NSButtonCell, self)->_imageDimsWhenDisabled;
 }
 
-- (unsigned) keyEquivalentModifierMask {
+- (NSEventModifierFlags) keyEquivalentModifierMask {
     return NS_EXTRA(NSButtonCell, self)->_keyEquivalentModifierMask;
 }
 
@@ -853,11 +853,11 @@ static const CGFloat kImageMargin = 2.;
     _alternateTitle = (NSString *) title;
 }
 
-- (void) setHighlightsBy: (int) type {
+- (void) setHighlightsBy: (NSCellStyleMask) type {
     NS_EXTRA(NSButtonCell, self)->_highlightsBy = type;
 }
 
-- (void) setShowsStateBy: (int) type {
+- (void) setShowsStateBy: (NSCellStyleMask) type {
     NS_EXTRA(NSButtonCell, self)->_showsStateBy = type;
 }
 

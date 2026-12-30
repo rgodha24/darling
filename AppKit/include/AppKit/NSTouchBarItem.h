@@ -55,8 +55,8 @@ APPKIT_EXPORT NSTouchBarItemIdentifier const
     NS_EXTRA_IVARS_END(NSTouchBarItem)
 }
 
-- (instancetype) initWithIdentifier: (NSTouchBarItemIdentifier) identifier;
-@property(readonly, copy) NSTouchBarItemIdentifier identifier;
+- (nonnull instancetype) initWithIdentifier: (nonnull NSTouchBarItemIdentifier) identifier;
+@property (readonly, copy, nonnull) NSTouchBarItemIdentifier identifier;
 @property NSTouchBarItemPriority visibilityPriority;
 
 @end

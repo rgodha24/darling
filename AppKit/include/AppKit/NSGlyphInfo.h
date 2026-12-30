@@ -35,20 +35,20 @@ typedef NSInteger NSCharacterCollection;
     NS_EXTRA_IVARS_END(NSGlyphInfo)
 }
 
-+ (NSGlyphInfo *)
++ (nullable NSGlyphInfo *)
         glyphInfoWithCharacterIdentifier: (NSUInteger) identifier
                               collection: (NSCharacterCollection) collection
-                              baseString: (NSString *) baseString;
+                              baseString: (nonnull NSString *) baseString;
 
-+ (NSGlyphInfo *) glyphInfoWithGlyph: (NSGlyph) glyph
-                             forFont: (NSFont *) font
-                          baseString: (NSString *) baseString;
-+ (NSGlyphInfo *) glyphInfoWithGlyphName: (NSString *) glyphName
-                                 forFont: (NSFont *) font
-                              baseString: (NSString *) baseString;
++ (nullable NSGlyphInfo *) glyphInfoWithGlyph: (NSGlyph) glyph
+                             forFont: (nonnull NSFont *) font
+                          baseString: (nonnull NSString *) baseString;
++ (nullable NSGlyphInfo *) glyphInfoWithGlyphName: (nonnull NSString *) glyphName
+                                 forFont: (nonnull NSFont *) font
+                              baseString: (nonnull NSString *) baseString;
 
-- (NSUInteger) characterIdentifier;
-- (NSCharacterCollection) characterCollection;
-- (NSString *) glyphName;
+@property (nonatomic, readonly) NSUInteger characterIdentifier;
+@property (nonatomic, readonly) NSCharacterCollection characterCollection;
+@property (nonatomic, readonly, copy, nullable) NSString *glyphName;
 
 @end

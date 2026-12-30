@@ -57,10 +57,10 @@ typedef NS_OPTIONS(NSUInteger, NSTextListOptions) { NSTextListPrependEnclosingMa
 
 - initWithMarkerFormat: (NSString *) format options: (NSUInteger) options;
 
-- (NSString *) markerFormat;
-- (NSUInteger) listOptions;
+@property (nonatomic, readonly, copy, nonnull) NSTextListMarkerFormat markerFormat;
+@property (nonatomic, readonly) NSTextListOptions listOptions;
 
-- (NSString *) markerForItemNumber: (NSInteger) index;
+- (nonnull NSString *) markerForItemNumber: (NSInteger) index;
 
 // the number of the list's first item; 1 unless set
 @property NSInteger startingItemNumber;
@@ -69,7 +69,7 @@ typedef NS_OPTIONS(NSUInteger, NSTextListOptions) { NSTextListPrependEnclosingMa
 
 @interface NSTextList (NSTextListDocumented)
 
-- (instancetype) initWithMarkerFormat:(NSTextListMarkerFormat)markerFormat options:(NSTextListOptions)options startingItemNumber:(NSInteger)startingItemNumber;
+- (nonnull instancetype) initWithMarkerFormat:(nonnull NSTextListMarkerFormat)markerFormat options:(NSTextListOptions)options startingItemNumber:(NSInteger)startingItemNumber;
 @property (readonly, getter=isOrdered) BOOL ordered;
 @property (class, readonly) BOOL includesTextListMarkers;
 

@@ -24,7 +24,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSRect) sortIndicatorRectForBounds: (NSRect) bounds;
 
 - (void) drawSortIndicatorWithFrame: (NSRect) frame
-                             inView: (NSView *) controlView
+                             inView: (nonnull NSView *) controlView
                           ascending: (BOOL) ascending
                            priority: (NSInteger) priority;
 

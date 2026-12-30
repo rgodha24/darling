@@ -63,7 +63,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) drawSelectionInRect: (NSRect) dirtyRect;
 - (void) drawSeparatorInRect: (NSRect) dirtyRect;
 - (void) drawDraggingDestinationFeedbackInRect: (NSRect) dirtyRect;
-- (nullable __kindof NSView *) viewAtColumn: (NSInteger) column;
+- (nullable id) viewAtColumn: (NSInteger) column;
 
 @end
 

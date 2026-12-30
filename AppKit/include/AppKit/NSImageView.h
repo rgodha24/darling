@@ -44,7 +44,7 @@ typedef NS_ENUM(NSInteger, NSImageDynamicRange) {
 
 @property(nonatomic) BOOL allowsCutCopyPaste;
 @property(nonatomic) BOOL animates;
-+ (null_unspecified NSImageView *) imageViewWithImage: (NSImage *) image;
++ (NSImageView *) imageViewWithImage: (NSImage *) image;
 - (null_unspecified instancetype) initWithImage: (null_unspecified NSImage *) image;
 @property(nullable, nonatomic, retain) NSImage *image;
 @property(nonatomic) NSImageAlignment imageAlignment;

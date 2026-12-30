@@ -29,7 +29,7 @@ API_AVAILABLE(macos(10.15))
     BOOL _showsIndicator;
 }
 
-@property(retain) NSMenu *menu;
+@property (retain, nonnull) NSMenu *menu;
 // Documented default: YES.
 @property BOOL showsIndicator;
 

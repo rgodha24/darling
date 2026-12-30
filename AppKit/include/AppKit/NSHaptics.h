@@ -24,7 +24,7 @@ typedef NS_ENUM(NSInteger, NSHapticFeedbackPerformanceTime) {
 
 // The performer does nothing: there is no haptic hardware behind Darling. macOS
 // behaves the same way on a Mac without a Force Touch trackpad.
-@property (class, readonly, strong) id<NSHapticFeedbackPerformer> defaultPerformer;
+@property (class, readonly, strong, nonnull) id<NSHapticFeedbackPerformer> defaultPerformer;
 
 @end
 

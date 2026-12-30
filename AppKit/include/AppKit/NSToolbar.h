@@ -98,16 +98,16 @@ typedef NSString *NSToolbarIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 
 - (instancetype) initWithIdentifier: (NSToolbarIdentifier) identifier;
 
-- (NSToolbarIdentifier) identifier;
+@property (nonatomic, readonly) NSToolbarIdentifier identifier;
 @property(nullable, nonatomic, assign) id<NSToolbarDelegate> delegate;
 @property(nonatomic, getter=isVisible) BOOL visible;
 @property(nonatomic) NSToolbarSizeMode sizeMode;
 @property(nonatomic) NSToolbarDisplayMode displayMode;
 @property(nonatomic) BOOL showsBaselineSeparator;
-- (NSArray<__kindof NSToolbarItem *> *) items;
+@property (nonatomic, readonly) NSArray<__kindof NSToolbarItem *> *items;
 @property(nonatomic, copy) NSArray<NSToolbarItemIdentifier> *itemIdentifiers API_AVAILABLE(macos(15.0));
-- (nullable NSArray<__kindof NSToolbarItem *> *) visibleItems;
-- (NSDictionary<NSString *, id> *) configurationDictionary;
+@property (nonatomic, readonly) NSArray<__kindof NSToolbarItem *> *visibleItems;
+@property (nonatomic, readonly) NSDictionary<NSString *, id> *configurationDictionary;
 @property(nonatomic) BOOL autosavesConfiguration;
 @property(nonatomic) BOOL allowsUserCustomization;
 // Whether the user may change the display mode at run time; the default is YES for a program built
@@ -115,7 +115,7 @@ typedef NSString *NSToolbarIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 @property(nonatomic) BOOL allowsDisplayModeCustomization API_AVAILABLE(macos(15.0));
 // Whether the configuration panel may offer items for Action extensions; the default is NO.
 @property(nonatomic) BOOL allowsExtensionItems;
-@property(null_unspecified, nonatomic, copy) NSString *selectedItemIdentifier;
+@property (nonatomic, copy, nullable) NSToolbarItemIdentifier selectedItemIdentifier;
 @property(nonatomic) CGFloat preferredPrincipalItemWidthRatio API_AVAILABLE(macos(26.0));
 @property(nullable, nonatomic, copy) NSToolbarItemIdentifier centeredItemIdentifier API_AVAILABLE(macos(10.14));
 @property(nonatomic, copy) NSSet<NSToolbarItemIdentifier> *centeredItemIdentifiers API_AVAILABLE(macos(13.0));
@@ -129,7 +129,7 @@ typedef NSString *NSToolbarIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 
 - (void) validateVisibleItems;
 
-- (BOOL) customizationPaletteIsRunning;
+@property (nonatomic, readonly) BOOL customizationPaletteIsRunning;
 - (void) runCustomizationPalette: (nullable id) sender;
 
 @end

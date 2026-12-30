@@ -47,8 +47,8 @@ APPKIT_EXPORT NSPasteboardTypeTextFinderOptionKey const NSTextFinderMatchingType
 @property(readonly, getter=isSelectable) BOOL selectable;
 @property(readonly) BOOL allowsMultipleSelection;
 @property(readonly, getter=isEditable) BOOL editable;
-@property(readonly, copy) NSString *string;
-- (NSString *) stringAtIndex: (NSUInteger) characterIndex
+@property (readonly, copy, nonnull) NSString *string;
+- (nonnull NSString *) stringAtIndex: (NSUInteger) characterIndex
               effectiveRange: (NSRangePointer) outRange
       endsWithSearchBoundary: (BOOL *) outFlag;
 - (NSUInteger) stringLength;
@@ -57,12 +57,12 @@ APPKIT_EXPORT NSPasteboardTypeTextFinderOptionKey const NSTextFinderMatchingType
 - (void) scrollRangeToVisible: (NSRange) range;
 - (BOOL) shouldReplaceCharactersInRanges: (NSArray<NSValue *> *) ranges
                              withStrings: (NSArray<NSString *> *) strings;
-- (void) replaceCharactersInRange: (NSRange) range withString: (NSString *) string;
+- (void) replaceCharactersInRange: (NSRange) range withString: (nonnull NSString *) string;
 - (void) didReplaceCharacters;
-- (NSView *) contentViewAtIndex: (NSUInteger) index effectiveCharacterRange: (NSRangePointer) outRange;
+- (nonnull NSView *) contentViewAtIndex: (NSUInteger) index effectiveCharacterRange: (NSRangePointer) outRange;
 - (NSArray<NSValue *> *) rectsForCharacterRange: (NSRange) range;
 @property(readonly, copy) NSArray<NSValue *> *visibleCharacterRanges;
-- (void) drawCharactersInRange: (NSRange) range forContentView: (NSView *) view;
+- (void) drawCharactersInRange: (NSRange) range forContentView: (nonnull NSView *) view;
 @end
 
 // What a text finder asks of the view that shows its find bar (NSScrollView adopts it).
@@ -87,8 +87,8 @@ APPKIT_EXPORT NSPasteboardTypeTextFinderOptionKey const NSTextFinderMatchingType
 }
 
 // Not retained.
-@property(assign) id<NSTextFinderClient> client;
-@property(assign) id<NSTextFinderBarContainer> findBarContainer;
+@property (assign, nullable) id<NSTextFinderClient> client;
+@property (assign, nullable) id<NSTextFinderBarContainer> findBarContainer;
 // While the find bar's search field is edited the first match is selected as the text changes.
 @property BOOL incrementalSearchingEnabled;
 // Stored only: there is no dimming overlay.

@@ -48,9 +48,9 @@
 @property NSUInteger buttonMask;
 @property NSInteger numberOfTouchesRequired;
 
-- (NSPoint) translationInView: (NSView *) view;
-- (void) setTranslation: (NSPoint) translation inView: (NSView *) view;
-- (NSPoint) velocityInView: (NSView *) view;
+- (NSPoint) translationInView: (nullable NSView *) view;
+- (void) setTranslation: (NSPoint) translation inView: (nullable NSView *) view;
+- (NSPoint) velocityInView: (nullable NSView *) view;
 
 @end
 

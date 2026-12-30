@@ -37,6 +37,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSTextCheckingResult.h>
 
+#import <AppKit/NSAttributedString.h>
+#import <AppKit/NSSpellChecker.h>
+#import <AppKit/NSTouchBarItem.h>
+@class NSTextCheckingResult, NSValue;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSTextFinder, NSTextStorage, NSLayoutManager, NSTextContainer, NSUndoManager;
@@ -75,9 +80,9 @@ typedef NS_ENUM(NSUInteger, NSFindPanelAction) {
     NSFindPanelActionSelectAllInSelection
 };
 
-APPKIT_EXPORT NSString *const NSTextViewDidChangeSelectionNotification;
+APPKIT_EXPORT NSNotificationName const NSTextViewDidChangeSelectionNotification;
 APPKIT_EXPORT NSString *const NSOldSelectedCharacterRange;
-APPKIT_EXPORT NSString *const NSTextViewDidChangeTypingAttributesNotification;
+APPKIT_EXPORT NSNotificationName const NSTextViewDidChangeTypingAttributesNotification;
 APPKIT_EXPORT NSString *const NSAllRomanInputSourcesLocaleIdentifier;
 
 APPKIT_EXPORT NSString *const NSTouchBarItemIdentifierTextStyle;
@@ -242,7 +247,7 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 - (void) _setTextStorage: (NSTextStorage *) storage;
 - (void) replaceTextStorage: (NSTextStorage *) textStorage;
 
-@property(nonatomic, retain) NSTextContainer *textContainer;
+@property (nonatomic, retain, nullable) NSTextContainer *textContainer;
 // Swaps the container, keeping the layout manager and text storage.
 - (void) replaceTextContainer: (NSTextContainer *) newContainer;
 - (void) invalidateTextContainerOrigin;
@@ -250,7 +255,7 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 @property(nonatomic) NSSize textContainerInset;
 @property(nonatomic, readonly) NSPoint textContainerOrigin;
 
-@property(nonatomic, readonly) NSLayoutManager *layoutManager;
+@property (nonatomic, readonly, nullable) NSLayoutManager *layoutManager;
 @property(nonatomic, assign, readonly, nullable) NSTextStorage *textStorage;
 
 - (void) insertText: (id) string;
@@ -296,20 +301,20 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 - (void) updateDragTypeRegistration;
 - (void) clickedOnLink: (id) link atIndex: (NSUInteger) charIndex;
 - (NSUInteger) characterIndexForInsertionAtPoint: (NSPoint) point;
-+ (BOOL) stronglyReferencesTextStorage;
+@property (class, nonatomic, readonly) BOOL stronglyReferencesTextStorage;
 - (BOOL) performValidatedReplacementInRange: (NSRange) range
                        withAttributedString: (NSAttributedString *) attributedString;
 
 @property(nonatomic) BOOL usesRuler;
 @property(nonatomic, getter=isRulerVisible) BOOL rulerVisible;
 @property(nonatomic) BOOL allowsUndo;
-@property(nonatomic, retain) NSColor *insertionPointColor;
-@property(nonatomic, copy) NSDictionary *typingAttributes;
-@property(nonatomic, copy) NSDictionary *selectedTextAttributes;
-@property(nonatomic, copy) NSDictionary *linkTextAttributes;
-@property(nonatomic, copy) NSDictionary *markedTextAttributes;
-@property(nonatomic, copy) NSArray *selectedRanges;
-@property(nonatomic, retain) NSParagraphStyle *defaultParagraphStyle;
+@property (nonatomic, retain, null_unspecified) NSColor *insertionPointColor;
+@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes;
+@property (nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *selectedTextAttributes;
+@property (nonatomic, copy, nullable) NSDictionary<NSAttributedStringKey, id> *linkTextAttributes;
+@property (nonatomic, copy, nullable) NSDictionary<NSAttributedStringKey, id> *markedTextAttributes;
+@property (nonatomic, copy) NSArray<NSValue *> *selectedRanges;
+@property (nonatomic, retain, nullable) NSParagraphStyle *defaultParagraphStyle;
 
 
 
@@ -320,24 +325,24 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 - (void) setSelectedRange: (NSRange) range
                  affinity: (NSSelectionAffinity) affinity
            stillSelecting: (BOOL) stillSelecting;
-- (void) setSelectedRanges: (NSArray *) ranges
+- (void) setSelectedRanges: (NSArray<NSValue *> *) ranges
                   affinity: (NSSelectionAffinity) affinity
             stillSelecting: (BOOL) stillSelecting;
 
 
 @property(nonatomic, readonly) NSRange rangeForUserCompletion;
-- (NSArray *) completionsForPartialWordRange: (NSRange) range
+- (nullable NSArray<NSString *> *) completionsForPartialWordRange: (NSRange) range
                          indexOfSelectedItem: (NSInteger *) index;
 - (void) insertCompletion: (NSString *) string
         forPartialWordRange: (NSRange) range
                    movement: (NSInteger) movement
                     isFinal: (BOOL) isFinal;
 
-@property(nonatomic, readonly) NSArray *writablePasteboardTypes;
+@property (nonatomic, readonly) NSArray<NSPasteboardType> *writablePasteboardTypes;
 - (BOOL) writeSelectionToPasteboard: (NSPasteboard *) pasteboard
-                               type: (NSString *) type;
+                               type: (NSPasteboardType) type;
 - (BOOL) writeSelectionToPasteboard: (NSPasteboard *) pasteboard
-                              types: (NSArray *) types;
+                              types: (NSArray<NSPasteboardType> *) types;
 
 @property(nonatomic, readonly) NSRange rangeForUserTextChange;
 @property(nonatomic, readonly) NSRange rangeForUserCharacterAttributeChange;
@@ -347,7 +352,7 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
                replacementString: (nullable NSString *) replacementString;
 - (void) didChangeText;
 
-- (BOOL) shouldDrawInsertionPoint;
+@property (nonatomic, readonly) BOOL shouldDrawInsertionPoint;
 - (void) drawInsertionPointInRect: (NSRect) rect
                             color: (NSColor *) color
                          turnedOn: (BOOL) turnedOn;
@@ -376,7 +381,7 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 - (void) pageDown: sender;
 
 - (NSDragOperation) dragOperationForDraggingInfo: (id<NSDraggingInfo>) info
-                                            type: (NSString *) type;
+                                            type: (NSPasteboardType) type;
 - (void) cleanUpAfterDragOperation;
 
 - (void) _setFieldEditorUndoManager: (NSUndoManager *) undoManager;
@@ -399,12 +404,12 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 - (void) toggleAutomaticTextCompletion: (nullable id) sender;
 - (void) checkTextInRange: (NSRange) range
                     types: (NSTextCheckingTypes) checkingTypes
-                  options: (NSDictionary *) options;
-- (void) handleTextCheckingResults: (NSArray *) results
+                  options: (NSDictionary<NSTextCheckingOptionKey, id> *) options;
+- (void) handleTextCheckingResults: (NSArray<NSTextCheckingResult *> *) results
                           forRange: (NSRange) range
                              types: (NSTextCheckingTypes) checkingTypes
-                           options: (NSDictionary *) options
-                       orthography: (nullable NSOrthography *) orthography
+                           options: (NSDictionary<NSTextCheckingOptionKey, id> *) options
+                       orthography: (NSOrthography *) orthography
                          wordCount: (NSInteger) wordCount;
 // No substitutions panel exists: does nothing.
 - (void) orderFrontSubstitutionsPanel: (nullable id) sender;
@@ -440,16 +445,16 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 @property(nonatomic, copy, nullable) NSArray<NSString *> *allowedInputSourceLocales;
 @property(nonatomic, readonly, getter=isCoalescingUndo) BOOL coalescingUndo;
 // The multiple-range forms; nil when the change is not permitted.
-- (BOOL) shouldChangeTextInRanges: (NSArray *) affectedRanges
-                replacementStrings: (nullable NSArray *) replacementStrings;
-@property(nonatomic, readonly, copy, nullable) NSArray *rangesForUserTextChange;
-@property(nonatomic, readonly, copy, nullable) NSArray *rangesForUserCharacterAttributeChange;
-@property(nonatomic, readonly, copy, nullable) NSArray *rangesForUserParagraphAttributeChange;
+- (BOOL) shouldChangeTextInRanges: (NSArray<NSValue *> *) affectedRanges
+                replacementStrings: (nullable NSArray<NSString *> *) replacementStrings;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSValue *> *rangesForUserTextChange;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSValue *> *rangesForUserCharacterAttributeChange;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSValue *> *rangesForUserParagraphAttributeChange;
 
 @property(nonatomic, getter=isIncrementalSearchingEnabled) BOOL incrementalSearchingEnabled;
 @property(nonatomic) BOOL usesFindBar;
 @property(nonatomic) BOOL usesInspectorBar;
-- (void) performFindPanelAction: (id) sender;
+- (void) performFindPanelAction: (nullable id) sender;
 // With usesFindBar the sender's tag is an NSTextFinderAction and the find bar of the enclosing scroll view is used;
 // without it the find panel.
 - (void) performTextFinderAction: (nullable id) sender;
@@ -503,33 +508,33 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
              inRect: (NSRect) rect
               event: (NSEvent *) event
             atIndex: (NSUInteger) charIndex;
-- (NSArray *) textView: (NSTextView *) view
+- (NSArray<NSPasteboardType> *) textView: (NSTextView *) view
         writablePasteboardTypesForCell: (id<NSTextAttachmentCell>) cell
                                atIndex: (NSUInteger) charIndex;
 - (BOOL) textView: (NSTextView *) view
           writeCell: (id<NSTextAttachmentCell>) cell
             atIndex: (NSUInteger) charIndex
        toPasteboard: (NSPasteboard *) pboard
-               type: (NSString *) type;
+               type: (NSPasteboardType) type;
 - (NSRange) textView: (NSTextView *) textView
         willChangeSelectionFromCharacterRange: (NSRange) oldSelectedCharRange
                              toCharacterRange: (NSRange) newSelectedCharRange;
-- (NSArray *) textView: (NSTextView *) textView
-        willChangeSelectionFromCharacterRanges: (NSArray *) oldSelectedCharRanges
-                             toCharacterRanges: (NSArray *) newSelectedCharRanges;
+- (NSArray<NSValue *> *) textView: (NSTextView *) textView
+        willChangeSelectionFromCharacterRanges: (NSArray<NSValue *> *) oldSelectedCharRanges
+                             toCharacterRanges: (NSArray<NSValue *> *) newSelectedCharRanges;
 - (BOOL) textView: (NSTextView *) textView
-        shouldChangeTextInRanges: (NSArray *) affectedRanges
-               replacementStrings: (nullable NSArray *) replacementStrings;
-- (NSDictionary *) textView: (NSTextView *) textView
-        shouldChangeTypingAttributes: (NSDictionary *) oldTypingAttributes
-                        toAttributes: (NSDictionary *) newTypingAttributes;
+        shouldChangeTextInRanges: (NSArray<NSValue *> *) affectedRanges
+               replacementStrings: (nullable NSArray<NSString *> *) replacementStrings;
+- (NSDictionary<NSAttributedStringKey, id> *) textView: (NSTextView *) textView
+        shouldChangeTypingAttributes: (NSDictionary<NSString *, id> *) oldTypingAttributes
+                        toAttributes: (NSDictionary<NSAttributedStringKey, id> *) newTypingAttributes;
 - (void) textViewDidChangeSelection: (NSNotification *) notification;
 - (void) textViewDidChangeTypingAttributes: (NSNotification *) notification;
 - (nullable NSString *) textView: (NSTextView *) textView
                 willDisplayToolTip: (NSString *) tooltip
               forCharacterAtIndex: (NSUInteger) characterIndex;
-- (NSArray *) textView: (NSTextView *) textView
-                completions: (NSArray *) words
+- (NSArray<NSString *> *) textView: (NSTextView *) textView
+                completions: (NSArray<NSString *> *) words
         forPartialWordRange: (NSRange) charRange
         indexOfSelectedItem: (nullable NSInteger *) index;
 - (BOOL) textView: (NSTextView *) textView
@@ -543,15 +548,15 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
                           menu: (NSMenu *) menu
                       forEvent: (NSEvent *) event
                        atIndex: (NSUInteger) charIndex;
-- (NSDictionary *) textView: (NSTextView *) view
+- (NSDictionary<NSTextCheckingOptionKey, id> *) textView: (NSTextView *) view
         willCheckTextInRange: (NSRange) range
-                     options: (NSDictionary *) options
+                     options: (NSDictionary<NSTextCheckingOptionKey, id> *) options
                        types: (NSTextCheckingTypes *) checkingTypes;
-- (NSArray *) textView: (NSTextView *) view
+- (NSArray<NSTextCheckingResult *> *) textView: (NSTextView *) view
         didCheckTextInRange: (NSRange) range
                       types: (NSTextCheckingTypes) checkingTypes
-                    options: (NSDictionary *) options
-                    results: (NSArray *) results
+                    options: (NSDictionary<NSTextCheckingOptionKey, id> *) options
+                    results: (NSArray<NSTextCheckingResult *> *) results
                 orthography: (NSOrthography *) orthography
                   wordCount: (NSInteger) wordCount;
 - (nullable NSURL *) textView: (NSTextView *) textView
@@ -562,12 +567,12 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
                                       forItems: (NSArray *) items;
 - (nullable NSUndoManager *) undoManagerForTextView: (NSTextView *) view;
 // Not sent: there is no Touch Bar, candidate list or Writing Tools here.
-- (NSArray *) textView: (NSTextView *) textView
-        shouldUpdateTouchBarItemIdentifiers: (NSArray *) identifiers;
+- (NSArray<NSTouchBarItemIdentifier> *) textView: (NSTextView *) textView
+        shouldUpdateTouchBarItemIdentifiers: (NSArray<NSTouchBarItemIdentifier> *) identifiers;
 - (nullable NSArray *) textView: (NSTextView *) textView
                 candidatesForSelectedRange: (NSRange) selectedRange;
-- (NSArray *) textView: (NSTextView *) textView
-                candidates: (NSArray *) candidates
+- (NSArray<NSTextCheckingResult *> *) textView: (NSTextView *) textView
+                candidates: (NSArray<NSTextCheckingResult *> *) candidates
           forSelectedRange: (NSRange) selectedRange;
 - (BOOL) textView: (NSTextView *) textView shouldSelectCandidateAtIndex: (NSUInteger) index;
 // The forms that predate the character index.
@@ -585,29 +590,29 @@ NS_ASSUME_NONNULL_END
 // Stored only: there's no dark appearance.
 @property BOOL usesAdaptiveColorMappingForDarkAppearance;
 // Switches between horizontal and vertical layout.
-- (void) changeLayoutOrientation: (id) sender;
+- (void) changeLayoutOrientation: (nullable id) sender;
 @end
 
 @class NSPasteboard;
 
 @interface NSTextView (NSFindIndicatorAndPasteboard)
 - (void) showFindIndicatorForRange: (NSRange) range;
-- (void) orderFrontLinkPanel: (id) sender;
-- (BOOL) readSelectionFromPasteboard: (NSPasteboard *) pasteboard type: (NSString *) type;
+- (void) orderFrontLinkPanel: (nullable id) sender;
+- (BOOL) readSelectionFromPasteboard: (nonnull NSPasteboard *) pasteboard type: (nonnull NSPasteboardType) type;
 @end
 
 
 @interface NSTextView (NSPasteboard)
-@property(nonatomic, readonly, copy) NSArray *readablePasteboardTypes;
-- (NSString *) preferredPasteboardTypeFromArray: (NSArray *) availableTypes
-                     restrictedToTypesFromArray: (NSArray *) allowedTypes;
-- (BOOL) readSelectionFromPasteboard: (NSPasteboard *) pasteboard;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSPasteboardType> *readablePasteboardTypes;
+- (nullable NSPasteboardType) preferredPasteboardTypeFromArray: (nonnull NSArray<NSPasteboardType> *) availableTypes
+                     restrictedToTypesFromArray: (nullable NSArray<NSPasteboardType> *) allowedTypes;
+- (BOOL) readSelectionFromPasteboard: (nonnull NSPasteboard *) pasteboard;
 + (void) registerForServices;
-- (id) validRequestorForSendType: (NSString *) sendType returnType: (NSString *) returnType;
-- (void) pasteAsPlainText: (id) sender;
-- (void) pasteAsRichText: (id) sender;
+- (nullable id) validRequestorForSendType: (nullable NSPasteboardType) sendType returnType: (nullable NSPasteboardType) returnType;
+- (void) pasteAsPlainText: (nullable id) sender;
+- (void) pasteAsRichText: (nullable id) sender;
 @end
 
 @interface NSTextView (NSDragging)
-@property(nonatomic, readonly, copy) NSArray *acceptableDragTypes;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSPasteboardType> *acceptableDragTypes;
 @end

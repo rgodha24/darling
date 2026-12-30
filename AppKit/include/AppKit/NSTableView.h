@@ -49,6 +49,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSControl.h>
 #import <AppKit/NSDragging.h>
 
+@protocol NSTableViewDataSource, NSTableViewDelegate;
+
 @protocol NSPasteboardWriting;
 
 @class NSTableHeaderView, NSTableColumn, NSNib, NSTableRowView;
@@ -57,10 +59,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSTableViewSelectionIsChangingNotification;
-APPKIT_EXPORT NSString *const NSTableViewSelectionDidChangeNotification;
-APPKIT_EXPORT NSString *const NSTableViewColumnDidMoveNotification;
-APPKIT_EXPORT NSString *const NSTableViewColumnDidResizeNotification;
+APPKIT_EXPORT NSNotificationName const NSTableViewSelectionIsChangingNotification;
+APPKIT_EXPORT NSNotificationName const NSTableViewSelectionDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSTableViewColumnDidMoveNotification;
+APPKIT_EXPORT NSNotificationName const NSTableViewColumnDidResizeNotification;
 
 APPKIT_EXPORT NSString *const NSTableViewRowViewKey;
 
@@ -228,7 +230,7 @@ typedef NS_ENUM(NSInteger, NSTableRowActionEdge) {
 }
 
 - (nullable __kindof NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier) identifier owner: (nullable id) owner;
-- (void) registerNib: (nullable NSNib *) nib forIdentifier: (null_unspecified NSString *) identifier;
+- (void) registerNib: (nullable NSNib *) nib forIdentifier: (NSUserInterfaceItemIdentifier) identifier;
 - (void) setIndicatorImage: (nullable NSImage *) image inTableColumn: (NSTableColumn *) tableColumn;
 - (nullable NSImage *) indicatorImageInTableColumn: (NSTableColumn *) tableColumn;
 - (NSInteger) rowForView: (NSView *) view;
@@ -239,19 +241,19 @@ typedef NS_ENUM(NSInteger, NSTableRowActionEdge) {
 - (void) enumerateAvailableRowViewsUsingBlock: (void (NS_NOESCAPE ^)(__kindof NSTableRowView *rowView, NSInteger row)) handler;
 #endif /* __BLOCKS__ */
 
-@property(nonatomic) SEL doubleAction;
+@property (nonatomic, nullable) SEL doubleAction;
 
-@property(null_unspecified, nonatomic, assign) id dataSource;
-@property(null_unspecified, nonatomic, assign) id delegate;
+@property (nonatomic, assign, nullable) id<NSTableViewDataSource> dataSource;
+@property (nonatomic, assign, nullable) id<NSTableViewDelegate> delegate;
 
-@property(null_unspecified, nonatomic, retain) NSTableHeaderView *headerView;
+@property (nonatomic, retain, nullable) NSTableHeaderView *headerView;
 @property(nullable, nonatomic, retain) NSView *cornerView;
 
 @property(nonatomic) CGFloat rowHeight;
 @property(nonatomic) NSSize intercellSpacing;
 @property(nonatomic, retain) NSColor *backgroundColor;
 @property(nonatomic, retain) NSColor *gridColor;
-@property(null_unspecified, nonatomic, copy) NSString *autosaveName;
+@property (nonatomic, copy, nullable) NSString *autosaveName;
 
 @property(nonatomic) BOOL drawsGrid;
 @property(nonatomic) BOOL allowsColumnReordering;
@@ -283,8 +285,8 @@ typedef NS_ENUM(NSInteger, NSTableRowActionEdge) {
 @property(nonatomic, readonly) NSInteger numberOfRows;
 @property(nonatomic, readonly) NSUInteger numberOfColumns;
 @property(nonatomic, readonly) NSArray<NSTableColumn *> *tableColumns;
-- (NSInteger) columnWithIdentifier: (null_unspecified id) identifier;
-- (nullable NSTableColumn *) tableColumnWithIdentifier: (null_unspecified id) identifier;
+- (NSInteger) columnWithIdentifier: (NSUserInterfaceItemIdentifier) identifier;
+- (nullable NSTableColumn *) tableColumnWithIdentifier: (NSUserInterfaceItemIdentifier) identifier;
 
 - (NSRect) rectOfRow: (NSInteger) row;
 - (NSRect) rectOfColumn: (NSInteger) column;

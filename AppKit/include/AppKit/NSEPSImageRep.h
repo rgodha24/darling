@@ -30,9 +30,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - initWithData: (NSData *) data;
 
-- (NSData *) EPSRepresentation;
+@property (nonatomic, readonly, copy, nonnull) NSData *EPSRepresentation;
 
-- (NSRect) boundingBox;
+@property (nonatomic, readonly) NSRect boundingBox;
 
 - (void) prepareGState;
 

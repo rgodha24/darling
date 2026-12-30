@@ -23,7 +23,7 @@
 #import <Foundation/Foundation.h>
 
 @protocol NSTextLocation <NSObject>
-- (NSComparisonResult) compare: (id<NSTextLocation>) location;
+- (NSComparisonResult) compare: (nonnull id<NSTextLocation>) location;
 @end
 
 @interface NSTextRange : NSObject <NSCopying> {
@@ -33,21 +33,21 @@
 
 // Returns nil if endLocation precedes location. A nil endLocation makes an
 // empty range at location.
-- (instancetype) initWithLocation: (id<NSTextLocation>) location
-                      endLocation: (id<NSTextLocation>) endLocation;
-- (instancetype) initWithLocation: (id<NSTextLocation>) location;
+- (nullable instancetype) initWithLocation: (nonnull id<NSTextLocation>) location
+                      endLocation: (nullable id<NSTextLocation>) endLocation;
+- (nonnull instancetype) initWithLocation: (nonnull id<NSTextLocation>) location;
 
-@property(readonly, retain) id<NSTextLocation> location;
-@property(readonly, retain) id<NSTextLocation> endLocation;
+@property (readonly, retain, nonnull) id<NSTextLocation> location;
+@property (readonly, retain, nonnull) id<NSTextLocation> endLocation;
 @property(readonly, getter=isEmpty) BOOL empty;
 
-- (BOOL) isEqualToTextRange: (NSTextRange *) textRange;
-- (BOOL) containsLocation: (id<NSTextLocation>) location;
-- (BOOL) containsRange: (NSTextRange *) textRange;
-- (BOOL) intersectsWithTextRange: (NSTextRange *) textRange;
-- (NSTextRange *) textRangeByIntersectingWithTextRange:
-        (NSTextRange *) textRange;
-- (NSTextRange *) textRangeByFormingUnionWithTextRange:
-        (NSTextRange *) textRange;
+- (BOOL) isEqualToTextRange: (nonnull NSTextRange *) textRange;
+- (BOOL) containsLocation: (nonnull id<NSTextLocation>) location;
+- (BOOL) containsRange: (nonnull NSTextRange *) textRange;
+- (BOOL) intersectsWithTextRange: (nonnull NSTextRange *) textRange;
+- (nullable NSTextRange *) textRangeByIntersectingWithTextRange:
+        (nonnull NSTextRange *) textRange;
+- (nonnull NSTextRange *) textRangeByFormingUnionWithTextRange:
+        (nonnull NSTextRange *) textRange;
 
 @end

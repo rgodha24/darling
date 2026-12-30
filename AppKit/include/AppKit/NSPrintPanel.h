@@ -2,6 +2,8 @@
 #import <Foundation/NSObject.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+#import <Foundation/NSArray.h>
+
 @class NSArray, NSMutableArray, NSMutableDictionary, NSViewController, NSPrintInfo, NSWindow;
 
 typedef NS_OPTIONS(NSInteger, NSPrintPanelOptions) {
@@ -36,24 +38,23 @@ APPKIT_EXPORT NSPrintPanelJobStyleHint const NSPrintNoPresetsJobStyleHint;
 
 + (NSPrintPanel *) printPanel;
 
-- (void) setOptions: (NSPrintPanelOptions) options;
-- (NSPrintPanelOptions) options;
+@property (nonatomic) NSPrintPanelOptions options;
 
 - (int) runModal;
-- (int) runModalWithPrintInfo: (NSPrintInfo *) printInfo;
-- (void) beginSheetWithPrintInfo: (NSPrintInfo *) printInfo
-                  modalForWindow: (NSWindow *) docWindow
-                        delegate: (id) delegate
-                  didEndSelector: (SEL) didEndSelector
+- (int) runModalWithPrintInfo: (nonnull NSPrintInfo *) printInfo;
+- (void) beginSheetWithPrintInfo: (nonnull NSPrintInfo *) printInfo
+                  modalForWindow: (nonnull NSWindow *) docWindow
+                        delegate: (nullable id) delegate
+                  didEndSelector: (nullable SEL) didEndSelector
                      contextInfo: (void *) contextInfo;
 
 - (void) updateFromPrintInfo;
 - (void) finalWritePrintInfo;
 
 // Stored only: the print panel doesn't show accessory views.
-- (NSArray *) accessoryControllers;
-- (void) addAccessoryController: (NSViewController *) controller;
-- (void) removeAccessoryController: (NSViewController *) controller;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSViewController *> *accessoryControllers;
+- (void) addAccessoryController: (nonnull NSViewController *) controller;
+- (void) removeAccessoryController: (nonnull NSViewController *) controller;
 
 @end
 

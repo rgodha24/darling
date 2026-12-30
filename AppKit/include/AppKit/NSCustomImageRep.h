@@ -36,7 +36,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - initWithDrawSelector: (SEL) selector delegate: delegate;
 #if __BLOCKS__
-- (instancetype) initWithSize: (NSSize) size
+- (nonnull instancetype) initWithSize: (NSSize) size
                      flipped: (BOOL) flipped
               drawingHandler: (BOOL (^)(NSRect destinationRect)) handler;
 #endif /* __BLOCKS__ */
@@ -44,7 +44,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (BOOL (^)(NSRect destinationRect)) drawingHandler;
 #endif /* __BLOCKS__ */
 
-- (SEL) drawSelector;
+@property (nonatomic, readonly, nullable) SEL drawSelector;
 - delegate;
 
 @end

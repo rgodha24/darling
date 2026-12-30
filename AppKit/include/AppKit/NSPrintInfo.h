@@ -25,6 +25,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // that import only <Cocoa/Cocoa.h> use gettimeofday() and struct timeval.
 #include <sys/time.h>
 
+typedef NSString *NSPrinterPaperName NS_TYPED_EXTENSIBLE_ENUM;
+
 @class NSDictionary, NSMutableDictionary, NSPDFInfo, NSPrinter;
 
 typedef NS_ENUM(NSUInteger, NSPrintingPaginationMode) {
@@ -96,53 +98,41 @@ typedef NS_ENUM(NSInteger, NSPaperOrientation) {
     NS_LEGACY_IVAR_PAD(_NSPrintInfoReserved1, 4)
 }
 
-+ (NSPrintInfo *) sharedPrintInfo;
+@property (class, nonatomic, retain, nonnull) NSPrintInfo *sharedPrintInfo;
 // Like +sharedPrintInfo, per thread; nil goes back to a default print info.
-+ (void) setSharedPrintInfo: (NSPrintInfo *) printInfo;
-+ (NSPrinter *) defaultPrinter;
+@property (class, nonatomic, readonly, retain, nullable) NSPrinter *defaultPrinter;
 
 - initWithDictionary: (NSDictionary *) dictionary;
 
-- (NSMutableDictionary *) dictionary;
+- (nonnull NSMutableDictionary *) dictionary;
 
 // The settings of Core Printing by their keys, for reading and changing
-- (NSMutableDictionary *) printSettings;
+@property (nonatomic, readonly, retain, nonnull) NSMutableDictionary *printSettings;
 
-- (NSPrinter *) printer;
-- (NSString *) jobDisposition;
+@property (nonatomic, retain, nonnull) NSPrinter *printer;
+@property (nonatomic, copy, nonnull) NSPrintJobDispositionValue jobDisposition;
 
-- (NSString *) paperName;
-- (NSSize) paperSize;
-- (NSPrintingOrientation) orientation;
+@property (nonatomic, copy, nullable) NSPrinterPaperName paperName;
+@property (nonatomic) NSSize paperSize;
+@property (nonatomic) NSPaperOrientation orientation;
 
-- (NSPrintingPaginationMode) horizontalPagination;
-- (NSPrintingPaginationMode) verticalPagination;
+@property (nonatomic) NSPrintingPaginationMode horizontalPagination;
+@property (nonatomic) NSPrintingPaginationMode verticalPagination;
 
-- (CGFloat) topMargin;
-- (CGFloat) bottomMargin;
-- (CGFloat) leftMargin;
-- (CGFloat) rightMargin;
+@property (nonatomic) CGFloat topMargin;
+@property (nonatomic) CGFloat bottomMargin;
+@property (nonatomic) CGFloat leftMargin;
+@property (nonatomic) CGFloat rightMargin;
 
 @property (getter=isHorizontallyCentered) BOOL horizontallyCentered;
 @property (getter=isVerticallyCentered) BOOL verticallyCentered;
 
-- (NSString *) localizedPaperName;
-- (NSRect) imageablePageBounds;
+@property (nonatomic, readonly, copy, nullable) NSString *localizedPaperName;
+@property (nonatomic, readonly) NSRect imageablePageBounds;
 
-- (void) setPrinter: (NSPrinter *) printer;
-- (void) setJobDisposition: (NSString *) value;
 
-- (void) setPaperName: (NSString *) value;
-- (void) setPaperSize: (NSSize) value;
-- (void) setOrientation: (NSPrintingOrientation) value;
 
-- (void) setHorizontalPagination: (NSPrintingPaginationMode) value;
-- (void) setVerticalPagination: (NSPrintingPaginationMode) value;
 
-- (void) setTopMargin: (CGFloat) value;
-- (void) setBottomMargin: (CGFloat) value;
-- (void) setLeftMargin: (CGFloat) value;
-- (void) setRightMargin: (CGFloat) value;
 
 
 @property CGFloat scalingFactor;
@@ -156,7 +146,7 @@ typedef NS_ENUM(NSInteger, NSPaperOrientation) {
 
 - (void) setUpPrintOperationDefaultValues;
 
-- (void) takeSettingsFromPDFInfo: (NSPDFInfo *) pdfInfo;
+- (void) takeSettingsFromPDFInfo: (nonnull NSPDFInfo *) pdfInfo;
 
 @end
 

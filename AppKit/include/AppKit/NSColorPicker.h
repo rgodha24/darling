@@ -26,20 +26,20 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - initWithPickerMask: (NSUInteger) mask colorPanel: (NSColorPanel *) colorPanel;
 
 - (void) setMode: (NSColorPanelMode) mode;
-- (void) attachColorList: (NSColorList *) colorList;
-- (void) detachColorList: (NSColorList *) colorList;
+- (void) attachColorList: (nonnull NSColorList *) colorList;
+- (void) detachColorList: (nonnull NSColorList *) colorList;
 
-- (NSImage *) provideNewButtonImage;
+- (nonnull NSImage *) provideNewButtonImage;
 
-- (void) insertNewButtonImage: (NSImage *) image
-                           in: (NSButtonCell *) buttonCell;
+- (void) insertNewButtonImage: (nonnull NSImage *) image
+                           in: (nonnull NSButtonCell *) buttonCell;
 
 - (void) alphaControlAddedOrRemoved: sender;
 
 - (void) viewSizeChanged: sender;
 
 - (NSSize) minContentSize;
-- (NSString *) buttonToolTip;
+- (nonnull NSString *) buttonToolTip;
 
 @end
 
@@ -48,9 +48,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSColorPanelMode) currentMode;
 - (BOOL) supportsMode: (NSColorPanelMode) mode;
 
-- (void) setColor: (NSColor *) color;
+- (void) setColor: (nonnull NSColor *) color;
 
-- (NSView *) provideNewView: (BOOL) firstTime;
+- (nonnull NSView *) provideNewView: (BOOL) firstTime;
 
 @end
 
@@ -60,6 +60,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NSView *_subview;
 }
 
-- (NSColorPanel *) colorPanel;
+@property (nonatomic, readonly, retain, nonnull) NSColorPanel *colorPanel;
 
 @end

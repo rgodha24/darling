@@ -135,11 +135,11 @@ typedef NS_OPTIONS(NSUInteger, NSPasteboardReadingOptions) {
     NS_EXTRA_IVARS_END(NSPasteboard)
 }
 
-@property(class, readonly, retain, nonnull) NSPasteboard *generalPasteboard;
+@property (class, readonly, retain) NSPasteboard *generalPasteboard;
 + (NSPasteboard *) pasteboardWithName: (NSPasteboardName) name;
 + (NSPasteboard *) pasteboardWithUniqueName;
 
-- (NSPasteboardName) name;
+@property (nonatomic, readonly) NSPasteboardName name;
 @property(readonly) NSInteger changeCount;
 @property(readonly, assign) NSPasteboardAccessBehavior accessBehavior;
 

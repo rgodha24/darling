@@ -63,14 +63,14 @@ typedef NS_ENUM(NSInteger, NSAccessibilityCustomRotorType) {
     id<NSAccessibilityCustomRotorItemSearchDelegate> _itemSearchDelegate;
     id<NSAccessibilityElementLoading> _itemLoadingDelegate;
 }
-- (instancetype) initWithLabel: (NSString *) label
-            itemSearchDelegate: (id<NSAccessibilityCustomRotorItemSearchDelegate>) itemSearchDelegate;
-- (instancetype) initWithRotorType: (NSAccessibilityCustomRotorType) rotorType
-                itemSearchDelegate: (id<NSAccessibilityCustomRotorItemSearchDelegate>) itemSearchDelegate;
+- (nonnull instancetype) initWithLabel: (nonnull NSString *) label
+            itemSearchDelegate: (nonnull id<NSAccessibilityCustomRotorItemSearchDelegate>) itemSearchDelegate;
+- (nonnull instancetype) initWithRotorType: (NSAccessibilityCustomRotorType) rotorType
+                itemSearchDelegate: (nonnull id<NSAccessibilityCustomRotorItemSearchDelegate>) itemSearchDelegate;
 @property NSAccessibilityCustomRotorType type;
-@property(copy) NSString *label;
-@property(weak) id<NSAccessibilityCustomRotorItemSearchDelegate> itemSearchDelegate;
-@property(weak) id<NSAccessibilityElementLoading> itemLoadingDelegate;
+@property (copy, nonnull) NSString *label;
+@property (weak, nullable) id<NSAccessibilityCustomRotorItemSearchDelegate> itemSearchDelegate;
+@property (weak, nullable) id<NSAccessibilityElementLoading> itemLoadingDelegate;
 @end
 
 @interface NSAccessibilityCustomRotorSearchParameters : NSObject {
@@ -102,6 +102,6 @@ typedef NS_ENUM(NSInteger, NSAccessibilityCustomRotorType) {
 
 @protocol NSAccessibilityCustomRotorItemSearchDelegate <NSObject>
 @required
-- (NSAccessibilityCustomRotorItemResult *) rotor: (NSAccessibilityCustomRotor *) rotor
-                       resultForSearchParameters: (NSAccessibilityCustomRotorSearchParameters *) searchParameters;
+- (nullable NSAccessibilityCustomRotorItemResult *) rotor: (nonnull NSAccessibilityCustomRotor *) rotor
+                       resultForSearchParameters: (nonnull NSAccessibilityCustomRotorSearchParameters *) searchParameters;
 @end

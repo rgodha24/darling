@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSDatePickerCell.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@protocol NSDatePickerCellDelegate;
+
 @class NSCalendar;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -37,7 +39,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, getter=isBezeled) BOOL bezeled;
 @property(nonatomic, getter=isBordered) BOOL bordered;
 
-- (null_unspecified id) delegate;
+@property (nonatomic, assign, nullable) id<NSDatePickerCellDelegate> delegate;
 
 @property(nonatomic) NSDatePickerElementFlags datePickerElements;
 @property(nonatomic) NSDatePickerMode datePickerMode;
@@ -60,7 +62,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, retain) NSColor *textColor;
 
 
-- (void) setDelegate: (null_unspecified id) delegate;
 
 
 

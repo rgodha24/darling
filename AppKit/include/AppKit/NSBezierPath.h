@@ -139,7 +139,7 @@ enum {
 
 @property(nonatomic) BOOL cachesBezierPath;
 
-- (NSInteger) elementCount;
+@property (nonatomic, readonly) NSInteger elementCount;
 // The path as a CGPath; setting it replaces the elements
 @property CGPathRef CGPath;
 
@@ -152,10 +152,10 @@ enum {
                phase: (CGFloat) phase;
 
 @property (readonly, getter=isEmpty) BOOL empty;
-- (NSRect) bounds;
-- (NSRect) controlPointBounds;
+@property (nonatomic, readonly) NSRect bounds;
+@property (nonatomic, readonly) NSRect controlPointBounds;
 - (BOOL) containsPoint: (NSPoint) point;
-- (NSPoint) currentPoint;
+@property (nonatomic, readonly) NSPoint currentPoint;
 
 - (void) moveToPoint: (NSPoint) point;
 - (void) lineToPoint: (NSPoint) point;
@@ -200,8 +200,8 @@ enum {
 - (void) removeAllPoints;
 - (void) setAssociatedPoints: (null_unspecified NSPoint *) points atIndex: (NSInteger) index;
 
-- (NSBezierPath *) bezierPathByFlatteningPath;
-- (NSBezierPath *) bezierPathByReversingPath;
+@property (nonatomic, readonly, retain) NSBezierPath *bezierPathByFlatteningPath;
+@property (nonatomic, readonly, retain) NSBezierPath *bezierPathByReversingPath;
 
 - (void) stroke;
 - (void) fill;

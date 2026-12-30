@@ -34,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype) initWithItem: (id) item attribute: (NSInteger) attribute;
 
-@property(readonly, assign) id item;
+@property (readonly, assign, nullable) id item;
 @property(readonly) NSInteger attribute;
 @property(readonly, copy) NSString *name;
 

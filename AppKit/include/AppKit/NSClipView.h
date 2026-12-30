@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSView.h>
 
+@class NSView;
+
 @class NSColor;
 
 // Legacy ObjC ABI (i386): instance size must stay 0x84, Apple's; the ivars
@@ -46,20 +48,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property BOOL automaticallyAdjustsContentInsets;
 @property NSEdgeInsets contentInsets;
 
-- (BOOL) drawsBackground;
-- (BOOL) copiesOnScroll;
-- (NSColor *) backgroundColor;
-- (nullable NSCursor *) documentCursor;
-- (null_unspecified id) documentView;
+@property (nonatomic) BOOL drawsBackground;
+@property (nonatomic) BOOL copiesOnScroll;
+@property (nonatomic, retain) NSColor *backgroundColor;
+@property (nonatomic, retain, nullable) NSCursor *documentCursor;
+@property (nonatomic, retain, nullable) NSView *documentView;
 
-- (void) setDrawsBackground: (BOOL) value;
-- (void) setCopiesOnScroll: (BOOL) value;
-- (void) setBackgroundColor: (NSColor *) color;
-- (void) setDocumentCursor: (nullable NSCursor *) value;
-- (void) setDocumentView: (nullable __kindof NSView *) view;
 
-- (NSRect) documentRect;
-- (NSRect) documentVisibleRect;
+@property (nonatomic, readonly) NSRect documentRect;
+@property (nonatomic, readonly) NSRect documentVisibleRect;
 
 - (NSPoint) constrainScrollPoint: (NSPoint) point;
 - (NSRect) constrainBoundsRect: (NSRect) proposedBounds;

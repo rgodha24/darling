@@ -70,20 +70,20 @@ typedef NS_ENUM(NSInteger, NSSharingContentScope) {
     NS_EXTRA_IVARS_END(NSSharingService)
 }
 
-@property (readonly, copy) NSString *title;
-@property (readonly, retain) NSImage *image;
-@property (readonly, retain) NSImage *alternateImage;
-@property (copy) NSString *menuItemTitle;
+@property (readonly, copy, nonnull) NSString *title;
+@property (readonly, retain, nonnull) NSImage *image;
+@property (readonly, retain, nullable) NSImage *alternateImage;
+@property (copy, nonnull) NSString *menuItemTitle;
 @property (assign) id <NSSharingServiceDelegate> delegate;
 
-+ (NSArray<NSSharingService *> *) sharingServicesForItems: (NSArray *) items;
-+ (NSSharingService *) sharingServiceNamed: (NSSharingServiceName) serviceName;
++ (NSArray<NSSharingService *> *) sharingServicesForItems: (nonnull NSArray *) items;
++ (nullable NSSharingService *) sharingServiceNamed: (nonnull NSSharingServiceName) serviceName;
 
 #if __BLOCKS__
-- (instancetype) initWithTitle: (NSString *) title image: (NSImage *) image alternateImage: (NSImage *) alternateImage handler: (void (^)(void)) block;
+- (nonnull instancetype) initWithTitle: (nonnull NSString *) title image: (nonnull NSImage *) image alternateImage: (nullable NSImage *) alternateImage handler: (void (^)(void)) block;
 #endif /* __BLOCKS__ */
-- (BOOL) canPerformWithItems: (NSArray *) items;
-- (void) performWithItems: (NSArray *) items;
+- (BOOL) canPerformWithItems: (nullable NSArray *) items;
+- (void) performWithItems: (nonnull NSArray *) items;
 
 @end
 
@@ -98,9 +98,9 @@ typedef NS_ENUM(NSInteger, NSSharingContentScope) {
 
 @property (assign) id <NSSharingServicePickerDelegate> delegate;
 
-- (instancetype) initWithItems: (NSArray *) items;
+- (nonnull instancetype) initWithItems: (nonnull NSArray *) items;
 - (NSMenu *) menu;
-- (void) showRelativeToRect: (NSRect) rect ofView: (NSView *) view preferredEdge: (NSRectEdge) preferredEdge;
+- (void) showRelativeToRect: (NSRect) rect ofView: (nonnull NSView *) view preferredEdge: (NSRectEdge) preferredEdge;
 - (void) close;
 
 @end
@@ -108,9 +108,9 @@ typedef NS_ENUM(NSInteger, NSSharingContentScope) {
 @protocol NSSharingServiceDelegate <NSObject>
 
 @optional
-- (void) sharingService: (NSSharingService *) sharingService willShareItems: (NSArray *) items;
-- (void) sharingService: (NSSharingService *) sharingService didFailToShareItems: (NSArray *) items error: (NSError *) error;
-- (void) sharingService: (NSSharingService *) sharingService didShareItems: (NSArray *) items;
+- (void) sharingService: (nonnull NSSharingService *) sharingService willShareItems: (nonnull NSArray *) items;
+- (void) sharingService: (nonnull NSSharingService *) sharingService didFailToShareItems: (nonnull NSArray *) items error: (nonnull NSError *) error;
+- (void) sharingService: (nonnull NSSharingService *) sharingService didShareItems: (nonnull NSArray *) items;
 
 @end
 
@@ -118,13 +118,13 @@ typedef NS_ENUM(NSInteger, NSSharingContentScope) {
 
 @optional
 // ObjC spellings of the Swift names in the NSSharingServicePickerDelegate reference.
-- (NSArray<NSSharingService *> *) sharingServicePicker: (NSSharingServicePicker *) picker
-                               sharingServicesForItems: (NSArray *) items
+- (NSArray<NSSharingService *> *) sharingServicePicker: (nonnull NSSharingServicePicker *) picker
+                               sharingServicesForItems: (nonnull NSArray *) items
                                proposedSharingServices: (NSArray<NSSharingService *> *) proposedServices;
-- (id <NSSharingServiceDelegate>) sharingServicePicker: (NSSharingServicePicker *) picker
-                             delegateForSharingService: (NSSharingService *) service;
-- (void) sharingServicePicker: (NSSharingServicePicker *) picker
-      didChooseSharingService: (NSSharingService *) service;
+- (id <NSSharingServiceDelegate>) sharingServicePicker: (nonnull NSSharingServicePicker *) picker
+                             delegateForSharingService: (nonnull NSSharingService *) service;
+- (void) sharingServicePicker: (nonnull NSSharingServicePicker *) picker
+      didChooseSharingService: (nullable NSSharingService *) service;
 
 @end
 

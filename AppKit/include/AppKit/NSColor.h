@@ -198,73 +198,23 @@ NS_SWIFT_SENDABLE
 @property(copy, readonly) NSColorSpaceName colorSpaceName;
 @property (readonly) NSColorSpace *colorSpace;
 
-+ (NSColor *) highlightColor;
-+ (NSColor *) shadowColor;
-+ (NSColor *) gridColor;
-+ (NSColor *) separatorColor;
-+ (NSColor *) textInsertionPointColor;
 
-+ (NSColor *) alternateSelectedControlColor;
-+ (NSColor *) alternateSelectedControlTextColor;
-+ (NSColor *) controlColor;
-+ (NSControlTint) currentControlTint;
+@property (class, nonatomic, readonly) NSControlTint currentControlTint;
 + (NSColor *) colorForControlTint: (NSControlTint) controlTint;
-+ (NSColor *) secondarySelectedControlColor;
-+ (NSColor *) selectedControlColor;
-+ (NSColor *) controlTextColor;
-+ (NSColor *) selectedControlTextColor;
-+ (NSColor *) disabledControlTextColor;
-+ (NSColor *) controlBackgroundColor;
 + (NSColor *) contentBackgroundColor;
-+ (NSColor *) controlDarkShadowColor;
-+ (NSColor *) controlHighlightColor;
-+ (NSColor *) controlLightHighlightColor;
-+ (NSColor *) controlShadowColor;
-+ (NSArray *) controlAlternatingRowBackgroundColors;
 
-+ (NSColor *) keyboardFocusIndicatorColor;
 
-+ (NSColor *) textColor;
-+ (NSColor *) textBackgroundColor;
-+ (NSColor *) selectedTextColor;
-+ (NSColor *) selectedTextBackgroundColor;
 
-+ (NSColor *) headerColor;
-+ (NSColor *) headerTextColor;
 
-+ (NSColor *) scrollBarColor;
-+ (NSColor *) knobColor;
-+ (NSColor *) selectedKnobColor;
 
-+ (NSColor *) windowBackgroundColor;
-+ (NSColor *) scrubberTexturedBackgroundColor;
-+ (NSColor *) windowFrameColor;
-+ (NSColor *) windowFrameTextColor;
 
-+ (NSColor *) selectedMenuItemColor;
-+ (NSColor *) selectedMenuItemTextColor;
 
 // private
 + (NSColor *) mainMenuBarColor;
 + (NSColor *) menuBackgroundColor;
 + (NSColor *) menuItemTextColor;
 
-+ (NSColor *) clearColor;
 
-+ (NSColor *) blackColor;
-+ (NSColor *) blueColor;
-+ (NSColor *) brownColor;
-+ (NSColor *) cyanColor;
-+ (NSColor *) darkGrayColor;
-+ (NSColor *) grayColor;
-+ (NSColor *) greenColor;
-+ (NSColor *) lightGrayColor;
-+ (NSColor *) magentaColor;
-+ (NSColor *) orangeColor;
-+ (NSColor *) purpleColor;
-+ (NSColor *) redColor;
-+ (NSColor *) whiteColor;
-+ (NSColor *) yellowColor;
 
 + (NSColor *) colorWithDeviceWhite: (CGFloat) white alpha: (CGFloat) alpha;
 + (NSColor *) colorWithWhite: (CGFloat) white alpha: (CGFloat) alpha;
@@ -316,8 +266,8 @@ NS_SWIFT_SENDABLE
 + (NSColor *) colorWithGenericGamma22White:(CGFloat) white 
                                      alpha:(CGFloat) alpha;
 
-+ (NSColor *) colorWithCatalogName: (NSString *) catalogName
-                         colorName: (NSString *) colorName;
++ (nullable NSColor *) colorWithCatalogName: (NSColorListName) catalogName
+                         colorName: (NSColorName) colorName;
 
 + (nullable NSColor *) colorNamed: (NSColorName) name;
 + (nullable NSColor *) colorNamed: (NSColorName) name bundle: (nullable NSBundle *) bundle;
@@ -327,13 +277,11 @@ NS_SWIFT_SENDABLE
                dynamicProvider: (NSColor * (^)(NSAppearance *appearance)) dynamicProvider;
 #endif /* __BLOCKS__ */
 
-+ (NSColor *) colorFromPasteboard: (NSPasteboard *) pasteboard;
++ (nullable NSColor *) colorFromPasteboard: (NSPasteboard *) pasteboard;
 
 + (NSColor *) colorWithPatternImage: (NSImage *) image;
 
-- (NSString *) colorSpaceName;
 
-- (NSInteger) numberOfComponents;
 - (void) getComponents: (CGFloat *) components;
 
 - (void) getWhite: (CGFloat *) white alpha: (CGFloat *) alpha;
@@ -351,36 +299,24 @@ NS_SWIFT_SENDABLE
            black: (CGFloat *) black
            alpha: (CGFloat *) alpha;
 
-- (CGFloat) whiteComponent;
 
-- (CGFloat) redComponent;
-- (CGFloat) greenComponent;
-- (CGFloat) blueComponent;
 
-- (CGFloat) hueComponent;
-- (CGFloat) saturationComponent;
-- (CGFloat) brightnessComponent;
 
-- (CGFloat) cyanComponent;
-- (CGFloat) magentaComponent;
-- (CGFloat) yellowComponent;
-- (CGFloat) blackComponent;
 
-- (CGFloat) alphaComponent;
 
 - (NSColor *) colorWithAlphaComponent: (CGFloat) alpha;
 
-- (nullable NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace;
-- (nullable NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace
-                                device: (NSDictionary *) device;
+- (nullable NSColor *) colorUsingColorSpaceName: (NSColorSpaceName) colorSpace;
+- (nullable NSColor *) colorUsingColorSpaceName: (nullable NSColorSpaceName) colorSpace
+                                device: (nullable NSDictionary<NSDeviceDescriptionKey, id> *) device;
 - (nullable NSColor *) colorUsingColorSpace: (NSColorSpace *) space;
 
-- (NSColor *) blendedColorWithFraction: (CGFloat) fraction
+- (nullable NSColor *) blendedColorWithFraction: (CGFloat) fraction
                                ofColor: (NSColor *) color;
-- (NSColor *) highlightWithLevel: (CGFloat) level;
-- (NSColor *) shadowWithLevel: (CGFloat) level;
+- (nullable NSColor *) highlightWithLevel: (CGFloat) level;
+- (nullable NSColor *) shadowWithLevel: (CGFloat) level;
 - (NSColor *) colorWithSystemEffect: (NSColorSystemEffect) systemEffect;
-- (NSColor *) colorUsingType: (NSColorType) type;
+- (nullable NSColor *) colorUsingType: (NSColorType) type;
 
 // The names of a catalog color for display. The name of the catalog is the one of the System list.
 @property(copy, readonly) NSString *localizedCatalogNameComponent;

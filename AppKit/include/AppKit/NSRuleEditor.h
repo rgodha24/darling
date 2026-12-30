@@ -3,7 +3,7 @@
 #import <AppKit/NSControl.h>
 #import <Foundation/NSString.h>
 
-APPKIT_EXPORT NSString *const NSRuleEditorRowsDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSRuleEditorRowsDidChangeNotification;
 
 typedef NS_ENUM(NSUInteger, NSRuleEditorNestingMode) {
     NSRuleEditorNestingModeSingle,
@@ -33,33 +33,28 @@ typedef NS_ENUM(NSUInteger, NSRuleEditorRowType) {
     NS_EXTRA_IVARS_END(NSRuleEditor)
 }
 
-- (id) delegate;
-- (void) setDelegate: (id) delegate;
-- (NSRuleEditorNestingMode) nestingMode;
-- (void) setNestingMode: (NSRuleEditorNestingMode) mode;
-- (CGFloat) rowHeight;
-- (void) setRowHeight: (CGFloat) height;
-- (BOOL) isEditable;
-- (void) setEditable: (BOOL) editable;
-- (BOOL) canRemoveAllRows;
-- (void) setCanRemoveAllRows: (BOOL) flag;
+@property (nonatomic, assign, nullable) id<NSRuleEditorDelegate> delegate;
+@property (nonatomic) NSRuleEditorNestingMode nestingMode;
+@property (nonatomic) CGFloat rowHeight;
+@property (nonatomic, getter=isEditable) BOOL editable;
+@property (nonatomic) BOOL canRemoveAllRows;
 
-- (NSInteger) numberOfRows;
-- (void) addRow: (id) sender;
+@property (nonatomic, readonly) NSInteger numberOfRows;
+- (void) addRow: (nullable id) sender;
 - (void) insertRowAtIndex: (NSInteger) rowIndex
                  withType: (NSRuleEditorRowType) rowType
             asSubrowOfRow: (NSInteger) parentRow
                   animate: (BOOL) shouldAnimate;
 - (void) removeRowAtIndex: (NSInteger) rowIndex;
-- (void) removeRowsAtIndexes: (NSIndexSet *) rowIndexes includeSubrows: (BOOL) includeSubrows;
+- (void) removeRowsAtIndexes: (nonnull NSIndexSet *) rowIndexes includeSubrows: (BOOL) includeSubrows;
 - (NSRuleEditorRowType) rowTypeForRow: (NSInteger) rowIndex;
 - (NSInteger) parentRowForRow: (NSInteger) rowIndex;
-- (NSIndexSet *) subrowIndexesForRow: (NSInteger) rowIndex;
-- (NSIndexSet *) selectedRowIndexes;
-- (void) selectRowIndexes: (NSIndexSet *) indexes byExtendingSelection: (BOOL) extend;
+- (nonnull NSIndexSet *) subrowIndexesForRow: (NSInteger) rowIndex;
+@property (nonatomic, readonly, copy, nonnull) NSIndexSet *selectedRowIndexes;
+- (void) selectRowIndexes: (nonnull NSIndexSet *) indexes byExtendingSelection: (BOOL) extend;
 - (void) reloadPredicate;
 - (void) reloadCriteria;
-- (NSPredicate *) predicate;
+@property (nonatomic, readonly, retain, nullable) NSPredicate *predicate;
 
 @end
 

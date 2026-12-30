@@ -33,21 +33,21 @@
     BOOL _usesDefaultHyphenation;
 }
 
-@property(readonly, assign) NSTextContentManager *textContentManager;
-@property(retain) NSTextContainer *textContainer;
+@property (readonly, assign, nullable) NSTextContentManager *textContentManager;
+@property (retain, nullable) NSTextContainer *textContainer;
 @property(readonly) NSArray *textContainers;
 @property(readonly) NSRect usageBoundsForTextContainer;
 @property(readonly, retain) NSTextRange *documentRange;
 
-- (void) replaceTextContentManager: (NSTextContentManager *) textContentManager;
-- (void) ensureLayoutForRange: (NSTextRange *) range;
+- (void) replaceTextContentManager: (nonnull NSTextContentManager *) textContentManager;
+- (void) ensureLayoutForRange: (nonnull NSTextRange *) range;
 
 // Stored only: layout uses textContainer, with no containers made from it.
 @property(retain) NSTextContainer *templateTextContainer;
 // Stored only (NO by default): there's no hyphenation.
 @property BOOL usesDefaultHyphenation;
 // Invalidates the TextKit 1 layout of the whole document.
-- (void) invalidateLayoutForRange: (NSTextRange *) range;
+- (void) invalidateLayoutForRange: (nonnull NSTextRange *) range;
 // The characters laid out in textContainer for index 0 (the whole document
 // before layout places any); nil for other indexes.
 - (NSTextRange *) rangeForTextContainerAtIndex: (NSUInteger) index;
@@ -59,6 +59,6 @@
 // its TextKit 1 layout manager in either case.
 @interface NSTextView (NSTextKit2)
 + (instancetype) textViewUsingTextLayoutManager: (BOOL) usingTextLayoutManager;
-@property(readonly) NSTextLayoutManager *textLayoutManager;
-@property(readonly) NSTextContentStorage *textContentStorage;
+@property (readonly, nullable) NSTextLayoutManager *textLayoutManager;
+@property (readonly, nullable) NSTextContentStorage *textContentStorage;
 @end

@@ -38,29 +38,28 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - init;
 
-- (NSString *) defaultType;
-- (NSArray *) documentClassNames;
-- (NSTimeInterval) autosavingDelay;
+@property (nonatomic, readonly, copy, nullable) NSString *defaultType;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSString *> *documentClassNames;
+@property (nonatomic) NSTimeInterval autosavingDelay;
 
-- (NSString *) displayNameForType: (NSString *) type;
-- (Class) documentClassForType: (NSString *) type;
+- (nullable NSString *) displayNameForType: (nonnull NSString *) type;
+- (nullable Class) documentClassForType: (nonnull NSString *) type;
 - (NSArray *) fileExtensionsFromType: (NSString *) type;
 - (NSString *) typeFromFileExtension: (NSString *) extension;
 
-- (void) setAutosavingDelay: (NSTimeInterval) value;
 
-- (NSArray *) documents;
-- (void) addDocument: (NSDocument *) document;
-- (void) removeDocument: (NSDocument *) document;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSDocument *> *documents;
+- (void) addDocument: (nonnull NSDocument *) document;
+- (void) removeDocument: (nonnull NSDocument *) document;
 - documentForURL: (NSURL *) url;
 - (id) documentForFileName: (NSString *) fileName;
 
 - currentDocument;
-- (NSString *) currentDirectory;
-- (BOOL) hasEditedDocuments;
+@property (nonatomic, readonly, copy, nullable) NSString *currentDirectory;
+@property (nonatomic, readonly) BOOL hasEditedDocuments;
 - documentForWindow: (NSWindow *) window;
 
-- (NSString *) typeForContentsOfURL: (NSURL *) url error: (NSError **) error;
+- (nullable NSString *) typeForContentsOfURL: (nonnull NSURL *) url error: (NSError **) error;
 
 - makeDocumentWithContentsOfFile: (NSString *) path ofType: (NSString *) type;
 - makeDocumentWithContentsOfURL: (NSURL *) url
@@ -80,7 +79,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
                           error: (NSError **) error;
 // Opens synchronously, then calls the handler.
 #if __BLOCKS__
-- (void) openDocumentWithContentsOfURL: (NSURL *) url
+- (void) openDocumentWithContentsOfURL: (nonnull NSURL *) url
                                display: (BOOL) display
                      completionHandler: (void (^)(NSDocument *document, BOOL documentWasAlreadyOpen, NSError *error)) completionHandler;
 #endif /* __BLOCKS__ */
@@ -99,18 +98,18 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
                          didReviewAllSelector: (SEL) selector
                                          info: (void *) info;
 
-- (NSError *) willPresentError: (NSError *) error;
-- (BOOL) presentError: (NSError *) error;
+- (nonnull NSError *) willPresentError: (nonnull NSError *) error;
+- (BOOL) presentError: (nonnull NSError *) error;
 - (void) presentError: (NSError *) error
             modalForWindow: (NSWindow *) window
                   delegate: delegate
         didPresentSelector: (SEL) selector
                contextInfo: (void *) info;
 
-- (int) runModalOpenPanel: (NSOpenPanel *) openPanel
-                 forTypes: (NSArray *) extensions;
+- (int) runModalOpenPanel: (nonnull NSOpenPanel *) openPanel
+                 forTypes: (nullable NSArray<NSString *> *) extensions;
 - (NSArray *) fileNamesFromRunningOpenPanel;
-- (NSArray *) URLsFromRunningOpenPanel;
+- (nullable NSArray<NSURL *> *) URLsFromRunningOpenPanel;
 // Presents an open panel for the types of the document types and calls the handler with the
 // chosen URLs, or nil. Runs -runModalOpenPanel:forTypes: when only that is overridden.
 #if __BLOCKS__
@@ -119,17 +118,17 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // Shows the (non-modal) panel for the types, which can be content type identifiers or
 // extensions, and calls the handler with how it was dismissed. Override to customize the panel.
 #if __BLOCKS__
-- (void) beginOpenPanel: (NSOpenPanel *) openPanel
+- (void) beginOpenPanel: (nonnull NSOpenPanel *) openPanel
                forTypes: (nullable NSArray<NSString *> *) types
       completionHandler: (void (^)(NSInteger result)) completionHandler;
 #endif /* __BLOCKS__ */
 
-- (NSArray *) recentDocumentURLs;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSURL *> *recentDocumentURLs;
 - (NSArray *) _recentDocumentURLsForKey: (NSString *) key;
-- (unsigned) maximumRecentDocumentCount;
-- (void) noteNewRecentDocumentURL: (NSURL *) url;
+@property (nonatomic, readonly) unsigned maximumRecentDocumentCount;
+- (void) noteNewRecentDocumentURL: (nonnull NSURL *) url;
 - (void) _noteNewRecentDocumentURL: (NSURL *) url forKey: (NSString *) key;
-- (void) noteNewRecentDocument: (NSDocument *) document;
+- (void) noteNewRecentDocument: (nonnull NSDocument *) document;
 - (void) clearRecentDocuments: sender;
 
 - (void) newDocument: sender;
@@ -137,7 +136,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) saveAllDocuments: sender;
 
 - (BOOL) validateMenuItem: (NSMenuItem *) item;
-- (BOOL) validateUserInterfaceItem: (id<NSValidatedUserInterfaceItem>) item;
+- (BOOL) validateUserInterfaceItem: (nonnull id<NSValidatedUserInterfaceItem>) item;
 - (BOOL) shouldCreateUI;
 
 // deprecated
@@ -149,7 +148,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @interface NSDocumentController (NSDocumentControllerDocumented)
 
-- (NSDocument *)makeUntitledDocumentOfType:(NSString *)typeName error:(NSError **)outError;
+- (nullable NSDocument *)makeUntitledDocumentOfType:(nonnull NSString *)typeName error:(NSError **)outError;
 
 @end
 
@@ -157,8 +156,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // Opens the contents as a new untitled document (added and shown), or returns
 // nil with an error. The contents are read into memory, so copying makes no
 // difference, and the display name isn't used.
-- (id) duplicateDocumentWithContentsOfURL: (NSURL *) url
+- (nullable NSDocument *) duplicateDocumentWithContentsOfURL: (nonnull NSURL *) url
                                   copying: (BOOL) duplicateByCopying
-                              displayName: (NSString *) displayNameOrNil
+                              displayName: (nullable NSString *) displayNameOrNil
                                     error: (NSError **) error;
 @end

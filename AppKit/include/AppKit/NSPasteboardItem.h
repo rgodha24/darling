@@ -41,26 +41,26 @@
     NS_EXTRA_IVARS_END(NSPasteboardItem)
 }
 
-@property(readonly, copy) NSArray<NSPasteboardType> *types;
-- (NSPasteboardType) availableTypeFromArray: (NSArray<NSPasteboardType> *) types;
+@property (readonly, copy, nonnull) NSArray<NSPasteboardType> *types;
+- (nullable NSPasteboardType) availableTypeFromArray: (nonnull NSArray<NSPasteboardType> *) types;
 
-- (BOOL) setDataProvider: (id<NSPasteboardItemDataProvider>) dataProvider
-                forTypes: (NSArray<NSPasteboardType> *) types;
-- (BOOL) setData: (NSData *) data forType: (NSPasteboardType) type;
-- (BOOL) setString: (NSString *) string forType: (NSPasteboardType) type;
-- (BOOL) setPropertyList: (id) propertyList forType: (NSPasteboardType) type;
+- (BOOL) setDataProvider: (nonnull id<NSPasteboardItemDataProvider>) dataProvider
+                forTypes: (nonnull NSArray<NSPasteboardType> *) types;
+- (BOOL) setData: (nonnull NSData *) data forType: (nonnull NSPasteboardType) type;
+- (BOOL) setString: (nonnull NSString *) string forType: (nonnull NSPasteboardType) type;
+- (BOOL) setPropertyList: (nonnull id) propertyList forType: (nonnull NSPasteboardType) type;
 
-- (NSData *) dataForType: (NSPasteboardType) type;
-- (NSString *) stringForType: (NSPasteboardType) type;
-- (id) propertyListForType: (NSPasteboardType) type;
+- (nullable NSData *) dataForType: (nonnull NSPasteboardType) type;
+- (nullable NSString *) stringForType: (nonnull NSPasteboardType) type;
+- (nullable id) propertyListForType: (nonnull NSPasteboardType) type;
 
 @end
 
 @protocol NSPasteboardItemDataProvider <NSObject>
 @required
-- (void) pasteboard: (NSPasteboard *) pasteboard
-                item: (NSPasteboardItem *) item
-  provideDataForType: (NSPasteboardType) type;
+- (void) pasteboard: (nullable NSPasteboard *) pasteboard
+                item: (nonnull NSPasteboardItem *) item
+  provideDataForType: (nonnull NSPasteboardType) type;
 @optional
-- (void) pasteboardFinishedWithDataProvider: (NSPasteboard *) pasteboard;
+- (void) pasteboardFinishedWithDataProvider: (nonnull NSPasteboard *) pasteboard;
 @end

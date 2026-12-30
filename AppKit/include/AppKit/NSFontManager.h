@@ -71,21 +71,19 @@ typedef NS_OPTIONS(NSUInteger, NSFontCollectionOptions) {
     NS_EXTRA_IVARS_END(NSFontManager)
 }
 
-@property(class, readonly, retain, nonnull) NSFontManager *sharedFontManager;
+@property (class, readonly, retain) NSFontManager *sharedFontManager;
 
 + (void) setFontManagerFactory: (nullable Class) value;
 + (void) setFontPanelFactory: (nullable Class) value;
 
-- (nullable id) delegate;
-- (nullable id) target;
+@property (nonatomic, assign, nullable) id delegate;
+@property (nonatomic, assign, nullable) id target;
 @property(nonatomic) SEL action;
 
-- (void) setDelegate: (nullable id) delegate;
-- (void) setTarget: (nullable id) target;
 
-- (NSFontAction) currentFontAction;
+@property (nonatomic, readonly) NSFontAction currentFontAction;
 
-- (NSArray *) collectionNames;
+@property (nonatomic, readonly, copy) NSArray *collectionNames;
 - (BOOL) addCollection: (NSString *) name options: (int) options;
 - (void) addFontDescriptors: (NSArray *) descriptors
                toCollection: (NSString *) name;
@@ -93,8 +91,8 @@ typedef NS_OPTIONS(NSUInteger, NSFontCollectionOptions) {
 
 - (nullable NSArray *) fontDescriptorsInCollection: (NSString *) name;
 
-- (NSArray<NSString *> *) availableFonts;
-- (NSArray<NSString *> *) availableFontFamilies;
+@property (nonatomic, readonly) NSArray<NSString *> *availableFonts;
+@property (nonatomic, readonly) NSArray<NSString *> *availableFontFamilies;
 - (nullable NSArray<NSArray *> *) availableMembersOfFontFamily: (NSString *) name;
 - (nullable NSArray *) availableFontNamesMatchingFontDescriptor:
         (NSFontDescriptor *) descriptor;
@@ -125,7 +123,7 @@ typedef NS_OPTIONS(NSUInteger, NSFontCollectionOptions) {
 
 @property (getter=isEnabled) BOOL enabled;
 @property (readonly, getter=isMultiple) BOOL multiple;
-- (nullable NSFont *) selectedFont;
+@property (nonatomic, readonly, retain, nullable) NSFont *selectedFont;
 
 - (void) setSelectedFont: (NSFont *) font isMultiple: (BOOL) isMultiple;
 // Uses the NSFontAttributeName font; other attributes are ignored.

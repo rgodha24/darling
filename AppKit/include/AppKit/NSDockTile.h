@@ -16,8 +16,8 @@
 @property (readonly) NSSize size;
 - owner;
 
-@property (copy) NSString *badgeLabel;
-@property (retain) NSView *contentView;
+@property (copy, nullable) NSString *badgeLabel;
+@property (retain, nullable) NSView *contentView;
 @property BOOL showsApplicationBadge;
 
 - (void) display;

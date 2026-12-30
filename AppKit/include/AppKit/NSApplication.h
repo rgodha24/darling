@@ -30,6 +30,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSMenu.h>
 #import <AppKit/NSUserInterfaceValidation.h>
 
+#import <AppKit/NSPasteboard.h>
+#import <AppKit/NSPrintInfo.h>
+
 @class NSDocument;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -277,7 +280,7 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 // Private AppKit flag for the help-viewer's find bar.
 @property(getter=isDefaultHelpBookSearchEnabled) BOOL defaultHelpBookSearchEnabled;
 
-@property (class, readonly, retain, nonnull) __kindof NSApplication *sharedApplication;
+@property (class, readonly, retain) __kindof NSApplication *sharedApplication;
 
 + (void) detachDrawingThread: (SEL) selector
                     toTarget: (id) target
@@ -285,7 +288,7 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 
 - (instancetype) init;
 
-- (nullable NSGraphicsContext *) context;
+@property (nonatomic, readonly, retain, nullable) NSGraphicsContext *context;
 
 @property(nullable, assign) id<NSApplicationDelegate> delegate;
 @property(nonatomic, readonly) NSArray<NSWindow *> *windows;
@@ -328,12 +331,12 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 
 - (void) sendEvent: (NSEvent *) event;
 
-- (nullable NSEvent *) nextEventMatchingMask: (NSUInteger) mask
+- (nullable NSEvent *) nextEventMatchingMask: (NSEventMask) mask
                           untilDate: (nullable NSDate *) untilDate
                              inMode: (NSRunLoopMode) mode
                             dequeue: (BOOL) dequeue;
 @property(nullable, nonatomic, readonly) NSEvent *currentEvent;
-- (void) discardEventsMatchingMask: (NSUInteger) mask
+- (void) discardEventsMatchingMask: (NSEventMask) mask
                        beforeEvent: (nullable NSEvent *) event;
 - (void) postEvent: (NSEvent *) event atStart: (BOOL) atStart;
 
@@ -387,7 +390,7 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 - (void) unregisterForRemoteNotifications;
 @property (readonly, getter=isRegisteredForRemoteNotifications) BOOL registeredForRemoteNotifications;
 - (void) registerForRemoteNotificationTypes: (NSRemoteNotificationType) types;
-- (NSRemoteNotificationType) enabledRemoteNotificationTypes;
+@property (nonatomic, readonly) NSRemoteNotificationType enabledRemoteNotificationTypes;
 
 - (void) hide: (nullable id) sender;
 - (void) hideOtherApplications: (nullable id) sender;
@@ -403,12 +406,11 @@ typedef NSString *NSAboutPanelOptionKey NS_TYPED_ENUM;
 - (void) arrangeInFront: (nullable id) sender;
 
 @property(nullable, nonatomic, retain) NSMenu *servicesMenu;
-- (nullable id) servicesProvider;
-- (void) setServicesProvider: (nullable id) provider;
-- (void) registerServicesMenuSendTypes: (NSArray *) sendTypes
-                           returnTypes: (NSArray *) returnTypes;
-- (nullable id) validRequestorForSendType: (null_unspecified NSString *) sendType
-                 returnType: (null_unspecified NSString *) returnType;
+@property (nonatomic, retain, nullable) id servicesProvider;
+- (void) registerServicesMenuSendTypes: (NSArray<NSPasteboardType> *) sendTypes
+                           returnTypes: (NSArray<NSPasteboardType> *) returnTypes;
+- (nullable id) validRequestorForSendType: (nullable NSPasteboardType) sendType
+                 returnType: (nullable NSPasteboardType) returnType;
 
 - (void) orderFrontStandardAboutPanel: (nullable id) sender;
 - (void) orderFrontStandardAboutPanelWithOptions: (NSDictionary<NSAboutPanelOptionKey, id> *) options;
@@ -459,7 +461,7 @@ APPKIT_EXPORT __kindof NSApplication *NSApp;
            printFile: (NSString *) filename;
 - (NSApplicationPrintReply) application: (NSApplication *) application
                              printFiles: (NSArray<NSString *> *) fileNames
-                           withSettings: (NSDictionary *) printSettings
+                           withSettings: (NSDictionary<NSPrintInfoAttributeKey, id> *) printSettings
                         showPrintPanels: (BOOL) showPrintPanels;
 - (NSError *) application: (NSApplication *) application
          willPresentError: (NSError *) error;
@@ -521,7 +523,7 @@ APPKIT_EXPORT BOOL NSPerformService(NSString *itemName,
 // Asks the restoration class recorded in the window state to recreate the
 // window; NO when the state names no usable class.
 #if __BLOCKS__
-- (BOOL) restoreWindowWithIdentifier: (NSString *) identifier
+- (BOOL) restoreWindowWithIdentifier: (NSUserInterfaceItemIdentifier) identifier
                                state: (NSCoder *) state
                    completionHandler: (void (^)(NSWindow *_Nullable window, NSError *_Nullable error)) completionHandler;
 #endif /* __BLOCKS__ */

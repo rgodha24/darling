@@ -37,34 +37,34 @@ NS_SWIFT_NAME(NSDiffableDataSourceSnapshotReference)
 
 @property(readonly) NSInteger numberOfItems;
 @property(readonly) NSInteger numberOfSections;
-@property(readonly, copy) NSArray *sectionIdentifiers;
-@property(readonly, copy) NSArray *itemIdentifiers;
+@property (readonly, copy, nonnull) NSArray *sectionIdentifiers;
+@property (readonly, copy, nonnull) NSArray *itemIdentifiers;
 
-- (NSInteger) numberOfItemsInSection: (id) sectionIdentifier;
-- (NSArray *) itemIdentifiersInSectionWithIdentifier: (id) sectionIdentifier;
-- (NSInteger) indexOfItemIdentifier: (id) itemIdentifier;
-- (NSInteger) indexOfSectionIdentifier: (id) sectionIdentifier;
-- (id) sectionIdentifierForSectionContainingItemIdentifier: (id) itemIdentifier;
+- (NSInteger) numberOfItemsInSection: (nonnull id) sectionIdentifier;
+- (nonnull NSArray *) itemIdentifiersInSectionWithIdentifier: (nonnull id) sectionIdentifier;
+- (NSInteger) indexOfItemIdentifier: (nonnull id) itemIdentifier;
+- (NSInteger) indexOfSectionIdentifier: (nonnull id) sectionIdentifier;
+- (nullable id) sectionIdentifierForSectionContainingItemIdentifier: (nonnull id) itemIdentifier;
 
-- (void) appendSectionsWithIdentifiers: (NSArray *) sectionIdentifiers;
-- (void) appendItemsWithIdentifiers: (NSArray *) identifiers;
-- (void) appendItemsWithIdentifiers: (NSArray *) identifiers intoSectionWithIdentifier: (id) sectionIdentifier;
-- (void) insertSectionsWithIdentifiers: (NSArray *) sectionIdentifiers beforeSectionWithIdentifier: (id) toSectionIdentifier;
-- (void) insertSectionsWithIdentifiers: (NSArray *) sectionIdentifiers afterSectionWithIdentifier: (id) toSectionIdentifier;
-- (void) insertItemsWithIdentifiers: (NSArray *) identifiers beforeItemWithIdentifier: (id) itemIdentifier;
-- (void) insertItemsWithIdentifiers: (NSArray *) identifiers afterItemWithIdentifier: (id) itemIdentifier;
+- (void) appendSectionsWithIdentifiers: (nonnull NSArray *) sectionIdentifiers;
+- (void) appendItemsWithIdentifiers: (nonnull NSArray *) identifiers;
+- (void) appendItemsWithIdentifiers: (nonnull NSArray *) identifiers intoSectionWithIdentifier: (nonnull id) sectionIdentifier;
+- (void) insertSectionsWithIdentifiers: (nonnull NSArray *) sectionIdentifiers beforeSectionWithIdentifier: (nonnull id) toSectionIdentifier;
+- (void) insertSectionsWithIdentifiers: (nonnull NSArray *) sectionIdentifiers afterSectionWithIdentifier: (nonnull id) toSectionIdentifier;
+- (void) insertItemsWithIdentifiers: (nonnull NSArray *) identifiers beforeItemWithIdentifier: (nonnull id) itemIdentifier;
+- (void) insertItemsWithIdentifiers: (nonnull NSArray *) identifiers afterItemWithIdentifier: (nonnull id) itemIdentifier;
 
-- (void) deleteSectionsWithIdentifiers: (NSArray *) sectionIdentifiers;
-- (void) deleteItemsWithIdentifiers: (NSArray *) identifiers;
+- (void) deleteSectionsWithIdentifiers: (nonnull NSArray *) sectionIdentifiers;
+- (void) deleteItemsWithIdentifiers: (nonnull NSArray *) identifiers;
 - (void) deleteAllItems;
 
-- (void) moveSectionWithIdentifier: (id) fromSectionIdentifier beforeSectionWithIdentifier: (id) toSectionIdentifier;
-- (void) moveSectionWithIdentifier: (id) fromSectionIdentifier afterSectionWithIdentifier: (id) toSectionIdentifier;
-- (void) moveItemWithIdentifier: (id) fromIdentifier beforeItemWithIdentifier: (id) toIdentifier;
-- (void) moveItemWithIdentifier: (id) fromIdentifier afterItemWithIdentifier: (id) toIdentifier;
+- (void) moveSectionWithIdentifier: (nonnull id) fromSectionIdentifier beforeSectionWithIdentifier: (nonnull id) toSectionIdentifier;
+- (void) moveSectionWithIdentifier: (nonnull id) fromSectionIdentifier afterSectionWithIdentifier: (nonnull id) toSectionIdentifier;
+- (void) moveItemWithIdentifier: (nonnull id) fromIdentifier beforeItemWithIdentifier: (nonnull id) toIdentifier;
+- (void) moveItemWithIdentifier: (nonnull id) fromIdentifier afterItemWithIdentifier: (nonnull id) toIdentifier;
 
-- (void) reloadSectionsWithIdentifiers: (NSArray *) sectionIdentifiers;
-- (void) reloadItemsWithIdentifiers: (NSArray *) identifiers;
+- (void) reloadSectionsWithIdentifiers: (nonnull NSArray *) sectionIdentifiers;
+- (void) reloadItemsWithIdentifiers: (nonnull NSArray *) identifiers;
 
 @end
 

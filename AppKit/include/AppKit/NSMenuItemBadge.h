@@ -38,19 +38,19 @@ APPKIT_EXPORT
     NSString *_stringValue;
 }
 
-+ (instancetype) updatesWithCount: (NSInteger) itemCount;
++ (nonnull instancetype) updatesWithCount: (NSInteger) itemCount;
 // Like any method in the "new" family, this returns an object the caller
 // owns.
-+ (instancetype) newItemsWithCount: (NSInteger) itemCount;
-+ (instancetype) alertsWithCount: (NSInteger) itemCount;
++ (nonnull instancetype) newItemsWithCount: (NSInteger) itemCount;
++ (nonnull instancetype) alertsWithCount: (NSInteger) itemCount;
 
 - (instancetype) initWithCount: (NSInteger) itemCount
                           type: (NSMenuItemBadgeType) type;
-- (instancetype) initWithCount: (NSInteger) itemCount;
-- (instancetype) initWithString: (NSString *) string;
+- (nonnull instancetype) initWithCount: (NSInteger) itemCount;
+- (nonnull instancetype) initWithString: (nonnull NSString *) string;
 
 @property(readonly) NSInteger itemCount;
 @property(readonly) NSMenuItemBadgeType type;
-@property(readonly, copy) NSString *stringValue;
+@property (readonly, copy, nullable) NSString *stringValue;
 
 @end

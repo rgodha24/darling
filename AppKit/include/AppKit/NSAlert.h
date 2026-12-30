@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@protocol NSAlertDelegate;
+
 @class NSButton, NSImage, NSArray, NSWindow, NSError, NSView, NSMutableArray;
 
 // NSApplication.h imports this header, so the modal response type is declared here.
@@ -77,7 +79,7 @@ static const NSModalResponse NSAlertThirdButtonReturn = 1002;
                        otherButton: (nullable NSString *) otherTitle
          informativeTextWithFormat: (NSString *) format, ...;
 
-- (null_unspecified id) delegate;
+@property (nonatomic, assign, nullable) id<NSAlertDelegate> delegate;
 @property(nonatomic) NSAlertStyle alertStyle;
 @property(null_resettable, nonatomic, retain) NSImage *icon;
 @property(nonatomic, copy) NSString *messageText;
@@ -85,12 +87,11 @@ static const NSModalResponse NSAlertThirdButtonReturn = 1002;
 @property(nullable, nonatomic, retain) NSView *accessoryView;
 @property(nonatomic) BOOL showsHelp;
 @property(nonatomic) BOOL showsSuppressionButton;
-@property(null_unspecified, nonatomic, copy) NSString *helpAnchor;
+@property (nonatomic, copy, nullable) NSString *helpAnchor;
 @property(nonatomic, readonly) NSArray<NSButton *> *buttons;
 @property(nullable, nonatomic, readonly) NSButton *suppressionButton;
-@property (readonly, strong, null_unspecified) NSWindow *window;
+@property (readonly, strong) NSWindow *window;
 
-- (void) setDelegate: (null_unspecified id) delegate;
 
 - (NSButton *) addButtonWithTitle: (NSString *) title;
 

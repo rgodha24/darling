@@ -4,7 +4,7 @@
 @class NSSharingServicePickerToolbarItem;
 
 @protocol NSSharingServicePickerToolbarItemDelegate <NSSharingServicePickerDelegate>
-- (NSArray *) itemsForSharingServicePickerToolbarItem: (NSSharingServicePickerToolbarItem *) pickerToolbarItem;
+- (nonnull NSArray *) itemsForSharingServicePickerToolbarItem: (nonnull NSSharingServicePickerToolbarItem *) pickerToolbarItem;
 @end
 
 // A toolbar item that offers sharing for the items its delegate returns.
@@ -15,10 +15,10 @@
     id _activityItemsConfiguration;
 }
 
-@property (assign) id<NSSharingServicePickerToolbarItemDelegate> delegate;
+@property (assign, nullable) id<NSSharingServicePickerToolbarItemDelegate> delegate;
 
 // Cocotron has no NSUIActivityItemsConfigurationReading, so the configuration is
 // kept as an object and not used.
-@property (retain) id activityItemsConfiguration;
+@property (retain, nullable) id activityItemsConfiguration;
 
 @end

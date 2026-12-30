@@ -34,17 +34,12 @@ typedef NS_ENUM(NSInteger, NSLevelIndicatorPlaceholderVisibility) {
 @property(nullable, strong) NSImage *ratingPlaceholderImage;
 @property double minValue;
 @property double maxValue;
-- (double) warningValue;
-- (double) criticalValue;
-- (NSInteger) numberOfTickMarks;
-- (NSInteger) numberOfMajorTickMarks;
-- (NSTickMarkPosition) tickMarkPosition;
+@property (nonatomic) double warningValue;
+@property (nonatomic) double criticalValue;
+@property (nonatomic) NSInteger numberOfTickMarks;
+@property (nonatomic) NSInteger numberOfMajorTickMarks;
+@property (nonatomic) NSTickMarkPosition tickMarkPosition;
 
-- (void) setWarningValue: (double) value;
-- (void) setCriticalValue: (double) value;
-- (void) setNumberOfTickMarks: (NSInteger) count;
-- (void) setNumberOfMajorTickMarks: (NSInteger) count;
-- (void) setTickMarkPosition: (NSTickMarkPosition) position;
 
 - (double) tickMarkValueAtIndex: (NSInteger) index;
 - (NSRect) rectOfTickMarkAtIndex: (NSInteger) index;

@@ -71,8 +71,7 @@ APPKIT_EXPORT BOOL NSSolariumEnabled(void);
 #if __BLOCKS__
 - (void) performAsCurrentDrawingAppearance: (void (NS_NOESCAPE ^)(void)) block;
 #endif /* __BLOCKS__ */
-+ (NSAppearance *) currentAppearance;
-+ (void) setCurrentAppearance: (nullable NSAppearance *) appearance;
+@property (class, nonatomic, retain, null_unspecified) NSAppearance *currentAppearance;
 
 @end
 
@@ -88,7 +87,7 @@ APPKIT_EXPORT BOOL NSSolariumEnabled(void);
 
 @required
 @property (strong, nullable) NSAppearance *appearance;
-@property (readonly, strong, nonnull) NSAppearance *effectiveAppearance;
+@property (readonly, strong) NSAppearance *effectiveAppearance;
 
 @end
 

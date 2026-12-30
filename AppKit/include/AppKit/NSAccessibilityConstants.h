@@ -1,6 +1,8 @@
 #import <AppKit/AppKitExport.h>
 #import <Foundation/Foundation.h>
-#import <AppKit/NSAttributedString.h>
+
+// The token of an element that is loaded on demand
+typedef id<NSSecureCoding, NSObject> NSAccessibilityLoadingToken;
 
 typedef NSString *NSAccessibilityAttributeName NS_TYPED_ENUM;
 typedef NSString *NSAccessibilityParameterizedAttributeName NS_TYPED_ENUM;

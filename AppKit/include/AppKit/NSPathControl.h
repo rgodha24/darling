@@ -12,21 +12,21 @@
 
 @optional
 
-- (BOOL) pathControl: (NSPathControl *) pathControl
-          acceptDrop: (id<NSDraggingInfo>) info;
-- (BOOL) pathControl: (NSPathControl *) pathControl
-        shouldDragPathComponentCell: (NSPathComponentCell *) pathComponentCell
-                     withPasteboard: (NSPasteboard *) pasteboard;
-- (BOOL) pathControl: (NSPathControl *) pathControl
-        shouldDragItem: (NSPathControlItem *) pathItem
-        withPasteboard: (NSPasteboard *) pasteboard;
-- (NSDragOperation) pathControl: (NSPathControl *) pathControl
-                   validateDrop: (id<NSDraggingInfo>) info;
+- (BOOL) pathControl: (nonnull NSPathControl *) pathControl
+          acceptDrop: (nonnull id<NSDraggingInfo>) info;
+- (BOOL) pathControl: (nonnull NSPathControl *) pathControl
+        shouldDragPathComponentCell: (nonnull NSPathComponentCell *) pathComponentCell
+                     withPasteboard: (nonnull NSPasteboard *) pasteboard;
+- (BOOL) pathControl: (nonnull NSPathControl *) pathControl
+        shouldDragItem: (nonnull NSPathControlItem *) pathItem
+        withPasteboard: (nonnull NSPasteboard *) pasteboard;
+- (NSDragOperation) pathControl: (nonnull NSPathControl *) pathControl
+                   validateDrop: (nonnull id<NSDraggingInfo>) info;
 
-- (void) pathControl: (NSPathControl *) pathControl
-        willDisplayOpenPanel: (NSOpenPanel *) openPanel;
-- (void) pathControl: (NSPathControl *) pathControl
-        willPopUpMenu: (NSMenu *) menu;
+- (void) pathControl: (nonnull NSPathControl *) pathControl
+        willDisplayOpenPanel: (nonnull NSOpenPanel *) openPanel;
+- (void) pathControl: (nonnull NSPathControl *) pathControl
+        willPopUpMenu: (nonnull NSMenu *) menu;
 
 @end
 
@@ -38,29 +38,23 @@
     NS_SIDE_IVARS_END(NSPathControl)
 }
 
-- (NSPathStyle) pathStyle;
-- (void) setPathStyle: (NSPathStyle) style;
+@property (nonatomic) NSPathStyle pathStyle;
 
-- (NSColor *) backgroundColor;
-- (void) setBackgroundColor: (NSColor *) color;
+@property (nonatomic, retain, nullable) NSColor *backgroundColor;
 
-- (NSPathComponentCell *) clickedPathComponentCell;
-- (NSArray *) pathComponentCells;
-- (void) setPathComponentCells: (NSArray *) cells;
+- (nullable NSPathComponentCell *) clickedPathComponentCell;
+- (nonnull NSArray<NSPathComponentCell *> *) pathComponentCells;
+- (void) setPathComponentCells: (nonnull NSArray<NSPathComponentCell *> *) cells;
 
-- (SEL) doubleAction;
-- (void) setDoubleAction: (SEL) action;
+@property (nonatomic, nullable) SEL doubleAction;
 
-- (NSURL *) URL;
-- (void) setURL: (NSURL *) url;
+@property (nonatomic, copy, nullable) NSURL *URL;
 
-- (id<NSPathControlDelegate>) delegate;
-- (void) setDelegate: (id<NSPathControlDelegate>) delegate;
+@property (nonatomic, assign, nullable) id<NSPathControlDelegate> delegate;
 
 - (void) setDraggingSourceOperationMask: (NSDragOperation) mask
                                forLocal: (BOOL) isLocal;
 
-- (NSMenu *) menu;
-- (void) setMenu: (NSMenu *) menu;
+@property (nonatomic, retain, nullable) NSMenu *menu;
 
 @end

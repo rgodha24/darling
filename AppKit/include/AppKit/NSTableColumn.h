@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/Foundation.h>
 #import <AppKit/NSUserInterfaceItemIdentification.h>
 
+@class NSTableHeaderCell;
+
 @class NSTableView, NSCell;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -58,8 +60,7 @@ typedef NS_OPTIONS(NSUInteger, NSTableColumnResizingOptions) {
 @property(copy) NSString *title;
 
 @property(nullable, nonatomic, retain) NSTableView *tableView;
-- (NSString *) title;
-@property(null_unspecified, nonatomic, retain) id headerCell;
+@property (nonatomic, retain) NSTableHeaderCell *headerCell;
 @property(nonatomic, retain) id dataCell;
 @property(nullable, nonatomic, copy) NSString *headerToolTip;
 
@@ -69,15 +70,14 @@ typedef NS_OPTIONS(NSUInteger, NSTableColumnResizingOptions) {
 @property(nonatomic) CGFloat maxWidth;
 @property(nonatomic, getter=isResizable) BOOL resizable;
 @property(nonatomic, getter=isEditable) BOOL editable;
-@property(nonatomic) NSUInteger resizingMask;
+@property (nonatomic) NSTableColumnResizingOptions resizingMask;
 
-- (void) setTitle: (NSString *) title;
 
 // Resizes the column to the width of its header cell. A maximum width below that is raised to it and a
 // minimum width above that is lowered to it. A change of the width marks the table view as needing display.
 - (void) sizeToFit;
 
-- (null_unspecified NSCell *) dataCellForRow: (NSInteger) row;
+- (id) dataCellForRow: (NSInteger) row;
 
 @property(nullable, nonatomic, retain) NSSortDescriptor *sortDescriptorPrototype;
 

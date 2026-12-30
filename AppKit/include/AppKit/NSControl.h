@@ -22,6 +22,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSText.h>
 #import <AppKit/NSView.h>
 
+@class NSFormatter;
+
 @class NSCell, NSColor, NSFont, NSText, NSTextView, NSControlAuxiliary;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -84,13 +86,12 @@ typedef NS_OPTIONS(NSUInteger, NSControlEvents) {
 @property BOOL allowsExpansionToolTips;
 @property BOOL allowsLogicalLayoutDirection;
 
-+ (nullable Class) cellClass;
-+ (void) setCellClass: (nullable Class) aClass;
+@property (class, nonatomic, nullable) Class cellClass;
 
 @property(nullable, nonatomic, strong) NSCell *cell;
 
 @property (assign, nullable) id target;
-@property(nonatomic) SEL action;
+@property (nonatomic, nullable) SEL action;
 @property(nonatomic) NSInteger tag;
 @property (nullable, retain) NSFont *font;
 @property(null_unspecified, nonatomic, retain) NSImage *image;
@@ -106,7 +107,7 @@ typedef NS_OPTIONS(NSUInteger, NSControlEvents) {
 @property(nonatomic, getter=isContinuous) BOOL continuous;
 @property(nonatomic) BOOL refusesFirstResponder;
 @property BOOL ignoresMultiClick;
-@property(null_unspecified, nonatomic, retain) id formatter;
+@property (nonatomic, retain, nullable) NSFormatter *formatter;
 @property NSLineBreakMode lineBreakMode;
 @property(nonatomic) BOOL usesSingleLineMode;
 // The cell's control size.
@@ -145,7 +146,7 @@ typedef NS_OPTIONS(NSUInteger, NSControlEvents) {
 
 - (void) performClick: (nullable id) sender;
 - (BOOL) sendAction: (nullable SEL) action to: (nullable id) target;
-- (NSInteger) sendActionOn: (NSInteger) mask;
+- (NSInteger) sendActionOn: (NSEventMask) mask;
 
 - (void) addTarget: (nullable id) target
                   action: (SEL) action

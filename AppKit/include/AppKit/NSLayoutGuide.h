@@ -35,19 +35,19 @@
 - (instancetype) initWithCoder: (NSCoder *) coder;
 - (void) encodeWithCoder: (NSCoder *) coder;
 
-@property (assign) NSView *owningView;
-@property (copy) NSString *identifier;
+@property (assign, nullable) NSView *owningView;
+@property (copy, nonnull) NSUserInterfaceItemIdentifier identifier;
 @property (readonly) NSRect frame;
 
-@property (readonly, retain) NSLayoutDimension *widthAnchor;
-@property (readonly, retain) NSLayoutDimension *heightAnchor;
-@property (readonly, retain) NSLayoutXAxisAnchor *leadingAnchor;
-@property (readonly, retain) NSLayoutXAxisAnchor *trailingAnchor;
-@property (readonly, retain) NSLayoutXAxisAnchor *leftAnchor;
-@property (readonly, retain) NSLayoutXAxisAnchor *rightAnchor;
-@property (readonly, retain) NSLayoutXAxisAnchor *centerXAnchor;
-@property (readonly, retain) NSLayoutYAxisAnchor *topAnchor;
-@property (readonly, retain) NSLayoutYAxisAnchor *bottomAnchor;
-@property (readonly, retain) NSLayoutYAxisAnchor *centerYAnchor;
+@property (readonly, retain, nonnull) NSLayoutDimension *widthAnchor;
+@property (readonly, retain, nonnull) NSLayoutDimension *heightAnchor;
+@property (readonly, retain, nonnull) NSLayoutXAxisAnchor *leadingAnchor;
+@property (readonly, retain, nonnull) NSLayoutXAxisAnchor *trailingAnchor;
+@property (readonly, retain, nonnull) NSLayoutXAxisAnchor *leftAnchor;
+@property (readonly, retain, nonnull) NSLayoutXAxisAnchor *rightAnchor;
+@property (readonly, retain, nonnull) NSLayoutXAxisAnchor *centerXAnchor;
+@property (readonly, retain, nonnull) NSLayoutYAxisAnchor *topAnchor;
+@property (readonly, retain, nonnull) NSLayoutYAxisAnchor *bottomAnchor;
+@property (readonly, retain, nonnull) NSLayoutYAxisAnchor *centerYAnchor;
 
 @end

@@ -19,6 +19,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSAnimation.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+
 typedef NSString *NSViewAnimationKey NS_TYPED_ENUM;
 APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationStartFrameKey;
 APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationEndFrameKey;
@@ -36,8 +39,7 @@ APPKIT_EXPORT NSViewAnimationEffectName const NSViewAnimationFadeOutEffect;
 
 - initWithViewAnimations: (NSArray *) animations;
 
-- (NSArray *) viewAnimations;
+@property (nonatomic, copy, nonnull) NSArray<NSDictionary<NSViewAnimationKey, id> *> *viewAnimations;
 
-- (void) setViewAnimations: (NSArray *) animations;
 
 @end

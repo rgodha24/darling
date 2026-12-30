@@ -61,16 +61,16 @@ typedef NS_ENUM(NSInteger, NSGestureRecognizerState) {
 }
 #endif
 
-- (instancetype) initWithTarget: (id) target action: (SEL) action NS_DESIGNATED_INITIALIZER;
-- (instancetype) initWithCoder: (NSCoder *) coder NS_DESIGNATED_INITIALIZER;
+- (nonnull instancetype) initWithTarget: (nullable id) target action: (nullable SEL) action NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype) initWithCoder: (nonnull NSCoder *) coder NS_DESIGNATED_INITIALIZER;
 
-@property(assign) id target;
-@property SEL action;
+@property (assign, nullable) id target;
+@property (nullable) SEL action;
 @property(readonly) NSGestureRecognizerState state;
-@property(assign) id<NSGestureRecognizerDelegate> delegate;
+@property (assign, nullable) id<NSGestureRecognizerDelegate> delegate;
 @property(getter=isEnabled) BOOL enabled;
-@property(readonly) NSView *view;
-@property(retain) NSPressureConfiguration *pressureConfiguration;
+@property (readonly, nullable) NSView *view;
+@property (retain, nonnull) NSPressureConfiguration *pressureConfiguration;
 
 // The defaults depend on the class: see each subclass.
 @property BOOL delaysPrimaryMouseButtonEvents;
@@ -80,9 +80,9 @@ typedef NS_ENUM(NSInteger, NSGestureRecognizerState) {
 @property BOOL delaysMagnificationEvents;
 @property BOOL delaysRotationEvents;
 
-- (NSPoint) locationInView: (NSView *) view;
+- (NSPoint) locationInView: (nullable NSView *) view;
 
-@property(copy) NSString *name;
+@property (copy, nullable) NSString *name;
 @property(readonly) NSEventModifierFlags modifierFlags;
 
 // Only NSTouchTypeMaskDirect is supported.
@@ -92,17 +92,17 @@ typedef NS_ENUM(NSInteger, NSGestureRecognizerState) {
 
 @protocol NSGestureRecognizerDelegate <NSObject>
 @optional
-- (BOOL) gestureRecognizerShouldBegin: (NSGestureRecognizer *) gestureRecognizer;
-- (BOOL) gestureRecognizer: (NSGestureRecognizer *) gestureRecognizer
-        shouldAttemptToRecognizeWithEvent: (NSEvent *) event;
-- (BOOL) gestureRecognizer: (NSGestureRecognizer *) gestureRecognizer
-        shouldRecognizeSimultaneouslyWithGestureRecognizer: (NSGestureRecognizer *) otherGestureRecognizer;
-- (BOOL) gestureRecognizer: (NSGestureRecognizer *) gestureRecognizer
-        shouldRequireFailureOfGestureRecognizer: (NSGestureRecognizer *) otherGestureRecognizer;
-- (BOOL) gestureRecognizer: (NSGestureRecognizer *) gestureRecognizer
-        shouldBeRequiredToFailByGestureRecognizer: (NSGestureRecognizer *) otherGestureRecognizer;
-- (BOOL) gestureRecognizer: (NSGestureRecognizer *) gestureRecognizer
-        shouldReceiveTouch: (NSTouch *) touch;
+- (BOOL) gestureRecognizerShouldBegin: (nonnull NSGestureRecognizer *) gestureRecognizer;
+- (BOOL) gestureRecognizer: (nonnull NSGestureRecognizer *) gestureRecognizer
+        shouldAttemptToRecognizeWithEvent: (nonnull NSEvent *) event;
+- (BOOL) gestureRecognizer: (nonnull NSGestureRecognizer *) gestureRecognizer
+        shouldRecognizeSimultaneouslyWithGestureRecognizer: (nonnull NSGestureRecognizer *) otherGestureRecognizer;
+- (BOOL) gestureRecognizer: (nonnull NSGestureRecognizer *) gestureRecognizer
+        shouldRequireFailureOfGestureRecognizer: (nonnull NSGestureRecognizer *) otherGestureRecognizer;
+- (BOOL) gestureRecognizer: (nonnull NSGestureRecognizer *) gestureRecognizer
+        shouldBeRequiredToFailByGestureRecognizer: (nonnull NSGestureRecognizer *) otherGestureRecognizer;
+- (BOOL) gestureRecognizer: (nonnull NSGestureRecognizer *) gestureRecognizer
+        shouldReceiveTouch: (nonnull NSTouch *) touch;
 @end
 
 @interface NSGestureRecognizer (NSSubclassUse)
@@ -113,31 +113,31 @@ typedef NS_ENUM(NSInteger, NSGestureRecognizerState) {
 
 - (void) reset;
 
-- (BOOL) canPreventGestureRecognizer: (NSGestureRecognizer *) preventedGestureRecognizer;
-- (BOOL) canBePreventedByGestureRecognizer: (NSGestureRecognizer *) preventingGestureRecognizer;
-- (BOOL) shouldRequireFailureOfGestureRecognizer: (NSGestureRecognizer *) otherGestureRecognizer;
-- (BOOL) shouldBeRequiredToFailByGestureRecognizer: (NSGestureRecognizer *) otherGestureRecognizer;
+- (BOOL) canPreventGestureRecognizer: (nonnull NSGestureRecognizer *) preventedGestureRecognizer;
+- (BOOL) canBePreventedByGestureRecognizer: (nonnull NSGestureRecognizer *) preventingGestureRecognizer;
+- (BOOL) shouldRequireFailureOfGestureRecognizer: (nonnull NSGestureRecognizer *) otherGestureRecognizer;
+- (BOOL) shouldBeRequiredToFailByGestureRecognizer: (nonnull NSGestureRecognizer *) otherGestureRecognizer;
 
-- (void) mouseDown: (NSEvent *) event NS_SWIFT_NAME(mouseDown(with:));
-- (void) rightMouseDown: (NSEvent *) event NS_SWIFT_NAME(rightMouseDown(with:));
-- (void) otherMouseDown: (NSEvent *) event NS_SWIFT_NAME(otherMouseDown(with:));
-- (void) mouseUp: (NSEvent *) event NS_SWIFT_NAME(mouseUp(with:));
-- (void) rightMouseUp: (NSEvent *) event NS_SWIFT_NAME(rightMouseUp(with:));
-- (void) otherMouseUp: (NSEvent *) event NS_SWIFT_NAME(otherMouseUp(with:));
-- (void) mouseDragged: (NSEvent *) event NS_SWIFT_NAME(mouseDragged(with:));
-- (void) rightMouseDragged: (NSEvent *) event NS_SWIFT_NAME(rightMouseDragged(with:));
-- (void) otherMouseDragged: (NSEvent *) event NS_SWIFT_NAME(otherMouseDragged(with:));
-- (void) magnifyWithEvent: (NSEvent *) event;
-- (void) rotateWithEvent: (NSEvent *) event;
-- (void) mouseCancelled: (NSEvent *) event NS_SWIFT_NAME(mouseCancelled(with:));
-- (void) keyDown: (NSEvent *) event NS_SWIFT_NAME(keyDown(with:));
-- (void) keyUp: (NSEvent *) event NS_SWIFT_NAME(keyUp(with:));
-- (void) flagsChanged: (NSEvent *) event NS_SWIFT_NAME(flagsChanged(with:));
-- (void) tabletPoint: (NSEvent *) event NS_SWIFT_NAME(tabletPoint(with:));
-- (void) pressureChangeWithEvent: (NSEvent *) event;
-- (void) touchesBeganWithEvent: (NSEvent *) event;
-- (void) touchesMovedWithEvent: (NSEvent *) event;
-- (void) touchesEndedWithEvent: (NSEvent *) event;
-- (void) touchesCancelledWithEvent: (NSEvent *) event;
+- (void) mouseDown: (nonnull NSEvent *) event NS_SWIFT_NAME(mouseDown(with:));
+- (void) rightMouseDown: (nonnull NSEvent *) event NS_SWIFT_NAME(rightMouseDown(with:));
+- (void) otherMouseDown: (nonnull NSEvent *) event NS_SWIFT_NAME(otherMouseDown(with:));
+- (void) mouseUp: (nonnull NSEvent *) event NS_SWIFT_NAME(mouseUp(with:));
+- (void) rightMouseUp: (nonnull NSEvent *) event NS_SWIFT_NAME(rightMouseUp(with:));
+- (void) otherMouseUp: (nonnull NSEvent *) event NS_SWIFT_NAME(otherMouseUp(with:));
+- (void) mouseDragged: (nonnull NSEvent *) event NS_SWIFT_NAME(mouseDragged(with:));
+- (void) rightMouseDragged: (nonnull NSEvent *) event NS_SWIFT_NAME(rightMouseDragged(with:));
+- (void) otherMouseDragged: (nonnull NSEvent *) event NS_SWIFT_NAME(otherMouseDragged(with:));
+- (void) magnifyWithEvent: (nonnull NSEvent *) event;
+- (void) rotateWithEvent: (nonnull NSEvent *) event;
+- (void) mouseCancelled: (nonnull NSEvent *) event NS_SWIFT_NAME(mouseCancelled(with:));
+- (void) keyDown: (nonnull NSEvent *) event NS_SWIFT_NAME(keyDown(with:));
+- (void) keyUp: (nonnull NSEvent *) event NS_SWIFT_NAME(keyUp(with:));
+- (void) flagsChanged: (nonnull NSEvent *) event NS_SWIFT_NAME(flagsChanged(with:));
+- (void) tabletPoint: (nonnull NSEvent *) event NS_SWIFT_NAME(tabletPoint(with:));
+- (void) pressureChangeWithEvent: (nonnull NSEvent *) event;
+- (void) touchesBeganWithEvent: (nonnull NSEvent *) event;
+- (void) touchesMovedWithEvent: (nonnull NSEvent *) event;
+- (void) touchesEndedWithEvent: (nonnull NSEvent *) event;
+- (void) touchesCancelledWithEvent: (nonnull NSEvent *) event;
 
 @end

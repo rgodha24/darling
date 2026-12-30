@@ -22,12 +22,12 @@
 
 @interface NSAccessibilityElement : NSObject <NSAccessibility, NSAccessibilityElement>
 
-+ (id) accessibilityElementWithRole: (NSString *) role
++ (nonnull id) accessibilityElementWithRole: (nonnull NSAccessibilityRole) role
                               frame: (NSRect) frame
-                              label: (NSString *) label
-                             parent: (id) parent;
+                              label: (nullable NSString *) label
+                             parent: (nullable id) parent;
 
-- (void) accessibilityAddChildElement: (NSAccessibilityElement *) childElement;
+- (void) accessibilityAddChildElement: (nonnull NSAccessibilityElement *) childElement;
 
 // The element's frame in the coordinates of its parent: a view's own coordinates, or
 // relative to the origin of any other parent's accessibilityFrame. Once set,

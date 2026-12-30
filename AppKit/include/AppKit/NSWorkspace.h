@@ -106,9 +106,9 @@ typedef NS_ENUM(NSInteger, NSWorkspaceAuthorizationType) {
     NS_LEGACY_IVAR_PAD(_NSWorkspaceReserved, 12)
 }
 
-@property (class, readonly, retain, nonnull) NSWorkspace *sharedWorkspace;
+@property (class, readonly, retain) NSWorkspace *sharedWorkspace;
 
-@property (readonly, nonnull) NSNotificationCenter *notificationCenter;
+@property (readonly) NSNotificationCenter *notificationCenter;
 
 @property(readonly) BOOL accessibilityDisplayShouldDifferentiateWithoutColor;
 @property(readonly) BOOL accessibilityDisplayShouldIncreaseContrast;
@@ -154,7 +154,7 @@ typedef NS_ENUM(NSInteger, NSWorkspaceAuthorizationType) {
 - (BOOL) selectFile: (nullable NSString *) path
         inFileViewerRootedAtPath: (NSString *) rootedAtPath;
 - (void) slideImage: (NSImage *) image from: (NSPoint) from to: (NSPoint) to;
-- (BOOL) performFileOperation: (null_unspecified NSWorkspaceFileOperationName) operation
+- (BOOL) performFileOperation: (NSWorkspaceFileOperationName) operation
                        source: (NSString *) source
                   destination: (NSString *) destination
                         files: (NSArray *) files
@@ -184,7 +184,7 @@ typedef NS_ENUM(NSInteger, NSWorkspaceAuthorizationType) {
 
 #if __BLOCKS__
 - (void) recycleURLs: (NSArray<NSURL *> *) URLs
-   completionHandler: (void (^)(NSDictionary<NSURL *, NSURL *> *newURLs, NSError *error)) handler;
+   completionHandler: (void (^ _Nullable)(NSDictionary<NSURL *, NSURL *> *newURLs, NSError *error)) handler;
 #endif /* __BLOCKS__ */
 
 - (BOOL) fileSystemChanged;
@@ -274,8 +274,8 @@ typedef NS_ENUM(NSInteger, NSWorkspaceAuthorizationType) {
 @interface NSWorkspace (NSOpenURLsWithApplication)
 - (nullable NSRunningApplication *) openURLs: (NSArray<NSURL *> *) urls
                withApplicationAtURL: (NSURL *) applicationURL
-                            options: (NSUInteger) options
-                      configuration: (NSDictionary *) configuration
+                            options: (NSWorkspaceLaunchOptions) options
+                      configuration: (NSDictionary<NSWorkspaceLaunchConfigurationKey, id> *) configuration
                               error: (NSError **) error;
 @end
 

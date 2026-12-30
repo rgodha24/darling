@@ -31,6 +31,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSWindowRestoration.h>
 #import <AppKit/NSAccessibilityProtocols.h>
 
+#import <AppKit/NSPasteboard.h>
+@class NSWindow;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSWindowTabGroup, NSWindowTab;
@@ -471,7 +474,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (void) disableSnapshotRestoration;
 - (void) enableSnapshotRestoration;
 
-+ (NSWindowDepth) defaultDepthLimit;
+@property (class, nonatomic, readonly) NSWindowDepth defaultDepthLimit;
 
 + (NSRect) frameRectForContentRect: (NSRect) contentRect
                          styleMask: (NSWindowStyleMask) styleMask;
@@ -482,7 +485,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 + (NSInteger) windowNumberAtPoint: (NSPoint) point
         belowWindowWithWindowNumber: (NSInteger) window;
 + (nullable NSArray<NSNumber *> *) windowNumbersWithOptions: (NSWindowNumberListOptions) options;
-+ (void) removeFrameUsingName: (null_unspecified NSString *) name;
++ (void) removeFrameUsingName: (NSWindowFrameAutosaveName) name;
 
 + (nullable NSButton *) standardWindowButton: (NSWindowButton) button
                        forStyleMask: (NSWindowStyleMask) styleMask;
@@ -504,8 +507,8 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (nullable NSWindow *) initWithWindowRef: (void *) carbonRef NS_RETURNS_NOT_RETAINED;
 
 @property(nullable, nonatomic, readonly) NSGraphicsContext *graphicsContext;
-@property(nonatomic, readonly) NSDictionary *deviceDescription;
-- (void *) windowRef;
+@property (nonatomic, readonly) NSDictionary<NSDeviceDescriptionKey, id> *deviceDescription;
+@property (nonatomic, readonly) void *windowRef;
 @property(nonatomic) BOOL allowsConcurrentViewDrawing;
 
 @property (nullable, retain) __kindof NSView *contentView;
@@ -522,7 +525,6 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 
 @property(nonatomic) NSWindowLevel level;
 @property(readonly) NSRect frame;
-- (NSRect) frame;
 @property(nonatomic) NSWindowStyleMask styleMask;
 @property(nonatomic) NSBackingStoreType backingType;
 @property(nonatomic) NSWindowBackingLocation preferredBackingLocation;
@@ -537,17 +539,17 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 
 @property(nonatomic, getter=isOneShot) BOOL oneShot;
 @property (getter=isOpaque) BOOL opaque;
-- (BOOL) hasDynamicDepthLimit;
+@property (nonatomic, readonly) BOOL hasDynamicDepthLimit;
 @property(nonatomic, getter=isReleasedWhenClosed) BOOL releasedWhenClosed;
 @property(nonatomic) BOOL preventsApplicationTerminationWhenModal;
 @property(nonatomic) BOOL hidesOnDeactivate;
-- (BOOL) worksWhenModal;
+@property (nonatomic, readonly) BOOL worksWhenModal;
 @property(nonatomic, getter=isSheet, readonly) BOOL sheet;
 @property(nonatomic) BOOL acceptsMouseMovedEvents;
 @property(nonatomic, getter=isExcludedFromWindowsMenu) BOOL excludedFromWindowsMenu;
 @property(nonatomic, getter=isAutodisplay) BOOL autodisplay;
 @property (readonly, getter=isFlushWindowDisabled) BOOL flushWindowDisabled;
-- (NSWindowFrameAutosaveName) frameAutosaveName;
+@property (nonatomic, readonly) NSWindowFrameAutosaveName frameAutosaveName;
 @property(nonatomic) BOOL hasShadow;
 @property(nonatomic) BOOL ignoresMouseEvents;
 @property(nonatomic) NSSize aspectRatio;
@@ -590,14 +592,14 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (void) setTitleWithRepresentedFilename: (NSString *) filename;
 
 
-- (BOOL) setFrameUsingName: (null_unspecified NSString *) name;
-- (BOOL) setFrameUsingName: (null_unspecified NSString *) name force: (BOOL) force;
+- (BOOL) setFrameUsingName: (NSWindowFrameAutosaveName) name;
+- (BOOL) setFrameUsingName: (NSWindowFrameAutosaveName) name force: (BOOL) force;
 - (BOOL) setFrameAutosaveName: (NSWindowFrameAutosaveName) name;
-- (void) saveFrameUsingName: (null_unspecified NSString *) name;
-- (void) setFrameFromString: (null_unspecified NSString *) value;
-- (null_unspecified NSString *) stringWithSavedFrame;
+- (void) saveFrameUsingName: (NSWindowFrameAutosaveName) name;
+- (void) setFrameFromString: (NSString *) value;
+@property (nonatomic, readonly, copy) NSString *stringWithSavedFrame;
 
-- (NSEventModifierFlags) resizeFlags;
+@property (nonatomic, readonly) NSEventModifierFlags resizeFlags;
 @property(nonatomic, readonly) CGFloat userSpaceScaleFactor;
 @property(nullable, weak, readonly) NSResponder *firstResponder;
 
@@ -611,7 +613,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 @property(nullable, nonatomic, readonly) NSWindowTabGroup *tabGroup;
 
 @property(nullable, nonatomic, weak) __kindof NSWindowController *windowController;
-- (null_unspecified NSArray *) drawers;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSDrawer *> *drawers;
 
 @property(nonatomic, readonly) NSInteger windowNumber;
 - (int) gState;
@@ -619,8 +621,6 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 @property(nullable, readonly, strong) NSScreen *screen;
 @property(nullable, readonly, strong) NSScreen *deepestScreen;
 
-- (nullable NSScreen *) screen;
-- (nullable NSScreen *) deepestScreen;
 
 // The link calls back only while the window is visible on a screen, at that screen's refresh rate (macOS 14).
 - (CADisplayLink *) displayLinkWithTarget: (id) target selector: (SEL) selector;
@@ -674,10 +674,10 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 
 #if __BLOCKS__
 - (void) beginSheet: (NSWindow *) sheet
-        completionHandler: (void (^)(NSInteger returnCode)) handler;
+        completionHandler: (void (^ _Nullable)(NSInteger returnCode)) handler;
 #endif /* __BLOCKS__ */
 - (void) endSheet: (NSWindow *) sheet;
-- (void) endSheet: (NSWindow *) sheet returnCode: (NSInteger) returnCode;
+- (void) endSheet: (NSWindow *) sheet returnCode: (NSModalResponse) returnCode;
 
 @property(readonly, strong) NSAppearance *effectiveAppearance;
 
@@ -710,7 +710,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (void) selectKeyViewFollowingView: (NSView *) view;
 - (void) selectKeyViewPrecedingView: (NSView *) view;
 - (void) recalculateKeyViewLoop;
-- (NSSelectionDirection) keyViewSelectionDirection;
+@property (nonatomic, readonly) NSSelectionDirection keyViewSelectionDirection;
 
 - (void) disableKeyEquivalentForDefaultButtonCell;
 - (void) enableKeyEquivalentForDefaultButtonCell;
@@ -736,7 +736,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (void) restoreCachedImage;
 - (void) discardCachedImage;
 
-- (BOOL) areCursorRectsEnabled;
+@property (nonatomic, readonly) BOOL areCursorRectsEnabled;
 - (void) disableCursorRects;
 - (void) enableCursorRects;
 - (void) discardCursorRects;
@@ -749,17 +749,17 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
           relativeTo: (NSInteger) relativeTo;
 - (void) orderFrontRegardless;
 
-- (NSPoint) mouseLocationOutsideOfEventStream;
+@property (nonatomic, readonly) NSPoint mouseLocationOutsideOfEventStream;
 
-- (nullable NSEvent *) currentEvent;
-- (nullable NSEvent *) nextEventMatchingMask: (NSUInteger) mask;
+@property (nonatomic, readonly, retain, nullable) NSEvent *currentEvent;
+- (nullable NSEvent *) nextEventMatchingMask: (NSEventMask) mask;
 
-- (nullable NSEvent *) nextEventMatchingMask: (NSUInteger) mask
+- (nullable NSEvent *) nextEventMatchingMask: (NSEventMask) mask
                           untilDate: (nullable NSDate *) untilDate
                              inMode: (NSRunLoopMode) mode
                             dequeue: (BOOL) dequeue;
 
-- (void) discardEventsMatchingMask: (NSUInteger) mask
+- (void) discardEventsMatchingMask: (NSEventMask) mask
                        beforeEvent: (nullable NSEvent *) event;
 
 - (void) sendEvent: (NSEvent *) event;
@@ -773,7 +773,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (NSData *) dataWithEPSInsideRect: (NSRect) rect;
 - (NSData *) dataWithPDFInsideRect: (NSRect) rect;
 
-- (void) registerForDraggedTypes: (NSArray *) types;
+- (void) registerForDraggedTypes: (NSArray<NSPasteboardType> *) types;
 - (void) unregisterDraggedTypes;
 
 - (void) dragImage: (NSImage *) image
@@ -784,8 +784,8 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
             source: (id) source
          slideBack: (BOOL) slideBack;
 
-- (nullable id) validRequestorForSendType: (null_unspecified NSString *) sendType
-                      returnType: (null_unspecified NSString *) returnType;
+- (nullable id) validRequestorForSendType: (nullable NSPasteboardType) sendType
+                      returnType: (nullable NSPasteboardType) returnType;
 
 - (void) update;
 
@@ -853,7 +853,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 - (NSSize) windowWillResize: (NSWindow *) sender toSize: (NSSize) size;
 - (void) windowDidResize: (NSNotification *) note;
 - (void) windowDidUpdate: (NSNotification *) note;
-- (BOOL) windowShouldClose: (null_unspecified id) sender;
+- (BOOL) windowShouldClose: (NSWindow *) sender;
 - (void) windowWillClose: (NSNotification *) note;
 
 - (void) windowDidChangeBackingProperties: (NSNotification *) note;

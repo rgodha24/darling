@@ -21,6 +21,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSDate.h>
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSRunLoop.h>
+
 @class NSMutableArray, NSArray, NSTimer;
 
 typedef NS_ENUM(NSUInteger, NSAnimationCurve) {
@@ -38,7 +41,7 @@ typedef NS_ENUM(NSUInteger, NSAnimationBlockingMode) {
 
 typedef float NSAnimationProgress;
 
-APPKIT_EXPORT NSString *const NSAnimationProgressMarkNotification;
+APPKIT_EXPORT NSNotificationName const NSAnimationProgressMarkNotification;
 // the key of the single entry in the notification's userInfo: an NSNumber
 // holding the mark that was reached
 APPKIT_EXPORT NSString *NSAnimationProgressMark;
@@ -50,12 +53,11 @@ APPKIT_EXPORT NSString *NSAnimationTriggerOrderOut;
 
 + defaultAnimationForKey: (NSString *) key;
 
-- (instancetype) animator;
-- (NSDictionary *) animations;
+- (nonnull instancetype) animator;
+@property (nonatomic, copy, nonnull) NSDictionary *animations;
 
 - animationForKey: (NSString *) key;
 
-- (void) setAnimations: (NSDictionary *) dictionary;
 
 @end
 
@@ -90,28 +92,22 @@ APPKIT_EXPORT NSString *NSAnimationTriggerOrderOut;
 - initWithDuration: (NSTimeInterval) duration
         animationCurve: (NSAnimationCurve) curve;
 
-- (NSTimeInterval) duration;
-- (NSAnimationCurve) animationCurve;
-- (float) frameRate;
-- (NSAnimationBlockingMode) animationBlockingMode;
+@property (nonatomic) NSTimeInterval duration;
+@property (nonatomic) NSAnimationCurve animationCurve;
+@property (nonatomic) float frameRate;
+@property (nonatomic) NSAnimationBlockingMode animationBlockingMode;
 - delegate;
-- (NSArray *) progressMarks;
+@property (nonatomic, copy, nonnull) NSArray<NSNumber *> *progressMarks;
 
-- (void) setDuration: (NSTimeInterval) interval;
-- (void) setAnimationCurve: (NSAnimationCurve) curve;
-- (void) setFrameRate: (float) fps;
-- (void) setAnimationBlockingMode: (NSAnimationBlockingMode) mode;
 - (void) setDelegate: delegate;
-- (void) setProgressMarks: (NSArray *) marks;
 - (void) addProgressMark: (NSAnimationProgress) mark;
 - (void) removeProgressMark: (NSAnimationProgress) mark;
 
-- (NSAnimationProgress) currentProgress;
-- (float) currentValue;
+@property (nonatomic) NSAnimationProgress currentProgress;
+@property (nonatomic, readonly) float currentValue;
 @property (readonly, getter=isAnimating) BOOL animating;
-- (NSArray *) runLoopModesForAnimating;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSRunLoopMode> *runLoopModesForAnimating;
 
-- (void) setCurrentProgress: (NSAnimationProgress) progress;
 
 - (void) clearStartAnimation;
 - (void) clearStopAnimation;
@@ -119,22 +115,22 @@ APPKIT_EXPORT NSString *NSAnimationTriggerOrderOut;
 - (void) startAnimation;
 - (void) stopAnimation;
 
-- (void) startWhenAnimation: (NSAnimation *) animation
+- (void) startWhenAnimation: (nonnull NSAnimation *) animation
             reachesProgress: (NSAnimationProgress) progress;
-- (void) stopWhenAnimation: (NSAnimation *) animation
+- (void) stopWhenAnimation: (nonnull NSAnimation *) animation
            reachesProgress: (NSAnimationProgress) progress;
 
 @end
 
 @protocol NSAnimationDelegate <NSObject>
 @optional
-- (BOOL) animationShouldStart: (NSAnimation *) animation;
-- (float) animation: (NSAnimation *) animation
+- (BOOL) animationShouldStart: (nonnull NSAnimation *) animation;
+- (float) animation: (nonnull NSAnimation *) animation
         valueForProgress: (NSAnimationProgress) progress;
-- (void) animation: (NSAnimation *) animation
+- (void) animation: (nonnull NSAnimation *) animation
         didReachProgressMark: (NSAnimationProgress) progress;
-- (void) animationDidEnd: (NSAnimation *) animation;
-- (void) animationDidStop: (NSAnimation *) animation;
+- (void) animationDidEnd: (nonnull NSAnimation *) animation;
+- (void) animationDidStop: (nonnull NSAnimation *) animation;
 @end
 
 #import <AppKit/NSViewAnimation.h>

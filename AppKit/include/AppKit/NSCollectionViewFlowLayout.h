@@ -37,23 +37,23 @@ typedef NS_ENUM(NSInteger, NSCollectionViewScrollDirection) {
 
 @protocol NSCollectionViewDelegateFlowLayout <NSCollectionViewDelegate>
 @optional
-- (NSSize) collectionView: (NSCollectionView *) collectionView
-                   layout: (NSCollectionViewLayout *) collectionViewLayout
-   sizeForItemAtIndexPath: (NSIndexPath *) indexPath;
-- (NSEdgeInsets) collectionView: (NSCollectionView *) collectionView
-                         layout: (NSCollectionViewLayout *) collectionViewLayout
+- (NSSize) collectionView: (nonnull NSCollectionView *) collectionView
+                   layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
+   sizeForItemAtIndexPath: (nonnull NSIndexPath *) indexPath;
+- (NSEdgeInsets) collectionView: (nonnull NSCollectionView *) collectionView
+                         layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
          insetForSectionAtIndex: (NSInteger) section;
-- (CGFloat) collectionView: (NSCollectionView *) collectionView
-                                 layout: (NSCollectionViewLayout *) collectionViewLayout
+- (CGFloat) collectionView: (nonnull NSCollectionView *) collectionView
+                                 layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
     minimumLineSpacingForSectionAtIndex: (NSInteger) section;
-- (CGFloat) collectionView: (NSCollectionView *) collectionView
-                                      layout: (NSCollectionViewLayout *) collectionViewLayout
+- (CGFloat) collectionView: (nonnull NSCollectionView *) collectionView
+                                      layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
     minimumInteritemSpacingForSectionAtIndex: (NSInteger) section;
-- (NSSize) collectionView: (NSCollectionView *) collectionView
-                             layout: (NSCollectionViewLayout *) collectionViewLayout
+- (NSSize) collectionView: (nonnull NSCollectionView *) collectionView
+                             layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
     referenceSizeForHeaderInSection: (NSInteger) section;
-- (NSSize) collectionView: (NSCollectionView *) collectionView
-                             layout: (NSCollectionViewLayout *) collectionViewLayout
+- (NSSize) collectionView: (nonnull NSCollectionView *) collectionView
+                             layout: (nonnull NSCollectionViewLayout *) collectionViewLayout
     referenceSizeForFooterInSection: (NSInteger) section;
 @end
 

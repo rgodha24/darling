@@ -20,12 +20,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSTextField.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+@protocol NSComboBoxDataSource;
+
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSComboBoxSelectionDidChangeNotification;
-APPKIT_EXPORT NSString *const NSComboBoxSelectionIsChangingNotification;
-APPKIT_EXPORT NSString *const NSComboBoxWillDismissNotification;
-APPKIT_EXPORT NSString *const NSComboBoxWillPopUpNotification;
+APPKIT_EXPORT NSNotificationName const NSComboBoxSelectionDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSComboBoxSelectionIsChangingNotification;
+APPKIT_EXPORT NSNotificationName const NSComboBoxWillDismissNotification;
+APPKIT_EXPORT NSNotificationName const NSComboBoxWillPopUpNotification;
 
 // Legacy ObjC ABI (i386): instance size must stay 0x68, Apple's; an
 // application's subclass is laid out right after it. New state goes to a
@@ -34,7 +36,7 @@ APPKIT_EXPORT NSString *const NSComboBoxWillPopUpNotification;
     NS_LEGACY_IVAR_PAD(_NSComboBoxReserved1, 4)
 }
 
-- (null_unspecified id) dataSource;
+@property (nonatomic, assign, nullable) id<NSComboBoxDataSource> dataSource;
 @property(nonatomic) BOOL usesDataSource;
 @property(nonatomic, getter=isButtonBordered) BOOL buttonBordered;
 @property(nonatomic) CGFloat itemHeight;
@@ -43,10 +45,9 @@ APPKIT_EXPORT NSString *const NSComboBoxWillPopUpNotification;
 @property(nonatomic) BOOL completes;
 @property(nonatomic) NSInteger numberOfVisibleItems;
 
-- (void) setDataSource: (null_unspecified id) value;
 
-- (NSInteger) numberOfItems;
-- (NSArray *) objectValues;
+@property (nonatomic, readonly) NSInteger numberOfItems;
+@property (nonatomic, readonly, copy) NSArray *objectValues;
 - (id) itemObjectValueAtIndex: (NSInteger) index;
 - (NSInteger) indexOfItemWithObjectValue: (id) object;
 - (void) addItemWithObjectValue: (id) object;
@@ -56,8 +57,8 @@ APPKIT_EXPORT NSString *const NSComboBoxWillPopUpNotification;
 - (void) removeItemWithObjectValue: (id) value;
 - (void) insertItemWithObjectValue: (id) value atIndex: (NSInteger) index;
 
-- (NSInteger) indexOfSelectedItem;
-- (nullable id) objectValueOfSelectedItem;
+@property (nonatomic, readonly) NSInteger indexOfSelectedItem;
+@property (nonatomic, readonly, retain, nullable) id objectValueOfSelectedItem;
 - (void) selectItemAtIndex: (NSInteger) index;
 - (void) selectItemWithObjectValue: (nullable id) value;
 - (void) deselectItemAtIndex: (NSInteger) index;

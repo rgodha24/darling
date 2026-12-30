@@ -24,6 +24,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <CoreGraphics/CGEventTypes.h>
 #import <IOKit/hidsystem/ev_keymap.h>
 
+#import <AppKit/NSTouch.h>
+@class NSTouch;
+
 @class NSEvent, NSWindow, NSGraphicsContext, NSTrackingArea, NSView, NSSet;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -383,7 +386,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 
 #if __BLOCKS__
 + (nullable id) addLocalMonitorForEventsMatchingMask: (NSEventMask) mask
-                                    handler: (NSEvent *_Nullable (^)(NSEvent *_Nonnull event)) block;
+                                    handler: (NSEvent *_Nullable (^ _Nullable)(NSEvent *_Nonnull event)) block;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
 + (nullable id) addGlobalMonitorForEventsMatchingMask: (NSEventMask) mask
@@ -391,12 +394,12 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 #endif /* __BLOCKS__ */
 + (void) removeMonitor: (id) eventMonitor;
 @property (class, getter=isMouseCoalescingEnabled) BOOL mouseCoalescingEnabled;
-- (NSSet *) touchesMatchingPhase: (NSUInteger) phase inView: (nullable NSView *) view;
+- (NSSet<NSTouch *> *) touchesMatchingPhase: (NSTouchPhase) phase inView: (nullable NSView *) view;
 // Touch events only: the fingers down in the window, each in the phase this
 // event left it in, or those that went to a view or one of its subviews.
-- (NSSet *) allTouches;
-- (NSSet *) touchesForView: (NSView *) view;
-- (NSArray *) coalescedTouchesForTouch: (id) touch;
+- (NSSet<NSTouch *> *) allTouches;
+- (NSSet<NSTouch *> *) touchesForView: (NSView *) view;
+- (NSArray<NSTouch *> *) coalescedTouchesForTouch: (NSTouch *) touch;
 
 - (null_unspecified instancetype) initWithType: (NSEventType) type
                      location: (NSPoint) location
@@ -424,7 +427,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                        modifierFlags: (NSEventModifierFlags) flags
                            timestamp: (NSTimeInterval) timestamp
                         windowNumber: (NSInteger) windowNumber
-                             context: (null_unspecified NSGraphicsContext *) context
+                             context: (nullable NSGraphicsContext *) context
                          eventNumber: (NSInteger) eventNumber
                       trackingNumber: (NSInteger) tracking
                             userData: (nullable void *) userData;
@@ -434,7 +437,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                    modifierFlags: (NSEventModifierFlags) flags
                        timestamp: (NSTimeInterval) timestamp
                     windowNumber: (NSInteger) windowNumber
-                         context: (null_unspecified NSGraphicsContext *) context
+                         context: (nullable NSGraphicsContext *) context
                      eventNumber: (NSInteger) eventNumber
                       clickCount: (NSInteger) clickCount
                         pressure: (float) pressure;
@@ -444,7 +447,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                       modifierFlags: (NSEventModifierFlags) modifierFlags
                           timestamp: (NSTimeInterval) timestamp
                        windowNumber: (NSInteger) windowNumber
-                            context: (null_unspecified NSGraphicsContext *) context
+                            context: (nullable NSGraphicsContext *) context
                          characters: (NSString *) characters
         charactersIgnoringModifiers: (NSString *) charactersIgnoringModifiers
                           isARepeat: (BOOL) isARepeat
@@ -455,7 +458,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                    modifierFlags: (NSEventModifierFlags) flags
                        timestamp: (NSTimeInterval) timestamp
                     windowNumber: (NSInteger) windowNum
-                         context: (null_unspecified NSGraphicsContext *) context
+                         context: (nullable NSGraphicsContext *) context
                          subtype: (short) subtype
                            data1: (NSInteger) data1
                            data2: (NSInteger) data2;
@@ -533,7 +536,6 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 @property(getter=isARepeat, readonly) BOOL ARepeat;
 @property(nonatomic, getter=isARepeat, readonly) BOOL aRepeat;
 @property(readonly) NSInteger buttonNumber;
-- (NSInteger) buttonNumber;
 
 @end
 

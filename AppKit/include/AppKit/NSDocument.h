@@ -21,6 +21,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSUserInterfaceValidation.h>
 #import <Foundation/Foundation.h>
 
+#import <AppKit/NSNib.h>
+#import <AppKit/NSPrintInfo.h>
+#import <AppKit/NSUserInterfaceItemIdentification.h>
+
 @class NSWindow, NSWindowController, NSSavePanel, NSMenuItem, NSFileWrapper,
         NSPrintOperation, NSPrintInfo, NSPageLayout, NSView;
 
@@ -72,10 +76,10 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
     NS_EXTRA_IVARS_END(NSDocument)
 }
 
-+ (NSArray *) readableTypes;
-+ (NSArray *) writableTypes;
+@property (class, nonatomic, readonly, copy, nonnull) NSArray<NSString *> *readableTypes;
+@property (class, nonatomic, readonly, copy, nonnull) NSArray<NSString *> *writableTypes;
 
-+ (BOOL) isNativeType: (NSString *) type;
++ (BOOL) isNativeType: (nonnull NSString *) type;
 
 - init;
 - initWithType: (NSString *) type error: (NSError **) error;
@@ -87,104 +91,103 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
                    ofType: (NSString *) type
                     error: (NSError **) error;
 
-@property(nonatomic, copy) NSURL *autosavedContentsFileURL;
-@property(nonatomic, retain) NSDate *fileModificationDate;
-@property(nonatomic, copy) NSURL *fileURL;
-@property(nonatomic, retain) NSPrintInfo *printInfo;
-@property(nonatomic, copy) NSString *fileType;
+@property (nonatomic, copy, nullable) NSURL *autosavedContentsFileURL;
+@property (nonatomic, retain, nullable) NSDate *fileModificationDate;
+@property (nonatomic, copy, nullable) NSURL *fileURL;
+@property (nonatomic, retain, nonnull) NSPrintInfo *printInfo;
+@property (nonatomic, copy, nullable) NSString *fileType;
 @property(nonatomic) BOOL hasUndoManager;
-@property(nonatomic, retain) NSUndoManager *undoManager;
+@property (nonatomic, retain, nullable) NSUndoManager *undoManager;
 
 
-+ (BOOL) autosavesInPlace;
-- (BOOL) hasUnautosavedChanges;
+@property (class, nonatomic, readonly) BOOL autosavesInPlace;
+@property (nonatomic, readonly) BOOL hasUnautosavedChanges;
 - (void) scheduleAutosaving;
-- (NSString *) autosavingFileType;
+@property (nonatomic, readonly, copy, nullable) NSString *autosavingFileType;
 
 - (void) setLastComponentOfFileName: (NSString *) name;
 
-- (NSString *) windowNibName;
-- (void) setWindow: (NSWindow *) window;
-- (void) windowControllerDidLoadNib: (NSWindowController *) controller;
-- (void) windowControllerWillLoadNib: (NSWindowController *) controller;
+@property (nonatomic, readonly, copy, nullable) NSNibName windowNibName;
+- (void) setWindow: (nullable NSWindow *) window;
+- (void) windowControllerDidLoadNib: (nonnull NSWindowController *) controller;
+- (void) windowControllerWillLoadNib: (nonnull NSWindowController *) controller;
 
 - (void) showWindows;
 - (void) makeWindowControllers;
-- (NSArray *) windowControllers;
-- (void) addWindowController: (NSWindowController *) controller;
-- (void) removeWindowController: (NSWindowController *) controller;
+@property (nonatomic, readonly, copy, nonnull) NSArray<NSWindowController *> *windowControllers;
+- (void) addWindowController: (nonnull NSWindowController *) controller;
+- (void) removeWindowController: (nonnull NSWindowController *) controller;
 
-- (NSString *) displayName;
-- (void) setDisplayName: (NSString *) displayNameOrNil;
-- (NSWindow *) windowForSheet;
+@property (nonatomic, copy, null_unspecified) NSString *displayName;
+@property (nonatomic, readonly, retain, nullable) NSWindow *windowForSheet;
 
 @property (readonly, getter=isDocumentEdited) BOOL documentEdited;
 @property(nonatomic, getter=isDraft) BOOL draft;
 - (void) updateChangeCount: (NSDocumentChangeType) changeType;
-- (id) changeCountTokenForSaveOperation: (NSSaveOperationType) saveOperation;
-- (void) updateChangeCountWithToken: (id) changeCountToken
+- (nonnull id) changeCountTokenForSaveOperation: (NSSaveOperationType) saveOperation;
+- (void) updateChangeCountWithToken: (nonnull id) changeCountToken
                    forSaveOperation: (NSSaveOperationType) saveOperation;
 
-- (BOOL) readFromData: (NSData *) data
-               ofType: (NSString *) type
+- (BOOL) readFromData: (nonnull NSData *) data
+               ofType: (nonnull NSString *) type
                 error: (NSError **) error;
-- (BOOL) readFromFileWrapper: (NSFileWrapper *) fileWrapper
-                      ofType: (NSString *) type
+- (BOOL) readFromFileWrapper: (nonnull NSFileWrapper *) fileWrapper
+                      ofType: (nonnull NSString *) type
                        error: (NSError **) error;
-- (BOOL) readFromURL: (NSURL *) url
-              ofType: (NSString *) type
+- (BOOL) readFromURL: (nonnull NSURL *) url
+              ofType: (nonnull NSString *) type
                error: (NSError **) error;
-- (BOOL) revertToContentsOfURL: (NSURL *) ul
-                        ofType: (NSString *) type
+- (BOOL) revertToContentsOfURL: (nonnull NSURL *) ul
+                        ofType: (nonnull NSString *) type
                          error: (NSError **) error;
 
-- (NSData *) dataOfType: (NSString *) type error: (NSError **) error;
-- (NSFileWrapper *) fileWrapperOfType: (NSString *) type
+- (nullable NSData *) dataOfType: (nonnull NSString *) type error: (NSError **) error;
+- (nullable NSFileWrapper *) fileWrapperOfType: (nonnull NSString *) type
                                 error: (NSError **) error;
 
-- (BOOL) writeToURL: (NSURL *) url
-             ofType: (NSString *) type
+- (BOOL) writeToURL: (nonnull NSURL *) url
+             ofType: (nonnull NSString *) type
               error: (NSError **) error;
-- (BOOL) writeToURL: (NSURL *) url
-                     ofType: (NSString *) type
+- (BOOL) writeToURL: (nonnull NSURL *) url
+                     ofType: (nonnull NSString *) type
            forSaveOperation: (NSSaveOperationType) operation
-        originalContentsURL: (NSURL *) contentsURL
+        originalContentsURL: (nullable NSURL *) contentsURL
                       error: (NSError **) error;
-- (BOOL) writeSafelyToURL: (NSURL *) url
-                   ofType: (NSString *) type
+- (BOOL) writeSafelyToURL: (nonnull NSURL *) url
+                   ofType: (nonnull NSString *) type
          forSaveOperation: (NSSaveOperationType) operation
                     error: (NSError **) error;
-- (NSDictionary *) fileAttributesToWriteToURL: (NSURL *) url
-                                       ofType: (NSString *) type
+- (nullable NSDictionary<NSString *, id> *) fileAttributesToWriteToURL: (nonnull NSURL *) url
+                                       ofType: (nonnull NSString *) type
                              forSaveOperation: (NSSaveOperationType) operation
-                          originalContentsURL: (NSURL *) contentsURL
+                          originalContentsURL: (nullable NSURL *) contentsURL
                                         error: (NSError **) error;
 
-- (BOOL) keepBackupFile;
+@property (nonatomic, readonly) BOOL keepBackupFile;
 
 - (void) autosaveDocumentWithDelegate: delegate
                   didAutosaveSelector: (SEL) selector
                           contextInfo: (void *) info;
 
-- (NSError *) willPresentError: (NSError *) error;
-- (BOOL) presentError: (NSError *) error;
+- (nonnull NSError *) willPresentError: (nonnull NSError *) error;
+- (BOOL) presentError: (nonnull NSError *) error;
 - (void) presentError: (NSError *) error
             modalForWindow: (NSWindow *) window
                   delegate: delegate
         didPresentSelector: (SEL) selector
                contextInfo: (void *) info;
 
-- (NSArray *) writableTypesForSaveOperation: (NSSaveOperationType) operation;
+- (nonnull NSArray<NSString *> *) writableTypesForSaveOperation: (NSSaveOperationType) operation;
 // The extension to append to a base file name for a type: the preferred
 // extension when the type is a content type identifier, otherwise the first
 // extension -[NSDocumentController fileExtensionsFromType:] lists. nil when
 // there is none.
-- (NSString *) fileNameExtensionForType: (NSString *) typeName
+- (nullable NSString *) fileNameExtensionForType: (nonnull NSString *) typeName
                           saveOperation: (NSSaveOperationType) saveOperation;
-- (BOOL) shouldRunSavePanelWithAccessoryView;
-- (BOOL) prepareSavePanel: (NSSavePanel *) panel;
-- (BOOL) fileNameExtensionWasHiddenInLastRunSavePanel;
-- (NSString *) fileTypeFromLastRunSavePanel;
+@property (nonatomic, readonly) BOOL shouldRunSavePanelWithAccessoryView;
+- (BOOL) prepareSavePanel: (nonnull NSSavePanel *) panel;
+@property (nonatomic, readonly) BOOL fileNameExtensionWasHiddenInLastRunSavePanel;
+@property (nonatomic, readonly, copy, nullable) NSString *fileTypeFromLastRunSavePanel;
 - (void) runModalSavePanelForSaveOperation: (NSSaveOperationType) operation
                                   delegate: delegate
                            didSaveSelector: (SEL) selector
@@ -203,8 +206,8 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
          didSaveSelector: (SEL) selector
              contextInfo: (void *) info;
 
-- (BOOL) preparePageLayout: (NSPageLayout *) pageLayout;
-- (BOOL) shouldChangePrintInfo: (NSPrintInfo *) printInfo;
+- (BOOL) preparePageLayout: (nonnull NSPageLayout *) pageLayout;
+- (BOOL) shouldChangePrintInfo: (nonnull NSPrintInfo *) printInfo;
 - (void) runModalPageLayoutWithPrintInfo: (NSPrintInfo *) printInfo
                                 delegate: delegate
                           didRunSelector: (SEL) selector
@@ -213,7 +216,7 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
                        delegate: delegate
                  didRunSelector: (SEL) selector
                     contextInfo: (void *) info;
-- (NSPrintOperation *) printOperationWithSettings: (NSDictionary *) settings
+- (nullable NSPrintOperation *) printOperationWithSettings: (nonnull NSDictionary<NSPrintInfoAttributeKey, id> *) settings
                                             error: (NSError **) error;
 - (void) printDocumentWithSettings: (NSDictionary *) settings
                     showPrintPanel: (BOOL) showPanel
@@ -233,7 +236,7 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
 // Creates a new, unsaved document with the same contents, named after the
 // receiver, added to the document controller. Returns nil with an error when
 // the contents cannot be written or read back.
-- (NSDocument *) duplicateAndReturnError: (NSError **) outError;
+- (nullable NSDocument *) duplicateAndReturnError: (NSError **) outError;
 - (void) duplicateDocumentWithDelegate: delegate
                   didDuplicateSelector: (SEL) selector
                            contextInfo: (void *) info;
@@ -249,7 +252,7 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
 - (void) printDocument: sender;
 - (void) runPageLayout: sender;
 
-- (BOOL) validateUserInterfaceItem: (id<NSValidatedUserInterfaceItem>) item;
+- (BOOL) validateUserInterfaceItem: (nonnull id<NSValidatedUserInterfaceItem>) item;
 
 - (void) objectDidBeginEditing: editor;
 - (void) objectDidEndEditing: editor;
@@ -296,8 +299,8 @@ typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
                  saveOperation: (NSSaveOperationType) operation;
 
 #if __BLOCKS__
-- (void)saveToURL: (NSURL *) url 
-           ofType: (NSString *) typeName 
+- (void)saveToURL: (nonnull NSURL *) url 
+           ofType: (nonnull NSString *) typeName 
  forSaveOperation: (NSSaveOperationType) saveOperation 
 completionHandler: (void (^)(NSError *errorOrNil)) completionHandler;
 #endif /* __BLOCKS__ */
@@ -335,19 +338,19 @@ completionHandler: (void (^)(NSError *errorOrNil)) completionHandler;
 #endif /* __BLOCKS__ */
 
 // Does nothing: there are no document versions to browse.
-- (void) browseDocumentVersions: (id) sender;
+- (void) browseDocumentVersions: (nullable id) sender;
 // Does nothing: Cocotron doesn't restore state.
 - (void) invalidateRestorableState;
 
 // State restoration: nothing is saved, so the encode/restore hooks do nothing.
-@property(class, readonly, copy) NSArray *restorableStateKeyPaths;
-- (void) encodeRestorableStateWithCoder: (NSCoder *) coder;
-- (void) encodeRestorableStateWithCoder: (NSCoder *) coder backgroundQueue: (NSOperationQueue *) queue;
-- (void) restoreStateWithCoder: (NSCoder *) coder;
+@property (class, readonly, copy, nonnull) NSArray<NSString *> *restorableStateKeyPaths;
+- (void) encodeRestorableStateWithCoder: (nonnull NSCoder *) coder;
+- (void) encodeRestorableStateWithCoder: (nonnull NSCoder *) coder backgroundQueue: (nonnull NSOperationQueue *) queue;
+- (void) restoreStateWithCoder: (nonnull NSCoder *) coder;
 // Calls the handler with the document window whose identifier matches, or nil and an error.
 #if __BLOCKS__
-- (void) restoreDocumentWindowWithIdentifier: (NSString *) identifier
-                                       state: (NSCoder *) state
+- (void) restoreDocumentWindowWithIdentifier: (nonnull NSUserInterfaceItemIdentifier) identifier
+                                       state: (nonnull NSCoder *) state
                            completionHandler: (void (^)(NSWindow *window, NSError *error)) completionHandler;
 #endif /* __BLOCKS__ */
 
@@ -361,7 +364,6 @@ completionHandler: (void (^)(NSError *errorOrNil)) completionHandler;
 
 @interface NSDocument (NSDocumentViewingAndSaveType)
 // Always NO: there are no document versions to view.
-- (BOOL) isInViewingMode;
 // Private AppKit action of the save panel's file format pop-up. Does nothing:
 // Cocotron's save panel has no such pop-up.
 - (void) changeSaveType: (id) sender;

@@ -21,6 +21,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <Foundation/NSGeometry.h>
 
+@protocol NSDrawerDelegate;
+
 @class NSString, NSView, NSWindow;
 @class NSDrawerWindow;
 
@@ -31,10 +33,10 @@ typedef NS_ENUM(NSUInteger, NSDrawerState) {
     NSDrawerClosingState
 };
 
-APPKIT_EXPORT NSString *const NSDrawerWillOpenNotification;
-APPKIT_EXPORT NSString *const NSDrawerDidOpenNotification;
-APPKIT_EXPORT NSString *const NSDrawerWillCloseNotification;
-APPKIT_EXPORT NSString *const NSDrawerDidCloseNotification;
+APPKIT_EXPORT NSNotificationName const NSDrawerWillOpenNotification;
+APPKIT_EXPORT NSNotificationName const NSDrawerDidOpenNotification;
+APPKIT_EXPORT NSNotificationName const NSDrawerWillCloseNotification;
+APPKIT_EXPORT NSNotificationName const NSDrawerDidCloseNotification;
 
 @interface NSDrawer : NSResponder {
     NSSize _contentSize;
@@ -66,30 +68,22 @@ APPKIT_EXPORT NSString *const NSDrawerDidCloseNotification;
 
 - (id) initWithCoder: (NSCoder *) coder;
 
-- (id) initWithContentSize: (NSSize) contentSize
+- (nonnull id) initWithContentSize: (NSSize) contentSize
              preferredEdge: (NSRectEdge) edge;
 
-- (id) delegate;
-- (NSWindow *) parentWindow;
-- (NSView *) contentView;
-- (NSSize) contentSize;
-- (NSSize) minContentSize;
-- (NSSize) maxContentSize;
-- (CGFloat) leadingOffset;
-- (CGFloat) trailingOffset;
-- (NSRectEdge) preferredEdge;
-- (NSInteger) state;
-- (NSRectEdge) edge;
+@property (nonatomic, readonly, nullable) id<NSDrawerDelegate> delegate;
+@property (nonatomic, assign, nullable) NSWindow *parentWindow;
+@property (nonatomic, retain, nullable) NSView *contentView;
+@property (nonatomic) NSSize contentSize;
+@property (nonatomic) NSSize minContentSize;
+@property (nonatomic) NSSize maxContentSize;
+@property (nonatomic) CGFloat leadingOffset;
+@property (nonatomic) CGFloat trailingOffset;
+@property (nonatomic) NSRectEdge preferredEdge;
+@property (nonatomic, readonly) NSInteger state;
+@property (nonatomic, readonly) NSRectEdge edge;
 
 - (void) setDelegate: delegate;
-- (void) setParentWindow: (NSWindow *) window;
-- (void) setContentView: (NSView *) view;
-- (void) setContentSize: (NSSize) size;
-- (void) setMinContentSize: (NSSize) size;
-- (void) setMaxContentSize: (NSSize) size;
-- (void) setPreferredEdge: (NSRectEdge) edge;
-- (void) setLeadingOffset: (CGFloat) offset;
-- (void) setTrailingOffset: (CGFloat) offset;
 
 - (void) open;
 - (void) openOnEdge: (NSRectEdge) edge;
@@ -118,15 +112,15 @@ APPKIT_EXPORT NSString *const NSDrawerDidCloseNotification;
 @protocol NSDrawerDelegate <NSObject>
 
 @optional
-- (NSSize) drawerWillResizeContents: (NSDrawer *) drawer
+- (NSSize) drawerWillResizeContents: (nonnull NSDrawer *) drawer
                              toSize: (NSSize) contentSize;
 
-- (BOOL) drawerShouldOpen: (NSDrawer *) drawer;
-- (void) drawerWillOpen: (NSNotification *) note;
-- (void) drawerDidOpen: (NSNotification *) note;
+- (BOOL) drawerShouldOpen: (nonnull NSDrawer *) drawer;
+- (void) drawerWillOpen: (nonnull NSNotification *) note;
+- (void) drawerDidOpen: (nonnull NSNotification *) note;
 
-- (BOOL) drawerShouldClose: (NSDrawer *) drawer;
-- (void) drawerWillClose: (NSNotification *) note;
-- (void) drawerDidClose: (NSNotification *) note;
+- (BOOL) drawerShouldClose: (nonnull NSDrawer *) drawer;
+- (void) drawerWillClose: (nonnull NSNotification *) note;
+- (void) drawerDidClose: (nonnull NSNotification *) note;
 
 @end

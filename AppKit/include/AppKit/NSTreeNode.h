@@ -20,6 +20,9 @@
 #import <Foundation/NSObject.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+#import <Foundation/NSArray.h>
+@class NSSortDescriptor, NSTreeNode;
+
 @class NSArray, NSMutableArray, NSIndexPath;
 
 @interface NSTreeNode : NSObject {
@@ -30,17 +33,17 @@
 }
 
 + (instancetype) treeNodeWithRepresentedObject: (id) modelObject;
-- (instancetype) initWithRepresentedObject: (id) modelObject;
+- (nonnull instancetype) initWithRepresentedObject: (nullable id) modelObject;
 
-- (id) representedObject;
-- (NSTreeNode *) parentNode;
-- (NSArray *) childNodes;
+@property (nonatomic, readonly, retain, nullable) id representedObject;
+@property (nonatomic, readonly, nullable) NSTreeNode *parentNode;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSTreeNode *> *childNodes;
 // A proxy for changing the children: a node inserted through it gets the receiver as its parent
 // and leaves its previous parent; a removed node has no parent.
-- (NSMutableArray *) mutableChildNodes;
-- (void) sortWithSortDescriptors: (NSArray *) sortDescriptors recursively: (BOOL) recursively;
+@property (nonatomic, readonly, retain, nonnull) NSMutableArray *mutableChildNodes;
+- (void) sortWithSortDescriptors: (nonnull NSArray<NSSortDescriptor *> *) sortDescriptors recursively: (BOOL) recursively;
 @property (readonly, getter=isLeaf) BOOL leaf;
-- (NSIndexPath *) indexPath;
-- (NSTreeNode *) descendantNodeAtIndexPath: (NSIndexPath *) indexPath;
+@property (nonatomic, readonly, retain, nonnull) NSIndexPath *indexPath;
+- (nullable NSTreeNode *) descendantNodeAtIndexPath: (nonnull NSIndexPath *) indexPath;
 
 @end

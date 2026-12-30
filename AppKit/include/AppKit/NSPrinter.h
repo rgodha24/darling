@@ -21,6 +21,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <Foundation/NSGeometry.h>
 
+typedef NSString *NSPrinterTypeName NS_TYPED_EXTENSIBLE_ENUM;
+#import <AppKit/NSGraphics.h>
+#import <AppKit/NSPrintInfo.h>
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+
 @class NSArray, NSDictionary, NSString;
 
 typedef NS_ENUM(NSUInteger, NSPrinterTableStatus) {
@@ -35,17 +41,17 @@ typedef NS_ENUM(NSUInteger, NSPrinterTableStatus) {
     NS_LEGACY_IVAR_PAD(_NSPrinterReserved, 36)
 }
 
-+ (NSArray *) printerNames;
-+ (NSArray *) printerTypes;
-+ (NSPrinter *) printerWithName: (NSString *) name;
-+ (NSPrinter *) printerWithType: (NSString *) type;
+@property (class, nonatomic, readonly, copy, nonnull) NSArray<NSString *> *printerNames;
+@property (class, nonatomic, readonly, copy, nonnull) NSArray<NSPrinterTypeName> *printerTypes;
++ (nullable NSPrinter *) printerWithName: (nonnull NSString *) name;
++ (nullable NSPrinter *) printerWithType: (nonnull NSPrinterTypeName) type;
 
-- (NSString *) name;
-- (NSString *) type;
-- (int) languageLevel;
+@property (nonatomic, readonly, copy, nonnull) NSString *name;
+@property (nonatomic, readonly, copy, nonnull) NSPrinterTypeName type;
+@property (nonatomic, readonly) int languageLevel;
 
-- (NSSize) pageSizeForPaper: (NSString *) paperName;
+- (NSSize) pageSizeForPaper: (nonnull NSPrinterPaperName) paperName;
 
-- (NSDictionary *) deviceDescription;
+@property (nonatomic, readonly, copy, nonnull) NSDictionary<NSDeviceDescriptionKey, id> *deviceDescription;
 
 @end

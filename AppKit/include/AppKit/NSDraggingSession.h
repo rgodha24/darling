@@ -22,6 +22,8 @@
 #import <Foundation/NSGeometry.h>
 #import <Foundation/NSObject.h>
 
+#import <AppKit/NSPasteboard.h>
+
 @class NSPasteboard, NSView, NSEvent, NSImage, NSArray, NSDictionary, NSMutableArray;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -52,7 +54,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) enumerateDraggingItemsWithOptions: (NSDraggingItemEnumerationOptions) enumOpts
                                    forView: (nullable NSView *) view
                                    classes: (NSArray<Class> *) classArray
-                             searchOptions: (NSDictionary *) searchOptions
+                             searchOptions: (NSDictionary<NSPasteboardReadingOptionKey, id> *) searchOptions
                                 usingBlock: (void (^)(NSDraggingItem *draggingItem, NSInteger idx, BOOL *stop)) block;
 #endif /* __BLOCKS__ */
 

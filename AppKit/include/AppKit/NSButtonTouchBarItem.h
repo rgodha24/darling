@@ -35,26 +35,26 @@
     NSString *_customizationLabel;
 }
 
-+ (instancetype) buttonTouchBarItemWithIdentifier: (NSTouchBarItemIdentifier) identifier
-                                            title: (NSString *) title
-                                           target: (id) target
-                                           action: (SEL) action;
-+ (instancetype) buttonTouchBarItemWithIdentifier: (NSTouchBarItemIdentifier) identifier
-                                            image: (NSImage *) image
-                                           target: (id) target
-                                           action: (SEL) action;
-+ (instancetype) buttonTouchBarItemWithIdentifier: (NSTouchBarItemIdentifier) identifier
-                                            title: (NSString *) title
-                                            image: (NSImage *) image
-                                           target: (id) target
-                                           action: (SEL) action;
++ (nonnull instancetype) buttonTouchBarItemWithIdentifier: (nonnull NSTouchBarItemIdentifier) identifier
+                                            title: (nonnull NSString *) title
+                                           target: (nullable id) target
+                                           action: (nullable SEL) action;
++ (nonnull instancetype) buttonTouchBarItemWithIdentifier: (nonnull NSTouchBarItemIdentifier) identifier
+                                            image: (nonnull NSImage *) image
+                                           target: (nullable id) target
+                                           action: (nullable SEL) action;
++ (nonnull instancetype) buttonTouchBarItemWithIdentifier: (nonnull NSTouchBarItemIdentifier) identifier
+                                            title: (nonnull NSString *) title
+                                            image: (nonnull NSImage *) image
+                                           target: (nullable id) target
+                                           action: (nullable SEL) action;
 
-@property(copy) NSString *title;
-@property(retain) NSImage *image;
-@property(copy) NSColor *bezelColor;
-@property(weak) id target;
-@property SEL action;
+@property (copy, nonnull) NSString *title;
+@property (retain, nullable) NSImage *image;
+@property (copy, nullable) NSColor *bezelColor;
+@property (weak, nullable) id target;
+@property (nullable) SEL action;
 @property(getter = isEnabled) BOOL enabled;
-@property(copy) NSString *customizationLabel;
+@property (copy, null_unspecified) NSString *customizationLabel;
 
 @end

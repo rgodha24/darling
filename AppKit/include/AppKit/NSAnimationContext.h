@@ -44,7 +44,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 #if __BLOCKS__
 + (void) runAnimationGroup: (void (NS_NOESCAPE ^)(NSAnimationContext *context)) changes
-         completionHandler: (nullable void (^)(void)) completionHandler;
+         completionHandler: (nullable void (^ _Nullable)(void)) completionHandler;
 #endif /* __BLOCKS__ */
 
 #if __BLOCKS__
@@ -55,7 +55,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void) beginGrouping;
 + (void) endGrouping;
 
-@property (class, readonly, strong, nonnull) NSAnimationContext *currentContext NS_SWIFT_NAME(current);
+@property (class, readonly, strong) NSAnimationContext *currentContext NS_SWIFT_NAME(current);
 
 @property (nonatomic) NSTimeInterval duration;
 

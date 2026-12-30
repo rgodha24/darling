@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSControl.h>
 
+@protocol NSMatrixDelegate;
+
 @class NSCell;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -86,15 +88,15 @@ typedef NS_ENUM(NSUInteger, NSMatrixMode) {
            numberOfRows: (NSInteger) rows
         numberOfColumns: (NSInteger) columns;
 
-- (null_unspecified id) delegate;
-@property(nonatomic) SEL doubleAction;
+@property (nonatomic, assign, nullable) id<NSMatrixDelegate> delegate;
+@property (nonatomic, nullable) SEL doubleAction;
 
 @property(nonatomic) Class cellClass;
-- (null_unspecified id) prototype;
+@property (nonatomic, retain, nullable) NSCell *prototype;
 
-- (NSArray<NSCell *> *) cells;
-- (null_unspecified id) cellWithTag: (NSInteger) tag;
-- (null_unspecified id) cellAtRow: (NSInteger) row column: (NSInteger) column;
+@property (nonatomic, readonly) NSArray<NSCell *> *cells;
+- (nullable NSCell *) cellWithTag: (NSInteger) tag;
+- (nullable NSCell *) cellAtRow: (NSInteger) row column: (NSInteger) column;
 - (NSRect) cellFrameAtRow: (NSInteger) row column: (NSInteger) column;
 - (BOOL) getRow: (NSInteger *) row
          column: (NSInteger *) column
@@ -103,13 +105,13 @@ typedef NS_ENUM(NSUInteger, NSMatrixMode) {
           column: (NSInteger *) column
         forPoint: (NSPoint) point;
 
-- (NSInteger) numberOfRows;
-- (NSInteger) numberOfColumns;
+@property (nonatomic, readonly) NSInteger numberOfRows;
+@property (nonatomic, readonly) NSInteger numberOfColumns;
 - (void) getNumberOfRows: (nullable NSInteger *) rows columns: (nullable NSInteger *) columns;
 
 - (nullable NSString *) toolTipForCell: (NSCell *) cell;
 
-- (null_unspecified id) keyCell;
+@property (nonatomic, retain, nullable) NSCell *keyCell;
 
 @property(nonatomic) NSMatrixMode mode;
 @property(nonatomic) BOOL allowsEmptySelection;
@@ -128,12 +130,10 @@ typedef NS_ENUM(NSUInteger, NSMatrixMode) {
 
 @property(nonatomic, getter=isAutoscroll) BOOL autoscroll;
 
-- (NSInteger) selectedRow;
-- (NSInteger) selectedColumn;
-- (NSArray<__kindof NSCell *> *) selectedCells;
+@property (nonatomic, readonly) NSInteger selectedRow;
+@property (nonatomic, readonly) NSInteger selectedColumn;
+@property (nonatomic, readonly) NSArray<__kindof NSCell *> *selectedCells;
 
-- (void) setDelegate: (null_unspecified id) delegate;
-- (void) setPrototype: (nullable __kindof NSCell *) cell;
 
 - (void) renewRows: (NSInteger) rows columns: (NSInteger) columns;
 - (NSCell *) makeCellAtRow: (NSInteger) row column: (NSInteger) col;
@@ -155,7 +155,6 @@ typedef NS_ENUM(NSUInteger, NSMatrixMode) {
 
 - (void) setToolTip: (nullable NSString *) tip forCell: (NSCell *) cell;
 
-- (void) setKeyCell: (null_unspecified id) cell;
 
 
 

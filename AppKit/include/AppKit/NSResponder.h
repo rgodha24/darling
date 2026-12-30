@@ -22,6 +22,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSEvent.h>
 #import <Foundation/Foundation.h>
 
+#import <AppKit/NSPasteboard.h>
+
 @class NSMenu, NSUndoManager, NSTouchBar;
 
 @class NSEvent;
@@ -48,11 +50,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSTouchBar *) makeTouchBar;
 
 @property(nullable, nonatomic, retain) NSMenu *menu;
-- (nullable NSUndoManager *) undoManager;
+@property (nonatomic, readonly, retain, nullable) NSUndoManager *undoManager;
 
 
-- (nullable id) validRequestorForSendType: (null_unspecified NSString *) sendType
-                 returnType: (null_unspecified NSString *) returnType;
+- (nullable id) validRequestorForSendType: (nullable NSPasteboardType) sendType
+                 returnType: (nullable NSPasteboardType) returnType;
 
 - (void) interpretKeyEvents: (NSArray<NSEvent *> *) events;
 - (BOOL) performKeyEquivalent: (NSEvent *) event;
@@ -60,7 +62,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable id) supplementalTargetForAction: (SEL) action sender: (nullable id) sender;
 - (void) noResponderFor: (SEL) action;
 
-- (BOOL) acceptsFirstResponder;
+@property (nonatomic, readonly) BOOL acceptsFirstResponder;
 - (BOOL) becomeFirstResponder;
 - (BOOL) resignFirstResponder;
 
@@ -124,7 +126,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) doCommandBySelector: (SEL) selector;
 
-- (void) insertText: (null_unspecified NSString *) text;
+- (void) insertText: (nonnull id) insertString;
 - (void) insertNewline: (nullable id) sender;
 - (void) insertNewlineIgnoringFieldEditor: (nullable id) sender;
 - (void) insertTab: (nullable id) sender;

@@ -22,6 +22,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSResponder.h>
 #import <AppKit/NSStoryboardSegue.h>
 
+#import <AppKit/NSWindow.h>
+
 @class NSWindow, NSDocument, NSStoryboard, NSViewController;
 
 // Legacy ObjC ABI (i386): instance size must stay 0x28, Apple's; the ivars
@@ -74,13 +76,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) close;
 @property(nonatomic) BOOL shouldCloseDocument;
 
-- (id) owner;
+@property (nonatomic, readonly, nullable) id owner;
 @property (nullable, readonly, copy) NSNibName windowNibName;
-- (nullable NSString *) windowNibPath;
+@property (nonatomic, readonly, copy, nullable) NSString *windowNibPath;
 
 @property(nonatomic) BOOL shouldCascadeWindows;
 
-@property(null_unspecified, nonatomic, copy) NSString *windowFrameAutosaveName;
+@property (nonatomic, copy) NSWindowFrameAutosaveName windowFrameAutosaveName;
 
 - (void) synchronizeWindowTitleWithDocumentName;
 - (NSString *) windowTitleForDocumentDisplayName: (NSString *) displayName;

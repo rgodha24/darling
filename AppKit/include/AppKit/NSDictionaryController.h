@@ -32,13 +32,10 @@
     NS_LEGACY_IVAR_PAD(_NSDictionaryControllerReserved, 32)
 }
 
-- (NSString *) initialKey;
-- (id) initialValue;
-- (NSArray *) includedKeys;
-- (void) setIncludedKeys: (NSArray *) keys;
-- (NSArray *) excludedKeys;
-- (void) setExcludedKeys: (NSArray *) keys;
-- (void) setInitialKey: (NSString *) key;
+@property (nonatomic, copy, nonnull) NSString *initialKey;
+@property (nonatomic, readonly, retain, nonnull) id initialValue;
+@property (nonatomic, copy, nonnull) NSArray<NSString *> *includedKeys;
+@property (nonatomic, copy, nonnull) NSArray<NSString *> *excludedKeys;
 - (void) setInitialValue: value;
 
 @end

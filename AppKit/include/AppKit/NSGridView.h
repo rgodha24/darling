@@ -26,7 +26,7 @@ APPKIT_EXPORT const CGFloat NSGridViewSizeForContent;
 @interface NSGridView : NSView <NSCoding> {
     NS_LEGACY_IVAR_PAD(_NSGridViewReserved, 48)
 }
-- (instancetype) initWithCoder: (NSCoder *) coder;
+- (nullable instancetype) initWithCoder: (nonnull NSCoder *) coder;
 - (void) encodeWithCoder: (NSCoder *) coder;
 @end
 

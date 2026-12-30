@@ -40,34 +40,28 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 }
 
 - dataSource;
-- (BOOL) usesDataSource;
+@property (nonatomic) BOOL usesDataSource;
 @property (getter=isButtonBordered) BOOL buttonBordered;
-- (CGFloat) itemHeight;
-- (BOOL) hasVerticalScroller;
-- (NSSize) intercellSpacing;
-- (BOOL) completes;
-- (NSInteger) numberOfVisibleItems;
+@property (nonatomic) CGFloat itemHeight;
+@property (nonatomic) BOOL hasVerticalScroller;
+@property (nonatomic) NSSize intercellSpacing;
+@property (nonatomic) BOOL completes;
+@property (nonatomic) NSInteger numberOfVisibleItems;
 
 - (void) setDataSource: value;
-- (void) setUsesDataSource: (BOOL) value;
-- (void) setItemHeight: (CGFloat) value;
-- (void) setHasVerticalScroller: (BOOL) value;
-- (void) setIntercellSpacing: (NSSize) value;
-- (void) setCompletes: (BOOL) completes;
-- (void) setNumberOfVisibleItems: (NSInteger) value;
 
-- (NSInteger) numberOfItems;
-- (NSArray *) objectValues;
+@property (nonatomic, readonly) NSInteger numberOfItems;
+@property (nonatomic, readonly, copy, nonnull) NSArray *objectValues;
 - itemObjectValueAtIndex: (NSInteger) index;
 - (NSInteger) indexOfItemWithObjectValue: object;
 - (void) addItemWithObjectValue: object;
-- (void) addItemsWithObjectValues: (NSArray *) objects;
+- (void) addItemsWithObjectValues: (nonnull NSArray *) objects;
 - (void) removeAllItems;
 - (void) removeItemAtIndex: (NSInteger) index;
 - (void) removeItemWithObjectValue: value;
 - (void) insertItemWithObjectValue: value atIndex: (NSInteger) index;
 
-- (NSInteger) indexOfSelectedItem;
+@property (nonatomic, readonly) NSInteger indexOfSelectedItem;
 - objectValueOfSelectedItem;
 - (void) selectItemAtIndex: (NSInteger) index;
 - (void) selectItemWithObjectValue: value;
@@ -79,15 +73,15 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (void) noteNumberOfItemsChanged;
 - (void) reloadData;
 
-- (NSString *) completedString: (NSString *) string;
+- (nullable NSString *) completedString: (nonnull NSString *) string;
 
 @end
 
 @protocol NSComboBoxCellDataSource <NSObject>
 @optional
-- (NSInteger) numberOfItemsInComboBoxCell: (NSComboBoxCell *) comboBoxCell;
-- (id) comboBoxCell: (NSComboBoxCell *) comboBoxCell objectValueForItemAtIndex: (NSInteger) index;
-- (NSUInteger) comboBoxCell: (NSComboBoxCell *) comboBoxCell indexOfItemWithStringValue: (NSString *) string;
-- (NSString *) comboBoxCell: (NSComboBoxCell *) cell
-            completedString: (NSString *) string;
+- (NSInteger) numberOfItemsInComboBoxCell: (nonnull NSComboBoxCell *) comboBoxCell;
+- (nonnull id) comboBoxCell: (nonnull NSComboBoxCell *) comboBoxCell objectValueForItemAtIndex: (NSInteger) index;
+- (NSUInteger) comboBoxCell: (nonnull NSComboBoxCell *) comboBoxCell indexOfItemWithStringValue: (nonnull NSString *) string;
+- (nullable NSString *) comboBoxCell: (nonnull NSComboBoxCell *) cell
+            completedString: (nonnull NSString *) string;
 @end

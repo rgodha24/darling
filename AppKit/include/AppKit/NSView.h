@@ -35,6 +35,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSUserInterfaceLayoutDirection.h>
 #import <AppKit/NSAccessibilityProtocols.h>
 
+#import <AppKit/NSPasteboard.h>
+
 @class NSDraggingSession, NSDraggingItem;
 @class NSLayoutConstraint, NSLayoutGuide, NSViewController;
 
@@ -288,9 +290,9 @@ NS_SWIFT_UI_ACTOR
 - (void) addLayoutGuide: (NSLayoutGuide *) guide;
 - (void) removeLayoutGuide: (NSLayoutGuide *) guide;
 
-+ (nullable NSView *) focusView;
-+ (nullable NSMenu *) defaultMenu;
-+ (NSFocusRingType) defaultFocusRingType;
+@property (class, nonatomic, readonly, retain, nullable) NSView *focusView;
+@property (class, nonatomic, readonly, retain, nullable) NSMenu *defaultMenu;
+@property (class, nonatomic, readonly) NSFocusRingType defaultFocusRingType;
 
 - (instancetype) initWithFrame: (NSRect) frame NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype) initWithCoder: (NSCoder *) coder NS_DESIGNATED_INITIALIZER;
@@ -348,14 +350,14 @@ NS_SWIFT_UI_ACTOR
 @property(nullable, nonatomic, retain) NSView *nextKeyView;
 @property(nullable, nonatomic, readonly) NSView *nextValidKeyView;
 
-- (nullable NSView *) previousKeyView;
+@property (nonatomic, readonly, retain, nullable) NSView *previousKeyView;
 @property(nullable, nonatomic, readonly) NSView *previousValidKeyView;
 
 - (nullable NSMenu *) menuForEvent: (NSEvent *) event;
 @property(nullable, nonatomic, readonly) NSMenuItem *enclosingMenuItem;
 @property(nullable, nonatomic, copy) NSString *toolTip;
 
-- (null_unspecified id) viewWithTag: (NSInteger) tag;
+- (nullable NSView *) viewWithTag: (NSInteger) tag;
 - (nullable NSView *) hitTest: (NSPoint) point;
 
 - (NSPoint) convertPoint: (NSPoint) point fromView: (nullable NSView *) viewOrNil;
@@ -419,9 +421,9 @@ NS_SWIFT_UI_ACTOR
 
 @property(nullable, nonatomic, readonly) NSTextInputContext *inputContext;
 
-- (void) registerForDraggedTypes: (NSArray *) types;
+- (void) registerForDraggedTypes: (NSArray<NSPasteboardType> *) types;
 - (void) unregisterDraggedTypes;
-@property(nonatomic, readonly) NSArray *registeredDraggedTypes;
+@property (nonatomic, readonly) NSArray<NSPasteboardType> *registeredDraggedTypes;
 
 - (void) removeFromSuperview;
 - (void) removeFromSuperviewWithoutNeedingDisplay;
@@ -541,14 +543,14 @@ NS_SWIFT_UI_ACTOR
 - (void) beginPageInRect: (NSRect) rect atPlacement: (NSPoint) placement;
 - (void) endPage;
 
-- (NSAttributedString *) pageHeader;
-- (NSAttributedString *) pageFooter;
-- (NSString *) printJobTitle;
+@property (nonatomic, readonly, copy) NSAttributedString *pageHeader;
+@property (nonatomic, readonly, copy) NSAttributedString *pageFooter;
+@property (nonatomic, readonly, copy) NSString *printJobTitle;
 - (void) drawSheetBorderWithSize: (NSSize) size;
 - (void) drawPageBorderWithSize: (NSSize) size;
 
-- (CGFloat) widthAdjustLimit;
-- (CGFloat) heightAdjustLimit;
+@property (nonatomic, readonly) CGFloat widthAdjustLimit;
+@property (nonatomic, readonly) CGFloat heightAdjustLimit;
 - (void) adjustPageWidthNew: (CGFloat *) adjustedRight
                        left: (CGFloat) left
                       right: (CGFloat) right
@@ -631,7 +633,7 @@ NS_SWIFT_UI_ACTOR
 @property (readonly, getter=isFlipped) BOOL flipped;
 @property (readonly, getter=isHiddenOrHasHiddenAncestor) BOOL hiddenOrHasHiddenAncestor;
 @property (readonly, getter=isOpaque) BOOL opaque;
-- (void) showDefinitionForAttributedString:(NSAttributedString *)attrString range:(NSRange)targetRange options:(NSDictionary<NSString *, id> *)options baselineOriginProvider:(NSPoint (^)(NSRange adjustedRange))originProvider;
+- (void) showDefinitionForAttributedString:(nullable NSAttributedString *)attrString range:(NSRange)targetRange options:(NSDictionary<NSString *, id> *)options baselineOriginProvider:(NSPoint (^ _Nullable)(NSRange adjustedRange))originProvider;
 
 @end
 

@@ -56,7 +56,7 @@ enum {
 @optional
 - (void) changeFont: (nullable NSFontManager *) sender;
 // The panel offers all modes and does not ask.
-- (NSFontPanelModeMask) validModesForFontPanel: (NSFontPanel *) fontPanel;
+- (NSFontPanelModeMask) validModesForFontPanel: (nonnull NSFontPanel *) fontPanel;
 @end
 
 @interface NSFontPanel : NSPanel {
@@ -72,19 +72,18 @@ enum {
     NS_LEGACY_IVAR_PAD(_NSFontPanelReserved, 448)
 }
 
-+ (BOOL) sharedFontPanelExists;
-+ (NSFontPanel *) sharedFontPanel;
+@property (class, nonatomic, readonly) BOOL sharedFontPanelExists;
+@property (class, nonatomic, readonly, retain, nonnull) NSFontPanel *sharedFontPanel;
 
 @property (getter=isEnabled) BOOL enabled;
-- (NSView *) accessoryView;
+@property (nonatomic, retain, nullable) NSView *accessoryView;
 
-- (void) setAccessoryView: (NSView *) view;
 
-- (BOOL) worksWhenModal;
+@property (nonatomic, readonly) BOOL worksWhenModal;
 - (void) reloadDefaultFontFamilies;
 
-- (void) setPanelFont: (NSFont *) font isMultiple: (BOOL) isMultiple;
-- (NSFont *) panelConvertFont: (NSFont *) font;
+- (void) setPanelFont: (nonnull NSFont *) font isMultiple: (BOOL) isMultiple;
+- (nonnull NSFont *) panelConvertFont: (nonnull NSFont *) font;
 
 - (void) set: sender;
 - (void) revert: sender;

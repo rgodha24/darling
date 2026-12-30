@@ -35,17 +35,17 @@ typedef NSString* NSBindingOption NS_TYPED_ENUM;
 }
 - (instancetype) init NS_UNAVAILABLE;
 
-@property(class, readonly, strong) NSBindingSelectionMarker *multipleValuesSelectionMarker;
-@property(class, readonly, strong) NSBindingSelectionMarker *noSelectionMarker;
-@property(class, readonly, strong) NSBindingSelectionMarker *notApplicableSelectionMarker;
+@property (class, readonly, strong, nonnull) NSBindingSelectionMarker *multipleValuesSelectionMarker;
+@property (class, readonly, strong, nonnull) NSBindingSelectionMarker *noSelectionMarker;
+@property (class, readonly, strong, nonnull) NSBindingSelectionMarker *notApplicableSelectionMarker;
 
-+ (void) setDefaultPlaceholder: (id) placeholder
-                     forMarker: (NSBindingSelectionMarker *) marker
-                       onClass: (Class) objectClass
-                   withBinding: (NSBindingName) binding;
-+ (id) defaultPlaceholderForMarker: (NSBindingSelectionMarker *) marker
-                           onClass: (Class) objectClass
-                       withBinding: (NSBindingName) binding;
++ (void) setDefaultPlaceholder: (nullable id) placeholder
+                     forMarker: (nullable NSBindingSelectionMarker *) marker
+                       onClass: (nonnull Class) objectClass
+                   withBinding: (nonnull NSBindingName) binding;
++ (nullable id) defaultPlaceholderForMarker: (nullable NSBindingSelectionMarker *) marker
+                           onClass: (nonnull Class) objectClass
+                       withBinding: (nonnull NSBindingName) binding;
 @end
 
 typedef NSString* NSBindingInfoKey NS_TYPED_ENUM;

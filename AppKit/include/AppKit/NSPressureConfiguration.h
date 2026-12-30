@@ -31,7 +31,7 @@
 
 @property(readonly) NSPressureBehavior pressureBehavior;
 
-- (instancetype) initWithPressureBehavior: (NSPressureBehavior) pressureBehavior NS_DESIGNATED_INITIALIZER;
+- (nonnull instancetype) initWithPressureBehavior: (NSPressureBehavior) pressureBehavior NS_DESIGNATED_INITIALIZER;
 
 - (void) set;
 
@@ -39,7 +39,7 @@
 
 @interface NSPressureConfiguration (NSPressureConfigurationDocumented)
 
-- (instancetype) initWithPressureBehavior:(NSPressureBehavior)pressureBehavior;
+- (nonnull instancetype) initWithPressureBehavior:(NSPressureBehavior)pressureBehavior;
 - (void) set;
 @property (readonly) NSPressureBehavior pressureBehavior;
 

@@ -26,8 +26,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @protocol NSSearchFieldDelegate <NSTextFieldDelegate>
 @optional
-- (void) searchFieldDidStartSearching: (NSSearchField *) sender;
-- (void) searchFieldDidEndSearching: (NSSearchField *) sender;
+- (void) searchFieldDidStartSearching: (nonnull NSSearchField *) sender;
+- (void) searchFieldDidEndSearching: (nonnull NSSearchField *) sender;
 @end
 
 // Legacy ObjC ABI (i386): instance size must stay 0x74, Apple's; an
@@ -38,14 +38,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSSearchFieldReserved1, 15)
 }
 
-@property(nonatomic, copy) NSArray *recentSearches;
-@property(nonatomic, copy) NSString *recentsAutosaveName;
+@property (nonatomic, copy, nonnull) NSArray<NSString *> *recentSearches;
+@property (nonatomic, copy, nullable) NSString *recentsAutosaveName;
 @property(nonatomic) NSInteger maximumRecents;
 @property(nonatomic) BOOL sendsWholeSearchString;
 @property(nonatomic) BOOL sendsSearchStringImmediately;
 @property(nonatomic, retain) NSButtonCell *searchButtonCell;
 @property(nonatomic, retain) NSButtonCell *cancelButtonCell;
-@property(nonatomic, retain) NSMenu *searchMenuTemplate;
+@property (nonatomic, retain, nullable) NSMenu *searchMenuTemplate;
 
 // Whether the placeholder and search button are centred while the field is
 // not being edited. Defaults to NO.

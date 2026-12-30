@@ -31,7 +31,7 @@ enum {
 
 @protocol NSGlyphStorage
 - (NSUInteger) layoutOptions;
-- (NSAttributedString *) attributedString;
+- (nonnull NSAttributedString *) attributedString;
 
 - (void) insertGlyphs: (const NSGlyph *) glyphs
                          length: (NSUInteger) length
@@ -48,7 +48,7 @@ enum {
 
 + sharedGlyphGenerator;
 
-- (void) generateGlyphsForGlyphStorage: (id<NSGlyphStorage>) glyphStorage
+- (void) generateGlyphsForGlyphStorage: (nonnull id<NSGlyphStorage>) glyphStorage
              desiredNumberOfCharacters: (NSUInteger) numberOfCharacters
                             glyphIndex: (NSUInteger *) glyphIndex
                         characterIndex: (NSUInteger *) characterIndex;

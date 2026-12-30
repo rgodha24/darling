@@ -55,18 +55,18 @@ typedef NS_OPTIONS(NSUInteger, NSGradientDrawingOptions) {
                 options: (NSGradientDrawingOptions) options;
 
 - (void) drawInRect: (NSRect) rect angle: (CGFloat) angle;
-- (void) drawInBezierPath: (NSBezierPath *) path angle: (CGFloat) angle;
+- (void) drawInBezierPath: (nonnull NSBezierPath *) path angle: (CGFloat) angle;
 
 - (void) drawInRect: (NSRect) rect relativeCenterPosition: (NSPoint) center;
-- (void) drawInBezierPath: (NSBezierPath *) path
+- (void) drawInBezierPath: (nonnull NSBezierPath *) path
         relativeCenterPosition: (NSPoint) center;
 
-- (NSColorSpace *) colorSpace;
-- (NSInteger) numberOfColorStops;
+@property (nonatomic, readonly, retain, nonnull) NSColorSpace *colorSpace;
+@property (nonatomic, readonly) NSInteger numberOfColorStops;
 - (void) getColor: (NSColor **) color
          location: (CGFloat *) location
           atIndex: (NSInteger) index;
 
-- (NSColor *) interpolatedColorAtLocation: (CGFloat) location;
+- (nonnull NSColor *) interpolatedColorAtLocation: (CGFloat) location;
 
 @end

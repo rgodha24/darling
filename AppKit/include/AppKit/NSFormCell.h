@@ -30,25 +30,17 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - initTextCell: (NSString *) value;
 
 @property (readonly, getter=isOpaque) BOOL opaque;
-- (CGFloat) titleWidth;
+@property (nonatomic) CGFloat titleWidth;
 - (CGFloat) titleWidth: (NSSize) size;
-- (NSString *) title;
-- (NSAttributedString *) attributedTitle;
-- (NSFont *) titleFont;
-- (NSTextAlignment) titleAlignment;
-- (NSWritingDirection) titleBaseWritingDirection;
-- (NSString *) placeholderString;
-- (NSAttributedString *) placeholderAttributedString;
+@property (nonatomic, copy, nonnull) NSString *title;
+@property (nonatomic, copy, nonnull) NSAttributedString *attributedTitle;
+@property (nonatomic, retain, nonnull) NSFont *titleFont;
+@property (nonatomic) NSTextAlignment titleAlignment;
+@property (nonatomic) NSWritingDirection titleBaseWritingDirection;
+@property (nonatomic, copy, nullable) NSString *placeholderString;
+@property (nonatomic, copy, nullable) NSAttributedString *placeholderAttributedString;
 
-- (void) setTitleWidth: (CGFloat) value;
-- (void) setTitle: (NSString *) value;
-- (void) setAttributedTitle: (NSAttributedString *) value;
 - (void) setTitleWithMnemonic: (NSString *) value;
-- (void) setTitleFont: (NSFont *) value;
-- (void) setTitleAlignment: (NSTextAlignment) value;
-- (void) setTitleBaseWritingDirection: (NSWritingDirection) value;
-- (void) setPlaceholderString: (NSString *) value;
-- (void) setPlaceholderAttributedString: (NSAttributedString *) value;
 - (void) setTitleWithMnemonic: (NSString *) value;
 
 @end

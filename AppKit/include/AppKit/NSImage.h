@@ -23,6 +23,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSGraphics.h>
 #import <AppKit/NSPasteboard.h>
 
+@protocol NSImageDelegate;
+
 @class NSImageRep;
 @class NSImageSymbolConfiguration;
 @class NSGraphicsContext;
@@ -102,14 +104,14 @@ struct OpaqueIconRef;
 
 + (NSArray<NSString *> *) imageFileTypes;
 + (NSArray<NSString *> *) imageUnfilteredFileTypes;
-+ (NSArray<NSString *> *) imageTypes;
-+ (NSArray<NSString *> *) imageUnfilteredTypes;
+@property (class, nonatomic, readonly) NSArray<NSString *> *imageTypes;
+@property (class, nonatomic, readonly) NSArray<NSString *> *imageUnfilteredTypes;
 + (NSArray<NSPasteboardType> *) imagePasteboardTypes;
 + (NSArray<NSPasteboardType> *) imageUnfilteredPasteboardTypes;
 
 + (BOOL) canInitWithPasteboard: (NSPasteboard *) pasteboard;
 
-+ (nullable instancetype) imageNamed: (null_unspecified NSString *) name;
++ (nullable instancetype) imageNamed: (NSString *) name;
 
 - (instancetype) initWithSize: (NSSize) size;
 #if __BLOCKS__
@@ -135,7 +137,7 @@ struct OpaqueIconRef;
 - (nullable instancetype) initByReferencingFile: (NSString *) path;
 - (instancetype) initByReferencingURL: (NSURL *) url;
 
-- (null_unspecified NSString *) name;
+- (nullable NSString *) name;
 @property NSSize size;
 @property NSRect alignmentRect;
 @property NSEdgeInsets capInsets;
@@ -152,10 +154,9 @@ struct OpaqueIconRef;
 @property(nonatomic, getter=isCachedSeparately) BOOL cachedSeparately;
 @property(nonatomic) BOOL cacheDepthMatchesImageDepth;
 @property(nonatomic, getter=isDataRetained) BOOL dataRetained;
-- (null_unspecified id) delegate;
+@property (nonatomic, assign, nullable) id<NSImageDelegate> delegate;
 
-- (BOOL) setName: (null_unspecified NSString *) value;
-- (void) setDelegate: (null_unspecified id) delegate;
+- (BOOL) setName: (nullable NSString *) value;
 
 @property(nonatomic, getter=isValid, readonly) BOOL valid;
 
@@ -186,7 +187,7 @@ struct OpaqueIconRef;
 - (void) recache;
 - (void) cancelIncrementalLoad;
 
-- (nullable NSData *) TIFFRepresentation;
+@property (nonatomic, readonly, copy, nullable) NSData *TIFFRepresentation;
 - (nullable NSData *) TIFFRepresentationUsingCompression: (NSTIFFCompression) compression
                                          factor: (float) factor;
 
@@ -271,8 +272,6 @@ struct OpaqueIconRef;
 @interface NSImage (NSImageDocumented)
 
 #ifdef __cplusplus // where template is a keyword
-- (BOOL) isTemplate;
-- (void) setTemplate: (BOOL) isTemplate;
 #else
 @property (getter=isTemplate) BOOL template;
 #endif

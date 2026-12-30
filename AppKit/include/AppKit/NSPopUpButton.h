@@ -25,7 +25,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSPopUpButtonWillPopUpNotification;
+APPKIT_EXPORT NSNotificationName const NSPopUpButtonWillPopUpNotification;
 
 // Legacy ObjC ABI (i386): instance size must stay 0x60, Apple's; the ivars
 // before the extras sit at Apple's offsets. Add new state to the extra
@@ -47,12 +47,12 @@ APPKIT_EXPORT NSString *const NSPopUpButtonWillPopUpNotification;
 @property(nonatomic) BOOL autoenablesItems;
 @property(nonatomic) NSRectEdge preferredEdge;
 
-- (NSArray<NSMenuItem *> *) itemArray;
-- (NSInteger) numberOfItems;
+@property (nonatomic, readonly) NSArray<NSMenuItem *> *itemArray;
+@property (nonatomic, readonly) NSInteger numberOfItems;
 
 - (nullable NSMenuItem *) itemAtIndex: (NSInteger) index;
 - (nullable NSMenuItem *) itemWithTitle: (NSString *) title;
-- (nullable NSMenuItem *) lastItem;
+@property (nonatomic, readonly, retain, nullable) NSMenuItem *lastItem;
 
 - (NSInteger) indexOfItem: (NSMenuItem *) item;
 - (NSInteger) indexOfItemWithTitle: (NSString *) title;
@@ -60,9 +60,9 @@ APPKIT_EXPORT NSString *const NSPopUpButtonWillPopUpNotification;
 - (NSInteger) indexOfItemWithRepresentedObject: (nullable id) object;
 - (NSInteger) indexOfItemWithTarget: (nullable id) target andAction: (nullable SEL) action;
 
-- (nullable NSMenuItem *) selectedItem;
-- (nullable NSString *) titleOfSelectedItem;
-- (NSInteger) indexOfSelectedItem;
+@property (nonatomic, readonly, retain, nullable) NSMenuItem *selectedItem;
+@property (nonatomic, readonly, copy, nullable) NSString *titleOfSelectedItem;
+@property (nonatomic, readonly) NSInteger indexOfSelectedItem;
 
 
 - (void) addItemWithTitle: (NSString *) title;
@@ -80,7 +80,7 @@ APPKIT_EXPORT NSString *const NSPopUpButtonWillPopUpNotification;
 - (BOOL) selectItemWithTag: (NSInteger) tag;
 
 - (NSString *) itemTitleAtIndex: (NSInteger) index;
-- (NSArray<NSString *> *) itemTitles;
+@property (nonatomic, readonly) NSArray<NSString *> *itemTitles;
 
 - (void) synchronizeTitleAndSelectedItem;
 

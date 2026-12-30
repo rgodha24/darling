@@ -29,16 +29,16 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-APPKIT_EXPORT NSString *const NSOutlineViewItemWillExpandNotification;
-APPKIT_EXPORT NSString *const NSOutlineViewItemDidExpandNotification;
-APPKIT_EXPORT NSString *const NSOutlineViewItemWillCollapseNotification;
-APPKIT_EXPORT NSString *const NSOutlineViewItemDidCollapseNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewItemWillExpandNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewItemDidExpandNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewItemWillCollapseNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewItemDidCollapseNotification;
 
-APPKIT_EXPORT NSString *const NSOutlineViewColumnDidMoveNotification;
-APPKIT_EXPORT NSString *const NSOutlineViewColumnDidResizeNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewColumnDidMoveNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewColumnDidResizeNotification;
 
-APPKIT_EXPORT NSString *const NSOutlineViewSelectionDidChangeNotification;
-APPKIT_EXPORT NSString *const NSOutlineViewSelectionIsChangingNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewSelectionDidChangeNotification;
+APPKIT_EXPORT NSNotificationName const NSOutlineViewSelectionIsChangingNotification;
 
 APPKIT_EXPORT NSString *const NSOutlineViewDisclosureButtonKey;
 APPKIT_EXPORT NSString *const NSOutlineViewShowHideButtonKey;

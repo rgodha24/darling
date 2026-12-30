@@ -42,25 +42,21 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
                  image: (NSImage *) image
            imageOrigin: (NSPoint) point;
 
-- (NSRulerView *) ruler;
-- (CGFloat) markerLocation;
-- (NSImage *) image;
-- (NSPoint) imageOrigin;
+@property (nonatomic, readonly, retain, nullable) NSRulerView *ruler;
+@property (nonatomic) CGFloat markerLocation;
+@property (nonatomic, retain, nonnull) NSImage *image;
+@property (nonatomic) NSPoint imageOrigin;
 
-- (id<NSCopying>) representedObject;
+@property (nonatomic, retain, nullable) id<NSCopying> representedObject;
 @property (getter=isRemovable) BOOL removable;
 @property (getter=isMovable) BOOL movable;
 
-- (void) setMarkerLocation: (CGFloat) location;
-- (void) setImage: (NSImage *) image;
-- (void) setImageOrigin: (NSPoint) point;
 
-- (void) setRepresentedObject: (id<NSCopying>) object;
 
-- (CGFloat) thicknessRequiredInRuler;
-- (NSRect) imageRectInRuler;
+@property (nonatomic, readonly) CGFloat thicknessRequiredInRuler;
+@property (nonatomic, readonly) NSRect imageRectInRuler;
 - (void) drawRect: (NSRect) rect;
 @property (readonly, getter=isDragging) BOOL dragging;
-- (BOOL) trackMouse: (NSEvent *) event adding: (BOOL) adding;
+- (BOOL) trackMouse: (nonnull NSEvent *) event adding: (BOOL) adding;
 
 @end

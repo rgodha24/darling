@@ -36,7 +36,7 @@ typedef NS_ENUM(NSInteger, NSCollectionViewItemHighlightState) {
 @protocol NSCollectionViewElement <NSObject>
 @optional
 - (void) prepareForReuse;
-- (void) applyLayoutAttributes: (NSCollectionViewLayoutAttributes *) layoutAttributes;
+- (void) applyLayoutAttributes: (nonnull NSCollectionViewLayoutAttributes *) layoutAttributes;
 @end
 
 #define _NS_SIDE_NSCollectionViewItem 0, 1,
@@ -52,17 +52,15 @@ typedef NS_ENUM(NSInteger, NSCollectionViewItemHighlightState) {
     NS_SIDE_IVARS_END(NSCollectionViewItem)
 }
 
-- (NSCollectionView *) collectionView;
+@property (nonatomic, readonly, retain, nullable) NSCollectionView *collectionView;
 
-- (BOOL) isSelected;
 
-- (void) setSelected: (BOOL) value;
 @property(getter=isSelected) BOOL selected;
 @property NSCollectionViewItemHighlightState highlightState;
 
 // Views of the item's view that show its image and its title. Retained (observed on macOS 10.14 and 26).
-@property(retain) IBOutlet NSImageView *imageView;
-@property(retain) IBOutlet NSTextField *textField;
+@property (retain, nullable) IBOutlet NSImageView *imageView;
+@property (retain, nullable) IBOutlet NSTextField *textField;
 
 // Called before the collection view hands out the item again for another index path
 - (void) prepareForReuse;

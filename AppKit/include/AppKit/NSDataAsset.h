@@ -17,7 +17,7 @@ typedef NSString *NSDataAssetName;
 
 - (instancetype)init NS_UNAVAILABLE;
 - (nullable instancetype)initWithName:(NSDataAssetName)name;
-- (nullable instancetype)initWithName:(NSDataAssetName)name bundle:(nullable NSBundle *)bundle NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithName:(NSDataAssetName)name bundle:(NSBundle *)bundle NS_DESIGNATED_INITIALIZER;
 
 @property (readonly, copy) NSDataAssetName name;
 @property (readonly, copy) NSData *data;

@@ -34,22 +34,22 @@ APPKIT_EXPORT const CGFloat NSSplitViewControllerAutomaticDimension;
 
 // The controller's view; a new NSSplitView unless one was set before the view
 // loaded.
-@property(retain) NSSplitView *splitView;
+@property (retain, nonnull) NSSplitView *splitView;
 // Each item's view controller view becomes a subview of splitView once the
 // controller's view is loaded. Item view controllers are the controller's
 // childViewControllers, in the same order.
 @property(copy) NSArray<NSSplitViewItem *> *splitViewItems;
 
-- (void) addSplitViewItem: (NSSplitViewItem *) splitViewItem;
-- (void) insertSplitViewItem: (NSSplitViewItem *) splitViewItem
+- (void) addSplitViewItem: (nonnull NSSplitViewItem *) splitViewItem;
+- (void) insertSplitViewItem: (nonnull NSSplitViewItem *) splitViewItem
                      atIndex: (NSInteger) index;
-- (void) removeSplitViewItem: (NSSplitViewItem *) splitViewItem;
-- (NSSplitViewItem *) splitViewItemForViewController: (NSViewController *) viewController;
+- (void) removeSplitViewItem: (nonnull NSSplitViewItem *) splitViewItem;
+- (nullable NSSplitViewItem *) splitViewItemForViewController: (nonnull NSViewController *) viewController;
 // Collapses the first item whose behavior is NSSplitViewItemBehaviorSidebar, or brings it back.
-- (void) toggleSidebar: (id) sender;
+- (void) toggleSidebar: (nullable id) sender;
 
 // NSSplitViewDelegate: returns the proposed rectangle; a subclass may override it and call super.
-- (NSRect) splitView: (NSSplitView *) splitView
+- (NSRect) splitView: (nonnull NSSplitView *) splitView
        effectiveRect: (NSRect) proposedEffectiveRect
         forDrawnRect: (NSRect) drawnRect
     ofDividerAtIndex: (NSInteger) index;
@@ -58,8 +58,8 @@ APPKIT_EXPORT const CGFloat NSSplitViewControllerAutomaticDimension;
 
 @interface NSSplitViewController (NSSplitViewControllerDocumented)
 
-- (BOOL) splitView:(NSSplitView *)splitView shouldHideDividerAtIndex:(NSInteger)dividerIndex;
-- (NSRect) splitView:(NSSplitView *)splitView additionalEffectiveRectOfDividerAtIndex:(NSInteger)dividerIndex;
-- (BOOL) splitView:(NSSplitView *)splitView canCollapseSubview:(NSView *)subview;
+- (BOOL) splitView:(nonnull NSSplitView *)splitView shouldHideDividerAtIndex:(NSInteger)dividerIndex;
+- (NSRect) splitView:(nonnull NSSplitView *)splitView additionalEffectiveRectOfDividerAtIndex:(NSInteger)dividerIndex;
+- (BOOL) splitView:(nonnull NSSplitView *)splitView canCollapseSubview:(nonnull NSView *)subview;
 
 @end

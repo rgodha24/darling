@@ -64,48 +64,46 @@ typedef NS_ENUM(NSInteger, NSPrintRenderingQuality) {
 }
 
 // The operation running on the calling thread.
-@property(class, retain) NSPrintOperation *currentOperation;
+@property (class, retain, nullable) NSPrintOperation *currentOperation;
 
-+ (NSPrintOperation *) printOperationWithView: (NSView *) view;
-+ (NSPrintOperation *) printOperationWithView: (NSView *) view
-                                    printInfo: (NSPrintInfo *) printInfo;
-+ (NSPrintOperation *) PDFOperationWithView: (NSView *) view
++ (nonnull NSPrintOperation *) printOperationWithView: (nonnull NSView *) view;
++ (nonnull NSPrintOperation *) printOperationWithView: (nonnull NSView *) view
+                                    printInfo: (nonnull NSPrintInfo *) printInfo;
++ (nonnull NSPrintOperation *) PDFOperationWithView: (nonnull NSView *) view
                                  insideRect: (NSRect) rect
-                                     toData: (NSMutableData *) data;
-+ (NSPrintOperation *) PDFOperationWithView: (NSView *) view
+                                     toData: (nonnull NSMutableData *) data;
++ (nonnull NSPrintOperation *) PDFOperationWithView: (nonnull NSView *) view
                                  insideRect: (NSRect) rect
-                                     toData: (NSMutableData *) data
-                                  printInfo: (NSPrintInfo *) printInfo;
-+ (NSPrintOperation *) PDFOperationWithView: (NSView *) view
+                                     toData: (nonnull NSMutableData *) data
+                                  printInfo: (nonnull NSPrintInfo *) printInfo;
++ (nonnull NSPrintOperation *) PDFOperationWithView: (nonnull NSView *) view
                                  insideRect: (NSRect) rect
-                                     toPath: (NSString *) path
-                                  printInfo: (NSPrintInfo *) printInfo;
-+ (NSPrintOperation *) EPSOperationWithView: (NSView *) view
+                                     toPath: (nonnull NSString *) path
+                                  printInfo: (nonnull NSPrintInfo *) printInfo;
++ (nonnull NSPrintOperation *) EPSOperationWithView: (nonnull NSView *) view
                                  insideRect: (NSRect) rect
-                                     toData: (NSMutableData *) data;
-+ (NSPrintOperation *) EPSOperationWithView: (NSView *) view
+                                     toData: (nullable NSMutableData *) data;
++ (nonnull NSPrintOperation *) EPSOperationWithView: (nonnull NSView *) view
                                  insideRect: (NSRect) rect
-                                     toData: (NSMutableData *) data
-                                  printInfo: (NSPrintInfo *) printInfo;
+                                     toData: (nonnull NSMutableData *) data
+                                  printInfo: (nonnull NSPrintInfo *) printInfo;
 
 @property (readonly, getter=isCopyingOperation) BOOL copyingOperation;
 
 - (void) setAccessoryView: (NSView *) view;
 
-- (NSView *) view;
-- (NSPrintInfo *) printInfo;
-- (NSPrintPanel *) printPanel;
-- (BOOL) showsPrintPanel;
-- (void) setShowsPrintPanel: (BOOL) flag;
+@property (nonatomic, readonly, retain, nullable) NSView *view;
+@property (nonatomic, readonly, retain, nonnull) NSPrintInfo *printInfo;
+@property (nonatomic, readonly, retain, nonnull) NSPrintPanel *printPanel;
+@property (nonatomic) BOOL showsPrintPanel;
 
-- (BOOL) showsProgressPanel;
-- (void) setShowsProgressPanel: (BOOL) flag;
+@property (nonatomic) BOOL showsProgressPanel;
 
-- (int) currentPage;
+@property (nonatomic, readonly) int currentPage;
 
-- (NSGraphicsContext *) createContext;
+- (nullable NSGraphicsContext *) createContext;
 - (void) destroyContext;
-- (NSGraphicsContext *) context;
+@property (nonatomic, readonly, retain, nullable) NSGraphicsContext *context;
 
 - (BOOL) runOperation;
 
@@ -135,8 +133,7 @@ typedef NS_ENUM(NSInteger, NSPrintRenderingQuality) {
 
 @interface NSPrintOperation (NSJobTitle)
 // Title of the print job (stored; the printing backend doesn't use it).
-- (NSString *) jobTitle;
-- (void) setJobTitle: (NSString *) title;
+@property (nonatomic, copy, nullable) NSString *jobTitle;
 @end
 
 @class NSWindow;
@@ -147,8 +144,8 @@ typedef NS_ENUM(NSInteger, NSPrintRenderingQuality) {
 - (BOOL) showPanels;
 // Runs the operation modally (not as a sheet), then sends didRunSelector
 // (printOperationDidRun:success:contextInfo:) to the delegate.
-- (void) runOperationModalForWindow: (NSWindow *) docWindow
-                           delegate: (id) delegate
-                     didRunSelector: (SEL) didRunSelector
+- (void) runOperationModalForWindow: (nonnull NSWindow *) docWindow
+                           delegate: (nullable id) delegate
+                     didRunSelector: (nullable SEL) didRunSelector
                         contextInfo: (void *) contextInfo;
 @end

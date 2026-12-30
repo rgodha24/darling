@@ -47,12 +47,12 @@ typedef NS_ENUM(NSInteger, NSTableViewRowActionStyle) {
 
 #if __BLOCKS__
 + (instancetype)rowActionWithStyle:(NSTableViewRowActionStyle)style
-                             title:(nullable NSString *)title
-                           handler:(void (^ _Nullable)(NSTableViewRowAction *action, NSInteger row))handler;
+                             title:(NSString *)title
+                           handler:(void (^)(NSTableViewRowAction *action, NSInteger row))handler;
 #endif
 
 @property (readonly) NSTableViewRowActionStyle style;
-@property (nullable, copy) NSString *title;
+@property (copy) NSString *title;
 @property (copy, null_resettable) NSColor *backgroundColor;
 @property (strong, nullable) NSImage *image;
 

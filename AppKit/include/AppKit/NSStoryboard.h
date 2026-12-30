@@ -37,13 +37,13 @@ NS_ASSUME_NONNULL_BEGIN
     NS_EXTRA_IVARS_END(NSStoryboard)
 }
 
-@property(class, readonly, strong) NSStoryboard *mainStoryboard;
+@property (class, readonly, strong, nullable) NSStoryboard *mainStoryboard;
 
 + (instancetype) storyboardWithName: (NSStoryboardName) name
                              bundle: (nullable NSBundle *) storyboardBundleOrNil;
 
 - (nullable id) instantiateInitialController;
-- (nullable id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier;
+- (id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier;
 // A nil creator is the plain method. A creator raises NSInvalidArgumentException: the nib decoder here has no hook
 // that hands a scene's coder to a block.
 #if __BLOCKS__

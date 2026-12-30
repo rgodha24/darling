@@ -58,34 +58,34 @@ typedef NS_OPTIONS(NSUInteger, NSCursorFrameResizeDirections) {
     NS_EXTRA_IVARS_END(NSCursor)
 }
 
-@property(class, readonly, retain, nonnull) NSCursor *currentCursor;
+@property (class, readonly, retain) NSCursor *currentCursor;
 @property(nullable, class, readonly, retain) NSCursor *currentSystemCursor;
 
-@property(class, readonly, retain, nonnull) NSCursor *arrowCursor;
-@property(class, readonly, retain, nonnull) NSCursor *closedHandCursor;
-@property(class, readonly, retain, nonnull) NSCursor *contextualMenuCursor;
-@property(class, readonly, retain, nonnull) NSCursor *crosshairCursor;
-@property(class, readonly, retain, nonnull) NSCursor *disappearingItemCursor;
-@property(class, readonly, retain, nonnull) NSCursor *IBeamCursor;
-@property(class, readonly, retain, nonnull) NSCursor *IBeamCursorForVerticalLayout;
-@property(class, readonly, retain, nonnull) NSCursor *zoomInCursor;
-@property(class, readonly, retain, nonnull) NSCursor *zoomOutCursor;
-@property(class, readonly, retain, nonnull) NSCursor *openHandCursor;
-@property(class, readonly, retain, nonnull) NSCursor *pointingHandCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeDownCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeLeftCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeLeftRightCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeRightCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeUpCursor;
-@property(class, readonly, retain, nonnull) NSCursor *resizeUpDownCursor;
+@property (class, readonly, retain) NSCursor *arrowCursor;
+@property (class, readonly, retain) NSCursor *closedHandCursor;
+@property (class, readonly, retain) NSCursor *contextualMenuCursor;
+@property (class, readonly, retain) NSCursor *crosshairCursor;
+@property (class, readonly, retain) NSCursor *disappearingItemCursor;
+@property (class, readonly, retain) NSCursor *IBeamCursor;
+@property (class, readonly, retain) NSCursor *IBeamCursorForVerticalLayout;
+@property (class, readonly, retain) NSCursor *zoomInCursor;
+@property (class, readonly, retain) NSCursor *zoomOutCursor;
+@property (class, readonly, retain) NSCursor *openHandCursor;
+@property (class, readonly, retain) NSCursor *pointingHandCursor;
+@property (class, readonly, retain) NSCursor *resizeDownCursor;
+@property (class, readonly, retain) NSCursor *resizeLeftCursor;
+@property (class, readonly, retain) NSCursor *resizeLeftRightCursor;
+@property (class, readonly, retain) NSCursor *resizeRightCursor;
+@property (class, readonly, retain) NSCursor *resizeUpCursor;
+@property (class, readonly, retain) NSCursor *resizeUpDownCursor;
 
 // The cursor for resizing a frame from an edge or corner; directions must not be empty.
 + (NSCursor *) frameResizeCursorFromPosition: (NSCursorFrameResizePosition) position
                                  inDirections: (NSCursorFrameResizeDirections) directions;
 
-@property(class, readonly, retain, nonnull) NSCursor *dragCopyCursor;
-@property(class, readonly, retain, nonnull) NSCursor *dragLinkCursor;
-@property(class, readonly, retain, nonnull) NSCursor *operationNotAllowedCursor;
+@property (class, readonly, retain) NSCursor *dragCopyCursor;
+@property (class, readonly, retain) NSCursor *dragLinkCursor;
+@property (class, readonly, retain) NSCursor *operationNotAllowedCursor;
 
 + (void) hide;
 + (void) unhide;
@@ -96,10 +96,10 @@ typedef NS_OPTIONS(NSUInteger, NSCursorFrameResizeDirections) {
         foregroundColorHint: (nullable NSColor *) foregroundHint
         backgroundColorHint: (nullable NSColor *) backgroundHint
                     hotSpot: (NSPoint) hotSpot;
-- (instancetype) initWithImage: (null_unspecified NSImage *) image hotSpot: (NSPoint) hotSpot;
+- (instancetype) initWithImage: (NSImage *) image hotSpot: (NSPoint) hotSpot;
 
-- (null_unspecified NSImage *) image;
-- (NSPoint) hotSpot;
+@property (nonatomic, readonly, retain) NSImage *image;
+@property (nonatomic, readonly) NSPoint hotSpot;
 
 @property (readonly, getter=isSetOnMouseEntered) BOOL setOnMouseEntered;
 @property (readonly, getter=isSetOnMouseExited) BOOL setOnMouseExited;

@@ -52,23 +52,15 @@ enum {
 
 - initWithLevelIndicatorStyle: (NSLevelIndicatorStyle) style;
 
-- (NSLevelIndicatorStyle) levelIndicatorStyle;
-- (double) minValue;
-- (double) maxValue;
-- (double) warningValue;
-- (double) criticalValue;
-- (NSInteger) numberOfTickMarks;
-- (NSInteger) numberOfMajorTickMarks;
-- (NSTickMarkPosition) tickMarkPosition;
+@property (nonatomic) NSLevelIndicatorStyle levelIndicatorStyle;
+@property (nonatomic) double minValue;
+@property (nonatomic) double maxValue;
+@property (nonatomic) double warningValue;
+@property (nonatomic) double criticalValue;
+@property (nonatomic) NSInteger numberOfTickMarks;
+@property (nonatomic) NSInteger numberOfMajorTickMarks;
+@property (nonatomic) NSTickMarkPosition tickMarkPosition;
 
-- (void) setLevelIndicatorStyle: (NSLevelIndicatorStyle) style;
-- (void) setMinValue: (double) value;
-- (void) setMaxValue: (double) value;
-- (void) setWarningValue: (double) value;
-- (void) setCriticalValue: (double) value;
-- (void) setNumberOfTickMarks: (NSInteger) count;
-- (void) setNumberOfMajorTickMarks: (NSInteger) count;
-- (void) setTickMarkPosition: (NSTickMarkPosition) position;
 - (void) setImage: (NSImage *) image;
 
 @property(nullable, strong) NSImage *ratingImage;

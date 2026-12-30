@@ -43,12 +43,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
         startingColumn: (NSInteger) startingColumn
             columnSpan: (NSInteger) columnSpan;
 
-- (NSTextTable *) table;
+@property (nonatomic, readonly, retain, nonnull) NSTextTable *table;
 
-- (NSInteger) startingRow;
-- (NSInteger) rowSpan;
+@property (nonatomic, readonly) NSInteger startingRow;
+@property (nonatomic, readonly) NSInteger rowSpan;
 
-- (NSInteger) startingColumn;
-- (NSInteger) columnSpan;
+@property (nonatomic, readonly) NSInteger startingColumn;
+@property (nonatomic, readonly) NSInteger columnSpan;
 
 @end

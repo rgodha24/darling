@@ -24,8 +24,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 @class NSAccessibilityCustomAction;
 
 #if __BLOCKS__
-typedef BOOL (^NSAccessibilityCustomActionHandler)(
-        NSAccessibilityCustomAction *action);
+typedef BOOL (^NSAccessibilityCustomActionHandler)(void);
 #endif /* __BLOCKS__ */
 
 // An application-defined action of an accessibility element. AppKit only
@@ -44,19 +43,19 @@ APPKIT_EXPORT
 }
 
 #if __BLOCKS__
-- (instancetype) initWithName: (NSString *) name
+- (nonnull instancetype) initWithName: (nonnull NSString *) name
                       handler: (NSAccessibilityCustomActionHandler) handler;
 #endif /* __BLOCKS__ */
-- (instancetype) initWithName: (NSString *) name
-                       target: (id) target
-                     selector: (SEL) selector;
+- (nonnull instancetype) initWithName: (nonnull NSString *) name
+                       target: (nonnull id) target
+                     selector: (nonnull SEL) selector;
 
-@property(copy) NSString *name;
+@property (copy, nonnull) NSString *name;
 #if __BLOCKS__
 @property(copy) NSAccessibilityCustomActionHandler handler;
 #endif /* __BLOCKS__ */
 // Not retained, like a weak reference.
-@property(assign) id target;
-@property SEL selector;
+@property (assign, nullable) id target;
+@property (nullable) SEL selector;
 
 @end

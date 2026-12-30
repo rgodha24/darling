@@ -24,10 +24,10 @@
     id _client;
 }
 
-- (instancetype)initWithClient:(id)client;
+- (nonnull instancetype)initWithClient:(nonnull id)client;
 - (void)invalidate;   // a no-op: nothing is checked here
 // Not retained: it dangles if the controller outlives its text view (the text view owns it).
-@property(readonly, assign) id client;
+@property (readonly, assign, nonnull) id client;
 
 @end
 

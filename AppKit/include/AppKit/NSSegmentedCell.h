@@ -34,32 +34,31 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NS_LEGACY_IVAR_PAD(_NSSegmentedCellReserved, 4)
 }
 
-- (NSInteger) segmentCount;
+@property (nonatomic) NSInteger segmentCount;
 @property(nonatomic) NSSegmentStyle segmentStyle;
 @property(nonatomic) NSSegmentSwitchTracking trackingMode;
 
 - (NSInteger) tagForSegment: (NSInteger) segment;
-- (NSImage *) imageForSegment: (NSInteger) segment;
+- (nullable NSImage *) imageForSegment: (NSInteger) segment;
 - (NSTextAlignment) alignmentForSegment: (NSInteger) segment;
 - (BOOL) showsMenuIndicatorForSegment: (NSInteger) segment;
 - (BOOL) isEnabledForSegment: (NSInteger) segment;
-- (NSString *) labelForSegment: (NSInteger) segment;
-- (NSMenu *) menuForSegment: (NSInteger) segment;
-- (NSString *) toolTipForSegment: (NSInteger) segment;
+- (nullable NSString *) labelForSegment: (NSInteger) segment;
+- (nullable NSMenu *) menuForSegment: (NSInteger) segment;
+- (nullable NSString *) toolTipForSegment: (NSInteger) segment;
 - (CGFloat) widthForSegment: (NSInteger) segment;
 - (NSImageScaling) imageScalingForSegment: (NSInteger) segment;
 
 @property(nonatomic) NSInteger selectedSegment;
 - (BOOL) isSelectedForSegment: (NSInteger) segment;
 
-- (void) setSegmentCount: (NSInteger) count;
 
 - (void) setTag: (NSInteger) tag forSegment: (NSInteger) segment;
-- (void) setImage: (NSImage *) image forSegment: (NSInteger) segment;
+- (void) setImage: (nullable NSImage *) image forSegment: (NSInteger) segment;
 - (void) setEnabled: (BOOL) enabled forSegment: (NSInteger) segment;
-- (void) setLabel: (NSString *) label forSegment: (NSInteger) segment;
-- (void) setMenu: (NSMenu *) menu forSegment: (NSInteger) segment;
-- (void) setToolTip: (NSString *) string forSegment: (NSInteger) segment;
+- (void) setLabel: (nonnull NSString *) label forSegment: (NSInteger) segment;
+- (void) setMenu: (nullable NSMenu *) menu forSegment: (NSInteger) segment;
+- (void) setToolTip: (nullable NSString *) string forSegment: (NSInteger) segment;
 - (void) setWidth: (CGFloat) width forSegment: (NSInteger) segment;
 - (void) setImageScaling: (NSImageScaling) value
               forSegment: (NSInteger) segment;
@@ -75,6 +74,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - (void) drawSegment: (NSInteger) segment
              inFrame: (NSRect) frame
-            withView: (NSView *) view;
+            withView: (nonnull NSView *) view;
 
 @end

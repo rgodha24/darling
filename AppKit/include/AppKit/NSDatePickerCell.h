@@ -88,47 +88,34 @@ enum {
 
 - delegate;
 
-- (NSDatePickerElementFlags) datePickerElements;
-- (NSDatePickerMode) datePickerMode;
-- (NSDatePickerStyle) datePickerStyle;
+@property (nonatomic) NSDatePickerElementFlags datePickerElements;
+@property (nonatomic) NSDatePickerMode datePickerMode;
+@property (nonatomic) NSDatePickerStyle datePickerStyle;
 
-- (NSCalendar *) calendar;
-- (NSLocale *) locale;
-- (NSDate *) minDate;
-- (NSDate *) maxDate;
+@property (nonatomic, retain, nullable) NSCalendar *calendar;
+@property (nonatomic, retain, nullable) NSLocale *locale;
+@property (nonatomic, copy, nullable) NSDate *minDate;
+@property (nonatomic, copy, nullable) NSDate *maxDate;
 
-- (NSDate *) dateValue;
-- (NSTimeInterval) timeInterval;
-- (NSTimeZone *) timeZone;
+@property (nonatomic, copy, nonnull) NSDate *dateValue;
+@property (nonatomic) NSTimeInterval timeInterval;
+@property (nonatomic, retain, nullable) NSTimeZone *timeZone;
 
-- (BOOL) drawsBackground;
-- (NSColor *) backgroundColor;
-- (NSColor *) textColor;
+@property (nonatomic) BOOL drawsBackground;
+@property (nonatomic, retain, nonnull) NSColor *backgroundColor;
+@property (nonatomic, retain, nonnull) NSColor *textColor;
 
 - (void) setDelegate: delegate;
 
-- (void) setDatePickerElements: (NSDatePickerElementFlags) elements;
-- (void) setDatePickerMode: (NSDatePickerMode) mode;
-- (void) setDatePickerStyle: (NSDatePickerStyle) style;
 
-- (void) setCalendar: (NSCalendar *) calendar;
-- (void) setLocale: (NSLocale *) locale;
-- (void) setMinDate: (NSDate *) date;
-- (void) setMaxDate: (NSDate *) date;
 
-- (void) setDateValue: (NSDate *) date;
-- (void) setTimeInterval: (NSTimeInterval) interval;
-- (void) setTimeZone: (NSTimeZone *) timeZone;
 
-- (void) setDrawsBackground: (BOOL) flag;
-- (void) setBackgroundColor: (NSColor *) color;
-- (void) setTextColor: (NSColor *) color;
 
 @end
 
 @protocol NSDatePickerCellDelegate <NSObject>
 @optional
-- (void) datePickerCell: (NSDatePickerCell *) datePickerCell
+- (void) datePickerCell: (nonnull NSDatePickerCell *) datePickerCell
         validateProposedDateValue: (NSDate **) dateValue
                      timeInterval: (NSTimeInterval *) timeInterval;
 @end

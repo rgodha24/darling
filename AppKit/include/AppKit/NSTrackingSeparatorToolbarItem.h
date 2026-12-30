@@ -27,11 +27,11 @@ API_AVAILABLE(macos(11.0))
     NSInteger _dividerIndex;
 }
 
-+ (instancetype) trackingSeparatorToolbarItemWithIdentifier: (NSToolbarItemIdentifier) identifier
-                                                  splitView: (NSSplitView *) splitView
++ (nonnull instancetype) trackingSeparatorToolbarItemWithIdentifier: (nonnull NSToolbarItemIdentifier) identifier
+                                                  splitView: (nonnull NSSplitView *) splitView
                                                dividerIndex: (NSInteger) dividerIndex;
 
-@property(retain) NSSplitView *splitView;
+@property (retain, nonnull) NSSplitView *splitView;
 @property NSInteger dividerIndex;
 
 @end

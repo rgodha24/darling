@@ -22,6 +22,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSDictionary.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSSet.h>
+
 @class NSDictionary, NSAffineTransform, NSArray, NSSet, NSFontDescriptor;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -161,12 +164,12 @@ typedef NSString *NSFontTextStyleOptionKey NS_TYPED_ENUM;
 + (nonnull NSFontDescriptor *) preferredFontDescriptorForTextStyle: (nonnull NSFontTextStyle) style
                                                            options: (nonnull NSDictionary<NSFontTextStyleOptionKey, id> *) options;
 
-@property (readonly, copy) NSDictionary *fontAttributes;
+@property (readonly, copy) NSDictionary<NSFontDescriptorAttributeName, id> *fontAttributes;
 
 - (nullable id) objectForKey: (NSFontDescriptorAttributeName) attributeKey;
 
 @property (readonly) CGFloat pointSize;
-@property (readonly, copy) NSAffineTransform *matrix;
+@property (readonly, copy, nullable) NSAffineTransform *matrix;
 @property (readonly) NSFontSymbolicTraits symbolicTraits;
 
 - (NSFontDescriptor *) fontDescriptorByAddingAttributes:
@@ -180,8 +183,8 @@ typedef NSString *NSFontTextStyleOptionKey NS_TYPED_ENUM;
 - (nullable NSFontDescriptor *) fontDescriptorWithDesign:
         (NSFontDescriptorSystemDesign) design;
 
-- (NSArray *) matchingFontDescriptorsWithMandatoryKeys: (NSSet *) keys;
-- (NSFontDescriptor *) matchingFontDescriptorWithMandatoryKeys: (NSSet *) keys;
+- (NSArray<NSFontDescriptor *> *) matchingFontDescriptorsWithMandatoryKeys: (nullable NSSet<NSFontDescriptorAttributeName> *) keys;
+- (nullable NSFontDescriptor *) matchingFontDescriptorWithMandatoryKeys: (nullable NSSet<NSFontDescriptorAttributeName> *) keys;
 
 @end
 

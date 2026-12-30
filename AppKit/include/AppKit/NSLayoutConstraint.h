@@ -23,6 +23,8 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/NSObject.h>
 #import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+
 @class NSDictionary;
 #import <Foundation/NSString.h>
 
@@ -123,8 +125,8 @@ typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions) {
 + (void) activateConstraints: (NSArray<NSLayoutConstraint *> *) constraints;
 + (void) deactivateConstraints: (NSArray<NSLayoutConstraint *> *) constraints;
 
-@property(readonly, assign) id firstItem;
-@property(readonly, assign) id secondItem;
+@property (readonly, assign, nullable) id firstItem;
+@property (readonly, assign, nullable) id secondItem;
 @property(readonly, copy) NSLayoutAnchor *firstAnchor;
 @property(readonly, copy, nullable) NSLayoutAnchor *secondAnchor;
 @property(readonly) NSLayoutAttribute firstAttribute;
@@ -133,7 +135,7 @@ typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions) {
 @property(readonly) CGFloat multiplier;
 @property CGFloat constant;
 @property NSLayoutPriority priority;
-@property(copy) NSString *identifier;
+@property (copy, nullable) NSString *identifier;
 // Setting it to YES installs the constraint on the closest common ancestor of
 // its items (raising NSInvalidArgumentException when they share none); NO
 // removes it from the view that holds it.
@@ -147,8 +149,8 @@ typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions) {
 // malformed format or an unknown view or metric name.
 + (NSArray<NSLayoutConstraint *> *) constraintsWithVisualFormat: (NSString *) format
                                   options: (NSLayoutFormatOptions) options
-                                  metrics: (NSDictionary *) metrics
-                                    views: (NSDictionary *) views;
+                                  metrics: (nullable NSDictionary<NSString *, id> *) metrics
+                                    views: (NSDictionary<NSString *, id> *) views;
 @end
 
 // Builds the dictionary of names to values that visual format strings refer to:
