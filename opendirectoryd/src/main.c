@@ -93,6 +93,32 @@ static void membership_reply_with_identifier(xpc_object_t incoming_message, cons
 	xpc_release(reply);
 };
 
+// The names of the user or the group a UUID or a numeric id stands for. NULL if there is no record.
+static const char* name_of_id(id_t id, int rec_type) {
+	if (rec_type == MBR_REC_TYPE_USER) {
+		struct passwd* pw = getpwuid(id);
+		return pw ? pw->pw_name : NULL;
+	}
+	struct group* gr = getgrgid(id);
+	return gr ? gr->gr_name : NULL;
+}
+
+// The id a compatibility UUID carries; false for any other UUID.
+static bool id_of_uuid(const uuid_t uu, id_t* id, int* rec_type) {
+	uint32_t be_id;
+
+	if (memcmp(uu, _user_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
+		*rec_type = MBR_REC_TYPE_USER;
+	} else if (memcmp(uu, _group_compat_prefix, COMPAT_PREFIX_LEN) == 0 || memcmp(uu, _unknown_gid_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
+		*rec_type = MBR_REC_TYPE_GROUP;
+	} else {
+		return false;
+	}
+	memcpy(&be_id, &uu[COMPAT_PREFIX_LEN], sizeof(be_id));
+	*id = ntohl(be_id);
+	return true;
+}
+
 static void rpc_mbr_identifier_translate(xpc_object_t message) {
 	int target_type = xpc_dictionary_get_int64(message, "requesting");
 	int id_type = xpc_dictionary_get_int64(message, "type");
@@ -151,7 +177,6 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 		}
 	} else if (id_type == ID_TYPE_UUID && (target_type == ID_TYPE_UID_OR_GID || target_type == ID_TYPE_UID || target_type == ID_TYPE_GID)) {
 		uuid_t uu;
-		uint32_t be_id;
 		id_t id;
 		int rec_type;
 
@@ -160,14 +185,8 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 			return;
 		}
 		memcpy(uu, identifier, sizeof(uu));
-		memcpy(&be_id, &uu[COMPAT_PREFIX_LEN], sizeof(be_id));
-		id = ntohl(be_id);
 
-		if (memcmp(uu, _user_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
-			rec_type = MBR_REC_TYPE_USER;
-		} else if (memcmp(uu, _group_compat_prefix, COMPAT_PREFIX_LEN) == 0 || memcmp(uu, _unknown_gid_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
-			rec_type = MBR_REC_TYPE_GROUP;
-		} else {
+		if (!id_of_uuid(uu, &id, &rec_type)) {
 			membership_reply_with_error(message, ENOENT);
 			return;
 		}
@@ -178,6 +197,37 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 		}
 
 		membership_reply_with_identifier(message, &id, sizeof(id), rec_type);
+	} else if ((id_type == ID_TYPE_UUID || id_type == ID_TYPE_UID || id_type == ID_TYPE_GID) &&
+			(target_type == ID_TYPE_NAME || target_type == ID_TYPE_USERNAME || target_type == ID_TYPE_GROUPNAME)) {
+		id_t id;
+		int rec_type = (id_type == ID_TYPE_UID) ? MBR_REC_TYPE_USER : MBR_REC_TYPE_GROUP;
+
+		if (identifier_size != ((id_type == ID_TYPE_UUID) ? sizeof(uuid_t) : sizeof(id))) {
+			membership_reply_with_error(message, EINVAL);
+			return;
+		}
+		if (id_type != ID_TYPE_UUID) {
+			memcpy(&id, identifier, sizeof(id));
+		} else {
+			uuid_t uu;
+			memcpy(uu, identifier, sizeof(uu));
+			if (!id_of_uuid(uu, &id, &rec_type)) {
+				membership_reply_with_error(message, ENOENT);
+				return;
+			}
+		}
+
+		const char* name = NULL;
+		if (!(target_type == ID_TYPE_USERNAME && rec_type != MBR_REC_TYPE_USER) &&
+				!(target_type == ID_TYPE_GROUPNAME && rec_type != MBR_REC_TYPE_GROUP)) {
+			name = name_of_id(id, rec_type);
+		}
+		if (name == NULL) {
+			membership_reply_with_error(message, ENOENT);
+			return;
+		}
+
+		membership_reply_with_identifier(message, name, strlen(name) + 1, rec_type);
 	} else {
 		membership_reply_with_error(message, ENOSYS);
 	}
