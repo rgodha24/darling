@@ -5,6 +5,7 @@
  * A walk from address 0 meets every region once and ends with EINVAL.
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <libproc.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
@@ -71,6 +72,29 @@ int main(void) {
 	while (*(volatile char *)shared != 2)
 		usleep(1000);
 	check(child, memory, shared);
+
+	// A private file mapping is private to the process whether the touched page is still the file page or a COW copy.
+	char filepath[64];
+	snprintf(filepath, sizeof(filepath), "/tmp/proc-regioninfo.%d", getpid());
+	int file = open(filepath, O_CREAT | O_TRUNC | O_RDWR, 0600);
+	CHECK(file >= 0 && ftruncate(file, page) == 0, "private file: %s", strerror(errno));
+	char *filemap = mmap(NULL, page, PROT_READ, MAP_PRIVATE, file, 0);
+	CHECK(filemap != MAP_FAILED, "private file map: %s", strerror(errno));
+	volatile char first = filemap[0];
+	(void)first;
+	struct proc_regioninfo fileinfo;
+	int file_ret = proc_pidinfo(getpid(), PROC_PIDREGIONINFO, (uint64_t)filemap, &fileinfo, sizeof(fileinfo));
+	CHECK(file_ret == sizeof(fileinfo) && fileinfo.pri_address == (uint64_t)filemap && fileinfo.pri_size == page, "file region: %d, %#llx + %#llx", file_ret, fileinfo.pri_address, fileinfo.pri_size);
+	CHECK(fileinfo.pri_pages_resident == 1 && fileinfo.pri_private_pages_resident == 1 && fileinfo.pri_shared_pages_resident == 0,
+		"file read-only: %u resident, %u private, %u shared", fileinfo.pri_pages_resident, fileinfo.pri_private_pages_resident, fileinfo.pri_shared_pages_resident);
+	mprotect(filemap, page, PROT_READ | PROT_WRITE);
+	filemap[0] = 2;
+	file_ret = proc_pidinfo(getpid(), PROC_PIDREGIONINFO, (uint64_t)filemap, &fileinfo, sizeof(fileinfo));
+	CHECK(file_ret == sizeof(fileinfo) && fileinfo.pri_pages_resident == 1 && fileinfo.pri_private_pages_resident == 1 && fileinfo.pri_shared_pages_resident == 0,
+		"file written: %u resident, %u private, %u shared", fileinfo.pri_pages_resident, fileinfo.pri_private_pages_resident, fileinfo.pri_shared_pages_resident);
+	munmap(filemap, page);
+	close(file);
+	unlink(filepath);
 
 	mach_vm_address_t address = (mach_vm_address_t)memory + page;
 	mach_vm_size_t size = 0;
