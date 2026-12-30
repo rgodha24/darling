@@ -826,8 +826,16 @@ if (WITH_FEXCORE)
 	endforeach()
 
 	# FEX's headers are compiled with FMT_SHARED, and FEXCore uses xxhash. The shim compiles
-	# against FEX's bundled fmt headers but links the system libfmt; a version mismatch
-	# between the two is not detected here.
+	# against FEX's bundled fmt headers, so link the fmt from the FEX build (recorded as
+	# fmt_DIR in its CMakeCache.txt) before a system libfmt that may be another version.
+	if (NOT FEXCORE_FMT_LIBRARY)
+		file(STRINGS "${FEXCORE_BUILD_DIR}/CMakeCache.txt" _fex_fmt_dir REGEX "^fmt_DIR:.*=")
+		if (_fex_fmt_dir)
+			string(REGEX REPLACE "^fmt_DIR:[^=]*=" "" _fex_fmt_dir "${_fex_fmt_dir}")
+			get_filename_component(_fex_fmt_libdir "${_fex_fmt_dir}/../.." ABSOLUTE)
+			find_library(FEXCORE_FMT_LIBRARY fmt PATHS "${_fex_fmt_libdir}" NO_DEFAULT_PATH)
+		endif()
+	endif()
 	find_library(FEXCORE_FMT_LIBRARY fmt)
 	find_library(FEXCORE_XXHASH_LIBRARY xxhash)
 	if (NOT FEXCORE_FMT_LIBRARY OR NOT FEXCORE_XXHASH_LIBRARY)
@@ -910,6 +918,12 @@ if (WITH_FEXCORE)
 	target_compile_options(mldr_fex_sigframe_layout_test PRIVATE -std=gnu++20)
 	add_test(NAME mldr_fex_sigframe_layout COMMAND mldr_fex_sigframe_layout_test)
 
+	target_link_options(darling-fexcore PRIVATE "-Wl,-rpath,\$ORIGIN")
+	string(FIND "${FEXCORE_FMT_LIBRARY}" "${FEXCORE_BUILD_DIR}" _fex_fmt_in_build)
+	if (NOT _fex_fmt_in_build EQUAL -1)
+		file(GLOB _fexcore_fmt_runtime "${FEXCORE_FMT_LIBRARY}.*")
+		install(FILES ${_fexcore_fmt_runtime} DESTINATION libexec/darling/lib)
+	endif()
 	install(TARGETS darling-fexcore DESTINATION libexec/darling/lib)
 	install(FILES ${CMAKE_SOURCE_DIR}/THIRD-PARTY-NOTICES.md
 		DESTINATION libexec/darling/usr/share/licenses/darling-fexcore)
