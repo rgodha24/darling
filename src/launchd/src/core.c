@@ -10199,6 +10199,15 @@ job_mig_switch_to_session(job_t j, mach_port_t requestor_port, name_t session_na
 
 	job_log(j, LOG_DEBUG, "Job wants to move to %s session.", session_name);
 
+	jobmgr_t target_jm = jobmgr_find_by_name(root_jobmgr, session_name);
+	if (target_jm == j->mgr) {
+		job_log(j, LOG_DEBUG, "Job is already in its desired session (%s).", session_name);
+		(void)job_assumes_zero(j, launchd_mport_deallocate(asport));
+		(void)job_assumes_zero(j, launchd_mport_deallocate(requestor_port));
+		*new_bsport = target_jm->jm_port;
+		return BOOTSTRAP_SUCCESS;
+	}
+
 	if (!job_assumes(j, pid1_magic == false)) {
 		job_log(j, LOG_WARNING, "Switching sessions is not allowed in the system Mach bootstrap.");
 		return BOOTSTRAP_NOT_PRIVILEGED;
@@ -10207,15 +10216,6 @@ job_mig_switch_to_session(job_t j, mach_port_t requestor_port, name_t session_na
 	if (!j->anonymous) {
 		job_log(j, LOG_NOTICE, "Non-anonymous job tried to switch sessions. Please use LimitLoadToSessionType instead.");
 		return BOOTSTRAP_NOT_PRIVILEGED;
-	}
-
-	jobmgr_t target_jm = jobmgr_find_by_name(root_jobmgr, session_name);
-	if (target_jm == j->mgr) {
-		job_log(j, LOG_DEBUG, "Job is already in its desired session (%s).", session_name);
-		(void)job_assumes_zero(j, launchd_mport_deallocate(asport));
-		(void)job_assumes_zero(j, launchd_mport_deallocate(requestor_port));
-		*new_bsport = target_jm->jm_port;
-		return BOOTSTRAP_SUCCESS;
 	}
 
 	if (!target_jm) {
