@@ -22,6 +22,9 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+CF_ASSUME_NONNULL_BEGIN
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -47,12 +50,15 @@ static const UInt32 kAXValueAXErrorType = kAXValueTypeAXError;
 typedef const struct CF_BRIDGED_TYPE(id) __AXValue *AXValueRef;
 
 CFTypeID AXValueGetTypeID(void);
-AXValueRef AXValueCreate(AXValueType theType, const void *valuePtr);
+AXValueRef _Nullable AXValueCreate(AXValueType theType, const void *valuePtr);
 AXValueType AXValueGetType(AXValueRef value);
 Boolean AXValueGetValue(AXValueRef value, AXValueType theType, void *valuePtr);
 
 #ifdef __cplusplus
 }
 #endif
+
+CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif

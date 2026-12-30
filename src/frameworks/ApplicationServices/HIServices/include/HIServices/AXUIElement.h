@@ -25,6 +25,9 @@
 #include <AvailabilityMacros.h>
 #include <sys/types.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+CF_ASSUME_NONNULL_BEGIN
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -36,9 +39,9 @@ typedef const struct CF_BRIDGED_TYPE(id) __AXUIElement *AXUIElementRef;
 typedef struct CF_BRIDGED_MUTABLE_TYPE(id) __AXObserver *AXObserverRef;
 
 typedef void (*AXObserverCallback)(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
-	void *refcon);
+	void * _Nullable refcon);
 typedef void (*AXObserverCallbackWithInfo)(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
-	CFDictionaryRef info, void *refcon);
+	CFDictionaryRef info, void * _Nullable refcon);
 
 typedef CF_OPTIONS(UInt32, AXCopyMultipleAttributeOptions) {
 	kAXCopyMultipleAttributeOptionStopOnError = 0x1,
@@ -50,40 +53,43 @@ AXUIElementRef AXUIElementCreateSystemWide(void);
 AXError AXUIElementGetPid(AXUIElementRef element, pid_t *pid);
 AXError AXUIElementSetMessagingTimeout(AXUIElementRef element, float timeoutInSeconds);
 
-AXError AXUIElementCopyAttributeNames(AXUIElementRef element, CFArrayRef *names);
-AXError AXUIElementCopyAttributeValue(AXUIElementRef element, CFStringRef attribute, CFTypeRef *value);
+AXError AXUIElementCopyAttributeNames(AXUIElementRef element, CFArrayRef _Nullable *names);
+AXError AXUIElementCopyAttributeValue(AXUIElementRef element, CFStringRef attribute, CFTypeRef _Nullable *value);
 AXError AXUIElementGetAttributeValueCount(AXUIElementRef element, CFStringRef attribute, CFIndex *count);
 AXError AXUIElementCopyAttributeValues(AXUIElementRef element, CFStringRef attribute, CFIndex index,
-	CFIndex maxValues, CFArrayRef *values);
+	CFIndex maxValues, CFArrayRef _Nullable *values);
 AXError AXUIElementCopyMultipleAttributeValues(AXUIElementRef element, CFArrayRef attributes,
-	AXCopyMultipleAttributeOptions options, CFArrayRef *values);
+	AXCopyMultipleAttributeOptions options, CFArrayRef _Nullable *values);
 AXError AXUIElementIsAttributeSettable(AXUIElementRef element, CFStringRef attribute, Boolean *settable);
 AXError AXUIElementSetAttributeValue(AXUIElementRef element, CFStringRef attribute, CFTypeRef value);
-AXError AXUIElementCopyParameterizedAttributeNames(AXUIElementRef element, CFArrayRef *names);
+AXError AXUIElementCopyParameterizedAttributeNames(AXUIElementRef element, CFArrayRef _Nullable *names);
 AXError AXUIElementCopyParameterizedAttributeValue(AXUIElementRef element, CFStringRef parameterizedAttribute,
-	CFTypeRef parameter, CFTypeRef *result);
-AXError AXUIElementCopyActionNames(AXUIElementRef element, CFArrayRef *names);
-AXError AXUIElementCopyActionDescription(AXUIElementRef element, CFStringRef action, CFStringRef *description);
+	CFTypeRef parameter, CFTypeRef _Nullable *result);
+AXError AXUIElementCopyActionNames(AXUIElementRef element, CFArrayRef _Nullable *names);
+AXError AXUIElementCopyActionDescription(AXUIElementRef element, CFStringRef action, CFStringRef _Nullable *description);
 AXError AXUIElementPerformAction(AXUIElementRef element, CFStringRef action);
-AXError AXUIElementCopyElementAtPosition(AXUIElementRef application, float x, float y, AXUIElementRef *element);
+AXError AXUIElementCopyElementAtPosition(AXUIElementRef application, float x, float y, AXUIElementRef _Nullable *element);
 
 // Observing other applications is not implemented: creation fails with kAXErrorAPIDisabled, the error a Mac without the accessibility permission gives, and the rest fails without an observer.
-AXError AXObserverCreate(pid_t application, AXObserverCallback callback, AXObserverRef *outObserver);
+AXError AXObserverCreate(pid_t application, AXObserverCallback callback, AXObserverRef _Nullable *outObserver);
 AXError AXObserverCreateWithInfoCallback(pid_t application, AXObserverCallbackWithInfo callback,
-	AXObserverRef *outObserver);
+	AXObserverRef _Nullable *outObserver);
 AXError AXObserverAddNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
-	void *refcon);
+	void * _Nullable refcon);
 AXError AXObserverRemoveNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification);
 CFRunLoopSourceRef AXObserverGetRunLoopSource(AXObserverRef observer);
 
 // Whether this process may use the accessibility API. No user can be asked, so the prompt option has no effect.
 Boolean AXIsProcessTrusted(void);
-Boolean AXIsProcessTrustedWithOptions(CFDictionaryRef options);
+Boolean AXIsProcessTrustedWithOptions(CFDictionaryRef _Nullable options);
 extern CFStringRef kAXTrustedCheckOptionPrompt;
 Boolean AXAPIEnabled(void) DEPRECATED_IN_MAC_OS_X_VERSION_10_9_AND_LATER;
 
 #ifdef __cplusplus
 }
 #endif
+
+CF_ASSUME_NONNULL_END
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif
