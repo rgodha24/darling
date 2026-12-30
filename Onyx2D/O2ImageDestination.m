@@ -16,6 +16,63 @@ const CFStringRef kO2ImageDestinationBackgroundColor =
 const CFStringRef kO2ImageDestinationDPI =
         (const CFStringRef) @"kCGImageDestinationDPI";
 
+struct O2ICNSEncoder {
+    CFMutableDataRef data;
+    bool failed;
+};
+
+static uint32_t icnsTypeForSize(size_t width, size_t height)
+{
+#define O2_ICNS_TYPE(a, b, c, d) (((uint32_t)(a) << 24) | ((uint32_t)(b) << 16) | ((uint32_t)(c) << 8) | (uint32_t)(d))
+    if (width != height)
+        return 0;
+    switch (width) {
+    case 16: return O2_ICNS_TYPE('i', 'c', 'p', '4');
+    case 32: return O2_ICNS_TYPE('i', 'c', 'p', '5');
+    case 64: return O2_ICNS_TYPE('i', 'c', '1', '2');
+    case 128: return O2_ICNS_TYPE('i', 'c', '0', '7');
+    case 256: return O2_ICNS_TYPE('i', 'c', '0', '8');
+    case 512: return O2_ICNS_TYPE('i', 'c', '0', '9');
+    case 1024: return O2_ICNS_TYPE('i', 'c', '1', '0');
+    default: return 0;
+    }
+#undef O2_ICNS_TYPE
+}
+
+static void icnsAppendImage(struct O2ICNSEncoder *encoder, O2ImageRef image, CFDictionaryRef properties)
+{
+    uint32_t type = icnsTypeForSize(O2ImageGetWidth(image), O2ImageGetHeight(image));
+    if (type == 0) {
+        encoder->failed = true;
+        return;
+    }
+    CFMutableDataRef png = CFDataCreateMutable(NULL, 0);
+    O2DataConsumerRef consumer = O2DataConsumerCreateWithCFData(png);
+    O2PNGEncoderRef pngEncoder = O2PNGEncoderCreate(consumer);
+    O2PNGEncoderWriteImage(pngEncoder, image, properties);
+    bool ok = !pngEncoder->_failed;
+    O2PNGEncoderDealloc(pngEncoder);
+    O2DataConsumerRelease(consumer);
+    if (!ok || CFDataGetLength(png) == 0) {
+        encoder->failed = true;
+        CFRelease(png);
+        return;
+    }
+    uint8_t header[8];
+    header[0] = (uint8_t)(type >> 24);
+    header[1] = (uint8_t)(type >> 16);
+    header[2] = (uint8_t)(type >> 8);
+    header[3] = (uint8_t)type;
+    uint32_t length = (uint32_t)(CFDataGetLength(png) + 8);
+    header[4] = (uint8_t)(length >> 24);
+    header[5] = (uint8_t)(length >> 16);
+    header[6] = (uint8_t)(length >> 8);
+    header[7] = (uint8_t)length;
+    CFDataAppendBytes(encoder->data, header, 8);
+    CFDataAppendBytes(encoder->data, CFDataGetBytePtr(png), CFDataGetLength(png));
+    CFRelease(png);
+}
+
 @interface _O2ImageDestination : O2ImageDestination
 @end
 
@@ -29,6 +86,7 @@ typedef enum {
     O2ImageFileJPEG,
     O2ImageFilePNG,
     O2ImageFileJPEG2000,
+    O2ImageFileICNS,
 } O2ImageFileType;
 
 static O2ImageFileType fileTypeForUTI(CFStringRef uti) {
@@ -51,6 +109,9 @@ static O2ImageFileType fileTypeForUTI(CFStringRef uti) {
     if ([(NSString *) uti isEqualToString: @"public.jpeg-2000"])
         return O2ImageFileJPEG2000;
 
+    if ([(NSString *) uti isEqualToString: @"com.apple.icns"])
+        return O2ImageFileICNS;
+
     return O2ImageFileUnknown;
 }
 
@@ -65,6 +126,7 @@ CFArrayRef O2ImageDestinationCopyTypeIdentifiers(void) {
     const void *types[] = {
         CFSTR("public.png"), CFSTR("public.tiff"), CFSTR("com.microsoft.bmp"),
         CFSTR("com.compuserve.gif"),
+        CFSTR("com.apple.icns"),
 #ifdef LIBJPEG_PRESENT
         CFSTR("public.jpeg"),
 #endif
@@ -133,6 +195,15 @@ O2ImageDestinationCreateWithDataConsumer(O2DataConsumerRef dataConsumer,
 
         case O2ImageFileJPEG2000:
             break;
+
+        case O2ImageFileICNS: {
+            struct O2ICNSEncoder *encoder = calloc(1, sizeof(*encoder));
+            if (encoder != NULL) {
+                encoder->data = CFDataCreateMutable(NULL, 0);
+                self->_encoder = encoder;
+            }
+            break;
+        }
         }
     }
 
@@ -201,6 +272,10 @@ void O2ImageDestinationAddImage(O2ImageDestinationRef self, O2ImageRef image,
 
     case O2ImageFileJPEG2000:
         break;
+
+    case O2ImageFileICNS:
+        icnsAppendImage((struct O2ICNSEncoder *)self->_encoder, image, properties);
+        break;
     }
 }
 
@@ -259,6 +334,25 @@ bool O2ImageDestinationFinalize(O2ImageDestinationRef self) {
 
     case O2ImageFileJPEG2000:
         break;
+
+    case O2ImageFileICNS: {
+        struct O2ICNSEncoder *encoder = (struct O2ICNSEncoder *)self->_encoder;
+        written = written && !encoder->failed && encoder->data != NULL && CFDataGetLength(encoder->data) > 0;
+        if (written) {
+            uint32_t total = (uint32_t)(CFDataGetLength(encoder->data) + 8);
+            uint8_t header[8] = { 'i', 'c', 'n', 's', (uint8_t)(total >> 24), (uint8_t)(total >> 16),
+                                  (uint8_t)(total >> 8), (uint8_t)total };
+            size_t length = (size_t)CFDataGetLength(encoder->data);
+            if (O2DataConsumerPutBytes(self->_consumer, header, 8) != 8 ||
+                O2DataConsumerPutBytes(self->_consumer, CFDataGetBytePtr(encoder->data), length) != length)
+                written = false;
+        }
+        if (encoder->data != NULL)
+            CFRelease(encoder->data);
+        free(encoder);
+        self->_encoder = NULL;
+        break;
+    }
     }
     [self->_consumer release]; // This is needed so the consumer can finalize
                                // its work before we exit this function
