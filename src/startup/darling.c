@@ -3190,17 +3190,13 @@ void setupPrefix()
 	restoreRootIds();
 }
 
-// macOS ships these service accounts in its local user database. Launchd jobs
-// we install name them in their UserName key, and launchd refuses to start a
-// job whose user it cannot look up.
-static const struct
-{
-	const char* name;
-	unsigned int id;
-	const char* gecos;
-} systemAccounts[] = {
-	{ "_trustd", 282, "trustd" },
-};
+// macOS ships service accounts in its local user database. Launchd jobs we install name them in their UserName key,
+// and launchd refuses to start a job whose user it cannot look up; programs expect the likes of nobody and daemon.
+#include "system_accounts.h"
+
+#define SYSTEM_USERS (sizeof(systemUsers) / sizeof(systemUsers[0]))
+#define SYSTEM_GROUPS (sizeof(systemGroups) / sizeof(systemGroups[0]))
+#define SYSTEM_ACCOUNTS_MAX (SYSTEM_USERS > SYSTEM_GROUPS ? SYSTEM_USERS : SYSTEM_GROUPS)
 
 enum accountFile
 {
@@ -3216,8 +3212,9 @@ static void addMissingAccounts(enum accountFile type, const char* name)
 	FILE* file;
 	char* line = NULL;
 	size_t lineCapacity = 0;
-	bool haveName[sizeof(systemAccounts) / sizeof(systemAccounts[0])] = { false };
-	bool haveId[sizeof(systemAccounts) / sizeof(systemAccounts[0])] = { false };
+	bool haveName[SYSTEM_ACCOUNTS_MAX] = { false };
+	bool haveId[SYSTEM_ACCOUNTS_MAX] = { false };
+	const size_t count = type == ACCOUNT_FILE_GROUP ? SYSTEM_GROUPS : SYSTEM_USERS;
 	bool endsWithNewline = true;
 
 	snprintf(path, sizeof(path), "%s/private/etc/%s", prefix, name);
@@ -3252,11 +3249,14 @@ static void addMissingAccounts(enum accountFile type, const char* name)
 			}
 		}
 
-		for (size_t i = 0; i < sizeof(systemAccounts) / sizeof(systemAccounts[0]); i++)
+		for (size_t i = 0; i < count; i++)
 		{
-			if (strcmp(fields[0], systemAccounts[i].name) == 0)
+			const char* accountName = type == ACCOUNT_FILE_GROUP ? systemGroups[i].name : systemUsers[i].name;
+			int id = type == ACCOUNT_FILE_GROUP ? systemGroups[i].gid : systemUsers[i].uid;
+
+			if (strcmp(fields[0], accountName) == 0)
 				haveName[i] = true;
-			else if (fields[2] && strtoul(fields[2], NULL, 10) == systemAccounts[i].id)
+			else if (fields[2] && (int) strtol(fields[2], NULL, 10) == id)
 				haveId[i] = true;
 		}
 	}
@@ -3266,29 +3266,30 @@ static void addMissingAccounts(enum accountFile type, const char* name)
 	if (!endsWithNewline)
 		fputc('\n', file);
 
-	for (size_t i = 0; i < sizeof(systemAccounts) / sizeof(systemAccounts[0]); i++)
+	for (size_t i = 0; i < count; i++)
 	{
 		if (haveName[i])
 			continue;
 		if (haveId[i])
 		{
-			fprintf(stderr, "Cannot add account %s to the prefix's /etc/%s: ID %u is already in use\n",
-				systemAccounts[i].name, name, systemAccounts[i].id);
+			// the host's user or group has that ID, and keeps it
 			continue;
 		}
 
+		const struct systemUser* user = &systemUsers[i];
 		switch (type)
 		{
 			case ACCOUNT_FILE_PASSWD:
-				fprintf(file, "%s:*:%u:%u:%s:/var/empty:/usr/bin/false\n",
-					systemAccounts[i].name, systemAccounts[i].id, systemAccounts[i].id, systemAccounts[i].gecos);
+				fprintf(file, "%s:*:%d:%d:%s:%s:%s\n", user->name, user->uid, user->gid, user->gecos,
+					user->home, user->shell);
 				break;
 			case ACCOUNT_FILE_MASTER_PASSWD:
-				fprintf(file, "%s:*:%u:%u::0:0:%s:/var/empty:/usr/bin/false\n",
-					systemAccounts[i].name, systemAccounts[i].id, systemAccounts[i].id, systemAccounts[i].gecos);
+				fprintf(file, "%s:*:%d:%d::0:0:%s:%s:%s\n", user->name, user->uid, user->gid, user->gecos,
+					user->home, user->shell);
 				break;
 			case ACCOUNT_FILE_GROUP:
-				fprintf(file, "%s:*:%u:\n", systemAccounts[i].name, systemAccounts[i].id);
+				fprintf(file, "%s:*:%d:%s\n", systemGroups[i].name, systemGroups[i].gid,
+					systemGroups[i].members);
 				break;
 		}
 	}
