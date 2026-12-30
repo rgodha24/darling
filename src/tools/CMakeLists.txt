@@ -31,6 +31,10 @@ if (COMPONENT_cli)
 	add_darling_executable(networksetup networksetup.c)
 	target_link_libraries(networksetup CoreFoundation SystemConfiguration)
 	install(TARGETS networksetup DESTINATION libexec/darling/usr/sbin)
+
+	add_darling_executable(sips sips.c)
+	target_link_libraries(sips CoreFoundation CoreGraphics ImageIO)
+	install(TARGETS sips DESTINATION libexec/darling/usr/bin)
 endif()
 
 if (COMPONENT_gui)
