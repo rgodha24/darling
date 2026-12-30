@@ -11,6 +11,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/sockopt_extra.h>
 
 extern void *malloc(__SIZE_TYPE__ size);
@@ -33,6 +34,12 @@ long sys_recvmsg_nocancel(int socket, struct bsd_msghdr* msg, int flags)
 }
 
 static long sys_recvmsg_common(int socket, struct bsd_msghdr* msg, int flags, bool cancelable)
+{
+	return icmp_socket_is(socket) ? icmp_socket_recvmsg(socket, msg, flags, cancelable) :
+		recvmsg_plain(socket, msg, flags, cancelable);
+}
+
+long recvmsg_plain(int socket, struct bsd_msghdr* msg, int flags, bool cancelable)
 {
 	int ret, linux_flags;
 	struct linux_msghdr lmsg;

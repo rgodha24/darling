@@ -3,6 +3,7 @@
 #include <sys/socket.h>
 #include <sys/sys_domain.h>
 #include <sys/un.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
 #include <stddef.h>
 #include <sys/errno.h>
@@ -32,6 +33,10 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 		if (ret != -ENOTTY)
 			return ret;
 	}
+
+	long icmp_result;
+	if (icmp_socket_getsockopt(fd, level, optname, optval, optlen, &icmp_result))
+		return icmp_result;
 
 	if (level == BSD_SOL_SOCKET && optname == BSD_SO_NOSIGPIPE)
 	{

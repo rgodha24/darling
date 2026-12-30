@@ -1,6 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/network/recvfrom.h>
 
 #include <stddef.h>
+#include <sys/uio.h>
 
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
@@ -8,6 +9,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/network/socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
 
 extern void *memcpy(void *dest, const void *src, __SIZE_TYPE__ n);
@@ -37,6 +39,16 @@ static long sys_recvfrom_common(int fd, void* buf, unsigned long len,
 	void* address = socklen != NULL ? sockaddr_fixup_receive_buffer(from, capacity, local) : from;
 	int length = address == local ? (int) sizeof(local) : capacity;
 	int* linux_socklen = socklen != NULL ? &length : NULL;
+
+	if (icmp_socket_is(fd))
+	{
+		struct iovec iov = { buf, len };
+		struct bsd_msghdr msg = { .msg_name = from, .msg_namelen = capacity, .msg_iov = &iov, .msg_iovlen = 1 };
+		long received = icmp_socket_recvmsg(fd, &msg, flags, cancelable);
+		if (received >= 0 && socklen != NULL)
+			*socklen = msg.msg_namelen;
+		return received;
+	}
 
 	linux_flags = msgflags_bsd_to_linux(flags);
 

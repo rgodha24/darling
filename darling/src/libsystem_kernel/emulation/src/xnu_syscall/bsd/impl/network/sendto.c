@@ -11,6 +11,7 @@
 #include <darling/emulation/linux_premigration/signal/sigexc.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/route_socket.h>
 
@@ -52,6 +53,7 @@ long sys_sendto_once(int fd, const void* buffer, unsigned long length,
 
 	struct sockaddr_fixup* fixed = NULL;
 	int dir_fd = -1;
+	const int bsd_socklen = socklen;
 
 	if (socklen > 512)
 		return -EINVAL;
@@ -61,6 +63,11 @@ long sys_sendto_once(int fd, const void* buffer, unsigned long length,
 		ret = socklen = sockaddr_fixup_from_bsd_for_call(fixed, sockaddr, socklen, &dir_fd);
 		if (ret < 0)
 			return ret;
+	}
+
+	if (icmp_socket_is(fd)) {
+		struct iovec all = { (void*) buffer, length };
+		icmp_socket_sending(fd, &all, 1, sockaddr, bsd_socklen);
 	}
 
 	linux_flags = msgflags_bsd_to_linux(flags);

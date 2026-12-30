@@ -12,6 +12,7 @@
 #include <darling/emulation/linux_premigration/signal/sigexc.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/route_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/writev.h>
@@ -113,6 +114,9 @@ static long sys_sendmsg_common(int socket, const struct bsd_msghdr* msg, int fla
 	}
 
 	lmsg.msg_flags = 0; // ignored
+
+	if (icmp_socket_is(socket))
+		icmp_socket_sending(socket, msg->msg_iov, msg->msg_iovlen, msg->msg_name, msg->msg_namelen);
 
 	linux_flags = msgflags_bsd_to_linux(flags);
 	bool local_datagram = socket_is_local_datagram(socket);

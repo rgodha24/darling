@@ -13,6 +13,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/route_socket.h>
 
@@ -72,7 +73,9 @@ long sys_socket(int domain, int type, int protocol)
 		ret = errno_linux_to_bsd(ret);
 
 	ret = nofile_limit_check_new(ret);
-	if (ret >= 0)
+	if (ret >= 0) {
 		nosigpipe_created(ret);
+		icmp_socket_created(ret, domain, type, protocol);
+	}
 	return ret;
 }

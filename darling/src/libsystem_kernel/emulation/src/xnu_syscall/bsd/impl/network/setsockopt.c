@@ -12,6 +12,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/time/gettimeofday.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/icmp_socket.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/sockopt_extra.h>
@@ -36,6 +37,10 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 		if (ret != -ENOTTY)
 			return ret;
 	}
+
+	long icmp_result;
+	if (icmp_socket_setsockopt(fd, level, optname, optval, optlen, &icmp_result))
+		return icmp_result;
 
 	if (level == BSD_SOL_SOCKET && optname == BSD_SO_NOSIGPIPE)
 	{
