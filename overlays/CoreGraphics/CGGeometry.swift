@@ -454,3 +454,18 @@ extension CGRect {
         self = value
     }
 }
+
+// On macOS these are the C functions themselves, by the names that API notes give them, so the overlay has no symbols for
+// them. https://developer.apple.com/documentation/corefoundation/cgrect/equalto(_:)
+extension CGPoint {
+    @_alwaysEmitIntoClient
+    public func equalTo(_ point2: CGPoint) -> Bool { return CGPointEqualToPoint(self, point2) }
+}
+extension CGSize {
+    @_alwaysEmitIntoClient
+    public func equalTo(_ size2: CGSize) -> Bool { return CGSizeEqualToSize(self, size2) }
+}
+extension CGRect {
+    @_alwaysEmitIntoClient
+    public func equalTo(_ rect2: CGRect) -> Bool { return CGRectEqualToRect(self, rect2) }
+}
