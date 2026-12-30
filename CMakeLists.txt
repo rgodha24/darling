@@ -30,7 +30,7 @@ add_subdirectory(kdumpd.tproj)
 add_subdirectory(ndp.tproj)
 add_subdirectory(netstat.tproj)
 add_subdirectory(ping.tproj)
-#add_subdirectory(ping6.tproj) # missing libipsec; *IS* present on standard macOS install
+add_subdirectory(ping6.tproj)
 #add_subdirectory(pktapctl)
 #add_subdirectory(pktmnglr)
 add_subdirectory(rarpd.tproj)
