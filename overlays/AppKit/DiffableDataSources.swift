@@ -105,7 +105,7 @@ open class NSCollectionViewDiffableDataSource<SectionIdentifierType: Hashable, I
 }
 
 /// Provides the rows of an `NSTableView` from a snapshot of identifiers.
-open class NSTableViewDiffableDataSource<SectionIdentifierType: Hashable, ItemIdentifierType: Hashable>: NSObject {
+open class NSTableViewDiffableDataSource<SectionIdentifierType: Hashable, ItemIdentifierType: Hashable>: NSObject, NSTableViewDataSource, NSTableViewDelegate {
     public typealias CellProvider = (NSTableView, NSTableColumn, Int, ItemIdentifierType) -> NSView
     public typealias RowViewProvider = (NSTableView, Int, AnyHashable) -> NSTableRowView
     public typealias SectionHeaderViewProvider = (NSTableView, Int, SectionIdentifierType) -> NSView
@@ -140,6 +140,7 @@ open class NSTableViewDiffableDataSource<SectionIdentifierType: Hashable, ItemId
         completion?()
     }
 
+    @objc(numberOfRowsInTableView:)
     open func numberOfRows(in tableView: NSTableView) -> Int {
         return current.numberOfItems
     }
@@ -154,19 +155,14 @@ open class NSTableViewDiffableDataSource<SectionIdentifierType: Hashable, ItemId
         return current.indexOfItem(identifier)
     }
 
-    @objc(numberOfRowsInTableView:)
-    func numberOfRowsInTableView(_ tableView: NSTableView) -> Int {
-        return numberOfRows(in: tableView)
-    }
-
     @objc(tableView:rowViewForRow:)
-    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+    public func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
         guard let provider = rowViewProvider, let identifier = itemIdentifier(forRow: row) else { return nil }
         return provider(tableView, row, AnyHashable(identifier))
     }
 
     @objc(tableView:viewForTableColumn:row:)
-    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+    public func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard let tableColumn = tableColumn, let identifier = itemIdentifier(forRow: row) else { return nil }
         return cellProvider(tableView, tableColumn, row, identifier)
     }

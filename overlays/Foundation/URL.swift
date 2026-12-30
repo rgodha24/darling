@@ -443,8 +443,8 @@ public struct URL : ReferenceConvertible, Equatable {
 
     /// Returns whether the URL's resource exists and is reachable.
     public func checkResourceIsReachable() throws -> Bool {
-        // -checkResourceIsReachableAndReturnError: imports as a throwing method.
-        try _url.checkResourceIsReachable()
+        var error: NSError?
+        guard _url.checkResourceIsReachableAndReturnError(&error) else { throw error ?? CocoaError(.fileReadUnknown) }
         return true
     }
 

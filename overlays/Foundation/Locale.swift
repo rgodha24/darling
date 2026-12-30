@@ -75,11 +75,11 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
         _autoupdating = autoupdating
     }
 
-    private func _string(forKey key: String) -> String? {
+    private func _string(forKey key: NSLocale.Key) -> String? {
         return _wrapped.object(forKey: key) as? String
     }
 
-    private func _displayName(forKey key: String, value: String) -> String? {
+    private func _displayName(forKey key: NSLocale.Key, value: String) -> String? {
         return _wrapped.displayName(forKey: key, value: value)
     }
 
@@ -90,54 +90,54 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     ///
     /// For example, in the "en" locale, the result for `"es"` is `"Spanish"`.
     public func localizedString(forIdentifier identifier: String) -> String? {
-        return _displayName(forKey: NSLocaleIdentifier, value: identifier)
+        return _displayName(forKey: NSLocale.Key.identifier, value: identifier)
     }
 
     /// Returns a localized string for a specified language code.
     ///
     /// For example, in the "en" locale, the result for `"es"` is `"Spanish"`.
     public func localizedString(forLanguageCode languageCode: String) -> String? {
-        return _displayName(forKey: NSLocaleLanguageCode, value: languageCode)
+        return _displayName(forKey: NSLocale.Key.languageCode, value: languageCode)
     }
 
     /// Returns a localized string for a specified region code.
     ///
     /// For example, in the "en" locale, the result for `"fr"` is `"France"`.
     public func localizedString(forRegionCode regionCode: String) -> String? {
-        return _displayName(forKey: NSLocaleCountryCode, value: regionCode)
+        return _displayName(forKey: NSLocale.Key.countryCode, value: regionCode)
     }
 
     /// Returns a localized string for a specified script code.
     public func localizedString(forScriptCode scriptCode: String) -> String? {
-        return _displayName(forKey: NSLocaleScriptCode, value: scriptCode)
+        return _displayName(forKey: NSLocale.Key.scriptCode, value: scriptCode)
     }
 
     /// Returns a localized string for a specified variant code.
     public func localizedString(forVariantCode variantCode: String) -> String? {
-        return _displayName(forKey: NSLocaleVariantCode, value: variantCode)
+        return _displayName(forKey: NSLocale.Key.variantCode, value: variantCode)
     }
 
     /// Returns a localized string for a specified ISO 4217 currency code.
     public func localizedString(forCurrencyCode currencyCode: String) -> String? {
-        return _displayName(forKey: NSLocaleCurrencyCode, value: currencyCode)
+        return _displayName(forKey: NSLocale.Key.currencyCode, value: currencyCode)
     }
 
     /// Returns a localized string for a specified `Calendar.Identifier`.
     ///
     /// For example, in the "en" locale, the result for `.buddhist` is `"Buddhist Calendar"`.
     public func localizedString(for calendarIdentifier: Calendar.Identifier) -> String? {
-        // The calendar identifier key (not NSLocaleCalendar, which has no display names) with ICU's identifier.
-        return _displayName(forKey: CFLocaleKey.calendarIdentifier.rawValue as String, value: Calendar._names(calendarIdentifier).apple)
+        // The calendar identifier key (not NSLocale.Key.calendar, which has no display names) with ICU's identifier.
+        return _displayName(forKey: NSLocale.Key(rawValue: CFLocaleKey.calendarIdentifier.rawValue as String), value: Calendar._names(calendarIdentifier).apple)
     }
 
     /// Returns a localized string for a specified ICU collation identifier.
     public func localizedString(forCollationIdentifier collationIdentifier: String) -> String? {
-        return _displayName(forKey: NSLocaleCollationIdentifier, value: collationIdentifier)
+        return _displayName(forKey: NSLocale.Key.collationIdentifier, value: collationIdentifier)
     }
 
     /// Returns a localized string for a specified ICU collator identifier.
     public func localizedString(forCollatorIdentifier collatorIdentifier: String) -> String? {
-        return _displayName(forKey: NSLocaleCollatorIdentifier, value: collatorIdentifier)
+        return _displayName(forKey: NSLocale.Key.collatorIdentifier, value: collatorIdentifier)
     }
 
     // MARK: -
@@ -152,7 +152,7 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     ///
     /// For example, for the locale "zh-Hant-HK", returns "zh".
     public var languageCode: String? {
-        return _string(forKey: NSLocaleLanguageCode)
+        return _string(forKey: NSLocale.Key.languageCode)
     }
 
     /// Returns the region code of the locale, or nil if it has none.
@@ -160,7 +160,7 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     /// For example, for the locale "zh-Hant-HK", returns "HK".
     public var regionCode: String? {
         // n.b. this is called countryCode in ObjC
-        if let result = _string(forKey: NSLocaleCountryCode), !result.isEmpty {
+        if let result = _string(forKey: NSLocale.Key.countryCode), !result.isEmpty {
             return result
         }
         return nil
@@ -170,14 +170,14 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     ///
     /// For example, for the locale "zh-Hant-HK", returns "Hant".
     public var scriptCode: String? {
-        return _string(forKey: NSLocaleScriptCode)
+        return _string(forKey: NSLocale.Key.scriptCode)
     }
 
     /// Returns the variant code for the locale, or nil if it has none.
     ///
     /// For example, for the locale "en_POSIX", returns "POSIX".
     public var variantCode: String? {
-        if let result = _string(forKey: NSLocaleVariantCode), !result.isEmpty {
+        if let result = _string(forKey: NSLocale.Key.variantCode), !result.isEmpty {
             return result
         }
         return nil
@@ -185,7 +185,7 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
 
     /// Returns the calendar for the locale, or the Gregorian calendar as a fallback.
     public var calendar: Calendar {
-        if let calendar = _wrapped.object(forKey: NSLocaleCalendar) as? NSCalendar {
+        if let calendar = _wrapped.object(forKey: NSLocale.Key.calendar) as? NSCalendar {
             return Calendar._unconditionallyBridgeFromObjectiveC(calendar)
         }
         return Calendar(identifier: .gregorian)
@@ -193,14 +193,14 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
 
     /// Returns the exemplar character set for the locale, or nil if has none.
     public var exemplarCharacterSet: CharacterSet? {
-        return (_wrapped.object(forKey: NSLocaleExemplarCharacterSet) as? NSCharacterSet).map { CharacterSet._unconditionallyBridgeFromObjectiveC($0) }
+        return (_wrapped.object(forKey: NSLocale.Key.exemplarCharacterSet) as? NSCharacterSet).map { CharacterSet._unconditionallyBridgeFromObjectiveC($0) }
     }
 
     /// Returns the collation identifier for the locale, or nil if it has none.
     ///
     /// For example, for the locale "en_US@collation=phonebook", returns "phonebook".
     public var collationIdentifier: String? {
-        return _string(forKey: NSLocaleCollationIdentifier)
+        return _string(forKey: NSLocale.Key.collationIdentifier)
     }
 
     /// Returns true if the locale uses the metric system.
@@ -208,68 +208,68 @@ public struct Locale : Hashable, Equatable, ReferenceConvertible {
     /// -seealso: MeasurementFormatter
     public var usesMetricSystem: Bool {
         // NSLocale should not return nil here, but just in case
-        return (_wrapped.object(forKey: NSLocaleUsesMetricSystem) as? NSNumber)?.boolValue ?? false
+        return (_wrapped.object(forKey: NSLocale.Key.usesMetricSystem) as? NSNumber)?.boolValue ?? false
     }
 
     /// Returns the decimal separator of the locale.
     ///
     /// For example, for "en_US", returns ".".
     public var decimalSeparator: String? {
-        return _string(forKey: NSLocaleDecimalSeparator)
+        return _string(forKey: NSLocale.Key.decimalSeparator)
     }
 
     /// Returns the grouping separator of the locale.
     ///
     /// For example, for "en_US", returns ",".
     public var groupingSeparator: String? {
-        return _string(forKey: NSLocaleGroupingSeparator)
+        return _string(forKey: NSLocale.Key.groupingSeparator)
     }
 
     /// Returns the currency symbol of the locale.
     ///
     /// For example, for "zh-Hant-HK", returns "HK$".
     public var currencySymbol: String? {
-        return _string(forKey: NSLocaleCurrencySymbol)
+        return _string(forKey: NSLocale.Key.currencySymbol)
     }
 
     /// Returns the currency code of the locale.
     ///
     /// For example, for "zh-Hant-HK", returns "HKD".
     public var currencyCode: String? {
-        return _string(forKey: NSLocaleCurrencyCode)
+        return _string(forKey: NSLocale.Key.currencyCode)
     }
 
     /// Returns the collator identifier of the locale.
     public var collatorIdentifier: String? {
-        return _string(forKey: NSLocaleCollatorIdentifier)
+        return _string(forKey: NSLocale.Key.collatorIdentifier)
     }
 
     /// Returns the quotation begin delimiter of the locale.
     ///
     /// For example, returns `“` for "en_US", and `「` for "zh-Hant-HK".
     public var quotationBeginDelimiter: String? {
-        return _string(forKey: NSLocaleQuotationBeginDelimiterKey)
+        return _string(forKey: NSLocale.Key.quotationBeginDelimiterKey)
     }
 
     /// Returns the quotation end delimiter of the locale.
     ///
     /// For example, returns `”` for "en_US", and `」` for "zh-Hant-HK".
     public var quotationEndDelimiter: String? {
-        return _string(forKey: NSLocaleQuotationEndDelimiterKey)
+        return _string(forKey: NSLocale.Key.quotationEndDelimiterKey)
     }
 
     /// Returns the alternate quotation begin delimiter of the locale.
     ///
     /// For example, returns `‘` for "en_US", and `﹁` for "zh-Hant-HK".
     public var alternateQuotationBeginDelimiter: String? {
-        return _string(forKey: NSLocaleAlternateQuotationBeginDelimiterKey)
+        return _string(forKey: NSLocale.Key.alternateQuotationBeginDelimiterKey)
     }
 
     /// Returns the alternate quotation end delimiter of the locale.
     ///
     /// For example, returns `’` for "en_US", and `﹂` for "zh-Hant-HK".
     public var alternateQuotationEndDelimiter: String? {
-        return _string(forKey: NSLocaleAlternateQuotationEndDelimiterKey)
+        return _string(forKey: NSLocale.Key.alternateQuotationEndDelimiterKey)
     }
 
     // MARK: -

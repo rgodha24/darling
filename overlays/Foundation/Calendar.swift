@@ -188,7 +188,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, Sendable {
 
     /// The identifier of the calendar.
     public var identifier : Identifier {
-        return Calendar._fromNSCalendarIdentifier(_ns.calendarIdentifier)
+        return Calendar._fromNSCalendarIdentifier(_ns.calendarIdentifier.rawValue)
     }
 
     /// The locale of the calendar.
@@ -1034,22 +1034,22 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, Sendable {
     internal static func _names(_ identifier: Identifier) -> (apple: String, coreFoundation: String?, foundation: String) {
         func cf(_ name: CFCalendarIdentifier?) -> String? { return name.map { $0.rawValue as String } }
         switch identifier {
-        case .gregorian: return ("gregorian", cf(CFCalendarIdentifier.gregorianCalendar), NSCalendarIdentifierGregorian)
-        case .buddhist: return ("buddhist", cf(CFCalendarIdentifier.buddhistCalendar), NSCalendarIdentifierBuddhist)
-        case .chinese: return ("chinese", cf(CFCalendarIdentifier.chineseCalendar), NSCalendarIdentifierChinese)
-        case .coptic: return ("coptic", nil, NSCalendarIdentifierCoptic)
-        case .ethiopicAmeteMihret: return ("ethiopic", nil, NSCalendarIdentifierEthiopicAmeteMihret)
-        case .ethiopicAmeteAlem: return ("ethiopic-amete-alem", nil, NSCalendarIdentifierEthiopicAmeteAlem)
-        case .hebrew: return ("hebrew", cf(CFCalendarIdentifier.hebrewCalendar), NSCalendarIdentifierHebrew)
-        case .iso8601: return ("iso8601", cf(CFCalendarIdentifier.cfiso8601Calendar), NSCalendarIdentifierISO8601)
-        case .indian: return ("indian", cf(CFCalendarIdentifier.indianCalendar), NSCalendarIdentifierIndian)
-        case .islamic: return ("islamic", cf(CFCalendarIdentifier.islamicCalendar), NSCalendarIdentifierIslamic)
-        case .islamicCivil: return ("islamic-civil", cf(CFCalendarIdentifier.islamicCivilCalendar), NSCalendarIdentifierIslamicCivil)
-        case .japanese: return ("japanese", cf(CFCalendarIdentifier.japaneseCalendar), NSCalendarIdentifierJapanese)
-        case .persian: return ("persian", cf(CFCalendarIdentifier.persianCalendar), NSCalendarIdentifierPersian)
-        case .republicOfChina: return ("roc", cf(CFCalendarIdentifier.republicOfChinaCalendar), NSCalendarIdentifierRepublicOfChina)
-        case .islamicTabular: return ("islamic-tbla", nil, NSCalendarIdentifierIslamicTabular)
-        case .islamicUmmAlQura: return ("islamic-umalqura", nil, NSCalendarIdentifierIslamicUmmAlQura)
+        case .gregorian: return ("gregorian", cf(CFCalendarIdentifier.gregorianCalendar), NSCalendar.Identifier.gregorian.rawValue)
+        case .buddhist: return ("buddhist", cf(CFCalendarIdentifier.buddhistCalendar), NSCalendar.Identifier.buddhist.rawValue)
+        case .chinese: return ("chinese", cf(CFCalendarIdentifier.chineseCalendar), NSCalendar.Identifier.chinese.rawValue)
+        case .coptic: return ("coptic", nil, NSCalendar.Identifier.coptic.rawValue)
+        case .ethiopicAmeteMihret: return ("ethiopic", nil, NSCalendar.Identifier.ethiopicAmeteMihret.rawValue)
+        case .ethiopicAmeteAlem: return ("ethiopic-amete-alem", nil, NSCalendar.Identifier.ethiopicAmeteAlem.rawValue)
+        case .hebrew: return ("hebrew", cf(CFCalendarIdentifier.hebrewCalendar), NSCalendar.Identifier.hebrew.rawValue)
+        case .iso8601: return ("iso8601", cf(CFCalendarIdentifier.cfiso8601Calendar), NSCalendar.Identifier.ISO8601.rawValue)
+        case .indian: return ("indian", cf(CFCalendarIdentifier.indianCalendar), NSCalendar.Identifier.indian.rawValue)
+        case .islamic: return ("islamic", cf(CFCalendarIdentifier.islamicCalendar), NSCalendar.Identifier.islamic.rawValue)
+        case .islamicCivil: return ("islamic-civil", cf(CFCalendarIdentifier.islamicCivilCalendar), NSCalendar.Identifier.islamicCivil.rawValue)
+        case .japanese: return ("japanese", cf(CFCalendarIdentifier.japaneseCalendar), NSCalendar.Identifier.japanese.rawValue)
+        case .persian: return ("persian", cf(CFCalendarIdentifier.persianCalendar), NSCalendar.Identifier.persian.rawValue)
+        case .republicOfChina: return ("roc", cf(CFCalendarIdentifier.republicOfChinaCalendar), NSCalendar.Identifier.republicOfChina.rawValue)
+        case .islamicTabular: return ("islamic-tbla", nil, NSCalendar.Identifier.islamicTabular.rawValue)
+        case .islamicUmmAlQura: return ("islamic-umalqura", nil, NSCalendar.Identifier.islamicUmmAlQura.rawValue)
         case .bangla: return ("bangla", "bangla", "bangla")
         case .gujarati: return ("gujarati", "gujarati", "gujarati")
         case .kannada: return ("kannada", "kannada", "kannada")
@@ -1086,12 +1086,12 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, Sendable {
     private static func _makeReference(_ identifier: Identifier) -> NSCalendar {
         let names = _names(identifier)
         for name in [names.coreFoundation, names.foundation, names.apple].compactMap({ $0 }) {
-            if let calendar = NSCalendar(calendarIdentifier: name) {
+            if let calendar = NSCalendar(calendarIdentifier: NSCalendar.Identifier(rawValue: name)) {
                 return calendar
             }
         }
         // Darling's CoreFoundation has no such calendar: fall back to the Gregorian one rather than crash.
-        let gregorian = NSCalendar(calendarIdentifier: _toNSCalendarIdentifier(.gregorian))
+        let gregorian = NSCalendar(calendarIdentifier: .gregorian)
         if identifier == .iso8601, let gregorian {
             // swift-foundation's ISO 8601 calendar is Gregorian with ISO weeks: Monday first, 4 days in week 1.
             gregorian.firstWeekday = 2
@@ -1103,7 +1103,7 @@ public struct Calendar : Hashable, Equatable, ReferenceConvertible, Sendable {
     /// Copies a calendar with its settings; Darling's -copyWithZone: only keeps the identifier.
     private static func _copy(_ reference: NSCalendar) -> NSCalendar {
         let copy = NSCalendar(calendarIdentifier: reference.calendarIdentifier)
-            ?? _makeReference(_fromNSCalendarIdentifier(reference.calendarIdentifier))
+            ?? _makeReference(_fromNSCalendarIdentifier(reference.calendarIdentifier.rawValue))
         copy.locale = reference.locale
         copy.timeZone = reference.timeZone
         copy.firstWeekday = reference.firstWeekday

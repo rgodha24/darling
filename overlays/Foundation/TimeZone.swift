@@ -81,12 +81,8 @@ public struct TimeZone : Hashable, Equatable, ReferenceConvertible {
     /// - parameter seconds: The number of seconds from GMT.
     /// - returns: A time zone, or `nil` if a valid time zone could not be created from `seconds`.
     public init?(secondsFromGMT seconds: Int) {
-        if let r = NSTimeZone.timeZoneForSeconds(fromGMT: seconds) as? NSTimeZone {
-            _wrapped = r
-            _autoupdating = false
-        } else {
-            return nil
-        }
+        _wrapped = NSTimeZone(forSecondsFromGMT: seconds)
+        _autoupdating = false
     }
 
     /// The time zone for Greenwich Mean Time, an offset of zero seconds.
@@ -100,7 +96,7 @@ public struct TimeZone : Hashable, Equatable, ReferenceConvertible {
     /// - parameter abbreviation: The abbreviation for the time zone.
     /// - returns: A time zone identified by abbreviation determined by resolving the abbreviation to an identifier using the abbreviation dictionary and then returning the time zone for that identifier. Returns `nil` if there is no match for abbreviation.
     public init?(abbreviation: __shared String) {
-        if let r = NSTimeZone.timeZone(withAbbreviation: abbreviation) as? NSTimeZone {
+        if let r = NSTimeZone(abbreviation: abbreviation) {
             _wrapped = r
             _autoupdating = false
         } else {

@@ -72,7 +72,8 @@ extension URL {
 
     /// Whether the item that a file provider promised can be reached.
     public func checkPromisedItemIsReachable() throws -> Bool {
-        try (self as NSURL).checkPromisedItemIsReachable()
+        var error: NSError?
+        guard (self as NSURL).checkPromisedItemIsReachableAndReturnError(&error) else { throw error ?? CocoaError(.fileReadUnknown) }
         return true
     }
 

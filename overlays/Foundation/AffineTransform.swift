@@ -37,17 +37,17 @@ public struct AffineTransform : ReferenceConvertible, Hashable, CustomStringConv
     }
     
     private init(reference: __shared NSAffineTransform) {
-        m11 = reference.transformStruct().m11
-        m12 = reference.transformStruct().m12
-        m21 = reference.transformStruct().m21
-        m22 = reference.transformStruct().m22
-        tX = reference.transformStruct().tX
-        tY = reference.transformStruct().tY
+        m11 = reference.transformStruct.m11
+        m12 = reference.transformStruct.m12
+        m21 = reference.transformStruct.m21
+        m22 = reference.transformStruct.m22
+        tX = reference.transformStruct.tX
+        tY = reference.transformStruct.tY
     }
     
     private var reference: NSAffineTransform {
         let ref = NSAffineTransform()
-        ref.setTransformStruct(NSAffineTransformStruct(m11: m11, m12: m12, m21: m21, m22: m22, tX: tX, tY: tY))
+        ref.transformStruct = NSAffineTransformStruct(m11: m11, m12: m12, m21: m21, m22: m22, tX: tX, tY: tY)
         return ref
     }
     

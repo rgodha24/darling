@@ -27,12 +27,7 @@ extension CGContext {
   }
 }
 
-// CGRect.applying, CGPoint.applying, CGSize.applying, CGImage.width and CGImage.height are
-// Clang-importer renames of C functions on macOS, driven by the SDK's CoreGraphics.apinotes
-// (CGRectApplyAffineTransform becomes CGRect.applying(_:), CGImageGetWidth becomes
-// getter:CGImage.width(self:)). Darling's SDK ships no such file, so they are written here over
-// the same C functions, the way the CGContext methods above are. There is no Swift source for
-// them in swiftlang/swift: the Darwin overlay never declared them either.
+// The C functions of these take the C geometry types.
 extension CGRect {
   public func applying(_ t: CGAffineTransform) -> CGRect {
     return CGRectApplyAffineTransform(self, t)
@@ -51,66 +46,14 @@ extension CGSize {
   }
 }
 
-extension CGImage {
-  public var width: Int { return CGImageGetWidth(self) }
-  public var height: Int { return CGImageGetHeight(self) }
-}
-
-// Everything below is a Clang-importer rename on macOS, driven by the SDK's CoreGraphics.apinotes
-// (CGImageGetColorSpace becomes getter:CGImage.colorSpace(self:), CGContextScaleCTM becomes
-// CGContext.scaleBy(x:y:), kCGColorSpaceSRGB becomes CGColorSpace.sRGB, and so on). Darling's SDK
-// ships no apinotes file, so each one is written here over the C function or constant that Darling's
-// headers declare, the same way CGImage.width and CGRect.applying are written above. swiftlang/swift
-// has no Swift source for any of them.
-
-extension CGImage {
-  public var colorSpace: CGColorSpace? { return CGImageGetColorSpace(self) }
-  public var bitsPerComponent: Int { return CGImageGetBitsPerComponent(self) }
-  public var bitsPerPixel: Int { return CGImageGetBitsPerPixel(self) }
-  public var bytesPerRow: Int { return CGImageGetBytesPerRow(self) }
-  public var bitmapInfo: CGBitmapInfo { return CGImageGetBitmapInfo(self) }
-  public var alphaInfo: CGImageAlphaInfo { return CGImageGetAlphaInfo(self) }
-  public var renderingIntent: CGColorRenderingIntent { return CGImageGetRenderingIntent(self) }
-  public var shouldInterpolate: Bool { return CGImageGetShouldInterpolate(self) }
-}
-
 extension CGContext {
-  public var ctm: CGAffineTransform { return CGContextGetCTM(self) }
-
-  public func scaleBy(x sx: CGFloat, y sy: CGFloat) {
-    CGContextScaleCTM(self, sx, sy)
-  }
-
-  public func translateBy(x tx: CGFloat, y ty: CGFloat) {
-    CGContextTranslateCTM(self, tx, ty)
-  }
-
-  public func rotate(by angle: CGFloat) {
-    CGContextRotateCTM(self, angle)
-  }
-
-  public func concatenate(_ transform: CGAffineTransform) {
-    CGContextConcatCTM(self, transform)
-  }
-
-  public func draw(_ image: CGImage, in rect: CGRect) {
-    CGContextDrawImage(self, rect, image)
-  }
-
+  // CGContextDrawTiledImage has the name draw(_:in:byTiling:) too.
   public func draw(_ image: CGImage, in rect: CGRect, byTiling: Bool = false) {
     if byTiling {
       CGContextDrawTiledImage(self, rect, image)
     } else {
       CGContextDrawImage(self, rect, image)
     }
-  }
-
-  // CGBitmapContextCreateImage, which Apple's apinotes renames onto CGContext rather than onto a
-  // bitmap-context type: CGBitmapContext is not a separate type in C. Darling's CGBitmapContext.h is
-  // outside a CF_IMPLICIT_BRIDGING region, so the importer hands back an Unmanaged; the C function
-  // follows the Create rule and returns +1, so the reference is taken retained.
-  public func makeImage() -> CGImage? {
-    return CGBitmapContextCreateImage(self)?.takeRetainedValue()
   }
 }
 
@@ -119,16 +62,6 @@ extension CGEvent {
 }
 
 extension CGColor {
-  public static var white: CGColor { return CGColorGetConstantColor(kCGColorWhite)! }
-  public static var black: CGColor { return CGColorGetConstantColor(kCGColorBlack)! }
-  public static var clear: CGColor { return CGColorGetConstantColor(kCGColorClear)! }
-
-  public var alpha: CGFloat { return CGColorGetAlpha(self) }
-
-  public var colorSpace: CGColorSpace? { return CGColorGetColorSpace(self) }
-
-  public var numberOfComponents: Int { return CGColorGetNumberOfComponents(self) }
-
   // Body from swiftlang/swift release/5.4, stdlib/public/Darwin/CoreGraphics/CoreGraphics.swift,
   // with __unsafeComponents (the apinotes name for CGColorGetComponents) spelled as the C function.
   public var components: [CGFloat]? {
@@ -137,32 +70,9 @@ extension CGColor {
     return Array(buffer)
   }
 
-  public func copy(alpha: CGFloat) -> CGColor? {
-    return CGColorCreateCopyWithAlpha(self, alpha)
-  }
-}
-
-extension CGColorSpace {
-  public var model: CGColorSpaceModel { return CGColorSpaceGetModel(self) }
-
-  public static var sRGB: CFString { return kCGColorSpaceSRGB }
-  public static var displayP3: CFString { return kCGColorSpaceDisplayP3 }
-  public static var linearSRGB: CFString { return kCGColorSpaceLinearSRGB }
-  public static var extendedSRGB: CFString { return kCGColorSpaceExtendedSRGB }
-  public static var extendedLinearSRGB: CFString { return kCGColorSpaceExtendedLinearSRGB }
 }
 
 extension CGPath {
-  public var isEmpty: Bool { return CGPathIsEmpty(self) }
-
-  public var boundingBoxOfPath: CGRect { return CGPathGetPathBoundingBox(self) }
-
-  public var boundingBox: CGRect { return CGPathGetBoundingBox(self) }
-
-  public func copy() -> CGPath? { return CGPathCreateCopy(self) }
-
-  public func mutableCopy() -> CGMutablePath? { return CGPathCreateMutableCopy(self) }
-
   // swift release/5.4 CoreGraphics.swift, lines 599 and 607: the C functions return NULL only for input
   // that these signatures cannot express, so the result is not optional.
   public func copy(dashingWithPhase phase: CGFloat, lengths: [CGFloat],
@@ -338,51 +248,3 @@ extension _CGColorInitTrampoline {
 }
 
 extension CGColor : _CGColorInitTrampoline, _ExpressibleByColorLiteral {}
-
-
-extension CGImage {
-  public var dataProvider: CGDataProvider? { return CGImageGetDataProvider(self) }
-  public var decode: [CGFloat]? {
-    guard let pointer = CGImageGetDecode(self) else { return nil }
-    let components = CGImageGetColorSpace(self).map { CGColorSpaceGetNumberOfComponents($0) } ?? 0
-    return Array(UnsafeBufferPointer(start: pointer, count: max(1, components * 2)))
-  }
-  public var contentHeadroom: Float { return CGImageGetContentHeadroom(self) }
-  public func cropping(to rect: CGRect) -> CGImage? {
-    return CGImageCreateWithImageInRect(self, rect)
-  }
-}
-
-extension CGContext {
-  public var width: Int { return CGBitmapContextGetWidth(self) }
-  public var height: Int { return CGBitmapContextGetHeight(self) }
-  public var data: UnsafeMutableRawPointer? { return CGBitmapContextGetData(self) }
-  public var bytesPerRow: Int { return CGBitmapContextGetBytesPerRow(self) }
-  public func setStrokeColor(_ color: CGColor) {
-    CGContextSetStrokeColorWithColor(self, color)
-  }
-  public func setFillColor(_ color: CGColor) {
-    CGContextSetFillColorWithColor(self, color)
-  }
-  public func setFillColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
-    let components: [CGFloat] = [red, green, blue, alpha]
-    components.withUnsafeBufferPointer { CGContextSetFillColor(self, $0.baseAddress!) }
-  }
-  public func setStrokeColor(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
-    let components: [CGFloat] = [red, green, blue, alpha]
-    components.withUnsafeBufferPointer { CGContextSetStrokeColor(self, $0.baseAddress!) }
-  }
-  public func fill(_ rect: CGRect) {
-    CGContextFillRect(self, rect)
-  }
-  public func stroke(_ rect: CGRect) {
-    CGContextStrokeRect(self, rect)
-  }
-  public func clip(to rect: CGRect) {
-    CGContextClipToRect(self, rect)
-  }
-}
-
-extension CGColorSpace {
-  public var numberOfComponents: Int { return CGColorSpaceGetNumberOfComponents(self) }
-}
