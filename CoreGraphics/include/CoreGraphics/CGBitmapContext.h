@@ -15,6 +15,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 typedef void (*CGBitmapContextReleaseDataCallback)(void *userInfo, void *data);
 
 COREGRAPHICS_EXPORT CGContextRef CGBitmapContextCreate(void *data, size_t width, size_t height, size_t bitsPerComponent, size_t bytesPerRow, CGColorSpaceRef colorSpace, CGBitmapInfo bitmapInfo);
+static inline CGContextRef _Nullable _CGBitmapContextCreateU32(void * _Nullable data, size_t width, size_t height,
+    size_t bitsPerComponent, size_t bytesPerRow, CGColorSpaceRef _Nonnull colorSpace, uint32_t bitmapInfo)
+    CF_SWIFT_NAME(CGContext.init(data:width:height:bitsPerComponent:bytesPerRow:space:bitmapInfo:)) {
+    return CGBitmapContextCreate(data, width, height, bitsPerComponent, bytesPerRow, colorSpace, (CGBitmapInfo)bitmapInfo);
+}
+static inline CGContextRef _Nullable _CGBitmapContextCreateInfo(void * _Nullable data, size_t width, size_t height,
+    size_t bitsPerComponent, size_t bytesPerRow, CGColorSpaceRef _Nullable colorSpace, CGBitmapInfo bitmapInfo)
+    CF_SWIFT_NAME(CGContext.init(data:width:height:bitsPerComponent:bytesPerRow:space:bitmapInfo:)) {
+    return CGBitmapContextCreate(data, width, height, bitsPerComponent, bytesPerRow, colorSpace, bitmapInfo);
+}
 COREGRAPHICS_EXPORT CGContextRef CGBitmapContextCreateWithData(void *data, size_t width, size_t height, size_t bitsPerComponent, size_t bytesPerRow, CGColorSpaceRef space, uint32_t bitmapInfo, CGBitmapContextReleaseDataCallback releaseCallback, void *releaseInfo);
 
 COREGRAPHICS_EXPORT void *CGBitmapContextGetData(CGContextRef self);

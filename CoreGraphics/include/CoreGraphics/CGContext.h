@@ -356,7 +356,7 @@ COREGRAPHICS_EXPORT void CGContextStrokePath(CGContextRef context);
 COREGRAPHICS_EXPORT void CGContextFillPath(CGContextRef context);
 COREGRAPHICS_EXPORT void CGContextEOFillPath(CGContextRef context);
 
-COREGRAPHICS_EXPORT void CGContextClearRect(CGContextRef context, CGRect rect);
+COREGRAPHICS_EXPORT void CGContextClearRect(CGContextRef context, CGRect rect) CF_SWIFT_NAME(CGContext.clear(self:_:));
 
 COREGRAPHICS_EXPORT void CGContextShowGlyphs(CGContextRef context,
                                              const CGGlyph *glyphs,

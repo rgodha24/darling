@@ -27,31 +27,27 @@
 // Programs that read events of the hardware use the names of IOKit with only this header.
 #include <IOKit/hidsystem/IOLLEvent.h>
 
-typedef struct __CGEvent *CGEventRef;
+typedef struct CF_BRIDGED_TYPE(id) __CGEvent *CGEventRef;
 
-typedef uint32_t CGMouseButton;
-enum {
+typedef CF_ENUM(uint32_t, CGMouseButton) {
   kCGMouseButtonLeft = 0,
   kCGMouseButtonRight = 1,
   kCGMouseButtonCenter = 2
 };
 
-typedef uint32_t CGScrollEventUnit;
-enum {
+typedef CF_ENUM(uint32_t, CGScrollEventUnit) {
   kCGScrollEventUnitPixel = 0,
   kCGScrollEventUnitLine = 1,
 };
 
-typedef uint32_t CGMomentumScrollPhase;
-enum {
+typedef CF_ENUM(uint32_t, CGMomentumScrollPhase) {
     kCGMomentumScrollPhaseNone = 0,
     kCGMomentumScrollPhaseBegin = 1,
     kCGMomentumScrollPhaseContinue = 2,
     kCGMomentumScrollPhaseEnd = 3
 };
 
-typedef uint32_t CGScrollPhase;
-enum {
+typedef CF_ENUM(uint32_t, CGScrollPhase) {
     kCGScrollPhaseBegan = 1,
     kCGScrollPhaseChanged = 2,
     kCGScrollPhaseEnded = 4,
@@ -60,8 +56,7 @@ enum {
 };
 
 
-typedef uint32_t CGGesturePhase;
-enum {
+typedef CF_ENUM(uint32_t, CGGesturePhase) {
     kCGGesturePhaseNone = 0,
     kCGGesturePhaseBegan = 1,
     kCGGesturePhaseChanged = 2,
@@ -71,8 +66,7 @@ enum {
 };
 
 
-typedef uint64_t CGEventFlags;
-enum {
+typedef CF_OPTIONS(uint64_t, CGEventFlags) {
 
   kCGEventFlagMaskAlphaShift = 0x00010000,
   kCGEventFlagMaskShift = 0x00020000,
@@ -86,8 +80,7 @@ enum {
 };
 
 
-typedef uint32_t CGEventType;
-enum {
+typedef CF_ENUM(uint32_t, CGEventType) {
   kCGEventNull = 0,
   kCGEventLeftMouseDown = 1,
   kCGEventLeftMouseUp = 2,
@@ -114,8 +107,7 @@ enum {
 #define kCGAnyInputEventType ((CGEventType) (~0))
 
 typedef uint64_t CGEventTimestamp;
-typedef uint32_t CGEventField;
-enum {
+typedef CF_ENUM(uint32_t, CGEventField) {
   kCGMouseEventNumber = 0,
   kCGMouseEventClickState = 1,
   kCGMouseEventPressure = 2,
@@ -184,16 +176,14 @@ enum {
 };
 
 
-typedef uint32_t CGEventMouseSubtype;
-enum {
+typedef CF_ENUM(uint32_t, CGEventMouseSubtype) {
   kCGEventMouseSubtypeDefault = 0,
   kCGEventMouseSubtypeTabletPoint = 1,
   kCGEventMouseSubtypeTabletProximity = 2
 };
 
 
-typedef uint32_t CGEventTapLocation;
-enum {
+typedef CF_ENUM(uint32_t, CGEventTapLocation) {
   kCGHIDEventTap = 0,
   kCGSessionEventTap,
   kCGAnnotatedSessionEventTap
@@ -201,20 +191,18 @@ enum {
 
 
 
-typedef uint32_t CGEventTapPlacement;
-enum {
+typedef CF_ENUM(uint32_t, CGEventTapPlacement) {
   kCGHeadInsertEventTap = 0,
   kCGTailAppendEventTap
 };
 
-typedef uint32_t CGEventTapOptions;
-enum {
+typedef CF_OPTIONS(uint32_t, CGEventTapOptions) {
   kCGEventTapOptionDefault = 0x00000000,
   kCGEventTapOptionListenOnly = 0x00000001
 };
 
 typedef uint64_t CGEventMask;
-typedef struct __CGEventTapProxy *CGEventTapProxy;
+typedef struct CF_BRIDGED_TYPE(id) __CGEventTapProxy *CGEventTapProxy;
 
 typedef CGEventRef _Nullable (*CGEventTapCallBack)(CGEventTapProxy proxy,
   CGEventType type, CGEventRef event, void * _Nullable userInfo);
@@ -233,10 +221,9 @@ struct __CGEventTapInformation {
 typedef struct __CGEventTapInformation CGEventTapInformation;
 
 
-typedef struct __CGEventSource *CGEventSourceRef;
+typedef struct CF_BRIDGED_TYPE(id) __CGEventSource *CGEventSourceRef;
 
-typedef int32_t CGEventSourceStateID;
-enum {
+typedef CF_ENUM(int32_t, CGEventSourceStateID) {
   kCGEventSourceStatePrivate = -1,
   kCGEventSourceStateCombinedSessionState = 0,
   kCGEventSourceStateHIDSystemState = 1

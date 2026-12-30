@@ -24,50 +24,54 @@
 
 __BEGIN_DECLS
 
-extern CFTypeID CGEventSourceGetTypeID(void);
+CF_IMPLICIT_BRIDGING_ENABLED
+
+extern CFTypeID CGEventSourceGetTypeID(void) CF_SWIFT_NAME(getter:CGEventSource.typeID());
 
 extern CGEventSourceRef _Nullable CGEventSourceCreate(
-    CGEventSourceStateID stateID);
+    CGEventSourceStateID stateID) CF_SWIFT_NAME(CGEventSource.init(stateID:));
 
 extern CGEventSourceKeyboardType CGEventSourceGetKeyboardType(
-    CGEventSourceRef _Nullable source);
+    CGEventSourceRef _Nullable source) CF_SWIFT_NAME(getter:CGEventSource.keyboardType(self:));
 
 extern void CGEventSourceSetKeyboardType(CGEventSourceRef _Nullable source,
-    CGEventSourceKeyboardType keyboardType);
+    CGEventSourceKeyboardType keyboardType) CF_SWIFT_NAME(setter:CGEventSource.keyboardType(self:_:));
 extern double CGEventSourceGetPixelsPerLine(
-    CGEventSourceRef _Nullable source);
+    CGEventSourceRef _Nullable source) CF_SWIFT_NAME(getter:CGEventSource.pixelsPerLine(self:));
 extern void CGEventSourceSetPixelsPerLine(CGEventSourceRef _Nullable source,
-    double pixelsPerLine);
+    double pixelsPerLine) CF_SWIFT_NAME(setter:CGEventSource.pixelsPerLine(self:_:));
 extern CGEventSourceStateID CGEventSourceGetSourceStateID(
-    CGEventSourceRef _Nullable source);
+    CGEventSourceRef _Nullable source) CF_SWIFT_NAME(getter:CGEventSource.sourceStateID(self:));
 
 extern bool CGEventSourceButtonState(CGEventSourceStateID stateID,
-    CGMouseButton button);
+    CGMouseButton button) CF_SWIFT_NAME(CGEventSource.buttonState(_:button:));
 
 extern bool CGEventSourceKeyState(CGEventSourceStateID stateID,
-    CGKeyCode key);
+    CGKeyCode key) CF_SWIFT_NAME(CGEventSource.keyState(_:key:));
 
-extern CGEventFlags CGEventSourceFlagsState(CGEventSourceStateID stateID);
+extern CGEventFlags CGEventSourceFlagsState(CGEventSourceStateID stateID) CF_SWIFT_NAME(CGEventSource.flagsState(_:));
 
 extern CFTimeInterval CGEventSourceSecondsSinceLastEventType(
-    CGEventSourceStateID stateID, CGEventType eventType);
+    CGEventSourceStateID stateID, CGEventType eventType) CF_SWIFT_NAME(CGEventSource.secondsSinceLastEventType(_:eventType:));
 extern uint32_t CGEventSourceCounterForEventType(CGEventSourceStateID
                                                      stateID,
-    CGEventType eventType);
+    CGEventType eventType) CF_SWIFT_NAME(CGEventSource.counterForEventType(_:eventType:));
 extern void CGEventSourceSetUserData(CGEventSourceRef _Nullable source,
-    int64_t userData);
-extern int64_t CGEventSourceGetUserData(CGEventSourceRef _Nullable source);
+    int64_t userData) CF_SWIFT_NAME(setter:CGEventSource.userData(self:_:));
+extern int64_t CGEventSourceGetUserData(CGEventSourceRef _Nullable source) CF_SWIFT_NAME(getter:CGEventSource.userData(self:));
 extern void CGEventSourceSetLocalEventsFilterDuringSuppressionState(
     CGEventSourceRef _Nullable source, CGEventFilterMask filter,
-    CGEventSuppressionState state);
+    CGEventSuppressionState state) CF_SWIFT_NAME(CGEventSource.setLocalEventsFilterDuringSuppressionState(self:_:state:));
 extern CGEventFilterMask
 CGEventSourceGetLocalEventsFilterDuringSuppressionState(
-    CGEventSourceRef _Nullable source, CGEventSuppressionState state);
+    CGEventSourceRef _Nullable source, CGEventSuppressionState state) CF_SWIFT_NAME(CGEventSource.getLocalEventsFilterDuringSuppressionState(self:_:));
 extern void CGEventSourceSetLocalEventsSuppressionInterval(
-    CGEventSourceRef _Nullable source, CFTimeInterval seconds);
+    CGEventSourceRef _Nullable source, CFTimeInterval seconds) CF_SWIFT_NAME(setter:CGEventSource.localEventsSuppressionInterval(self:_:));
 
 extern CFTimeInterval CGEventSourceGetLocalEventsSuppressionInterval(
-    CGEventSourceRef _Nullable source);
+    CGEventSourceRef _Nullable source) CF_SWIFT_NAME(getter:CGEventSource.localEventsSuppressionInterval(self:));
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 __END_DECLS
 
