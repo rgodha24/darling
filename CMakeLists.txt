@@ -39,7 +39,8 @@ add_darling_executable(head head/head.c)
 add_darling_executable(join join/join.c)
 add_darling_executable(lam lam/lam.c)
 add_darling_executable(look look/look.c)
-add_darling_executable(md5 md5/md5.c md5/commoncrypto.c)
+add_darling_executable(md5 md5/md5.c)
+target_include_directories(md5 BEFORE PRIVATE md5/darling)
 add_darling_executable(nl nl/nl.c)
 add_darling_executable(paste paste/paste.c)
 add_darling_executable(pr pr/egetopt.c pr/pr.c)
@@ -77,11 +78,12 @@ add_darling_executable(wc wc/wc.c)
 
 target_link_libraries(tr ncurses)
 
+install(TARGETS md5 DESTINATION libexec/darling/sbin)
 install(TARGETS cat ed
 	DESTINATION libexec/darling/bin)
 install(TARGETS banner col colrm column comm
 	cut csplit expand fold fmt grep head
-	join lam look md5 nl paste pr rev rs
+	join lam look nl paste pr rev rs
 	sed sort split tail tr ul unexpand
 	uniq unvis vis wc
 	DESTINATION libexec/darling/usr/bin)
@@ -126,6 +128,12 @@ set(man1
 foreach(variant e f z ze zf bz bze bzf)
 	InstallSymlink("grep" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/bin/${variant}grep")
 	InstallSymlink("grep.1" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/man/man1/${variant}grep.1")
+endforeach()
+
+# as in xcodescripts/md5_variant_links.sh of text_cmds
+foreach(variant md5sum sha1 sha1sum sha224 sha224sum sha256 sha256sum sha384 sha384sum sha512 sha512sum)
+	InstallSymlink("md5" "${CMAKE_INSTALL_PREFIX}/libexec/darling/sbin/${variant}")
+	InstallSymlink("md5.1" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/man/man1/${variant}.1")
 endforeach()
 
 install(FILES ${man1} DESTINATION libexec/darling/usr/share/man/man1)
