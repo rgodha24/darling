@@ -675,6 +675,7 @@ if (COMPONENT_cli)
 	darling_add_unit(DSTools external/DSTools)
 	add_subdirectory(libsysmon)
 	add_subdirectory(PlistBuddy)
+	add_subdirectory(java_home)
 	add_subdirectory(libquit)
 	add_subdirectory(libScreenReader)
 	# lzfse's round-trip tests run its command-line tool, which is built for

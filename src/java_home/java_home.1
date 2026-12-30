@@ -1,0 +1,55 @@
+.Dd December 30, 2026
+.Dt JAVA_HOME 1
+.Os
+.Sh NAME
+.Nm java_home
+.Nd print the home directory of an installed Java runtime
+.Sh SYNOPSIS
+.Nm /usr/libexec/java_home
+.Op Fl F
+.Op Fl a Ar architecture
+.Op Fl t Ar task
+.Op Fl v Ar version
+.Op Fl V | Fl X | Fl -exec Ar command ...
+.Sh DESCRIPTION
+.Nm
+looks at the bundles in
+.Pa /Library/Java/JavaVirtualMachines
+and
+.Pa ~/Library/Java/JavaVirtualMachines
+and prints the home directory of the newest one that matches, a path to use as
+.Ev JAVA_HOME .
+.Bl -tag -width Ds
+.It Fl v , Fl -version Ar version
+Only runtimes of this version:
+.Ql 17
+and
+.Ql 17*
+match 17 and all its updates,
+.Ql 17+
+also everything newer.
+.It Fl a , Fl -arch Ar architecture
+Only runtimes for this architecture, for example
+.Ql arm64 .
+.It Fl t , Fl -task Ar task
+Only runtimes with this entry in
+.Ql JVMCapabilities ,
+for example
+.Ql CommandLine
+or
+.Ql JNI .
+.It Fl F , Fl -failfast
+Fail if nothing matches, instead of printing the newest runtime.
+.It Fl V , Fl -verbose
+List the runtimes that match on the standard error as well.
+.It Fl X , Fl -xml
+Print the runtimes that match as a property list.
+.It Fl -exec Ar command ...
+Run
+.Ar command
+from the
+.Pa bin
+directory of the runtime.
+.El
+.Sh EXIT STATUS
+.Ex -std
