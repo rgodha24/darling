@@ -1254,7 +1254,9 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
         [self _sendRequest:request withBodyStream:stream];
         return;
     }
-    id delegate = [_session _delegateForTask:self respondingTo:@selector(URLSession:task:needNewBodyStream:)];
+    // A download task wraps this data task: task-level delegate callbacks name the download task.
+    NSURLSessionTask *delegateTask = _downloadTask != nil ? _downloadTask : self;
+    id delegate = [_session _delegateForTask:delegateTask respondingTo:@selector(URLSession:task:needNewBodyStream:)];
     if (delegate == nil)
     {
         [self _sendRequest:request withBodyStream:nil];
@@ -1263,7 +1265,7 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
     [_session _addDelegateBlock:^{
         // Read and set on the transport thread.
         __block BOOL answered = NO;
-        [delegate URLSession:_session task:self needNewBodyStream:^(NSInputStream *newStream) {
+        [delegate URLSession:_session task:delegateTask needNewBodyStream:^(NSInputStream *newStream) {
             NSInputStream *retained = [newStream retain];
             _NSURLSessionCurlPerform(^{
                 if (!answered)
@@ -1914,11 +1916,12 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
         sent = _countOfBytesSent;
         expected = _countOfBytesExpectedToSend;
     }
-    id delegate = [_session _delegateForTask:self respondingTo:@selector(URLSession:task:didSendBodyData:totalBytesSent:totalBytesExpectedToSend:)];
+    NSURLSessionTask *delegateTask = _downloadTask != nil ? _downloadTask : self;
+    id delegate = [_session _delegateForTask:delegateTask respondingTo:@selector(URLSession:task:didSendBodyData:totalBytesSent:totalBytesExpectedToSend:)];
     if (delegate == nil)
         return;
     [_session _addDelegateBlock:^{
-        [delegate URLSession:_session task:self didSendBodyData:delta totalBytesSent:sent totalBytesExpectedToSend:expected];
+        [delegate URLSession:_session task:delegateTask didSendBodyData:delta totalBytesSent:sent totalBytesExpectedToSend:expected];
     }];
 }
 
@@ -2011,7 +2014,8 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
         return;
     }
 
-    id delegate = [_session _delegateForTask:self respondingTo:@selector(URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:)];
+    NSURLSessionTask *delegateTask = _downloadTask != nil ? _downloadTask : self;
+    id delegate = [_session _delegateForTask:delegateTask respondingTo:@selector(URLSession:task:willPerformHTTPRedirection:newRequest:completionHandler:)];
     if (delegate == nil)
     {
         [self _redirectDecided:request response:response];
@@ -2020,7 +2024,7 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
     [_session _addDelegateBlock:^{
         // Read and set on the transport thread.
         __block BOOL answered = NO;
-        [delegate URLSession:_session task:self willPerformHTTPRedirection:response newRequest:request completionHandler:^(NSURLRequest *chosen) {
+        [delegate URLSession:_session task:delegateTask willPerformHTTPRedirection:response newRequest:request completionHandler:^(NSURLRequest *chosen) {
             NSURLRequest *copy = [chosen copy];
             _NSURLSessionCurlPerform(^{
                 if (!answered)
@@ -2084,7 +2088,8 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
 
 - (void)_offerChallenge:(NSArray *)spaces index:(NSUInteger)index response:(NSHTTPURLResponse *)response
 {
-    id delegate = [_session _delegateForTask:self respondingTo:@selector(URLSession:task:didReceiveChallenge:completionHandler:)];
+    NSURLSessionTask *delegateTask = _downloadTask != nil ? _downloadTask : self;
+    id delegate = [_session _delegateForTask:delegateTask respondingTo:@selector(URLSession:task:didReceiveChallenge:completionHandler:)];
     if (delegate == nil || index >= [spaces count])
     {
         // As without a delegate: the 401 is the response.
@@ -2101,7 +2106,7 @@ LOCKED_OBJECT_GETTER(id <NSURLSessionTaskDelegate>, delegate, _delegate)
     if (_finished)
         return;
     [_session _addDelegateBlock:^{
-        [delegate URLSession:_session task:self didReceiveChallenge:challenge completionHandler:^(NSURLSessionAuthChallengeDisposition disposition, NSURLCredential *credential) {
+        [delegate URLSession:_session task:delegateTask didReceiveChallenge:challenge completionHandler:^(NSURLSessionAuthChallengeDisposition disposition, NSURLCredential *credential) {
             NSURLCredential *chosen = [credential retain];
             _NSURLSessionCurlPerform(^{
                 if (serial == _challengeSerial && !_finished)
