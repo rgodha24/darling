@@ -1403,6 +1403,13 @@ void sigexc_handler(int linux_signum, struct linux_siginfo* info, struct linux_u
 		exception_trapno = ctxt->uc_mcontext.gregs.trapno;
 		exception_err = ctxt->uc_mcontext.gregs.err;
 	}
+#elif defined(__aarch64__) || defined(__arm64__)
+	if (is_thread_fault(linux_signum, info))
+	{
+		has_exception_state = true;
+		exception_fault_address = ctxt->uc_mcontext.gregs.fault_address;
+		exception_err = mcontext_fault_syndrome(linux_signum, &ctxt->uc_mcontext);
+	}
 #elif defined(__ppc__)
 	if (is_thread_fault(linux_signum, info))
 	{
@@ -1835,6 +1842,27 @@ void mcontext_to_float_state(const unsigned char* reserved, arm_neon_state64_t_l
 		ctx = (const struct linux_aarch64_ctx*)((const unsigned char*)ctx + ctx->size);
 	}
 	memset(s, 0, sizeof(*s));
+}
+
+#define ESR_MAGIC 0x45535201
+
+unsigned int mcontext_fault_syndrome(int linux_signum, const struct linux_mcontext* mcontext)
+{
+	// Linux keeps the syndrome of the thread's last fault, which is an earlier one for the other signals
+	if (linux_signum != LINUX_SIGSEGV && linux_signum != LINUX_SIGBUS)
+		return 0;
+
+	const unsigned char* record = mcontext->__reserved;
+	const unsigned char* end = record + LINUX_MCONTEXT_RESERVED_SIZE;
+	while (record + sizeof(struct linux_esr_context) <= end) {
+		const struct linux_esr_context* esr = (const struct linux_esr_context*)record;
+		if (esr->head.magic == ESR_MAGIC)
+			return (unsigned int)esr->esr;
+		if (esr->head.magic == 0 || esr->head.size == 0)
+			break;
+		record += esr->head.size;
+	}
+	return 0;
 }
 
 void float_state_to_mcontext(const arm_neon_state64_t_linux* s, unsigned char* reserved)

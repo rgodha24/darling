@@ -184,6 +184,9 @@ void handler_linux_to_bsd(int linux_signum, struct linux_siginfo* info, void* ct
 		// carries the address of the faulting access, as siginfo does.
 		if (info && (linux_signum == LINUX_SIGSEGV || linux_signum == LINUX_SIGBUS))
 			bc.uc_mcontext->es.faultvaddr = (unsigned long)info->si_addr;
+#elif defined(__aarch64__) || defined(__arm64__)
+		if (info && info->si_code > 0)
+			bc.uc_mcontext->es.err = mcontext_fault_syndrome(linux_signum, &lc->uc_mcontext);
 #endif
 		if (lc->uc_link != 0)
 		{

@@ -212,6 +212,14 @@ LINUX_ABI_END
 
 typedef struct linux_fpsimd_context *linux_fpregset_t;
 
+// ARM64 Linux exception syndrome record (another one in sigcontext.__reserved)
+LINUX_ABI_BEGIN
+struct linux_esr_context {
+	struct linux_aarch64_ctx head;
+	unsigned long long esr;
+};
+LINUX_ABI_END
+
 // ARM64 Linux general-purpose registers (matches sigcontext layout)
 LINUX_ABI_BEGIN
 struct linux_gregset
@@ -450,5 +458,9 @@ struct bsd_ucontext
 };
 
 void handler_linux_to_bsd(int linux_signum, struct linux_siginfo* info, void* ctxt);
+#if defined(__aarch64__) || defined(__arm64__)
+// The exception syndrome (ESR) of the memory fault that raised this signal, or 0
+unsigned int mcontext_fault_syndrome(int linux_signum, const struct linux_mcontext* mcontext);
+#endif
 
 #endif // DARLING_CONVERSION_SIGNAL_SIGACTION
