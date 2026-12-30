@@ -21,6 +21,7 @@
 #include <darlingserver/launch-requirement.h>
 #include <signal.h>
 #include <darlingserver/call.hpp>
+#include <darlingserver/sandbox.hpp>
 #include <darlingserver/server.hpp>
 #include <sys/uio.h>
 #include <cstddef>
@@ -413,6 +414,19 @@ DarlingServer::Call::~Call() {};
 
 std::shared_ptr<DarlingServer::Thread> DarlingServer::Call::thread() const {
 	return _thread.lock();
+};
+
+// Whether the caller is held back by a sandbox that `target` is not in
+static bool reachesOutOfSandbox(const std::shared_ptr<DarlingServer::Process>& caller, const std::shared_ptr<DarlingServer::Process>& target) {
+	auto sandbox = caller ? caller->sandbox() : nullptr;
+	return sandbox && target && target->sandbox() != sandbox;
+};
+
+// Whether the caller's sandbox denies every socket that is not one of Linux. (Which kind it allows is
+// checked where the type and the protocol are known, in libsystem_kernel's sys_socket().)
+static bool deniesSystemSockets(const std::shared_ptr<DarlingServer::Process>& caller) {
+	auto sandbox = caller ? caller->sandbox() : nullptr;
+	return sandbox && sandbox->policy().never("system-socket");
 };
 
 void DarlingServer::Call::sendBasicReply(int resultCode) {
@@ -1347,7 +1361,10 @@ void DarlingServer::Call::MkTimerCreate::processCall() {
 void DarlingServer::Call::PthreadKill::processCall() {
 	int code = 0;
 
-	if (auto targetThread = Thread::threadForPort(_body.thread_port)) {
+	auto targetThread = Thread::threadForPort(_body.thread_port);
+	if (auto thread = _thread.lock(); targetThread && thread && reachesOutOfSandbox(thread->process(), targetThread->process())) {
+		code = -EPERM;
+	} else if (targetThread) {
 		try {
 			int signal = _body.signal;
 			auto process = targetThread->process();
@@ -1680,9 +1697,9 @@ void DarlingServer::Call::SetSystemConfig::processCall() {
 			int uid = -1;
 			dtape_task_uidgid(process->_dtapeTask, -1, -1, &uid, nullptr);
 
-			// the configuration comes from the root-owned `/Library/Preferences`, so only root may push it.
-			// this is checked before the caller's memory is looked at.
-			if (uid != 0) {
+			// the configuration comes from the root-owned `/Library/Preferences`, so only root may push it, and no
+			// sandbox, since it is for every process. this is checked before the caller's memory is looked at.
+			if (uid != 0 || process->sandbox()) {
 				code = -EPERM;
 			} else if (_body.config_size != sizeof(dserver_system_config_t)) {
 				code = -EINVAL;
@@ -1775,9 +1792,9 @@ void DarlingServer::Call::SetPlatformIdentity::processCall() {
 			int uid = -1;
 			dtape_task_uidgid(process->_dtapeTask, -1, -1, &uid, nullptr);
 
-			// the identity comes from the root-owned `/Library/Preferences`, so only root may push it.
-			// this is checked before the caller's memory is looked at.
-			if (uid != 0) {
+			// the identity comes from the root-owned `/Library/Preferences`, so only root may push it, and no
+			// sandbox, since it is for every process. this is checked before the caller's memory is looked at.
+			if (uid != 0 || process->sandbox()) {
 				code = -EPERM;
 			} else if (_body.identity_size != sizeof(dserver_platform_identity_t)) {
 				code = -EINVAL;
@@ -2910,6 +2927,10 @@ static int lookUpCodeSigningTarget(const std::shared_ptr<DarlingServer::Process>
 int DarlingServer::Call::_mediateAttach(std::shared_ptr<Process> target, std::shared_ptr<Process> tracer) {
 	using namespace CodeSigning;
 
+	if (auto thread = _thread.lock(); thread && (reachesOutOfSandbox(thread->process(), target) || reachesOutOfSandbox(thread->process(), tracer))) {
+		return EPERM;
+	}
+
 	auto state = target->codeSigningState();
 	if (state.code_signing_policy == dserver_code_signing_policy_off) {
 		return 0;
@@ -2941,6 +2962,10 @@ int DarlingServer::Call::_mediateAttach(std::shared_ptr<Process> target, std::sh
 
 int DarlingServer::Call::_mediateTracing(std::shared_ptr<Process> target) {
 	using namespace CodeSigning;
+
+	if (auto thread = _thread.lock(); thread && reachesOutOfSandbox(thread->process(), target)) {
+		return EPERM;
+	}
 
 	auto state = target->codeSigningState();
 	if (state.code_signing_policy == dserver_code_signing_policy_off) {
@@ -3242,20 +3267,148 @@ void DarlingServer::Call::CsDenyAttach::processCall() {
 	_sendReply(code);
 };
 
-void DarlingServer::Call::CsMarkSandboxed::processCall() {
+void DarlingServer::Call::SandboxPrepare::processCall() {
+	int code = 0;
+	uint64_t length = 0;
+	uint64_t scopes = 0;
+
+	if (auto process = _thread.lock() ? _thread.lock()->process() : nullptr) {
+		std::vector<char> profile;
+		if (_body.profile_size > DSERVER_SANDBOX_MAX_SIZE) {
+			code = -E2BIG;
+		} else {
+			profile.resize(_body.profile_size);
+			if (!process->readMemory(_body.profile, profile.data(), profile.size(), &code)) {
+				code = -code;
+			}
+		}
+		if (code == 0) {
+			try {
+				auto policy = std::make_shared<const SandboxPolicy>(profile);
+				if (auto sandbox = process->sandbox()) {
+					// Linux takes no second filter of this kind. Going from a profile that allows everything to
+					// another one works on macOS (tests/src/sandbox_state.c), and is nothing to do here.
+					_sendReply(sandbox->policy().allowsEverything() && policy->allowsEverything() ? 0 : -EPERM, 0, 0);
+					return;
+				}
+				auto filter = makeSandboxFilter(*policy);
+				length = filter.program.size();
+				scopes = filter.landlockScopes;
+				if (length > _body.program_capacity) {
+					code = -E2BIG;
+				} else if (!process->writeMemory(_body.program, filter.program.data(), length * sizeof(filter.program[0]), &code)) {
+					code = -code;
+				} else {
+					process->setPreparedSandbox(std::move(policy));
+				}
+			} catch (const std::invalid_argument& error) {
+				callLog.warning() << *process << ": bad sandbox profile: " << error.what() << callLog.endLog;
+				code = -EINVAL;
+			}
+		}
+	} else {
+		code = -ESRCH;
+	}
+
+	_sendReply(code, length, scopes);
+};
+
+void DarlingServer::Call::SandboxEnter::processCall() {
 	int code = 0;
 
-	if (auto thread = _thread.lock()) {
-		if (auto process = thread->process()) {
-			process->markSandboxed();
+	if (auto process = _thread.lock() ? _thread.lock()->process() : nullptr) {
+		auto policy = process->takePreparedSandbox();
+		FD target(syscall(SYS_pidfd_open, process->id(), 0));
+		FD listener(target.fd() < 0 ? -1 : syscall(SYS_pidfd_getfd, target.fd(), _body.listener, 0));
+		if (!policy) {
+			code = -EINVAL;
+		} else if (listener.fd() < 0) {
+			code = -errno;
 		} else {
-			code = -ESRCH;
+			try {
+				process->enterSandbox(Sandbox::start(std::move(policy), std::move(listener), process->id()));
+			} catch (const std::system_error& error) {
+				callLog.error() << *process << ": sandbox: " << error.what() << callLog.endLog;
+				code = -error.code().value();
+			}
 		}
 	} else {
 		code = -ESRCH;
 	}
 
 	_sendReply(code);
+};
+
+void DarlingServer::Call::SandboxCheck::processCall() {
+	int code = 0;
+	bool denied = false;
+	auto caller = _thread.lock() ? _thread.lock()->process() : nullptr;
+	auto target = caller;
+
+	if (caller && _body.pid != 0) {
+		target = nullptr;
+		if (auto found = processRegistry().lookupEntryByNSID(_body.pid)) {
+			target = *found;
+		}
+	}
+	if (!caller || !target) {
+		code = -ESRCH;
+	} else if (auto sandbox = target->sandbox()) {
+		auto read = [&](uint64_t address) {
+			std::string text;
+			char byte;
+			while (text.size() < PATH_MAX) {
+				if (!caller->readMemory(address + text.size(), &byte, 1, &code)) {
+					code = -code;
+					return text;
+				}
+				if (byte == '\0') {
+					return text;
+				}
+				text += byte;
+			}
+			code = -ENAMETOOLONG;
+			return text;
+		};
+		SandboxPolicy::Subject subject;
+		if (_body.operation == 0) {
+			// whether the process is in a sandbox, or whether an extension of a class would make a difference to it
+			denied = _body.string == 0 || sandbox->policy().usesExtension(read(_body.string));
+		} else {
+			const auto operation = read(_body.operation);
+			if (code == 0 && !SandboxPolicy::isOperation(operation)) {
+				code = -EINVAL;
+			}
+			if (code == 0 && _body.string_key >= 0 && _body.string_key < dserver_sandbox_string_key_count && _body.string != 0) {
+				subject.set(_body.string_key, read(_body.string));
+			}
+			if (_body.number_key == dserver_sandbox_key_target) {
+				// the process that the operation is on
+				auto other = processRegistry().lookupEntryByNSID(int32_t(_body.number));
+				subject.targets = 1u << dserver_sandbox_target_others;
+				if (other && (*other)->sandbox() == sandbox) {
+					subject.targets = 1u << dserver_sandbox_target_same_sandbox;
+				}
+				if (other && *other == target) {
+					subject.targets |= 1u << dserver_sandbox_target_self;
+				}
+				if (other && (*other)->parentProcess() == target) {
+					subject.targets |= 1u << dserver_sandbox_target_children;
+				}
+			} else if (_body.number_key == dserver_sandbox_key_socket_domain) {
+				subject.setNumber(dserver_sandbox_key_socket_domain, uint16_t(_body.number));
+				subject.setNumber(dserver_sandbox_key_socket_type, uint16_t(_body.number >> 16));
+				subject.setNumber(dserver_sandbox_key_socket_protocol, uint32_t(_body.number >> 32));
+			} else if (_body.number_key >= dserver_sandbox_key_vnode_type && _body.number_key < dserver_sandbox_number_key_end) {
+				subject.setNumber(_body.number_key, _body.number);
+			}
+			if (code == 0) {
+				denied = !sandbox->policy().check(operation, subject).allowed;
+			}
+		}
+	}
+
+	_sendReply(code, denied);
 };
 
 namespace {
@@ -3705,7 +3858,9 @@ void DarlingServer::Call::KernelControlOpen::processCall() {
 	auto process = thread ? thread->process() : nullptr;
 	FD client;
 	int status = -ESRCH;
-	if (process) {
+	if (deniesSystemSockets(process)) {
+		status = -EPERM;
+	} else if (process) {
 		try {
 			status = KernelControl::openSocket(client);
 		} catch (const std::bad_alloc&) {
@@ -3720,7 +3875,9 @@ void DarlingServer::Call::RouteSocketOpen::processCall() {
 	auto process = thread ? thread->process() : nullptr;
 	FD client;
 	int status = -ESRCH;
-	if (process) {
+	if (deniesSystemSockets(process)) {
+		status = -EPERM;
+	} else if (process) {
 		try {
 			status = RouteSocket::openSocket(client, process->nsid());
 		} catch (const std::bad_alloc&) {
@@ -3792,7 +3949,9 @@ void DarlingServer::Call::SkywalkOpenChannel::processCall() {
 	memcpy(id.data() + sizeof _body.id_first, &_body.id_second, sizeof _body.id_second);
 	FD channel;
 	int status = -ESRCH;
-	if (process) {
+	if (deniesSystemSockets(process)) {
+		status = -EPERM;
+	} else if (process) {
 		// The UTUN kernel pipe has a single client port.
 		if (_body.port != 0) {
 			_sendReply(-EINVAL, -1);

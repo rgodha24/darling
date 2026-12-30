@@ -43,6 +43,8 @@
 struct DTapeHooks;
 
 namespace DarlingServer {
+	class Sandbox;
+	class SandboxPolicy;
 	class Thread;
 
 	namespace CodeSigning {
@@ -125,6 +127,8 @@ namespace DarlingServer {
 		pid_t _pid;
 		pid_t _nspid;
 		EternalID _eid;
+		std::shared_ptr<Sandbox> _sandbox;
+		std::shared_ptr<const SandboxPolicy> _preparedSandbox;
 		std::shared_ptr<FD> _pidfd;
 		FD _procDirectory;
 		mutable std::shared_mutex _rwlock;
@@ -459,10 +463,16 @@ namespace DarlingServer {
 		void denyAttach();
 
 		/**
-		 * Records that the process applied a sandbox profile. This cannot be undone; the
-		 * process's forked children and the images it execs stay marked.
+		 * The sandbox the process is in, or nullptr. A process cannot leave it.
 		 */
-		void markSandboxed();
+		std::shared_ptr<Sandbox> sandbox() const;
+		void enterSandbox(std::shared_ptr<Sandbox> sandbox);
+
+		/**
+		 * The policy that the process is about to be held to, once its filter is in place.
+		 */
+		void setPreparedSandbox(std::shared_ptr<const SandboxPolicy> policy);
+		std::shared_ptr<const SandboxPolicy> takePreparedSandbox();
 
 		std::string executablePath() const;
 		void setExecutablePath(std::string path);

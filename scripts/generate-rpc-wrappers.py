@@ -861,9 +861,12 @@ calls = [
 		('library_validation_ok', 'bool'),
 	]),
 
-	# records that the calling process applied a sandbox profile (`DSERVER_CS_SANDBOXED`);
-	# Darling enforces no sandbox, so this only changes what the process reports
-	('cs_mark_sandboxed', [], []),
+	# puts the calling process, which has installed the filter that `sandbox_prepare` gave it, into
+	# its sandbox. `listener` is the number of the filter's seccomp listener in the process: once the
+	# filter is in place, a descriptor can only be sent with the help of the one who listens.
+	('sandbox_enter', [
+		('listener', 'int32_t'),
+	], []),
 
 	# Append new calls to preserve existing wire call numbers. Let XNU
 	# validate the count and copy the result into the calling task.
@@ -1433,6 +1436,33 @@ calls = [
 		('target', 'int32_t'),
 		('enabled', 'bool'),
 	], []),
+
+	# checks a compiled sandbox profile (<darlingserver/sandbox-profile.h>) and gives the seccomp
+	# program (an array of struct sock_filter, `program_capacity` elements at most) and the Landlock
+	# scopes that hold the caller to it. EPERM if the process is in a sandbox already.
+	('sandbox_prepare', [
+		('profile', 'const void*', 'uint64_t'),
+		('profile_size', 'uint64_t'),
+		('program', 'void*', 'uint64_t'),
+		('program_capacity', 'uint64_t'),
+	], [
+		('program_length', 'uint64_t'),
+		('landlock_scopes', 'uint64_t'),
+	]),
+
+	# whether the sandbox of process `pid` (0: the caller) allows an operation. `string_key` and
+	# `number_key` are dserver_sandbox_key_... values that say what the operation is about, or -1.
+	# Without an operation, `denied` says whether the process is in a sandbox.
+	('sandbox_check', [
+		('pid', 'int32_t'),
+		('operation', 'const char*', 'uint64_t'),
+		('string_key', 'int32_t'),
+		('string', 'const char*', 'uint64_t'),
+		('number_key', 'int32_t'),
+		('number', 'uint64_t'),
+	], [
+		('denied', 'bool'),
+	]),
 ]
 
 ALLOWED_PRIVATE_TYPES = [

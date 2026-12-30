@@ -151,6 +151,10 @@ add_executable(darlingserver
 	src/prefix-setup.cpp
 	src/run-mode.cpp
 	src/translation-job.cpp
+	src/sandbox.cpp
+	src/sandbox-filter.cpp
+	src/sandbox-policy.cpp
+	src/sandbox-regex.c
 )
 
 add_dependencies(darlingserver
@@ -238,7 +242,17 @@ if (DSERVER_EXTENDED_DEBUG)
 	)
 endif()
 
-install(TARGETS darlingserver DESTINATION bin)
+# carries out the system calls of sandboxed processes that they may not make themselves
+add_executable(darling-sandbox-broker
+	src/sandbox-broker.cpp
+	src/sandbox-policy.cpp
+	src/sandbox-regex.c
+)
+target_include_directories(darling-sandbox-broker PRIVATE include internal-include)
+set_target_properties(darling-sandbox-broker PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
+target_link_options(darling-sandbox-broker PRIVATE -pthread)
+
+install(TARGETS darlingserver darling-sandbox-broker DESTINATION bin)
 
 #file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/${DARLING_SDK_RELATIVE_PATH}/usr/include/darlingserver")
 #create_symlink(

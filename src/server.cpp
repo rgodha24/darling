@@ -20,6 +20,8 @@
 #include <cstdint>
 #include <algorithm>
 #include <darlingserver/server.hpp>
+#include <darlingserver/process.hpp>
+#include <darlingserver/sandbox.hpp>
 #include <sys/socket.h>
 #include <stdexcept>
 #include <errno.h>
@@ -528,12 +530,20 @@ struct DTapeHooks {
 			case dtape_task_port_flavor_control: portFlavor = PortFlavor::Control; break;
 		}
 
+		bool isSelf = (caller == target);
+		if (auto sandbox = isSelf ? nullptr : caller->sandbox()) {
+			DarlingServer::SandboxPolicy::Subject subject;
+			subject.targets = 1u << (target->sandbox() == sandbox ? dserver_sandbox_target_same_sandbox : dserver_sandbox_target_others);
+			if (!sandbox->policy().check(flavor == dtape_task_port_flavor_name ? "mach-task-name" : "mach-priv-task-port", subject).allowed) {
+				return false;
+			}
+		}
+
 		auto state = target->codeSigningState();
 		if (state.code_signing_policy == dserver_code_signing_policy_off) {
 			return true;
 		}
 
-		bool isSelf = (caller == target);
 		auto csr = DarlingServer::SystemConfig::sharedInstance().current().csr_active_config;
 		auto verdict = applyPolicy(state.code_signing_policy, taskPortRule(isSelf, isSelf ? 0 : caller->guestUID(), isSelf ? 0 : target->guestUID(), state, portFlavor, csr));
 
@@ -906,18 +916,7 @@ void DarlingServer::Server::start() {
 			bool gotCall = false;
 			while (auto msg = _inbox.pop()) {
 				gotCall = true;
-				// TODO: this could be done concurrently
-				auto senderPid = msg->pid();
-				std::shared_ptr<DarlingServer::Call> call;
-				try {
-					call = DarlingServer::Call::callFromMessage(std::move(*msg));
-				} catch (const std::exception& e) {
-					serverLog.error() << "Dropping message from PID " << senderPid << " (its client gets no reply): " << e.what() << " (" << ++unroutableDropped << " so far)" << serverLog.endLog;
-					continue;
-				}
-				if (call) {
-					dispatchCall(call->thread());
-				}
+				receiveCall(std::move(*msg));
 			}
 			if (gotCall && _spinNs) {
 				_noteCallForSpin(arrivalNs);
@@ -1147,6 +1146,21 @@ void DarlingServer::Server::monitorProcess(std::shared_ptr<Process> process) {
 DarlingServer::Server& DarlingServer::Server::sharedInstance() {
 	return *sharedInstancePointer;
 };
+
+void DarlingServer::Server::receiveCall(Message&& message) {
+	// TODO: this could be done concurrently
+	const auto senderPid = message.pid();
+	std::shared_ptr<DarlingServer::Call> call;
+	try {
+		call = DarlingServer::Call::callFromMessage(std::move(message));
+	} catch (const std::exception& e) {
+		serverLog.error() << "Dropping message from PID " << senderPid << " (its client gets no reply): " << e.what() << " (" << ++unroutableDropped << " so far)" << serverLog.endLog;
+		return;
+	}
+	if (call) {
+		dispatchCall(call->thread());
+	}
+}
 
 std::string DarlingServer::Server::prefix() const {
 	return _prefix;

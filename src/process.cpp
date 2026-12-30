@@ -18,6 +18,7 @@
  */
 
 #include <darlingserver/process.hpp>
+#include <darlingserver/sandbox.hpp>
 #include <darlingserver/registry.hpp>
 #include <sys/syscall.h>
 #include <signal.h>
@@ -135,6 +136,14 @@ DarlingServer::Process::Process(ID id, NSID nsid, Architecture architecture, FD 
 
 		// the first process has no parent to inherit from, so it may register once
 		_csMayRegister = (_nspid == 1);
+	}
+
+	// whatever the process says about its parent
+	_sandbox = Sandbox::ofProcess(_pid);
+	if (_sandbox) {
+		_csState.darling_flags |= DSERVER_CS_SANDBOXED;
+	} else {
+		_csState.darling_flags &= ~DSERVER_CS_SANDBOXED;
 	}
 
 	// NOTE: see thread.cpp for why it's okay to use `this` here
@@ -1744,8 +1753,24 @@ void DarlingServer::Process::denyAttach() {
 	_csState.darling_flags |= DSERVER_CS_DENY_ATTACH;
 };
 
-void DarlingServer::Process::markSandboxed() {
+std::shared_ptr<DarlingServer::Sandbox> DarlingServer::Process::sandbox() const {
+	std::shared_lock lock(_rwlock);
+	return _sandbox;
+};
+
+void DarlingServer::Process::setPreparedSandbox(std::shared_ptr<const SandboxPolicy> policy) {
 	std::unique_lock lock(_rwlock);
+	_preparedSandbox = std::move(policy);
+};
+
+std::shared_ptr<const DarlingServer::SandboxPolicy> DarlingServer::Process::takePreparedSandbox() {
+	std::unique_lock lock(_rwlock);
+	return std::move(_preparedSandbox);
+};
+
+void DarlingServer::Process::enterSandbox(std::shared_ptr<Sandbox> sandbox) {
+	std::unique_lock lock(_rwlock);
+	_sandbox = std::move(sandbox);
 	_csState.darling_flags |= DSERVER_CS_SANDBOXED;
 };
 
@@ -2088,6 +2113,8 @@ void DarlingServer::Process::notifyDead() {
 			::kill(process->id(), SIGKILL);
 		}
 	}
+
+	Sandbox::forget(id());
 
 	// a dead process holds no IOSurfaces
 	IOSurfaceRegistry::sharedInstance().forgetProcess(id());

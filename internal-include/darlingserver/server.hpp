@@ -119,6 +119,11 @@ namespace DarlingServer {
 
 		std::string prefix() const;
 
+		/**
+		 * Handles a call from a client as if it had come in on the listener. Only for the main loop.
+		 */
+		void receiveCall(Message&& message);
+
 		static Server& sharedInstance();
 
 		void scheduleThread(std::shared_ptr<Thread> thread);
