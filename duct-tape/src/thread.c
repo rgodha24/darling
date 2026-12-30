@@ -2681,7 +2681,7 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 			// cpu_usage and sleep_time are not tracked: they stay 0
 			info->cpu_usage = 0;
 			info->flags = 0;
-			info->policy = 0;
+			info->policy = POLICY_TIMESHARE;
 			info->sleep_time = 0;
 			info->system_time.seconds = 0;
 			info->system_time.microseconds = 0;
@@ -2792,6 +2792,29 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 			*thread_info_count = THREAD_EXTENDED_INFO_COUNT;
 			return KERN_SUCCESS;
 		};
+
+		case THREAD_SCHED_TIMESHARE_INFO: {
+			if (*thread_info_count < POLICY_TIMESHARE_INFO_COUNT) {
+				return KERN_INVALID_ARGUMENT;
+			}
+			*thread_info_count = POLICY_TIMESHARE_INFO_COUNT;
+
+			// the same priorities as for THREAD_EXTENDED_INFO
+			policy_timeshare_info_t info = (policy_timeshare_info_t)thread_info_out;
+			info->max_priority = MAXPRI_USER;
+			info->base_priority = BASEPRI_DEFAULT;
+			info->cur_priority = BASEPRI_DEFAULT;
+			info->depressed = FALSE;
+			info->depress_priority = -1;
+			return KERN_SUCCESS;
+		};
+
+		case THREAD_SCHED_RR_INFO:
+			// every thread has the timeshare policy
+			return (*thread_info_count < POLICY_RR_INFO_COUNT) ? KERN_INVALID_ARGUMENT : KERN_INVALID_POLICY;
+
+		case THREAD_SCHED_FIFO_INFO:
+			return (*thread_info_count < POLICY_FIFO_INFO_COUNT) ? KERN_INVALID_ARGUMENT : KERN_INVALID_POLICY;
 
 		default:
 			// the flavor is guest-controlled: reject it as XNU does, never abort the server

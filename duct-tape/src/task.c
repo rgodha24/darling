@@ -1078,6 +1078,21 @@ kern_return_t task_info(task_t xtask, task_flavor_t flavor, task_info_t task_inf
 			return KERN_SUCCESS;
 		};
 
+		// XNU returns the policy_*_base structures for these flavors (osfmk/kern/task.c)
+		case TASK_SCHED_TIMESHARE_INFO:
+			if (*task_info_count < POLICY_TIMESHARE_BASE_COUNT) {
+				return KERN_INVALID_ARGUMENT;
+			}
+			*task_info_count = POLICY_TIMESHARE_BASE_COUNT;
+			((policy_timeshare_base_t)task_info_out)->base_priority = BASEPRI_DEFAULT;
+			return KERN_SUCCESS;
+
+		case TASK_SCHED_RR_INFO:
+			return (*task_info_count < POLICY_RR_BASE_COUNT) ? KERN_INVALID_ARGUMENT : KERN_INVALID_POLICY;
+
+		case TASK_SCHED_FIFO_INFO:
+			return (*task_info_count < POLICY_FIFO_BASE_COUNT) ? KERN_INVALID_ARGUMENT : KERN_INVALID_POLICY;
+
 		case TASK_THREAD_TIMES_INFO: {
 			task_thread_times_info_data_t* info = (task_thread_times_info_data_t*)task_info_out;
 
