@@ -2278,6 +2278,17 @@ void DarlingServer::Call::ProcListThreads::processCall() {
 	_sendReply(code, values.size());
 }
 
+void DarlingServer::Call::ProcRegionInfo::processCall() {
+	int code = -ESRCH;
+	dtape_region_user_info_t info = {};
+
+	if (auto target = processRegistry().lookupEntryByNSID(_body.pid)) {
+		code = dtape_task_region_info((*target)->_dtapeTask, _body.at, &info) ? 0 : -EINVAL;
+	}
+
+	_sendReply(code, info.address, info.size, info.offset, info.protection, info.max_protection, info.inheritance, info.share_mode, info.ref_count, info.object_id, info.pages_resident, info.pages_dirtied, info.private_pages_resident, info.shared_pages_resident, info.shared);
+}
+
 void DarlingServer::Call::SetExecutablePath::processCall() {
 	int code = 0;
 

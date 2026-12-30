@@ -1,3 +1,4 @@
+#include <darlingserver/duct-tape.h>
 #include <darlingserver/duct-tape/stubs.h>
 #include <darlingserver/duct-tape/memory.h>
 #include <darlingserver/duct-tape/task.h>
@@ -2401,6 +2402,39 @@ region_info_out:
 			}
 			return KERN_SUCCESS;
 		};
+		case VM_REGION_EXTENDED_INFO__legacy:
+		case VM_REGION_EXTENDED_INFO: {
+			// the legacy form ends before the number of reusable pages
+			const mach_msg_type_number_t out_count = (flavor == VM_REGION_EXTENDED_INFO) ? VM_REGION_EXTENDED_INFO_COUNT : VM_REGION_EXTENDED_INFO_COUNT__legacy;
+			vm_region_submap_info_data_64_t region;
+			mach_msg_type_number_t region_count = VM_REGION_SUBMAP_INFO_V0_COUNT_64;
+			vm_region_extended_info_data_t out;
+
+			if (object_name)
+				*object_name = IP_NULL;
+
+			if (*count < out_count) {
+				return KERN_INVALID_ARGUMENT;
+			}
+
+			kern_return_t kr = mach_vm_region_recurse(map, address, size, NULL, (vm_region_recurse_info_t)&region, &region_count);
+			if (kr != KERN_SUCCESS) {
+				return kr;
+			}
+
+			memset(&out, 0, sizeof(out));
+			out.protection = region.protection;
+			out.user_tag = region.user_tag;
+			out.pages_resident = region.pages_resident;
+			out.pages_dirtied = region.pages_dirtied;
+			out.ref_count = region.ref_count;
+			out.external_pager = region.external_pager;
+			out.share_mode = region.share_mode;
+
+			*count = out_count;
+			memcpy(info, &out, *count * sizeof(natural_t));
+			return KERN_SUCCESS;
+		};
 		default:
 			// the flavor is guest-controlled: reject it as XNU does, never abort the server
 			dtape_log_debug("%s: unsupported flavor %d", __FUNCTION__, flavor);
@@ -2483,6 +2517,39 @@ kern_return_t mach_vm_region_recurse(vm_map_t map, mach_vm_address_t* address, m
 	}
 
 	return KERN_SUCCESS;
+};
+
+// as fill_procregioninfo() in XNU's osfmk/vm/bsd_vm.c
+bool dtape_task_region_info(dtape_task_t* task, uint64_t address, dtape_region_user_info_t* out) {
+	vm_region_submap_info_data_64_t region;
+	mach_msg_type_number_t count = VM_REGION_SUBMAP_INFO_V0_COUNT_64;
+	vm_region_top_info_data_t top;
+	mach_msg_type_number_t top_count = VM_REGION_TOP_INFO_COUNT;
+	mach_vm_address_t start = address;
+	mach_vm_size_t size;
+
+	if (mach_vm_region_recurse(task->xnu_task.map, &start, &size, NULL, (vm_region_recurse_info_t)&region, &count) != KERN_SUCCESS) {
+		return false;
+	}
+	out->address = start;
+	out->size = size;
+	if (mach_vm_region(task->xnu_task.map, &start, &size, VM_REGION_TOP_INFO, (vm_region_info_t)&top, &top_count, NULL) != KERN_SUCCESS || start != out->address) {
+		return false;
+	}
+
+	out->offset = region.offset;
+	out->protection = region.protection;
+	out->max_protection = region.max_protection;
+	out->inheritance = region.inheritance;
+	out->shared = region.share_mode == SM_SHARED;
+	out->share_mode = region.share_mode;
+	out->ref_count = region.ref_count;
+	out->object_id = top.obj_id;
+	out->pages_resident = region.pages_resident;
+	out->pages_dirtied = region.pages_dirtied;
+	out->private_pages_resident = top.private_pages_resident;
+	out->shared_pages_resident = top.shared_pages_resident;
+	return true;
 };
 
 typedef struct dtape_remap_piece {

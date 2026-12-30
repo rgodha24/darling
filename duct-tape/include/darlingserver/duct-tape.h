@@ -127,6 +127,30 @@ void dtape_thread_set_handles(dtape_thread_t* thread, uintptr_t pthread_handle, 
 /** Sets the name that the thread gave itself. @p name is at most 63 characters long. */
 void dtape_thread_set_user_name(dtape_thread_t* thread, const char* name);
 
+typedef struct dtape_region_user_info {
+	uint64_t address;
+	uint64_t size;
+	uint64_t offset;
+	uint32_t protection;
+	uint32_t max_protection;
+	uint32_t inheritance;
+	uint32_t share_mode;
+	uint32_t ref_count;
+	uint32_t object_id;
+	uint32_t pages_resident;
+	uint32_t pages_dirtied;
+	uint32_t private_pages_resident;
+	uint32_t shared_pages_resident;
+	bool shared;
+} dtape_region_user_info_t;
+
+/**
+ * Describes the region of the task's memory that contains the given address, or else the next one above it.
+ *
+ * @returns `false` if there is none.
+ */
+bool dtape_task_region_info(dtape_task_t* task, uint64_t address, dtape_region_user_info_t* out);
+
 typedef struct dtape_thread_user_info {
 	uint64_t user_time, system_time; // in nanoseconds
 	int policy, run_state, current_priority, priority, max_priority;

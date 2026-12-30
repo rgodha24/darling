@@ -1407,6 +1407,27 @@ calls = [
 		('count', 'uint32_t'),
 	]),
 
+	# proc_pidinfo() with PROC_PIDREGIONINFO: the region that contains the address, or else the next one
+	('proc_region_info', [
+		('pid', 'int32_t'),
+		('at', 'uint64_t'),
+	], [
+		('address', 'uint64_t'),
+		('size', 'uint64_t'),
+		('offset', 'uint64_t'),
+		('protection', 'uint32_t'),
+		('max_protection', 'uint32_t'),
+		('inheritance', 'uint32_t'),
+		('share_mode', 'uint32_t'),
+		('ref_count', 'uint32_t'),
+		('object_id', 'uint32_t'),
+		('pages_resident', 'uint32_t'),
+		('pages_dirtied', 'uint32_t'),
+		('private_pages_resident', 'uint32_t'),
+		('shared_pages_resident', 'uint32_t'),
+		('shared', 'bool'),
+	]),
+
 	# PT_STEP and PT_CONTINUE: whether the first thread of a traced process stops after one instruction
 	('ptrace_set_single_step', [
 		('target', 'int32_t'),
