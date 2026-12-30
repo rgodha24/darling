@@ -21,6 +21,7 @@ static void printMount(const std::string& scheme, const std::string& kind);
 
 static int doAttach(int argc, char** argv);
 static int doDetach(int argc, char** argv);
+static int doInfo(int argc, char** argv);
 
 int main(int argc, char** argv)
 {
@@ -35,6 +36,10 @@ int main(int argc, char** argv)
 		return doCreate(argc - 1, argv + 1);
 	else if (strcmp(argv[1], "convert") == 0)
 		return doConvert(argc - 1, argv + 1);
+	else if (strcmp(argv[1], "resize") == 0)
+		return doResize(argc - 1, argv + 1);
+	else if (strcmp(argv[1], "info") == 0)
+		return doInfo(argc - 1, argv + 1);
 	else if (strcmp(argv[1], "verify") == 0)
 		return doVerify(argc - 1, argv + 1);
 
@@ -54,6 +59,10 @@ void printHelp()
 		"\t\tMakes a disk image with a copy of the sources, or an empty one\n"
 		"\tconvert <file> -format <format> -o <file> [-ov]\n"
 		"\t\tWrites the disk in a disk image to another one\n"
+		"\tresize -size <size> | -sectors <count>|min | -limits <file>\n"
+		"\t\tChanges the size of an image that can be written to\n"
+		"\tinfo [-plist]\n"
+		"\t\tLists the images that are attached\n"
 		"\tverify <file>\n"
 		"\t\tCompares a disk image with its checksums\n";
 
@@ -176,6 +185,7 @@ static int doAttach(int argc, char** argv)
 		{ "mountrandom", required_argument, NULL, 6 },
 		{ "plist", no_argument, NULL, 7 },
 		{ "readonly", no_argument, NULL, 8 },
+		{ "readwrite", no_argument, NULL, 14 },
 		{ "noidme", no_argument, NULL, 9 },
 		{ "noverify", no_argument, NULL, 10 },
 		{ "verify", no_argument, NULL, 10 },
@@ -187,7 +197,7 @@ static int doAttach(int argc, char** argv)
 	};
 
 	std::string mount, dmg, mountroot;
-	bool quiet = false, ownersOff = false;
+	bool quiet = false, ownersOff = false, readOnly = false;
 
 	mountroot = "/Volumes";
 
@@ -238,7 +248,7 @@ static int doAttach(int argc, char** argv)
 				plist = true;
 				break;
 			case 8:
-				// readonly is already enforced by default
+				readOnly = true;
 				break;
 			case 9:
 				// IDME (download post-processing) is not supported anyways, so this option does nothing
@@ -255,6 +265,10 @@ static int doAttach(int argc, char** argv)
 				if (strcmp(optarg, "on") != 0 && strcmp(optarg, "off") != 0)
 					printHelp();
 				ownersOff = strcmp(optarg, "off") == 0;
+				break;
+			case 14:
+				// what can be written to is, also without this
+				readOnly = false;
 				break;
 			case 0:
 				break;
@@ -307,9 +321,8 @@ static int doAttach(int argc, char** argv)
 	struct darling_dmg_attach_options options = { mountroot.c_str(), mount.empty() ? nullptr : mount.c_str() };
 	char mountPoint[PATH_MAX];
 	// without owners, all files are those of the user who looks at them
-	struct darling_dmg_mount_options mountOptions = { 0, ownersOff ? getuid() : UINT32_MAX, ownersOff ? getgid() : UINT32_MAX, nullptr };
-	err = ownersOff ? darling_dmg_attach_with_mount_options(image, &options, &mountOptions, mountPoint, sizeof(mountPoint))
-		: darling_dmg_attach(image, &options, mountPoint, sizeof(mountPoint));
+	struct darling_dmg_mount_options mountOptions = { !readOnly && darling_dmg_is_writable(image) ? uint32_t(DARLING_DMG_MOUNT_WRITABLE) : 0, ownersOff ? getuid() : UINT32_MAX, ownersOff ? getgid() : UINT32_MAX, nullptr };
+	err = darling_dmg_attach_with_mount_options(image, &options, &mountOptions, mountPoint, sizeof(mountPoint));
 	if (err != 0)
 	{
 		if (!quiet)
@@ -371,6 +384,41 @@ static void printPlistString(const char* key, const std::string& value)
 	std::cout << "\t\t\t<string>" << xmlEscaped(value) << "</string>" << std::endl;
 }
 
+// The system-entities of a plist about the volume at g_mountDir: the volume's entry and then the whole disk's
+static void printEntities(const std::string& scheme, const std::string& kind)
+{
+	std::string leaf, whole;
+	const bool named = diskNames(g_mountDir.c_str(), leaf, whole);
+	// the type of the volume's partition in the map
+	const std::string contentHint = kind == "prodos" ? "Apple_PRODOS" : "Apple_HFS";
+	const std::string volumeKind = kind == "prodos" ? "prodos" : "hfs";
+	const std::string unmappedHint = scheme == "GUID_partition_scheme" && kind == "hfs" ?
+		"48465300-0000-11AA-AA11-00306543ECAC" : contentHint;
+
+	std::cout << "\t<key>system-entities</key>" << std::endl;
+	std::cout << "\t<array>" << std::endl;
+	std::cout << "\t\t<dict>" << std::endl;
+	printPlistString("content-hint", contentHint);
+	if (named)
+		printPlistString("dev-entry", "/dev/" + leaf);
+	printPlistString("mount-point", g_mountDir);
+	std::cout << "\t\t\t<key>potentially-mountable</key>" << std::endl;
+	std::cout << "\t\t\t<true/>" << std::endl;
+	printPlistString("unmapped-content-hint", unmappedHint);
+	printPlistString("volume-kind", volumeKind);
+	std::cout << "\t\t</dict>" << std::endl;
+	if (named) {
+		std::cout << "\t\t<dict>" << std::endl;
+		printPlistString("content-hint", scheme);
+		printPlistString("dev-entry", "/dev/" + whole);
+		std::cout << "\t\t\t<key>potentially-mountable</key>" << std::endl;
+		std::cout << "\t\t\t<false/>" << std::endl;
+		printPlistString("unmapped-content-hint", scheme);
+		std::cout << "\t\t</dict>" << std::endl;
+	}
+	std::cout << "\t</array>" << std::endl;
+}
+
 // What attach prints, as on macOS (tests/dmg-attach.md): a line for the whole disk with its partition scheme, then
 // one for the volume's partition with its mount point; with -plist, the volume's entry and then the whole disk's.
 // Darling's disks always have the volume on the first partition, also for an image without a partition map (its
@@ -381,37 +429,13 @@ static void printMount(const std::string& scheme, const std::string& kind)
 	bool named = diskNames(g_mountDir.c_str(), leaf, whole);
 	// the type of the volume's partition in the map
 	const std::string contentHint = kind == "prodos" ? "Apple_PRODOS" : "Apple_HFS";
-	const std::string volumeKind = kind == "prodos" ? "prodos" : "hfs";
-	std::string unmappedHint = scheme == "GUID_partition_scheme" && kind == "hfs" ?
-		"48465300-0000-11AA-AA11-00306543ECAC" : contentHint;
 
 	if (plist) {
 		std::cout << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" << std::endl;
 		std::cout << "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">" << std::endl;
 		std::cout << "<plist version=\"1.0\">" << std::endl;
 		std::cout << "<dict>" << std::endl;
-		std::cout << "\t<key>system-entities</key>" << std::endl;
-		std::cout << "\t<array>" << std::endl;
-		std::cout << "\t\t<dict>" << std::endl;
-		printPlistString("content-hint", contentHint);
-		if (named)
-			printPlistString("dev-entry", "/dev/" + leaf);
-		printPlistString("mount-point", g_mountDir);
-		std::cout << "\t\t\t<key>potentially-mountable</key>" << std::endl;
-		std::cout << "\t\t\t<true/>" << std::endl;
-		printPlistString("unmapped-content-hint", unmappedHint);
-		printPlistString("volume-kind", volumeKind);
-		std::cout << "\t\t</dict>" << std::endl;
-		if (named) {
-			std::cout << "\t\t<dict>" << std::endl;
-			printPlistString("content-hint", scheme);
-			printPlistString("dev-entry", "/dev/" + whole);
-			std::cout << "\t\t\t<key>potentially-mountable</key>" << std::endl;
-			std::cout << "\t\t\t<false/>" << std::endl;
-			printPlistString("unmapped-content-hint", scheme);
-			std::cout << "\t\t</dict>" << std::endl;
-		}
-		std::cout << "\t</array>" << std::endl;
+		printEntities(scheme, kind);
 		std::cout << "</dict>" << std::endl;
 		std::cout << "</plist>" << std::endl;
 	} else if (named) {
@@ -421,6 +445,48 @@ static void printMount(const std::string& scheme, const std::string& kind)
 		std::cout << g_mountDir << std::endl;
 	}
 	fflush(stdout);
+}
+
+// Lists the attached images, each with the lines that attach printed for it
+static int doInfo(int argc, char** argv)
+{
+	for (int i = 1; i < argc; i++)
+	{
+		if (strcmp(argv[i], "-plist") == 0)
+			plist = true;
+		else
+			printHelp();
+	}
+	if (plist)
+		std::cout << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+			"<plist version=\"1.0\">\n<dict>\n\t<key>images</key>\n\t<array>" << std::endl;
+	darling_dmg_list_attached([](const char* path, const char* mountPoint, void*) {
+		darling_dmg_image* image;
+		std::string scheme, kind;
+		if (darling_dmg_open(path, &image) == 0)
+		{
+			scheme = darling_dmg_partition_scheme(image);
+			kind = darling_dmg_filesystem_kind(image);
+			darling_dmg_close(image);
+		}
+		struct statfs fs;
+		const bool writable = statfs(mountPoint, &fs) == 0 && !(fs.f_flags & MNT_RDONLY);
+		g_mountDir = mountPoint;
+		if (plist)
+		{
+			std::cout << "\t<dict>" << std::endl;
+			printPlistString("image-path", path);
+			std::cout << "\t\t\t<key>writeable</key>\n\t\t\t<" << (writable ? "true" : "false") << "/>" << std::endl;
+			printEntities(scheme, kind);
+			std::cout << "\t</dict>" << std::endl;
+			return;
+		}
+		std::cout << "================================================\nimage-path      : " << path << "\nwriteable       : " << (writable ? "TRUE" : "FALSE") << std::endl;
+		printMount(scheme, kind);
+	}, nullptr);
+	if (plist)
+		std::cout << "\t</array>\n</dict>\n</plist>" << std::endl;
+	return 0;
 }
 
 struct RequestResult

@@ -320,6 +320,8 @@ else (NOT DARLING)
 		src/darling_dmg_create.cpp
 		src/DiskImageWriter.cpp
 		src/HFSPlusWriter.cpp
+		src/NewFile.cpp
+		src/WritableVolume.cpp
 	)
 	# links the LibreSSL 2.8.3 libcrypto.44, so compile against its headers
 	target_include_directories(darling-dmg BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/src/external/libressl-2.8.3/include)

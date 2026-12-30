@@ -1,7 +1,10 @@
 #ifndef HFSPLUSWRITER_H
 #define HFSPLUSWRITER_H
+#include <functional>
+#include <map>
 #include <stdint.h>
 #include <string>
+#include <sys/stat.h>
 #include <vector>
 
 // Writes a new HFS+ (or, for case-sensitive names, HFSX) volume with a copy of the given files. All files are contiguous and every
@@ -15,6 +18,10 @@ public:
 		std::string volumeName;            // UTF-8
 		bool caseSensitive = false;
 		bool journaled = false;
+		// If the files do not have the attributes that they should have in the volume, these change what is known about one and give all
+		// its extended attributes
+		std::function<void(struct stat&)> present;
+		std::function<std::map<std::string, std::vector<uint8_t>>(const struct stat&)> extendedAttributes;
 	};
 
 	explicit HFSPlusWriter(const Options& options);

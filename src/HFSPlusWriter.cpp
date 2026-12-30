@@ -295,6 +295,8 @@ void HFSPlusWriter::add(const std::string& path, uint32_t parent, bool contentsO
 	item.path = path;
 	if ((contentsOnly ? stat(path.c_str(), &item.st) : lstat(path.c_str(), &item.st)) != 0)
 		throw failure(path, errno);
+	if (m_options.present)
+		m_options.present(item.st);
 	if (contentsOnly && !item.isDirectory())
 		throw failure(path, ENOTDIR);
 	if (!item.isDirectory() && !item.isLink() && !S_ISREG(item.st.st_mode))
@@ -355,34 +357,43 @@ void HFSPlusWriter::add(const std::string& path, uint32_t parent, bool contentsO
 		add(path + "/" + name, id, false);
 }
 
-void HFSPlusWriter::readAttributes(Item& item, bool link)
+static std::map<std::string, Bytes> extendedAttributes(const std::string& path, bool link)
 {
+	std::map<std::string, Bytes> attributes;
 	const int options = link ? XATTR_NOFOLLOW : 0;
-	const char* path = item.path.c_str();
-	ssize_t length = listxattr(path, nullptr, 0, options);
+	ssize_t length = listxattr(path.c_str(), nullptr, 0, options);
 	if (length < 0)
 	{
 		if (errno == ENOTSUP || errno == EPERM)
-			return;
-		throw failure(item.path, errno);
+			return attributes;
+		throw failure(path, errno);
 	}
 	std::vector<char> names(length);
-	length = listxattr(path, names.data(), names.size(), options);
+	length = listxattr(path.c_str(), names.data(), names.size(), options);
 	if (length < 0)
-		throw failure(item.path, errno);
-
+		throw failure(path, errno);
 	for (const char* name = names.data(); name < names.data() + length; name += strlen(name) + 1)
 	{
-		if (strcmp(name, DECMPFS) == 0)
-			continue; // the content is copied as it reads, not compressed
-		const ssize_t size = getxattr(path, name, nullptr, 0, 0, options);
+		const ssize_t size = getxattr(path.c_str(), name, nullptr, 0, 0, options);
 		Bytes data(size > 0 ? size : 0);
-		if (size < 0 || getxattr(path, name, data.data(), data.size(), 0, options) != ssize_t(data.size()))
-			throw failure(item.path + ": " + name, errno);
+		if (size < 0 || getxattr(path.c_str(), name, data.data(), data.size(), 0, options) != ssize_t(data.size()))
+			throw failure(path + ": " + name, errno);
+		attributes[name] = std::move(data);
+	}
+	return attributes;
+}
 
-		if (strcmp(name, FINDER_INFO) == 0)
+void HFSPlusWriter::readAttributes(Item& item, bool link)
+{
+	for (auto& entry : m_options.extendedAttributes ? m_options.extendedAttributes(item.st) : extendedAttributes(item.path, link))
+	{
+		const std::string& name = entry.first;
+		Bytes& data = entry.second;
+		if (name == DECMPFS)
+			continue; // the content is copied as it reads, not compressed
+		if (name == FINDER_INFO)
 			memcpy(item.finderInfo, data.data(), std::min(data.size(), sizeof(item.finderInfo)));
-		else if (strcmp(name, RESOURCE_FORK) == 0 && !item.isDirectory())
+		else if (name == RESOURCE_FORK && !item.isDirectory())
 			item.resourceFork = std::move(data);
 		else
 		{

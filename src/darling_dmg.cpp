@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "DiskImage.h"
+#include "WritableVolume.h"
 #include "DMGDisk.h"
 #include "LicenseAgreement.h"
 #include "MountPointName.h"
@@ -233,6 +234,12 @@ void darling_dmg_close(darling_dmg_image* image)
 	delete image;
 }
 
+int darling_dmg_is_writable(darling_dmg_image* image)
+{
+	uint64_t start, size;
+	return isWritableImage(image->image, start, size) && access(image->path.c_str(), W_OK) == 0;
+}
+
 const char* darling_dmg_attach_messages(darling_dmg_image* image)
 {
 	return image->attachMessages.empty() ? nullptr : image->attachMessages.c_str();
@@ -286,6 +293,25 @@ static std::string attachedMountPoint(const std::string& path)
 		}
 	}
 	return std::string();
+}
+
+void darling_dmg_list_attached(void (*report)(const char* image_path, const char* mount_point, void* context), void* context)
+{
+	int count = getfsstat(nullptr, 0, MNT_NOWAIT);
+	std::vector<struct statfs> volumes(count > 0 ? count + 8 : 0);
+	count = getfsstat(volumes.data(), volumes.size() * sizeof(struct statfs), MNT_NOWAIT);
+	for (int i = 0; i < count; i++)
+	{
+		const struct statfs& volume = volumes[i];
+		char backing[PATH_MAX] = "";
+		struct stat st;
+		if (strncmp(volume.f_mntfromname, "/dev/", 5) == 0)
+			getxattr(volume.f_mntonname, DARLING_DMG_IMAGE_PATH_XATTR, backing, sizeof(backing) - 1, 0, 0);
+		else
+			strcpy(backing, volume.f_mntfromname);
+		if (strncmp(volume.f_fstypename, "fuse", 4) != 0 && stat(backing, &st) == 0 && S_ISREG(st.st_mode))
+			report(backing, volume.f_mntonname, context);
+	}
 }
 
 int darling_dmg_attached_mount_point(darling_dmg_image* image, char* mount_point, size_t mount_point_size)

@@ -55,6 +55,7 @@ enum {
 	DARLING_DMG_MOUNT_NOSUID = 1u << 1,
 	DARLING_DMG_MOUNT_NOATIME = 1u << 2,
 	DARLING_DMG_MOUNT_NOBROWSE = 1u << 3,
+	DARLING_DMG_MOUNT_WRITABLE = 1u << 4, /* for an image that darling_dmg_is_writable allows it for; the image is written when the volume is unmounted */
 };
 
 struct darling_dmg_mount_options {
@@ -66,6 +67,10 @@ struct darling_dmg_mount_options {
 
 /* Private metadata on the root of a mount with a BSD device path. */
 #define DARLING_DMG_IMAGE_PATH_XATTR "org.darlinghq.disk-image-path"
+
+/* Whether the volume can be mounted with DARLING_DMG_MOUNT_WRITABLE: an HFS+ volume in an image without compression or checksums (UDRW),
+ * whose file the caller can write to. */
+int darling_dmg_is_writable(darling_dmg_image* image);
 
 struct darling_dmg_attach_options {
 	const char* mount_root;  /* directory the mount point is made in; NULL means "/Volumes" */
@@ -80,6 +85,9 @@ int darling_dmg_attach(darling_dmg_image* image, const struct darling_dmg_attach
 
 int darling_dmg_attach_with_mount_options(darling_dmg_image* image, const struct darling_dmg_attach_options* options,
 	const struct darling_dmg_mount_options* mount_options, char* mount_point, size_t mount_point_size);
+
+/* Calls report for every image that is attached. */
+void darling_dmg_list_attached(void (*report)(const char* image_path, const char* mount_point, void* context), void* context);
 
 /* The mount point of the image's volume when the image (the file it was opened from, symbolic links resolved) is
  * attached already, NUL-terminated. ENOENT when it is not attached; ENAMETOOLONG if the mount point does not fit. */
@@ -147,6 +155,12 @@ int darling_dmg_create(const char* path, const struct darling_dmg_create_options
 /* Writes the disk in the image at source, which can have any format that darling_dmg_open reads partitions from, to a new image.
  * Returns like darling_dmg_create. */
 int darling_dmg_convert(const char* source, const char* path, enum darling_dmg_format format, int compression_level, int overwrite);
+
+/* Changes the size in bytes of an image for that darling_dmg_is_writable is true, and that is not attached; 0 makes it as small as its files allow. */
+int darling_dmg_resize(const char* path, uint64_t size);
+
+/* The smallest size in bytes that darling_dmg_resize accepts for the image, the one it has and the one that its disk has space for. */
+int darling_dmg_size_limits(const char* path, uint64_t* minimum, uint64_t* current, uint64_t* maximum);
 
 /* Compares a UDIF image with its checksums. report gets each of them: the name of the part of the disk, or "" for the ones of the image itself.
  * Returns 1 if all are right, 0 if not, and -1 with a message if the image has none or cannot be read. */

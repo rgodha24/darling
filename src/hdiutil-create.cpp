@@ -9,6 +9,7 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <sstream>
 #include <vector>
 
 #include <darling-dmg/darling_dmg.h>
@@ -46,12 +47,15 @@ static bool parseFormat(const char* name, darling_dmg_format& format)
 	return false;
 }
 
-// "<number>[b|k|m|g|t|p|e]", where b stands for sectors; 0 if it is something else
+// "<number>[b|k|m|g|t|p|e]", where b stands for sectors; 0 if it is something else.
+// QUIRK: the number can have a fraction. Evidence: dmgbuild up to 1.6.5 always gives one ("131112.96K") and works on macOS.
+// Test: tests/hdiutil-readwrite.sh.
 static uint64_t parseSize(const char* text)
 {
 	static const char units[] = "kmgtpe";
 	char* end;
 	const uint64_t number = strtoull(text, &end, 10);
+	const double fraction = *end == '.' ? strtod(end, &end) : 0;
 	if (end == text || *text == '-' || (*end && end[1]))
 		return 0;
 	uint64_t unit = 1;
@@ -64,7 +68,7 @@ static uint64_t parseSize(const char* text)
 			return 0;
 		unit = uint64_t(1) << (10 * (position - units + 1));
 	}
-	return number > UINT64_MAX / unit ? 0 : number * unit;
+	return number >= UINT64_MAX / unit ? 0 : number * unit + uint64_t(fraction * unit);
 }
 
 // The compression level in "zlib-level=<number>" or "bzip2-level=<number>"; -2 for another key
@@ -124,9 +128,25 @@ static std::string baseName(std::string path)
 	return dot == std::string::npos || dot == 0 ? path : path.substr(0, dot);
 }
 
+// The options of newfs_hfs(8) that say something about the volume that is made here: -s, -J and -c, whose clump sizes are about how
+// files grow later, which is up to the system that mounts the volume
+static bool parseFileSystemArguments(const char* text, std::string& options)
+{
+	std::istringstream words(text);
+	std::string word;
+	while (words >> word)
+	{
+		if (word == "-s" || word == "-J")
+			options += word[1];
+		else if (word != "-c" || !(words >> word))
+			return false;
+	}
+	return true;
+}
+
 int doCreate(int argc, char** argv)
 {
-	enum { SOURCE = 1, SIZE, SECTORS, MEGABYTES, VOLUME_NAME, FILE_SYSTEM, FORMAT, OVERWRITE, QUIET, PLIST, LAYOUT, TYPE, IMAGE_KEY, NO_EFFECT };
+	enum { FS_ARGUMENTS = 100, SOURCE = 1, SIZE, SECTORS, MEGABYTES, VOLUME_NAME, FILE_SYSTEM, FORMAT, OVERWRITE, QUIET, PLIST, LAYOUT, TYPE, IMAGE_KEY, NO_EFFECT };
 	static const struct option longopts[] = {
 		{ "srcfolder", required_argument, nullptr, SOURCE },
 		{ "srcdir", required_argument, nullptr, SOURCE },
@@ -135,6 +155,7 @@ int doCreate(int argc, char** argv)
 		{ "megabytes", required_argument, nullptr, MEGABYTES },
 		{ "volname", required_argument, nullptr, VOLUME_NAME },
 		{ "fs", required_argument, nullptr, FILE_SYSTEM },
+		{ "fsargs", required_argument, nullptr, FS_ARGUMENTS },
 		{ "format", required_argument, nullptr, FORMAT },
 		{ "ov", no_argument, nullptr, OVERWRITE },
 		{ "quiet", no_argument, nullptr, QUIET },
@@ -155,7 +176,7 @@ int doCreate(int argc, char** argv)
 
 	Output output;
 	std::vector<std::string> sources;
-	std::string volumeName, fileSystem = "HFS+", layout = "GPTSPUD";
+	std::string volumeName, fileSystemArguments, fileSystem = "HFS+", layout = "GPTSPUD";
 	darling_dmg_format format = DARLING_DMG_FORMAT_UDZO;
 	bool formatGiven = false, overwrite = false, master = false;
 	uint64_t size = 0;
@@ -167,6 +188,13 @@ int doCreate(int argc, char** argv)
 		{
 			case SOURCE:
 				sources.push_back(optarg);
+				break;
+			case FS_ARGUMENTS:
+				if (!parseFileSystemArguments(optarg, fileSystemArguments))
+				{
+					std::cerr << "hdiutil: create failed - unsupported file system arguments: " << optarg << std::endl;
+					return 1;
+				}
 				break;
 			case SIZE:
 			case SECTORS:
@@ -220,9 +248,9 @@ int doCreate(int argc, char** argv)
 	if (sources.empty() && !formatGiven)
 		format = DARLING_DMG_FORMAT_UDRW;
 
-	const bool caseSensitive = strcasecmp(fileSystem.c_str(), "HFSX") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+X") == 0 || strcasecmp(fileSystem.c_str(), "Case-sensitive HFS+") == 0 ||
+	const bool caseSensitive = fileSystemArguments.find('s') != std::string::npos || strcasecmp(fileSystem.c_str(), "HFSX") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+X") == 0 || strcasecmp(fileSystem.c_str(), "Case-sensitive HFS+") == 0 ||
 		strcasecmp(fileSystem.c_str(), "Case-sensitive Journaled HFS+") == 0;
-	const bool journaled = strcasecmp(fileSystem.c_str(), "HFS+J") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+X") == 0 ||
+	const bool journaled = fileSystemArguments.find('J') != std::string::npos || strcasecmp(fileSystem.c_str(), "HFS+J") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+") == 0 || strcasecmp(fileSystem.c_str(), "JHFS+X") == 0 ||
 		strcasecmp(fileSystem.c_str(), "Journaled HFS+") == 0 || strcasecmp(fileSystem.c_str(), "Case-sensitive Journaled HFS+") == 0;
 	if (!caseSensitive && !journaled && strcasecmp(fileSystem.c_str(), "HFS+") != 0)
 		return failed("create", output, "the file system " + fileSystem + " is not supported");
@@ -322,6 +350,71 @@ int doConvert(int argc, char** argv)
 	if (darling_dmg_convert(argv[optind], path.c_str(), format, output.level, overwrite) != 0)
 		return failed("convert", output, darling_dmg_write_error_message());
 	printCreated(path, output);
+	return 0;
+}
+
+int doResize(int argc, char** argv)
+{
+	enum { SIZE = 1, SECTORS, LIMITS, QUIET, NO_EFFECT };
+	static const struct option longopts[] = {
+		{ "size", required_argument, nullptr, SIZE },
+		{ "sectors", required_argument, nullptr, SECTORS },
+		{ "limits", no_argument, nullptr, LIMITS },
+		{ "quiet", no_argument, nullptr, QUIET },
+		{ "verbose", no_argument, nullptr, NO_EFFECT },
+		{ nullptr, 0, nullptr, 0 }
+	};
+	uint64_t size = 0;
+	bool limits = false, smallest = false, quiet = false;
+	int option;
+	while ((option = getopt_long_only(argc, argv, "", longopts, nullptr)) != -1)
+	{
+		if (option == SIZE || option == SECTORS)
+		{
+			smallest = strcmp(optarg, "min") == 0;
+			size = smallest ? 0 : parseSize((std::string(optarg) + (option == SECTORS ? "b" : "")).c_str());
+			if (size == 0 && !smallest)
+			{
+				std::cerr << "hdiutil: resize failed - invalid size: " << optarg << std::endl;
+				return 1;
+			}
+		}
+		else if (option == LIMITS)
+			limits = true;
+		else if (option == QUIET)
+			quiet = true;
+		else if (option != NO_EFFECT)
+			printHelp();
+	}
+	if (optind != argc - 1 || (size == 0 && !smallest && !limits))
+		printHelp();
+
+	const char* path = argv[optind];
+	char mountPoint[PATH_MAX];
+	darling_dmg_image* image;
+	std::string problem;
+	int error = darling_dmg_open(path, &image);
+	if (error != 0)
+		problem = error == EFTYPE ? "image not recognized" : strerror(error);
+	else
+	{
+		if (!limits && darling_dmg_attached_mount_point(image, mountPoint, sizeof(mountPoint)) == 0)
+			problem = strerror(EBUSY);
+		else if (!darling_dmg_is_writable(image))
+			problem = "only the size of UDRW images can be changed";
+		darling_dmg_close(image);
+	}
+	uint64_t minimum, current, maximum;
+	if (problem.empty() && (limits ? darling_dmg_size_limits(path, &minimum, &current, &maximum) : darling_dmg_resize(path, size)) != 0)
+		problem = darling_dmg_write_error_message();
+	if (!problem.empty())
+	{
+		if (!quiet)
+			std::cerr << "hdiutil: resize failed - " << problem << std::endl;
+		return 1;
+	}
+	if (limits)
+		std::cout << minimum / 512 << '\t' << current / 512 << '\t' << maximum / 512 << std::endl;
 	return 0;
 }
 

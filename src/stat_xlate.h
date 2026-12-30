@@ -115,9 +115,21 @@ static inline int bsd_errno_to_linux(int error)
 	switch (error)
 	{
 		case ENODATA: return 61;
+#ifdef ENOATTR
+		case ENOATTR: return 61;
+#endif
 		case ENOSYS: return 38;
 		case ENOTSUP: return 95;
-		default: return error; // EPERM ENOENT EIO ENOMEM EACCES ENOTDIR EISDIR EINVAL ERANGE
+		case EAGAIN: return 11;
+		case EDEADLK: return 35;
+		case ENAMETOOLONG: return 36;
+		case ENOTEMPTY: return 39;
+		case ELOOP: return 40;
+		case EOVERFLOW: return 75;
+		case EILSEQ: return 84;
+		case ESTALE: return 116;
+		case EDQUOT: return 122;
+		default: return error; // 1 to 34, but not EDEADLK, are the same
 	}
 }
 

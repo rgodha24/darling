@@ -97,6 +97,7 @@ int main(int argc, char** argv)
 		uid = strtoul(argv[6], nullptr, 10);
 		gid = strtoul(argv[7], nullptr, 10);
 		g_noBrowse = (flags & DARLING_DMG_MOUNT_NOBROWSE) != 0;
+		g_isWritable = (flags & DARLING_DMG_MOUNT_WRITABLE) != 0;
 	}
 	const char* source = argv[1];
 	if (argc == 9)

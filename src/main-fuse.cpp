@@ -51,6 +51,9 @@ static uint64_t g_totalBytes, g_freeBytes;
 static int g_imageFd = -1;
 static bool g_noBrowse = false;
 static const char* g_backingImagePath = nullptr;
+static bool g_isWritable = false;
+static void openWritable(const DiskImage& image, const char* path);
+static void setWritableOperations(struct fuse_operations& ops);
 #endif
 
 int main(int argc, const char** argv)
@@ -90,10 +93,21 @@ int main(int argc, const char** argv)
 			else
 				fuse_opt_add_arg(&args, argv[i]);
 		}
-		fuse_opt_add_arg(&args, "-oro");
-		// The volume is read-only and never changes while mounted, so what the kernel has learned about it stays valid,
-		// also that a file does not exist. The kernel still drops what it has no memory for.
-		fuse_opt_add_arg(&args, "-okernel_cache,entry_timeout=86400,negative_timeout=86400,attr_timeout=86400");
+#ifdef DARLING
+		if (g_isWritable)
+		{
+			setWritableOperations(ops);
+			// A removed file that is still open goes on in its descriptor. Names are not remembered, as different ones can be the same file.
+			fuse_opt_add_arg(&args, "-ohard_remove,big_writes,entry_timeout=0,negative_timeout=0,attr_timeout=0");
+		}
+		else
+#endif
+		{
+			fuse_opt_add_arg(&args, "-oro");
+			// The volume is read-only and never changes while mounted, so what the kernel has learned about it stays valid,
+			// also that a file does not exist. The kernel still drops what it has no memory for.
+			fuse_opt_add_arg(&args, "-okernel_cache,entry_timeout=86400,negative_timeout=86400,attr_timeout=86400");
+		}
 		// The volume's own file identifiers (APFS inode ids, HFS catalog node ids) become the inode numbers. Without
 		// this the host kernel numbers the files in the order they are first looked up, so the same file has a
 		// different inode in every mount and in the directory listing, and programs that remember files by
@@ -154,6 +168,10 @@ void openDisk(const char* path)
 	g_volumeName = g_volume->volumeName();
 	g_blockSize = g_volume->blockSize();
 	g_volume->usage(g_totalBytes, g_freeBytes);
+#ifdef DARLING
+	if (g_isWritable)
+		openWritable(image, path);
+#endif
 }
 
 static int handle_exceptions_bsd(std::function<int()> func);
@@ -463,3 +481,7 @@ int hfs_listxattr(const char* path, char* buffer, size_t size)
 		return output.size();
 	});
 }
+
+#ifdef DARLING
+#	include "main-fuse-writable.cpp"
+#endif

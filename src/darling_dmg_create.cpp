@@ -7,12 +7,15 @@
 #include <limits.h>
 #include <memory>
 #include <string>
+#include <sys/mount.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include "DiskImageWriter.h"
 #include "FileReader.h"
 #include "HFSPlusWriter.h"
+#include "NewFile.h"
+#include "WritableVolume.h"
 #include "exceptions.h"
 
 static thread_local std::string g_writeError;
@@ -20,47 +23,6 @@ static thread_local std::string g_writeError;
 const char* darling_dmg_write_error_message(void)
 {
 	return g_writeError.empty() ? nullptr : g_writeError.c_str();
-}
-
-namespace
-{
-	// A new file next to the one that it is going to be, which is removed unless keep() is called
-	class NewFile
-	{
-	public:
-		explicit NewFile(const std::string& path) : m_path(path)
-		{
-			const size_t slash = path.rfind('/');
-			m_temporary = (slash == std::string::npos ? "" : path.substr(0, slash + 1)) + ".darling-dmg.XXXXXX";
-			m_fd = mkostemp(&m_temporary[0], O_CLOEXEC);
-			if (m_fd < 0)
-				throw io_error(path + ": " + strerror(errno));
-		}
-		~NewFile()
-		{
-			close(m_fd);
-			if (!m_temporary.empty())
-				unlink(m_temporary.c_str());
-		}
-		int fd() const { return m_fd; }
-		void setSize(uint64_t size)
-		{
-			if (ftruncate(m_fd, size) != 0)
-				throw io_error(m_path + ": " + strerror(errno));
-		}
-		void keep(bool overwrite)
-		{
-			const mode_t mask = umask(0);
-			umask(mask);
-			if (fchmod(m_fd, 0666 & ~mask) != 0 || (overwrite ? rename(m_temporary.c_str(), m_path.c_str()) : link(m_temporary.c_str(), m_path.c_str())) != 0)
-				throw io_error(errno == EEXIST ? strerror(EEXIST) : m_path + ": " + strerror(errno));
-			if (overwrite)
-				m_temporary.clear();
-		}
-	private:
-		std::string m_path, m_temporary;
-		int m_fd;
-	};
 }
 
 static ImageFormat imageFormat(enum darling_dmg_format format)
@@ -172,6 +134,30 @@ int darling_dmg_convert(const char* source, const char* path, enum darling_dmg_f
 			}
 		}
 		image.keep(overwrite);
+	});
+}
+
+int darling_dmg_resize(const char* path, uint64_t size)
+{
+	return guarded([&] {
+		DiskImage image;
+		openDiskImage(path, image);
+		WritableVolume volume(image, path);
+		volume.resize(size != 0 ? size : volume.minimumLength());
+	});
+}
+
+int darling_dmg_size_limits(const char* path, uint64_t* minimum, uint64_t* current, uint64_t* maximum)
+{
+	return guarded([&] {
+		DiskImage image;
+		struct statfs fs;
+		openDiskImage(path, image);
+		*current = image.file->length();
+		*minimum = WritableVolume(image, path).minimumLength();
+		if (statfs(path, &fs) != 0)
+			throw io_error(strerror(errno));
+		*maximum = *current + uint64_t(fs.f_bavail) * fs.f_bsize;
 	});
 }
 
