@@ -33,7 +33,6 @@ __attribute__((visibility("hidden"))) void _SCErrorSet(int status);
 const CFStringRef kSCDynamicStoreUseSessionKeys = CFSTR("UseSessionKeys");
 
 const CFStringRef kSCEntNetCommCenter = CFSTR("com.apple.CommCenter");
-const CFStringRef kSCProxiesNoGlobal = CFSTR("NO_GLOBAL");
 const CFStringRef kSCPropNetCommCenterAllowNetworkAccess = CFSTR("AllowNetworkAccess");
 const CFStringRef kSCPropNetCommCenterAvailable = CFSTR("Available");
 const CFStringRef kSCValNetInterfaceTypeCellular = CFSTR("Cellular");

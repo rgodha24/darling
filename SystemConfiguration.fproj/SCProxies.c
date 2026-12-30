@@ -446,7 +446,6 @@ normalize_supplemental_proxy(const void *value, void *context)
 	return;
 }
 
-#ifndef DARLING
 CFDictionaryRef
 SCDynamicStoreCopyProxies(SCDynamicStoreRef store)
 {
@@ -518,7 +517,7 @@ SCDynamicStoreCopyProxiesWithOptions(SCDynamicStoreRef store, CFDictionaryRef op
 
 	return proxies;
 }
-#endif
+
 
 static CFArrayRef
 _SCNetworkProxiesCopyMatchingInternal(CFDictionaryRef	globalConfiguration,

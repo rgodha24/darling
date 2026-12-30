@@ -7,8 +7,6 @@
 #include <CoreFoundation/CFString.h>
 #include <CoreFoundation/CFPreferences.h>
 #include <SystemConfiguration/SCDynamicStoreCopySpecific.h>
-#include <SystemConfiguration/SCSchemaDefinitions.h>
-#include <vector>
 
 #define MAX_PASSENTRY_LENGTH 4096
 
@@ -74,74 +72,4 @@ CFStringRef SCDynamicStoreCopyLocalHostName (SCDynamicStoreRef store){
 CFStringRef SCDynamicStoreCopyLocation (SCDynamicStoreRef store){
 	//LOG << "fixme: SCDynamicStoreCopyLocation() - stub" << std::endl;
 	return NULL;
-}
-
-static CFNumberRef cfNumber(int n)
-{
-	return CFNumberCreate(nullptr, kCFNumberSInt32Type, &n);
-}
-
-static void fillProxy(std::vector<CFStringRef>& keys, std::vector<CFTypeRef>& values,
-	const char* envVarName,
-	CFStringRef enabledKey, CFStringRef hostKey, CFStringRef portKey)
-{
-	const char* var = getenv(envVarName);
-	if (!var)
-	{
-		keys.push_back(enabledKey);
-		values.push_back(cfNumber(0));
-	}
-	else
-	{
-		keys.push_back(enabledKey);
-		values.push_back(cfNumber(1));
-
-		CFURLRef url = CFURLCreateWithBytes(nullptr, (const UInt8*) var, strlen(var), kCFStringEncodingUTF8, nullptr);
-
-		if (url != nullptr)
-		{
-			keys.push_back(hostKey);
-			values.push_back(CFURLCopyHostName(url));
-
-			int port = CFURLGetPortNumber(url);
-			if (port == -1)
-				port = 80;
-
-			keys.push_back(portKey);
-			values.push_back(cfNumber(port));
-
-			CFRelease(url);
-		}
-	}
-}
-
-CFDictionaryRef SCDynamicStoreCopyProxies (SCDynamicStoreRef store)
-{
-	// NOTE: Proxy username and password are supposed to be accessed via Security.framework
-	// https://stackoverflow.com/a/15085066/479753
-
-	std::vector<CFStringRef> keys;
-	std::vector<CFTypeRef> values;
-
-	keys.push_back(kSCPropNetProxiesGopherEnable);
-	values.push_back(cfNumber(0));
-
-	fillProxy(keys, values, "http_proxy", kSCPropNetProxiesHTTPEnable, kSCPropNetProxiesHTTPProxy, kSCPropNetProxiesHTTPPort);
-	fillProxy(keys, values, "https_proxy", kSCPropNetProxiesHTTPSEnable, kSCPropNetProxiesHTTPSProxy, kSCPropNetProxiesHTTPSPort);
-	fillProxy(keys, values, "ftp_proxy", kSCPropNetProxiesFTPEnable, kSCPropNetProxiesFTPProxy, kSCPropNetProxiesFTPPort);
-
-	CFDictionaryRef rv = CFDictionaryCreate(nullptr, (const void**) keys.data(), (const void**) values.data(), keys.size(),
-		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-
-	for (CFTypeRef cf : values)
-		CFRelease(cf);
-	return rv;
-}
-
-// Declared in SCPrivate.h, which this file doesn't include; give the definition C linkage.
-extern "C" CFDictionaryRef SCDynamicStoreCopyProxiesWithOptions(SCDynamicStoreRef store, CFDictionaryRef options);
-
-CFDictionaryRef SCDynamicStoreCopyProxiesWithOptions(SCDynamicStoreRef store, CFDictionaryRef options)
-{
-	return SCDynamicStoreCopyProxies(store);
 }
