@@ -30,6 +30,7 @@
 #include <uuid/uuid.h>
 
 #include "log.h"
+#include "od_record_store.h"
 #include "rpc.h"
 
 #define GET_LOG(_name) os_log_t _name ## _get_log(void) { \
@@ -68,20 +69,16 @@ static void membership_reply_with_error(xpc_object_t incoming_message, int error
 	xpc_release(reply);
 };
 
-// The compatibility UUIDs: a UUID that carries the numeric id in its last four
-// bytes. Users and groups that have a record use their own prefix; a gid that
-// has no group record gets the third prefix.
-static const uuid_t _user_compat_prefix = {0xff, 0xff, 0xee, 0xee, 0xdd, 0xdd, 0xcc, 0xcc, 0xbb, 0xbb, 0xaa, 0xaa, 0x00, 0x00, 0x00, 0x00};
-static const uuid_t _group_compat_prefix = {0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef, 0xab, 0xcd, 0xef, 0x00, 0x00, 0x00, 0x00};
+// A user or group has the GeneratedUID of its record, or a UUID that carries the numeric id in its last four bytes if it
+// has none of its own. A gid without a record gets a prefix of its own.
 static const uuid_t _unknown_gid_compat_prefix = {0xaa, 0xaa, 0xbb, 0xbb, 0xcc, 0xcc, 0xdd, 0xdd, 0xee, 0xee, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00};
 #define COMPAT_PREFIX_LEN	(sizeof(uuid_t) - sizeof(id_t))
 
-static void build_uuid(const uuid_t prefix, id_t id, uuid_t dest) {
-	uint32_t be_id = htonl(id);
-
-	uuid_copy(dest, prefix);
-	memcpy(&dest[COMPAT_PREFIX_LEN], &be_id, sizeof(be_id));
-};
+static void uuid_of_record(bool user, const char* name, id_t id, uuid_t dest) {
+	if (!od_store_copy_uuid(user, name, dest)) {
+		od_store_default_uuid(user, id, dest);
+	}
+}
 
 static void membership_reply_with_identifier(xpc_object_t incoming_message, const void* identifier, size_t identifier_size, int rec_type) {
 	xpc_object_t reply = xpc_dictionary_create_reply(incoming_message);
@@ -103,16 +100,34 @@ static const char* name_of_id(id_t id, int rec_type) {
 	return gr ? gr->gr_name : NULL;
 }
 
-// The id a compatibility UUID carries; false for any other UUID.
+// The id of the record a UUID belongs to; false if there is none.
 static bool id_of_uuid(const uuid_t uu, id_t* id, int* rec_type) {
 	uint32_t be_id;
 
-	if (memcmp(uu, _user_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
-		*rec_type = MBR_REC_TYPE_USER;
-	} else if (memcmp(uu, _group_compat_prefix, COMPAT_PREFIX_LEN) == 0 || memcmp(uu, _unknown_gid_compat_prefix, COMPAT_PREFIX_LEN) == 0) {
-		*rec_type = MBR_REC_TYPE_GROUP;
-	} else {
-		return false;
+	for (int user = 0; user < 2; ++user) {
+		uuid_t standard;
+		char* name = od_store_name_of_uuid(user, uu);
+
+		*rec_type = user ? MBR_REC_TYPE_USER : MBR_REC_TYPE_GROUP;
+		if (name) {
+			struct passwd* pw = user ? getpwnam(name) : NULL;
+			struct group* gr = user ? NULL : getgrnam(name);
+			free(name);
+			if (pw || gr) {
+				*id = pw ? pw->pw_uid : gr->gr_gid;
+				return true;
+			}
+		}
+		od_store_default_uuid(user, 0, standard);
+		if (memcmp(uu, standard, COMPAT_PREFIX_LEN) == 0) {
+			break;
+		}
+		if (user) {
+			if (memcmp(uu, _unknown_gid_compat_prefix, COMPAT_PREFIX_LEN) != 0) {
+				return false;
+			}
+			*rec_type = MBR_REC_TYPE_GROUP;
+		}
 	}
 	memcpy(&be_id, &uu[COMPAT_PREFIX_LEN], sizeof(be_id));
 	*id = ntohl(be_id);
@@ -145,7 +160,7 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 				return;
 			}
 
-			build_uuid(_user_compat_prefix, pw->pw_uid, tmp_uuid);
+			uuid_of_record(true, pw->pw_name, pw->pw_uid, tmp_uuid);
 			membership_reply_with_identifier(message, tmp_uuid, sizeof(tmp_uuid), MBR_REC_TYPE_USER);
 		} else {
 			struct group* gr = getgrnam(tmp_string);
@@ -155,7 +170,7 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 				return;
 			}
 
-			build_uuid(_group_compat_prefix, gr->gr_gid, tmp_uuid);
+			uuid_of_record(false, gr->gr_name, gr->gr_gid, tmp_uuid);
 			membership_reply_with_identifier(message, tmp_uuid, sizeof(tmp_uuid), MBR_REC_TYPE_GROUP);
 		}
 	} else if ((id_type == ID_TYPE_UID || id_type == ID_TYPE_GID) && target_type == ID_TYPE_UUID) {
@@ -169,10 +184,18 @@ static void rpc_mbr_identifier_translate(xpc_object_t message) {
 		memcpy(&id, identifier, sizeof(id));
 
 		if (id_type == ID_TYPE_UID) {
-			build_uuid(_user_compat_prefix, id, tmp_uuid);
+			struct passwd* pw = getpwuid(id);
+			uuid_of_record(true, pw ? pw->pw_name : NULL, id, tmp_uuid);
 			membership_reply_with_identifier(message, tmp_uuid, sizeof(tmp_uuid), MBR_REC_TYPE_USER);
 		} else {
-			build_uuid((getgrgid(id) != NULL) ? _group_compat_prefix : _unknown_gid_compat_prefix, id, tmp_uuid);
+			struct group* gr = getgrgid(id);
+			if (gr) {
+				uuid_of_record(false, gr->gr_name, id, tmp_uuid);
+			} else {
+				uint32_t be_id = htonl(id);
+				uuid_copy(tmp_uuid, _unknown_gid_compat_prefix);
+				memcpy(&tmp_uuid[COMPAT_PREFIX_LEN], &be_id, sizeof(be_id));
+			}
 			membership_reply_with_identifier(message, tmp_uuid, sizeof(tmp_uuid), MBR_REC_TYPE_GROUP);
 		}
 	} else if (id_type == ID_TYPE_UUID && (target_type == ID_TYPE_UID_OR_GID || target_type == ID_TYPE_UID || target_type == ID_TYPE_GID)) {
@@ -268,22 +291,143 @@ static void rpc_mbr_set_identifier_ttl(xpc_object_t message) {
 	xpc_release(reply);
 };
 
+// The user or group an identifier of these messages names. Its name is empty if there is no such record.
+struct principal {
+	bool user;
+	id_t id;
+	uuid_t uuid;
+	char name[256];
+};
+
+static bool find_principal(int id_type, const void* identifier, size_t size, bool expect_user, struct principal* principal) {
+	int rec_type = expect_user ? MBR_REC_TYPE_USER : MBR_REC_TYPE_GROUP;
+	char name[256] = "";
+	struct passwd* pw = NULL;
+	struct group* gr = NULL;
+
+	memset(principal, 0, sizeof(*principal));
+	switch (id_type) {
+		case ID_TYPE_UID:
+		case ID_TYPE_GID:
+			if (size != sizeof(principal->id)) {
+				return false;
+			}
+			memcpy(&principal->id, identifier, size);
+			rec_type = id_type == ID_TYPE_UID ? MBR_REC_TYPE_USER : MBR_REC_TYPE_GROUP;
+			break;
+		case ID_TYPE_UUID: {
+			uuid_t uu;
+			if (size != sizeof(uu)) {
+				return false;
+			}
+			memcpy(uu, identifier, sizeof(uu));
+			if (!id_of_uuid(uu, &principal->id, &rec_type)) {
+				return false;
+			}
+			break;
+		}
+		case ID_TYPE_USERNAME:
+		case ID_TYPE_GROUPNAME:
+		case ID_TYPE_NAME:
+			if (size == 0 || size > sizeof(name)) {
+				return false;
+			}
+			memcpy(name, identifier, size);
+			name[sizeof(name) - 1] = '\0';
+			if (id_type != ID_TYPE_NAME) {
+				rec_type = id_type == ID_TYPE_USERNAME ? MBR_REC_TYPE_USER : MBR_REC_TYPE_GROUP;
+			}
+			break;
+		default:
+			return false;
+	}
+
+	principal->user = rec_type == MBR_REC_TYPE_USER;
+	if (principal->user) {
+		pw = name[0] ? getpwnam(name) : getpwuid(principal->id);
+	} else {
+		gr = name[0] ? getgrnam(name) : getgrgid(principal->id);
+	}
+	if (!pw && !gr) {
+		return name[0] == '\0';
+	}
+	principal->id = pw ? pw->pw_uid : gr->gr_gid;
+	strlcpy(principal->name, pw ? pw->pw_name : gr->gr_name, sizeof(principal->name));
+	uuid_of_record(principal->user, principal->name, principal->id, principal->uuid);
+	return true;
+}
+
+static bool stored_list_has(CFDictionaryRef attributes, CFStringRef key, const uuid_t uuid) {
+	CFTypeRef values = CFDictionaryGetValue(attributes, key);
+	uuid_string_t text;
+	uuid_unparse_upper(uuid, text);
+	CFStringRef wanted = CFStringCreateWithCString(NULL, text, kCFStringEncodingUTF8);
+	bool found = values && CFGetTypeID(values) == CFArrayGetTypeID()
+		&& CFArrayContainsValue(values, CFRangeMake(0, CFArrayGetCount(values)), wanted);
+	CFRelease(wanted);
+	return found;
+}
+
+// Whether the user or group is in the group, directly or through groups nested in it.
+static bool is_member(const struct principal* member, const struct principal* group, int depth) {
+	struct group* gr = getgrgid(group->id);
+
+	if (member->user) {
+		struct passwd* pw = getpwuid(member->id);
+		if (pw && pw->pw_gid == group->id) {
+			return true;
+		}
+		for (char** name = gr ? gr->gr_mem : NULL; name && *name; ++name) {
+			if (strcmp(*name, member->name) == 0) {
+				return true;
+			}
+		}
+	}
+	// macOS: everyone is in this group
+	if (group->id == 12) {
+		return true;
+	}
+	if (group->name[0] == '\0') {
+		return false;
+	}
+
+	CFDictionaryRef attributes = od_store_copy(false, group->name);
+	bool found = stored_list_has(attributes, member->user ? CFSTR("dsAttrTypeStandard:GroupMembers")
+		: CFSTR("dsAttrTypeStandard:NestedGroups"), member->uuid);
+	CFTypeRef nested = CFDictionaryGetValue(attributes, CFSTR("dsAttrTypeStandard:NestedGroups"));
+	for (CFIndex i = 0; !found && depth < 16 && nested && CFGetTypeID(nested) == CFArrayGetTypeID() && i < CFArrayGetCount(nested); ++i) {
+		CFTypeRef value = CFArrayGetValueAtIndex(nested, i);
+		uuid_string_t text;
+		uuid_t uuid;
+		struct principal inner;
+		if (CFGetTypeID(value) == CFStringGetTypeID() && CFStringGetCString(value, text, sizeof(text), kCFStringEncodingUTF8)
+			&& uuid_parse(text, uuid) == 0 && find_principal(ID_TYPE_UUID, uuid, sizeof(uuid), false, &inner) && !inner.user) {
+			found = is_member(member, &inner, depth + 1);
+		}
+	}
+	CFRelease(attributes);
+	return found;
+}
+
 static void rpc_mbr_check_membership(xpc_object_t message) {
-	int user_id_type = xpc_dictionary_get_int64(message, "user_idtype");
-	int group_id_type = xpc_dictionary_get_int64(message, "group_idtype");
 	size_t user_id_size = 0;
 	const void* user_id = xpc_dictionary_get_data(message, "user_id", &user_id_size);
 	size_t group_id_size = 0;
 	const void* group_id = xpc_dictionary_get_data(message, "group_id", &group_id_size);
-	bool refresh = xpc_dictionary_get_bool(message, "refresh");
+	struct principal user, group;
+
+	if (!user_id || !group_id) {
+		membership_reply_with_error(message, EINVAL);
+		return;
+	}
+	if (!find_principal(xpc_dictionary_get_int64(message, "user_idtype"), user_id, user_id_size, true, &user)
+		|| !find_principal(xpc_dictionary_get_int64(message, "group_idtype"), group_id, group_id_size, false, &group)) {
+		membership_reply_with_error(message, ENOENT);
+		return;
+	}
 
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
-
-	// TODO: actually implement this
-	//
-	// While Darling doesn't need permissions checking, it may be useful to correctly determine whether a user is part of a given group.
-	xpc_dictionary_set_bool(reply, "ismember", true);
-
+	xpc_dictionary_set_bool(reply, "ismember", !group.user && is_member(&user, &group, 0));
 	xpc_dictionary_set_int64(reply, OD_RPC_ERROR, 0);
 	xpc_connection_send_message(xpc_dictionary_get_remote_connection(message), reply);
 	xpc_release(reply);
@@ -348,11 +492,13 @@ static void handle_new_membership_connection(xpc_connection_t connection) {
 			membership_log_error("unknown XPC object received in service listener: %@", object);
 		}
 	});
+	// requests use getpwnam() and the like, which keep one static result: one at a time
+	xpc_connection_set_target_queue(connection, membership_service_queue);
 	xpc_connection_resume(connection);
 };
 
 int main(int argc, char** argv) {
-	membership_service_queue = dispatch_queue_create(ODD_MEMBERSHIP_SERVICE_NAME, DISPATCH_QUEUE_CONCURRENT);
+	membership_service_queue = dispatch_queue_create(ODD_MEMBERSHIP_SERVICE_NAME, DISPATCH_QUEUE_SERIAL);
 	if (!membership_service_queue) {
 		abort();
 	}
