@@ -29,6 +29,13 @@ long sockopt_extra_get_tcp_connection_info(int fd, void* optval, int* optlen);
 long sockopt_extra_set_tcp_connection_info(int fd, const void* optval, int optlen);
 
 // Track the program's own IP_PKTINFO separately from the one enabled for IP_RECVIF/IP_RECVDSTADDR.
+long sockopt_extra_set_fastopen(int fd, const void* optval, int optlen);
+long sockopt_extra_get_fastopen(int fd, void* optval, int* optlen);
+
+// Linux keeps the time of SO_LINGER in seconds: the ticks a program set, given those of the whole seconds
+void sockopt_extra_note_linger(int fd, int ticks);
+int sockopt_extra_linger(int fd, int ticks);
+
 void sockopt_extra_note_pktinfo(int fd, int on);
 int sockopt_extra_recvif(int fd);
 int sockopt_extra_recvdst(int fd);

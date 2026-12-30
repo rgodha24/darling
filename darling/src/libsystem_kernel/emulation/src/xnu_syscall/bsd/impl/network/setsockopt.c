@@ -15,8 +15,6 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/sockopt_extra.h>
 
-#define LINGER_TICKS_PER_SEC	100 // Is this the right number of ticks per sec?
-
 // Fails like any option on a descriptor that is not a socket.
 static long check_socket(int fd)
 {
@@ -30,6 +28,7 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 {
 	int ret, linux_level, linux_optname;
 	char buf[100];
+	int linger_ticks = -1;
 
 	if (level == SYSPROTO_CONTROL) {
 		ret = kernel_control_setsockopt(fd, optname, optval, optlen);
@@ -55,6 +54,8 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 
 	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_CONNECTION_INFO)
 		return sockopt_extra_set_tcp_connection_info(fd, optval, optlen);
+	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_FASTOPEN)
+		return sockopt_extra_set_fastopen(fd, optval, optlen);
 
 	// XNU keeps these options itself; Linux has no equivalent with the same numbering or scale.
 	if (level == BSD_SOL_SOCKET && (optname == BSD_SO_TRAFFIC_CLASS ||
@@ -133,6 +134,16 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 		return 0;
 	}
 
+	if (level == BSD_SOL_SOCKET && (optname == BSD_SO_LINGER_TICKS || optname == BSD_SO_LINGER_SEC))
+	{
+		if (optval == NULL)
+			return -EFAULT;
+		if (optlen < (int)sizeof(struct xnu_linger))
+			return -EINVAL;
+		if (optname == BSD_SO_LINGER_TICKS)
+			linger_ticks = ((const struct xnu_linger*) optval)->l_linger;
+	}
+
 	linux_level = level;
 	linux_optname = optname;
 	
@@ -172,6 +183,8 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
+	else if (linger_ticks >= 0)
+		sockopt_extra_note_linger(fd, linger_ticks);
 
 	return ret;
 }

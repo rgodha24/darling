@@ -8,6 +8,7 @@
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/linux_abi.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/conversion/network/getsockopt.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 
 extern void* memcpy(void* dest, const void* src, __SIZE_TYPE__ n);
@@ -349,6 +350,67 @@ long sockopt_extra_get_tcp_connection_info(int fd, void* optval, int* optlen)
 		*optlen = sizeof(out);
 	memcpy(optval, &out, *optlen);
 	return 0;
+}
+
+// TCP_FASTOPEN is for a listening socket and 0 or 1 (bsd/netinet/tcp_usrreq.c in XNU); on Linux it is the length of the
+// queue, for which XNU has one value (tcp_tfo_backlog).
+#define L_TCP_FASTOPEN 23
+#define L_TCP_LISTEN 10
+#define FASTOPEN_BACKLOG 10
+
+static long tcp_is_listening(int fd)
+{
+	long r = check_tcp_socket(fd, get_socket_int(fd, L_SO_DOMAIN));
+	if (r < 0)
+		return r;
+	unsigned char info[8] = { 0 }; // tcpi_state comes first
+	unsigned int len = sizeof(info);
+	r = l_getsockopt(fd, L_IPPROTO_TCP, L_TCP_INFO, info, &len);
+	return r < 0 ? errno_linux_to_bsd(r) : info[0] == L_TCP_LISTEN;
+}
+
+long sockopt_extra_set_fastopen(int fd, const void* optval, int optlen)
+{
+	const long listening = tcp_is_listening(fd);
+	if (listening < 0)
+		return listening;
+	if (optval == NULL)
+		return -EFAULT;
+	if (optlen < (int)sizeof(int))
+		return -EINVAL;
+	int value = *(const int*)optval;
+	if (value < 0 || value > 1 || !listening)
+		return -EINVAL;
+	value *= FASTOPEN_BACKLOG;
+	return errno_linux_to_bsd(l_setsockopt(fd, L_IPPROTO_TCP, L_TCP_FASTOPEN, &value, sizeof(value)));
+}
+
+long sockopt_extra_get_fastopen(int fd, void* optval, int* optlen)
+{
+	const long listening = tcp_is_listening(fd);
+	if (listening <= 0)
+		return listening < 0 ? listening : -ENOTSUP;
+	int value = 0;
+	unsigned int len = sizeof(value);
+	const long r = l_getsockopt(fd, L_IPPROTO_TCP, L_TCP_FASTOPEN, &value, &len);
+	return r < 0 ? errno_linux_to_bsd(r) : tc_option_value(value != 0, optval, optlen);
+}
+
+static short linger_ticks[EXTRA_FDS]; // short as so_linger in XNU
+
+void sockopt_extra_note_linger(int fd, int ticks)
+{
+	if (fd >= 0 && fd < EXTRA_FDS)
+		linger_ticks[fd] = (short)ticks;
+}
+
+int sockopt_extra_linger(int fd, int ticks)
+{
+	if (fd < 0 || fd >= EXTRA_FDS)
+		return ticks;
+	// what another descriptor or an earlier socket of this number set does not round up to the seconds there are
+	const int kept = linger_ticks[fd];
+	return (kept + LINGER_TICKS_PER_SEC - 1) / LINGER_TICKS_PER_SEC * LINGER_TICKS_PER_SEC == ticks ? kept : ticks;
 }
 
 static unsigned char anyif_flags[EXTRA_FDS / 8], recvif_flags[EXTRA_FDS / 8], recvdst_flags[EXTRA_FDS / 8],

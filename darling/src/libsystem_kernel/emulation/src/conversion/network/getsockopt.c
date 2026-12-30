@@ -90,6 +90,8 @@ int sockopt_bsd_to_linux(int* level, int* optname, void** optval, void* optbuf)
 			case BSD_TCP_NODELAY:
 			case BSD_TCP_MAXSEG:
 				break;
+			case BSD_TCP_NOPUSH:
+				*optname = LINUX_TCP_CORK; break;
 			case BSD_TCP_KEEPALIVE:
 				*optname = LINUX_TCP_KEEPIDLE; break;
 			case BSD_TCP_KEEPINTVL:

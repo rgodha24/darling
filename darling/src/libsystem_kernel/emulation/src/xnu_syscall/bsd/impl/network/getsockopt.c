@@ -106,6 +106,8 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 
 	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_CONNECTION_INFO)
 		return sockopt_extra_get_tcp_connection_info(fd, optval, optlen);
+	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_FASTOPEN)
+		return sockopt_extra_get_fastopen(fd, optval, optlen);
 
 	linux_level = level;
 	linux_optname = optname;
@@ -159,7 +161,7 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 			else if (optname == BSD_SO_LINGER_TICKS)
 			{
 				struct xnu_linger* l = (struct xnu_linger*) optval;
-				l->l_linger *= LINGER_TICKS_PER_SEC;
+				l->l_linger = sockopt_extra_linger(fd, l->l_linger * LINGER_TICKS_PER_SEC);
 			}
 			else if (optname == BSD_SO_ERROR)
 			{
