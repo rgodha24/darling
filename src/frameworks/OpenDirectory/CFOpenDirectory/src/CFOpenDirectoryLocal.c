@@ -333,7 +333,7 @@ static void addGecos(CFMutableDictionaryRef attributes, const char* gecos)
 
 static void setStoredAttribute(const void* key, const void* value, void* attributes)
 {
-	if (isA(key, CFStringGetTypeID()) && isA(value, CFArrayGetTypeID()) && !CFEqual(key, SHADOW_HASH))
+	if (isA(key, CFStringGetTypeID()) && isA(value, CFArrayGetTypeID()) && !od_store_attribute_is_private(key))
 		CFDictionarySetValue(attributes, key, value);
 }
 
@@ -961,162 +961,9 @@ bool ODRecordAuthenticationAllowed(ODRecordRef record, CFErrorRef* error)
 	return true;
 }
 
-// crypt() returns a static buffer
-static pthread_mutex_t cryptLock = PTHREAD_MUTEX_INITIALIZER;
-
-static bool constantTimeEquals(const char* a, const char* b)
-{
-	size_t la = strlen(a), lb = strlen(b);
-	unsigned char diff = (la != lb);
-
-	for (size_t i = 0; i < la && i < lb; i++)
-		diff |= (unsigned char) (a[i] ^ b[i]);
-	return diff == 0;
-}
-
-static CFDataRef createHash(CFStringRef password, CFDataRef salt, long rounds, CFIndex length)
-{
-	char* text = copyCString(password);
-	CFMutableDataRef hash = CFDataCreateMutable(kCFAllocatorDefault, length);
-	CFDataSetLength(hash, length);
-
-	bool ok = text != NULL && CCKeyDerivationPBKDF(kCCPBKDF2, text, strlen(text), CFDataGetBytePtr(salt), CFDataGetLength(salt),
-			kCCPRFHmacAlgSHA512, (unsigned) rounds, CFDataGetMutableBytePtr(hash), length) == kCCSuccess;
-	if (text != NULL)
-	{
-		memset(text, 0, strlen(text));
-		free(text);
-	}
-	if (!ok)
-	{
-		CFRelease(hash);
-		return NULL;
-	}
-	return hash;
-}
-
-// The value of SHADOW_HASH for a new password
-static CFArrayRef createShadowHash(CFStringRef password)
-{
-	enum { saltLength = 32, hashLength = 128, rounds = 100000 };
-	CFMutableDataRef salt = CFDataCreateMutable(kCFAllocatorDefault, saltLength);
-	CFDataRef hash = NULL;
-	CFArrayRef values = NULL;
-
-	CFDataSetLength(salt, saltLength);
-	if (CCRandomGenerateBytes(CFDataGetMutableBytePtr(salt), saltLength) == kCCSuccess)
-		hash = createHash(password, salt, rounds, hashLength);
-	if (hash != NULL)
-	{
-		int count = rounds;
-		CFNumberRef iterations = CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &count);
-		const void* keys[] = { CFSTR("entropy"), CFSTR("iterations"), CFSTR("salt") };
-		const void* parameters[] = { hash, iterations, salt };
-		CFDictionaryRef inner = CFDictionaryCreate(kCFAllocatorDefault, keys, parameters, 3, &kCFTypeDictionaryKeyCallBacks,
-				&kCFTypeDictionaryValueCallBacks);
-		const void* type = SHADOW_HASH_TYPE;
-		CFDictionaryRef outer = CFDictionaryCreate(kCFAllocatorDefault, &type, (const void**) &inner, 1,
-				&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-		CFDataRef data = CFPropertyListCreateData(kCFAllocatorDefault, outer, kCFPropertyListBinaryFormat_v1_0, 0, NULL);
-		values = CFArrayCreate(kCFAllocatorDefault, (const void**) &data, 1, &kCFTypeArrayCallBacks);
-		CFRelease(data);
-		CFRelease(outer);
-		CFRelease(inner);
-		CFRelease(iterations);
-		CFRelease(hash);
-	}
-	CFRelease(salt);
-	return values;
-}
-
-// Returns whether the user has such a hash, and in *matches whether it is the one of the password
-static bool verifyAgainstShadowHash(const char* name, const char* password, bool* matches)
-{
-	CFDictionaryRef stored = od_store_copy(true, name);
-	CFTypeRef values = CFDictionaryGetValue(stored, SHADOW_HASH);
-	CFTypeRef data = isA(values, CFArrayGetTypeID()) && CFArrayGetCount(values) > 0 ? CFArrayGetValueAtIndex(values, 0) : NULL;
-	CFPropertyListRef plist = isA(data, CFDataGetTypeID())
-		? CFPropertyListCreateWithData(kCFAllocatorDefault, data, kCFPropertyListImmutable, NULL, NULL) : NULL;
-	CFTypeRef parameters = isA(plist, CFDictionaryGetTypeID()) ? CFDictionaryGetValue(plist, SHADOW_HASH_TYPE) : NULL;
-	bool found = false;
-
-	if (isA(parameters, CFDictionaryGetTypeID()))
-	{
-		CFTypeRef hash = CFDictionaryGetValue(parameters, CFSTR("entropy"));
-		CFTypeRef salt = CFDictionaryGetValue(parameters, CFSTR("salt"));
-		CFTypeRef iterations = CFDictionaryGetValue(parameters, CFSTR("iterations"));
-		int rounds = 0;
-
-		found = isA(hash, CFDataGetTypeID()) && CFDataGetLength(hash) > 0 && isA(salt, CFDataGetTypeID())
-			&& isA(iterations, CFNumberGetTypeID()) && CFNumberGetValue(iterations, kCFNumberIntType, &rounds) && rounds > 0;
-		if (found)
-		{
-			CFStringRef text = createString(password);
-			CFDataRef computed = text != NULL ? createHash(text, salt, rounds, CFDataGetLength(hash)) : NULL;
-			unsigned char difference = computed == NULL;
-			for (CFIndex i = 0; computed != NULL && i < CFDataGetLength(hash); i++)
-				difference |= CFDataGetBytePtr(hash)[i] ^ CFDataGetBytePtr(computed)[i];
-			*matches = difference == 0;
-			if (computed != NULL)
-				CFRelease(computed);
-			if (text != NULL)
-				CFRelease(text);
-		}
-	}
-	if (plist != NULL)
-		CFRelease(plist);
-	CFRelease(stored);
-	return found;
-}
-
-// Checks the password against the stored hash, or the one Libinfo returns for the account. An
-// account without a usable hash (empty, "*" or disabled with "!") never
-// verifies, and Libinfo hands out hashes only to callers allowed to see them.
 static bool verifyAgainstAccountEx(const char* name, const char* password, bool* hasHash)
 {
-	size_t size = 4096;
-	bool matches = false;
-
-	if (hasHash != NULL)
-		*hasHash = false;
-
-	for (;;)
-	{
-		char* buffer = malloc(size);
-		struct passwd pw, *result = NULL;
-		int err;
-
-		if (buffer == NULL)
-			return false;
-
-		err = getpwnam_r(name, &pw, buffer, size, &result);
-		if (err == 0 && result != NULL)
-		{
-			const char* hash = result->pw_passwd;
-			if (verifyAgainstShadowHash(name, password, &matches))
-			{
-				if (hasHash != NULL)
-					*hasHash = true;
-			}
-			else if (hash != NULL && strlen(hash) > 2 && hash[0] != '*' && hash[0] != '!')
-			{
-				if (hasHash != NULL)
-					*hasHash = true;
-				pthread_mutex_lock(&cryptLock);
-				const char* computed = crypt(password, hash);
-				matches = computed != NULL && constantTimeEquals(computed, hash);
-				pthread_mutex_unlock(&cryptLock);
-			}
-		}
-
-		memset(buffer, 0, size);
-		free(buffer);
-		if (err != ERANGE || size >= 1024 * 1024)
-			break;
-		size *= 2;
-	}
-
-	return matches;
+	return od_store_verify_password(name, password, hasHash) == OD_STORE_VERIFY_RIGHT;
 }
 
 static bool verifyAgainstAccount(const char* name, const char* password)
@@ -1944,7 +1791,7 @@ bool ODRecordChangePassword(ODRecordRef record, CFStringRef oldPassword, CFStrin
 			return false;
 	}
 
-	CFArrayRef hash = createShadowHash(newPassword);
+	CFArrayRef hash = od_store_create_shadow_hash(newPassword);
 	if (hash == NULL)
 	{
 		setError(error, kODErrorPluginError);

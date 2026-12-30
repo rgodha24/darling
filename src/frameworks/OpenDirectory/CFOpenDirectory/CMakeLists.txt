@@ -36,3 +36,12 @@ add_framework(CFOpenDirectory
 		system
 		CoreFoundation
 )
+
+add_darling_executable(od_record_helper
+	src/od_record_helper.c
+	src/od_record_store.c
+)
+target_include_directories(od_record_helper PRIVATE src)
+target_link_libraries(od_record_helper CoreFoundation)
+install(TARGETS od_record_helper DESTINATION libexec/darling/usr/libexec
+	PERMISSIONS SETUID OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)

@@ -18,15 +18,19 @@ if (COMPONENT_cli)
 	add_darling_executable(uuidgen uuidgen.c)
 	add_darling_executable(createhomedir createhomedir.c homedir.c)
 	add_darling_executable(sysadminctl sysadminctl.c homedir.c)
+	add_darling_executable(passwd passwd.c)
 	add_darling_executable(derq derq.c entitlements/entitlements-der.c entitlements/entitlements-plist.c)
 
 	install(TARGETS sw_vers sudo codesign dsmemberutil darpath derq uuidgen DESTINATION libexec/darling/usr/bin)
 	install(TARGETS softwareupdate spctl system_profiler createhomedir sysadminctl DESTINATION libexec/darling/usr/sbin)
+	install(TARGETS passwd DESTINATION libexec/darling/usr/bin
+		PERMISSIONS SETUID OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
 	target_link_libraries(sw_vers CoreFoundation)
 	target_link_libraries(system_profiler CoreFoundation IOKit)
 	target_link_libraries(derq CoreFoundation)
 	target_link_libraries(sysadminctl CoreFoundation CFOpenDirectory)
+	target_link_libraries(passwd CoreFoundation CFOpenDirectory)
 	target_link_libraries(codesign CoreFoundation Security)
 
 	add_darling_executable(systemsetup systemsetup.c)
