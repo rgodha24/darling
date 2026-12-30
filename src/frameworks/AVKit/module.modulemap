@@ -1,0 +1,5 @@
+framework module AVKit [extern_c] [system] {
+  umbrella header "AVKit.h"
+  export *
+  module * { export * }
+}

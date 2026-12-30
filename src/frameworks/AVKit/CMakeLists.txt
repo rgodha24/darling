@@ -10,6 +10,7 @@ set(FRAMEWORK_VERSION "A")
 generate_sdk_framework(AVKit
     VERSION ${FRAMEWORK_VERSION}
     HEADER "include/AVKit"
+    MODULE_MAP "module.modulemap"
 )
 
 add_framework(AVKit
