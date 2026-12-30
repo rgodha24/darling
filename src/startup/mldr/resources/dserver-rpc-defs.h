@@ -40,7 +40,10 @@ extern struct sockaddr_un __dserver_socket_address_data;
 #define dserver_rpc_hooks_memcpy memcpy
 
 static long int dserver_rpc_hooks_send_message(int socket, const dserver_rpc_hooks_msghdr_t* message) {
-	ssize_t ret = sendmsg(socket, message, 0);
+	// see dserver-rpc-defs.h of libsystem_kernel
+	ssize_t ret = (message->msg_control == NULL && message->msg_iovlen == 1) ?
+		sendto(socket, message->msg_iov[0].iov_base, message->msg_iov[0].iov_len, 0, NULL, 0) :
+		sendmsg(socket, message, 0);
 	if (ret < 0) {
 		return -errno;
 	}

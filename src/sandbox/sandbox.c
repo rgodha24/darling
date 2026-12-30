@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -12,19 +13,10 @@
 #include <sys/stat.h>
 #include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 
-// Darling enforces no sandbox profile. What it keeps is the state macOS
-// reports: whether a process applied a profile (held by darlingserver, so it
-// is inherited by fork and kept across exec), and the extensions a process
-// consumed (held by libsystem_kernel, which serves the Sandbox policy calls).
+// The compiler of the profile language is in libsandbox, which this library loads when a profile is applied, and
+// the policy in darlingserver (for-sandbox.h). The extensions that a process consumed are held by libsystem_kernel,
+// which serves the Sandbox policy calls.
 const enum sandbox_filter_type SANDBOX_CHECK_NO_REPORT = SANDBOX_FILTER_NONE;
-
-static void sandbox_record_applied(void)
-{
-	/* Only the reported state depends on this. If darlingserver cannot
-	 * record it, the process is reported as not sandboxed; applying the
-	 * profile still succeeds, as nothing is enforced either way. */
-	(void) __darling_sandbox_mark_applied();
-}
 
 /* Extensions and checks are calls of the "Sandbox" MAC policy, as on macOS:
  * libsystem_kernel serves them (see sandbox_policy.c there), keeps the
@@ -32,7 +24,7 @@ static void sandbox_record_applied(void)
  * issued here can be consumed by any process, whichever library it uses.
  * The argument blocks were observed on macOS 26.7.3 x86_64 (black-box: what
  * the public functions pass to __mac_syscall); each slot is pointer-sized.
- * Nothing is enforced. */
+*/
 extern int __mac_syscall(const char *policy, int call, void *arg);
 
 #define SANDBOX_POLICY "Sandbox"
@@ -261,16 +253,94 @@ static int sandbox_check_call(pid_t pid, uint32_t pidversion, bool by_audit_toke
 	return result;
 }
 
-int sandbox_init(const char *profile, uint64_t flags, char **errorbuf)
+struct sandbox_library {
+	void *(*create_params)(void);
+	int (*set_param)(void *, const char *, const char *);
+	void (*free_params)(void *);
+	void *(*compile_string)(const char *, void *, char **);
+	void *(*compile_file)(const char *, void *, char **);
+	void *(*compile_named)(const char *, void *, char **);
+	int (*apply)(void *);
+	void (*free_profile)(void *);
+};
+
+static bool sandbox_load(struct sandbox_library *library)
 {
-	/* Darling does not enforce seatbelt profiles: this succeeds and only
-	 * records that the process is sandboxed (see sandbox_check). errorbuf
-	 * may be NULL, and a successful call reports no error. */
-	sandbox_record_applied();
+	void *image = dlopen("/usr/lib/libsandbox.1.dylib", RTLD_LAZY | RTLD_LOCAL);
+	return image != NULL &&
+		(library->create_params = dlsym(image, "sandbox_create_params")) != NULL &&
+		(library->set_param = dlsym(image, "sandbox_set_param")) != NULL &&
+		(library->free_params = dlsym(image, "sandbox_free_params")) != NULL &&
+		(library->compile_string = dlsym(image, "sandbox_compile_string")) != NULL &&
+		(library->compile_file = dlsym(image, "sandbox_compile_file")) != NULL &&
+		(library->compile_named = dlsym(image, "sandbox_compile_named")) != NULL &&
+		(library->apply = dlsym(image, "sandbox_apply")) != NULL &&
+		(library->free_profile = dlsym(image, "sandbox_free_profile")) != NULL;
+}
+
+static int sandbox_init_common(const char *profile, uint64_t flags, const char *const parameters[], char **errorbuf)
+{
+	struct sandbox_library library;
+	void *params = NULL, *compiled = NULL;
+	char *message = NULL;
+	int result = -1, error = EINVAL;
+
 	if (errorbuf != NULL) {
 		*errorbuf = NULL;
 	}
-	return 0;
+	if (profile == NULL || !sandbox_load(&library)) {
+		message = strdup(profile == NULL ? "no profile" : "libsandbox cannot be loaded");
+		goto out;
+	}
+
+	params = library.create_params();
+	for (size_t i = 0; params != NULL && parameters != NULL && parameters[i] != NULL && parameters[i + 1] != NULL; i += 2) {
+		if (library.set_param(params, parameters[i], parameters[i + 1]) != 0) {
+			error = errno;
+			goto out;
+		}
+	}
+
+	// sandbox_init(3) and <sandbox.h>; 0 is not documented, but it is what open-source callers (Chromium's
+	// sandbox/mac/seatbelt.cc) pass with the text of a profile
+	switch (flags) {
+		case 0: compiled = library.compile_string(profile, params, &message); break;
+		case SANDBOX_NAMED:
+		case SANDBOX_NAMED_BUILTIN: compiled = library.compile_named(profile, params, &message); break;
+		case SANDBOX_NAMED_EXTERNAL:
+			compiled = (profile[0] == '/' ? library.compile_file : library.compile_named)(profile, params, &message);
+			break;
+		default: message = strdup("unknown flags"); break;
+	}
+	if (compiled == NULL) {
+		goto out;
+	}
+	result = library.apply(compiled);
+	error = errno;
+	if (result != 0) {
+		asprintf(&message, "sandbox initialization failed: %s", strerror(error));
+	}
+out:
+	if (compiled != NULL) {
+		library.free_profile(compiled);
+	}
+	if (params != NULL) {
+		library.free_params(params);
+	}
+	if (errorbuf != NULL && result != 0) {
+		*errorbuf = message != NULL ? message : strdup(strerror(error));
+	} else {
+		free(message);
+	}
+	if (result != 0) {
+		errno = error;
+	}
+	return result;
+}
+
+int sandbox_init(const char *profile, uint64_t flags, char **errorbuf)
+{
+	return sandbox_init_common(profile, flags, NULL, errorbuf);
 }
 
 const char kSBXProfileNoInternet[] = "no_internet";
@@ -321,22 +391,20 @@ void sandbox_free_error(char *errorbuf)
 
 int sandbox_init_with_parameters(const char *profile, uint64_t flags, const char *const parameters[], char **errorbuf)
 {
-	/* No enforcement; see sandbox_init. */
-	sandbox_record_applied();
-	if (errorbuf != NULL) {
-		*errorbuf = NULL;
-	}
-	return 0;
+	return sandbox_init_common(profile, flags, parameters, errorbuf);
 }
 
 int sandbox_init_with_extensions(const char *profile, uint64_t flags, const char *const extensions[], char **errorbuf)
 {
-	/* No enforcement; see sandbox_init. Extensions are accepted and ignored. */
-	sandbox_record_applied();
-	if (errorbuf != NULL) {
-		*errorbuf = NULL;
+	/* An extension grants nothing here (sandbox_policy.c), and a process that counts on one must not go on without. */
+	if (extensions != NULL && extensions[0] != NULL) {
+		if (errorbuf != NULL) {
+			*errorbuf = strdup("sandbox extensions are not supported");
+		}
+		errno = ENOTSUP;
+		return -1;
 	}
-	return 0;
+	return sandbox_init_common(profile, flags, NULL, errorbuf);
 }
 
 int sandbox_check(pid_t pid, const char *operation, enum sandbox_filter_type type, ...)
@@ -364,58 +432,55 @@ int sandbox_unsuspend(void)
 	return -1;
 }
 
+/* The calls that sandbox_extension_issue_file() and the others replaced. Their tokens are not documented, so none is
+ * made up: they fail. */
+static int sandbox_no_extension(char **out)
+{
+	if (out != NULL) {
+		*out = NULL;
+	}
+	errno = ENOTSUP;
+	return -1;
+}
+
 int sandbox_issue_extension(const char *path, char **ext_token)
 {
-	/* No enforcement: hand out a placeholder token that callers can consume
-	 * and release. */
-	if (ext_token != NULL) {
-		*ext_token = strdup("darling-sandbox-stub");
-	}
-	return 0;
+	return sandbox_no_extension(ext_token);
 }
 
 int sandbox_issue_fs_extension(const char *path, uint64_t flags, char **ext_token)
 {
-	if (ext_token != NULL) {
-		*ext_token = strdup("darling-sandbox-stub");
-	}
-	return 0;
+	return sandbox_no_extension(ext_token);
 }
 
 int sandbox_issue_fs_rw_extension(const char *path, char **ext_token)
 {
-	if (ext_token != NULL) {
-		*ext_token = strdup("darling-sandbox-stub");
-	}
-	return 0;
+	return sandbox_no_extension(ext_token);
 }
 
 int sandbox_issue_mach_extension(const char *name, char **ext_token)
 {
-	if (ext_token != NULL) {
-		*ext_token = strdup("darling-sandbox-stub");
-	}
-	return 0;
+	return sandbox_no_extension(ext_token);
 }
 
 int sandbox_consume_extension(const char *path, const char *ext_token)
 {
-	return 0;
+	return sandbox_no_extension(NULL);
 }
 
 int sandbox_consume_fs_extension(const char *ext_token, char **path)
 {
-	return 0;
+	return sandbox_no_extension(path);
 }
 
 int sandbox_consume_mach_extension(const char *ext_token, char **name)
 {
-	return 0;
+	return sandbox_no_extension(name);
 }
 
 int sandbox_release_fs_extension(const char *ext_token)
 {
-	return 0;
+	return sandbox_no_extension(NULL);
 }
 
 int sandbox_wakeup_daemon(char **errorbuf)
