@@ -1,4 +1,5 @@
 #include <corecrypto/ccn.h>
+#include <corecrypto/private/dbn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -34,18 +35,15 @@ cc_unit ccn_shift_right(cc_size n, cc_unit* r, const cc_unit* s, size_t k) {
   return carry;
 }
 void ccn_shift_right_multi(cc_size n, cc_unit* r, const cc_unit* s, size_t k) {
-	cc_size discarded_units = k / CCN_UNIT_BITS;
-	k -= discarded_units * CCN_UNIT_BITS;
-	cc_unit carry = 0;
-	cc_unit temp;
+	const cc_size units = k / CCN_UNIT_BITS;
+	const size_t bits = k % CCN_UNIT_BITS;
 
-	for (cc_size i = n; i > discarded_units; --i) {
-		temp = s[i - 1];
-		r[(i - 1) - discarded_units] = temp >> k;
-		r[(i - 1) - discarded_units] |= carry;
-		if (i > n - discarded_units)
-			r[i - 1] = 0;
-		carry = temp << (CCN_UNIT_BITS - k);
+	// upwards: r may be s
+	for (cc_size i = 0; i < n; ++i) {
+		const cc_unit low = units < n - i ? s[i + units] : 0;
+		const cc_unit high = units + 1 < n - i ? s[i + units + 1] : 0;
+		// a shift by all the bits of a unit is undefined
+		r[i] = bits ? (low >> bits) | (high << (CCN_UNIT_BITS - bits)) : low;
 	}
 }
 
@@ -69,18 +67,14 @@ cc_unit ccn_shift_left(cc_size n, cc_unit* r, const cc_unit* s, size_t k) {
 }
 
 void ccn_shift_left_multi(cc_size n, cc_unit* r, const cc_unit* s, size_t k) {
-	cc_size discarded_units = k / CCN_UNIT_BITS;
-	k -= discarded_units * CCN_UNIT_BITS;
-	cc_unit carry = 0;
-	cc_unit temp;
+	const cc_size units = k / CCN_UNIT_BITS;
+	const size_t bits = k % CCN_UNIT_BITS;
 
-	for (cc_size i = 0; i < n - discarded_units; ++i) {
-		temp = s[i];
-		r[i + discarded_units] = temp << k;
-		r[i + discarded_units] |= carry;
-		if (i < discarded_units)
-			r[i] = 0;
-		carry = temp >> (CCN_UNIT_BITS - k);
+	// downwards: r may be s
+	for (cc_size i = n; i-- > 0;) {
+		const cc_unit high = i >= units ? s[i - units] : 0;
+		const cc_unit low = i >= units + 1 ? s[i - units - 1] : 0;
+		r[i] = bits ? (high << bits) | (low >> (CCN_UNIT_BITS - bits)) : high;
 	}
 }
 
@@ -221,7 +215,17 @@ cc_unit ccn_add1(cc_size n, cc_unit *r, const cc_unit *s, cc_unit v)
 }
 
 void ccn_lcm(cc_size n, cc_unit *r2n, const cc_unit *s, const cc_unit *t) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  cc_unit gcd[n], rest[n], product[2 * n];
+
+  if (ccn_is_zero(n, s) || ccn_is_zero(n, t)) {
+    ccn_zero(2 * n, r2n);
+    return;
+  }
+  ccn_gcd(n, gcd, s, t);
+  ccn_mul(n, product, s, t);
+  dbn_divrem(2 * n, r2n, n, rest, product, gcd);
+  cc_clear(sizeof gcd, gcd);
+  cc_clear(sizeof product, product);
 }
 
 void ccn_mul(cc_size n, cc_unit *r_2n, const cc_unit *s, const cc_unit *t) {
@@ -283,12 +287,47 @@ cc_unit ccn_addmul1(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit v) {
   return carry;
 }
 
+// Stein's binary algorithm (Knuth, TAOCP vol. 2, 4.5.2, algorithm B). gcd(x, 0) is x.
 void ccn_gcd(cc_size n, cc_unit *r, const cc_unit *s, const cc_unit *t) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  cc_unit u[n], v[n], difference[n];
+
+  ccn_set(n, u, s);
+  ccn_set(n, v, t);
+  if (ccn_is_zero(n, u) || ccn_is_zero(n, v)) {
+    ccn_set(n, r, ccn_is_zero(n, u) ? v : u);
+    return;
+  }
+
+  const size_t u_zeros = ccn_trailing_zeros(n, u), v_zeros = ccn_trailing_zeros(n, v);
+  ccn_shift_right_multi(n, u, u, u_zeros);
+  while (!ccn_is_zero(n, v)) {
+    ccn_shift_right_multi(n, v, v, ccn_trailing_zeros(n, v));
+    if (ccn_cmp(n, u, v) > 0) {
+      ccn_sub(n, difference, u, v);
+      ccn_set(n, u, v);
+      ccn_set(n, v, difference);
+    } else {
+      ccn_sub(n, v, v, u);
+    }
+  }
+  ccn_shift_left_multi(n, r, u, u_zeros < v_zeros ? u_zeros : v_zeros);
+  cc_clear(sizeof u, u);
+  cc_clear(sizeof v, v);
+  cc_clear(sizeof difference, difference);
 }
 
 void ccn_gcdn(cc_size rn, cc_unit *r, cc_size sn, const cc_unit *s, cc_size tn, const cc_unit *t) {
-  printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+  const cc_size n = sn > tn ? sn : tn;
+  cc_unit ss[n], tt[n], gcd[n];
+
+  ccn_zero(n, ss);
+  ccn_zero(n, tt);
+  ccn_set(sn, ss, s);
+  ccn_set(tn, tt, t);
+  ccn_gcd(n, gcd, ss, tt);
+  // the caller has room for the smaller operand, and the result is not larger
+  ccn_zero(rn, r);
+  ccn_set(rn < n ? rn : n, r, gcd);
 }
 
 int ccn_read_uint(cc_size n, cc_unit *r, size_t data_size, const uint8_t *data) {

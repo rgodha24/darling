@@ -50,7 +50,9 @@ set(corecrypto_sources
 		src/ccn.c
 		src/ccmode.c
 		src/ccdes.c
+		src/ccrsa_padding.c
 		src/ccrsa_priv.c
+		src/ccrsa_private.c
 		src/ccrsa_verify.c
 		src/cccast.c
 		src/ccrc2.c

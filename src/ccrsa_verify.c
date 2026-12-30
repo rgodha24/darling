@@ -1,6 +1,7 @@
 /* RSA signature verification over a precomputed digest (RFC 8017). The fault
  * canary is written only when the signature is valid. */
 #include <corecrypto/ccrsa.h>
+#include <corecrypto/private/ccrsa_pss.h>
 #include <string.h>
 
 int ccrsa_verify_pkcs1v15_digest(ccrsa_pub_ctx_t key, const uint8_t *oid,
@@ -18,7 +19,7 @@ int ccrsa_verify_pkcs1v15_digest(ccrsa_pub_ctx_t key, const uint8_t *oid,
 }
 
 // RFC 8017 appendix B.2.1, XORed into out
-static void mgf1_xor(const struct ccdigest_info *di, const uint8_t *seed, size_t seed_len,
+void ccrsa_mgf1_xor(const struct ccdigest_info *di, const uint8_t *seed, size_t seed_len,
 		uint8_t *out, size_t out_len)
 {
 	uint8_t block[di->output_size];
@@ -39,7 +40,7 @@ static void mgf1_xor(const struct ccdigest_info *di, const uint8_t *seed, size_t
 }
 
 // EMSA-PSS-VERIFY, RFC 8017 section 9.1.2. em is unmasked in place.
-static bool pss_encoding_matches(const struct ccdigest_info *di, const struct ccdigest_info *mgf_di,
+bool ccrsa_pss_encoding_matches(const struct ccdigest_info *di, const struct ccdigest_info *mgf_di,
 		const uint8_t *digest, size_t salt_len, uint8_t *em, size_t em_len, size_t em_bits)
 {
 	const size_t h_len = di->output_size;
@@ -53,7 +54,7 @@ static bool pss_encoding_matches(const struct ccdigest_info *di, const struct cc
 
 	if (em[0] & ~top_mask)
 		return false;
-	mgf1_xor(mgf_di, h, h_len, em, db_len);
+	ccrsa_mgf1_xor(mgf_di, h, h_len, em, db_len);
 	em[0] &= top_mask;
 
 	const size_t ps_len = db_len - salt_len - 1;
@@ -106,7 +107,7 @@ int ccrsa_verify_pss_digest(ccrsa_pub_ctx_t key, const struct ccdigest_info *di,
 	if (em_len < mod_len && em[0] != 0)
 		return CCERR_INVALID_SIGNATURE;
 
-	if (!pss_encoding_matches(di, mgf_di, digest, salt_len, em + (mod_len - em_len), em_len, em_bits))
+	if (!ccrsa_pss_encoding_matches(di, mgf_di, digest, salt_len, em + (mod_len - em_len), em_len, em_bits))
 		return CCERR_INVALID_SIGNATURE;
 
 	CC_FAULT_CANARY_MEMCPY(fault_canary_out, CCRSA_PSS_FAULT_CANARY);

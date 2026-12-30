@@ -67,14 +67,7 @@ typedef ccrsa_pub_ctx* ccrsa_pub_ctx_t;
 #define ccrsa_ctx_e(_ctx_)         (ccrsa_ctx_m(_ctx_) + 2 * ccrsa_ctx_n(_ctx_) + 1)
 #define ccrsa_ctx_d(_ctx_)         (ccrsa_ctx_m(((ccrsa_full_ctx_t)_ctx_)) + 3 * ccrsa_ctx_n(_ctx_) + 1)
 
-#define ccrsa_ctx_private_zq(PRIVK)   ((cczp_t)(CCZP_T_PRIME(CCRSA_PRIV_CTX_T_ZP(PRIVK))->ccn + 2 * CCZP_T_ZP(ccrsa_ctx_private_zp(PRIVK))->n + 1))
 #define ccrsa_pub_ctx_size(_size_)   (sizeof(struct cczp) + CCN_UNIT_SIZE + 3 * (_size_))
-cczp_const_t ccrsa_ctx_private_zp(const ccrsa_full_ctx_t full_ctx);
-#define ccrsa_ctx_private_dq(PRIVK)   (CCZP_T_PRIME(CCRSA_PRIV_CTX_T_ZP((ccrsa_priv_ctx_t)(PRIVK)))->ccn + 5 * CCZP_T_ZP(ccrsa_ctx_private_zp(PRIVK))->n + 2 + ccn_nof_size(sizeof(struct cczp)))
-#define ccrsa_ctx_private_qinv(PRIVK) (CCZP_T_PRIME(CCRSA_PRIV_CTX_T_ZP((ccrsa_priv_ctx_t)(PRIVK)))->ccn + 6 * CCZP_T_ZP(ccrsa_ctx_private_zp(PRIVK))->n + 2 + ccn_nof_size(sizeof(struct cczp)))
-
-#define ccrsa_ctx_private_dp(PRIVK)   (CCZP_T_PRIME(CCRSA_PRIV_CTX_T_ZP((ccrsa_priv_ctx_t)(PRIVK)))->ccn + 4 * CCZP_T_ZP(ccrsa_ctx_private_zp(PRIVK))->n + 2 + ccn_nof_size(sizeof(struct cczp)))
-
 #define ccrsa_priv_ctx_size(_size_)  ((sizeof(struct cczp) + CCN_UNIT_SIZE) * 2 + 7 * ccn_sizeof((ccn_bitsof_size(_size_) / 2) + 1))
 
 
@@ -88,13 +81,38 @@ cczp_const_t ccrsa_ctx_private_zp(const ccrsa_full_ctx_t full_ctx);
 
 // Functions
 
-CC_CONST CC_INLINE
+CC_INLINE
 ccrsa_priv_ctx_t ccrsa_ctx_private(ccrsa_full_ctx_t fk) {
     uint8_t *p = (uint8_t *)CCRSA_FULL_CTX_T_FULL(fk);
     size_t p_size = ccn_sizeof_n(ccrsa_ctx_n(fk));
     p += ccrsa_pub_ctx_size(p_size) + p_size;
     ccrsa_priv_ctx *priv = (ccrsa_priv_ctx *)p;
     return (ccrsa_priv_ctx_t)priv;
+}
+
+// The private part of a full key: zp, zq, dp, dq, qinv. p, q and the last three all have the units of zp.
+cczp_t ccrsa_ctx_private_zp(ccrsa_full_ctx_t fk);
+
+CC_INLINE
+cczp_t ccrsa_ctx_private_zq(ccrsa_full_ctx_t fk) {
+    cczp_t zp = ccrsa_ctx_private_zp(fk);
+    return (cczp_t)(struct cczp *)(CCZP_T_PRIME(zp)->ccn + 2 * CCZP_T_ZP(zp)->n + 1);
+}
+
+CC_INLINE
+cc_unit *ccrsa_ctx_private_dp(ccrsa_full_ctx_t fk) {
+    cczp_t zq = ccrsa_ctx_private_zq(fk);
+    return CCZP_T_PRIME(zq)->ccn + 2 * CCZP_T_ZP(ccrsa_ctx_private_zp(fk))->n + 1;
+}
+
+CC_INLINE
+cc_unit *ccrsa_ctx_private_dq(ccrsa_full_ctx_t fk) {
+    return ccrsa_ctx_private_dp(fk) + CCZP_T_ZP(ccrsa_ctx_private_zp(fk))->n;
+}
+
+CC_INLINE
+cc_unit *ccrsa_ctx_private_qinv(ccrsa_full_ctx_t fk) {
+    return ccrsa_ctx_private_dq(fk) + CCZP_T_ZP(ccrsa_ctx_private_zp(fk))->n;
 }
 
 CC_NONNULL_TU((1))
@@ -173,12 +191,12 @@ ccrsa_generate_fips186_key(unsigned long nbits, ccrsa_full_ctx_t fk,
                            size_t e_size, const void *eBytes,
                            struct ccrng_state *rng1, struct ccrng_state *rng2);
 
-CC_CONST CC_INLINE CC_NONNULL((2))
+CC_INLINE CC_NONNULL((2))
 cc_size ccrsa_import_priv_n(size_t inlen, const uint8_t *der) {
     return ccder_decode_rsa_priv_n(der, der + inlen);
 }
 
-CC_CONST CC_INLINE CC_NONNULL((2))
+CC_INLINE CC_NONNULL((2))
 cc_size ccrsa_import_pub_n(size_t inlen, const uint8_t *der) {
     cc_size size = ccder_decode_rsa_pub_x509_n(der, der + inlen);
     if(size == 0) {
@@ -187,12 +205,12 @@ cc_size ccrsa_import_pub_n(size_t inlen, const uint8_t *der) {
     return size;
 }
 
-CC_CONST CC_INLINE CC_NONNULL_TU((1)) CC_NONNULL((3))
+CC_INLINE CC_NONNULL_TU((1)) CC_NONNULL((3))
 int ccrsa_export_priv(const ccrsa_full_ctx_t key, size_t out_len, uint8_t *out) {
     return (ccder_encode_rsa_priv(key, out, out+out_len) != out);
 }
 
-CC_CONST CC_INLINE CC_NONNULL_TU((1)) CC_NONNULL((3))
+CC_INLINE CC_NONNULL_TU((1)) CC_NONNULL((3))
 int ccrsa_import_priv(ccrsa_full_ctx_t key, size_t inlen, const uint8_t *der) {
     return (ccder_decode_rsa_priv(key, der, der+inlen) == NULL);
 }
@@ -200,12 +218,12 @@ int ccrsa_import_priv(ccrsa_full_ctx_t key, size_t inlen, const uint8_t *der) {
 CC_NONNULL_TU((1)) CC_NONNULL((3))
 int ccrsa_export_pub(const ccrsa_pub_ctx_t key, size_t out_len, uint8_t *out);
 
-CC_CONST CC_INLINE CC_NONNULL_TU((1))
+CC_INLINE CC_NONNULL_TU((1))
 size_t ccrsa_export_priv_size(const ccrsa_full_ctx_t key) {
     return ccder_encode_rsa_priv_size(key);
 }
 
-CC_CONST CC_INLINE CC_NONNULL_TU((1))
+CC_INLINE CC_NONNULL_TU((1))
 size_t ccrsa_export_pub_size(const ccrsa_pub_ctx_t key) {
     return ccder_encode_rsa_pub_size(key);
 }
