@@ -569,6 +569,16 @@ WEBKIT_CLASS_DEPRECATED_MAC(10_3, 10_14, "No longer supported; please adopt WKWe
 
 @end
 
+@interface WebView (WebViewDocumented)
+
+- (void) copy:(id)sender;
+- (void) cut:(id)sender;
+- (void) delete:(id)sender;
+- (void) paste:(id)sender;
+- (void) pasteAsPlainText:(id)sender;
+
+@end
+
 #if TARGET_OS_IPHONE
 @interface WebView (WebIBActions)
 #else
