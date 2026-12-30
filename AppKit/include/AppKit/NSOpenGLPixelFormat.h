@@ -79,7 +79,7 @@ typedef uint32_t NSOpenGLPixelFormatAttribute;
 - (instancetype) initWithAttributes:
         (const NSOpenGLPixelFormatAttribute *) attributes;
 
-- (void *) CGLPixelFormatObj;
+@property(readonly, nullable) CGLPixelFormatObj CGLPixelFormatObj;
 - (GLint) numberOfVirtualScreens;
 
 - (void) getValues: (GLint *) values

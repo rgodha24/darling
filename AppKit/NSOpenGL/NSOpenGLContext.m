@@ -228,7 +228,7 @@ static inline void _clearCurrentContext() {
     return 0;
 }
 
-- (void *) CGLContextObj {
+- (CGLContextObj) CGLContextObj {
     return _glContext;
 }
 

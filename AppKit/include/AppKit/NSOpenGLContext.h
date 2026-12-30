@@ -88,7 +88,7 @@ static const NSOpenGLContextParameter NSOpenGLCPStateValidation = NSOpenGLContex
 - (NSOpenGLPixelBuffer *) pixelBuffer;
 - (unsigned long) pixelBufferCubeMapFace;
 - (long) pixelBufferMipMapLevel;
-- (void *) CGLContextObj;
+@property(readonly, nullable) CGLContextObj CGLContextObj;
 
 - (void) getValues: (GLint *) vals
         forParameter: (NSOpenGLContextParameter) parameter;
