@@ -159,6 +159,7 @@ __FBSDID("$FreeBSD$");
 #define MIDDLE_PIECE	'M'
 #define LOW_PIECE	'L'
 
+#define	SHOW_realpath	'R'
 #define SHOW_st_dev	'd'
 #define SHOW_st_ino	'i'
 #define SHOW_st_mode	'p'
@@ -182,7 +183,6 @@ __FBSDID("$FreeBSD$");
 #define SHOW_filetype	'T'
 #define SHOW_filename	'N'
 #define SHOW_sizerdev	'Z'
-#define SHOW_realpath	'R'
 
 void	usage(const char *);
 void	output(const struct stat *, const char *,
@@ -585,6 +585,7 @@ output(const struct stat *st, const char *file,
 		}
 
 		switch (*statfmt) {
+			fmtcase(what, SHOW_realpath);
 			fmtcase(what, SHOW_st_dev);
 			fmtcase(what, SHOW_st_ino);
 			fmtcase(what, SHOW_st_mode);
@@ -608,7 +609,6 @@ output(const struct stat *st, const char *file,
 			fmtcase(what, SHOW_filetype);
 			fmtcase(what, SHOW_filename);
 			fmtcase(what, SHOW_sizerdev);
-			fmtcase(what, SHOW_realpath);
 		default:
 			goto badfmt;
 		}
@@ -857,6 +857,26 @@ format1(const struct stat *st,
 			ofmt = FMTF_UNSIGNED;
 		break;
 #endif /* HAVE_STRUCT_STAT_ST_GEN */
+	case SHOW_realpath:
+		small = 0;
+		data = 0;
+		if (file == NULL) {
+			(void)strlcpy(path, "(stdin)", sizeof(path));
+			sdata = path;
+		} else {
+			snprintf(path, sizeof(path), " -> ");
+			if (realpath(file, path + 4) == NULL) {
+				linkfail = 1;
+				l = 0;
+				path[0] = '\0';
+			}
+			sdata = path + (ofmt == FMTF_STRING ? 0 : 4);
+		}
+
+		formats = FMTF_STRING;
+		if (ofmt == 0)
+			ofmt = FMTF_STRING;
+		break;
 	case SHOW_symlink:
 		small = 0;
 		data = 0;
@@ -874,33 +894,6 @@ format1(const struct stat *st,
 		else {
 			linkfail = 1;
 			sdata = "";
-		}
-		formats = FMTF_STRING;
-		if (ofmt == 0)
-			ofmt = FMTF_STRING;
-		break;
-	case SHOW_realpath:
-		small = 0;
-		data = 0;
-		path[0] = '\0';
-		if (realpath(file, path) != NULL) {
-			sdata = path;
-		}
-		else {
-			linkfail = 1;
-			/*
-			 * QUIRK: when the path cannot be fully resolved (for
-			 * example a dangling symlink), %R prints the partial
-			 * result that realpath(3) leaves in its buffer (the
-			 * pathname that caused the failure) rather than the
-			 * name as given, and stat still exits with 0.
-			 * Not documented in stat(1). Evidence: black-box
-			 * observation on macOS 27.0.1 (tier 2): a link
-			 * "dang -> missing" in /private/tmp/t prints
-			 * "/private/tmp/t/missing".
-			 * Test: stat_format_realpath (dangling link case).
-			 */
-			sdata = path[0] != '\0' ? path : (char *)file;
 		}
 		formats = FMTF_STRING;
 		if (ofmt == 0)
