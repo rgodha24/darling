@@ -133,6 +133,7 @@ struct Thread: std::enable_shared_from_this<Thread> {
 	void suspend(std::function<void()> continuation = nullptr, libsimple_lock_t* unlock = nullptr);
 	void setupKernelThread(std::function<void()> continuation);
 	void jumpToResume(void*, size_t);
+	void _resumeWithContinuation();
 	std::shared_ptr<Process> process() const { return Process::kernelProcess(); }
 	void makePendingCallActive() { _activeCall = std::move(_pendingCall); }
 	void resume();

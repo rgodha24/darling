@@ -503,7 +503,78 @@ static void runOverrideMergedInteractions() {
 	std::puts("PASS merged override interactions");
 }
 
+// A signal interrupts a call that waits, and the call waits once more, now with a continuation, before it returns. A wait
+// with a continuation gives up the stack of the call; the interrupt's own stack must survive it, because the interrupt
+// goes on there when the call is done. `first` is how the call waits when the signal arrives, `ends` how it ends.
+enum class Ends { Return, SyscallReturn };
+static void runInterruptedCallWaitsAgain(bool firstWithContinuation, unsigned again, Ends ends) {
+	unsigned scheduled = 0, waits = 0;
+	bool finished = false, interruptFinished = false;
+	DarlingServer::Server::sharedInstance().scheduler = [&](std::shared_ptr<Thread>) { ++scheduled; };
+	auto token = std::make_shared<int>(1);
+	std::weak_ptr<int> weak = token;
+	auto thread = std::make_shared<Thread>();
+	auto call = std::make_shared<Call>();
+	std::function<void()> step = [&, token] {
+		check(!weak.expired(), "a continuation owns its captures while it runs");
+		if (waits < again) {
+			++waits;
+			thread->suspend(step);
+			check(false, "a wait with a continuation does not come back");
+		}
+		finished = true;
+		if (ends == Ends::SyscallReturn)
+			Thread::syscallReturn(21);
+	};
+	token.reset();
+	call->body = [&] {
+		thread->suspend(firstWithContinuation ? step : std::function<void()>());
+		step();
+	};
+	thread->_pendingCall = call;
+	thread->doWork();
+	check(thread->_suspended, "the call waits");
+
+	thread->_pendingCall = std::make_shared<Call>();
+	thread->_pendingCall->kind = Call::Number::InterruptEnter;
+	thread->_pendingCall->body = [&] {
+		// what the interrupt keeps on its stack over the interrupted call
+		volatile unsigned mark = 0x5afe;
+		Thread::_handleInterruptEnterForCurrentThread(true);
+		check(mark == 0x5afe, "the interrupt's stack survives the interrupted call");
+		interruptFinished = true;
+	};
+	thread->doWork();
+	for (unsigned i = 0; i < again; ++i) {
+		check(thread->_suspended && !finished && !interruptFinished, "the interrupted call waits again");
+		if (i == 0) {
+			// another signal: it waits for the first interrupt, and does not take the place of the continuation
+			thread->_pendingCall = std::make_shared<Call>();
+			thread->_pendingCall->body = [] {};
+		}
+		thread->doWork();
+	}
+	check(finished && interruptFinished, "the interrupted call and then the interrupt finish");
+	check(!thread->_pendingCallOverride && !thread->_handlingInterruptedCall, "the override is over");
+	check(!thread->_stack.isValid() && !thread->_interrupts.top().savedStack.isValid(), "every stack is given back");
+	if (ends == Ends::SyscallReturn)
+		check(call->reply == 21, "the interrupted call returned its result");
+	if (again > 0) {
+		check(scheduled == 1, "the call that arrived meanwhile is scheduled once");
+		thread->doWork();
+		check(!thread->_pendingCall, "and runs");
+	}
+	step = nullptr;
+	check(weak.expired(), "the continuations release their captures");
+	std::printf("PASS interrupted call waits again: firstWithContinuation=%d again=%u ends=%d\n", firstWithContinuation, again,
+		static_cast<int>(ends));
+}
+
 int main() {
+	for (bool firstWithContinuation : {false, true})
+		for (unsigned again : {0u, 1u, 3u})
+			for (auto ends : {Ends::Return, Ends::SyscallReturn})
+				runInterruptedCallWaitsAgain(firstWithContinuation, again, ends);
 	for (auto mode : {Mode::Call, Mode::Continuation, Mode::Syscall, Mode::Replacement,
 		Mode::Unlock, Mode::Interrupt, Mode::InterruptedContinuation})
 		run(mode);

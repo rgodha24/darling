@@ -378,6 +378,12 @@ DarlingServer::Thread::~Thread() noexcept(false) {
 	if (_stack.isValid()) {
 		stackPool.free(_stack);
 	}
+	// a thread can die within an interrupt
+	for (; !_interrupts.empty(); _interrupts.pop()) {
+		if (_interrupts.top().savedStack.isValid()) {
+			stackPool.free(_interrupts.top().savedStack);
+		}
+	}
 
 	if (!_process) {
 		return;
@@ -648,7 +654,7 @@ void DarlingServer::Thread::microthreadWorker() {
 	if (self->_handlingInterruptedCall) {
 		self->_didSyscallReturnDuringInterrupt = true;
 #if DSERVER_ASAN
-		__sanitizer_start_switch_fiber(NULL, self->_stack.base, self->_stack.size);
+		__sanitizer_start_switch_fiber(NULL, self->_interrupts.top().savedStack.base, self->_interrupts.top().savedStack.size);
 #endif
 		setcontext(&self->_syscallReturnHereDuringInterrupt);
 	} else {
@@ -679,7 +685,7 @@ void DarlingServer::Thread::microthreadContinuation() {
 	if (self->_handlingInterruptedCall) {
 		self->_didSyscallReturnDuringInterrupt = true;
 #if DSERVER_ASAN
-		__sanitizer_start_switch_fiber(NULL, self->_stack.base, self->_stack.size);
+		__sanitizer_start_switch_fiber(NULL, self->_interrupts.top().savedStack.base, self->_interrupts.top().savedStack.size);
 #endif
 		setcontext(&self->_syscallReturnHereDuringInterrupt);
 	} else {
@@ -690,6 +696,16 @@ void DarlingServer::Thread::microthreadContinuation() {
 		setcontext(&self->_topContext);
 	}
 	__builtin_unreachable();
+};
+
+void DarlingServer::Thread::_resumeWithContinuation() {
+	assert(!_stack.isValid());
+	stackPool.allocate(_stack);
+	_resumeContext.uc_stack.ss_sp = _stack.base;
+	_resumeContext.uc_stack.ss_size = _stack.size;
+	_resumeContext.uc_stack.ss_flags = 0;
+	_resumeContext.uc_link = &_topContext;
+	makecontext(&_resumeContext, microthreadContinuation, 0);
 };
 
 void DarlingServer::Thread::doWork() {
@@ -773,14 +789,12 @@ void DarlingServer::Thread::doWork() {
 			_activeCall = nullptr;
 		}
 
-		if (_continuationCallback && _pendingCall) {
+		// under the override, the interrupted call goes on with its continuation and the pending call stays for later
+		if (_continuationCallback && _pendingCall && !_pendingCallOverride) {
 			// we can only have one of the two
 			// happens when a process is SIGKILLed while one of its threads waits with a continuation. The thread's
 			// new call wins; its old suspended call can never resume (its stack is gone with a continuation) and is
 			// dropped instead of aborting the server.
-			if (_pendingCallOverride) {
-				throw std::runtime_error("Thread has both a pending call and a pending continuation");
-			}
 			microthreadLog.error() << _tid << "(" << _nstid << "): pending call " << static_cast<int>(_pendingCall->number()) << " and a pending continuation: continuation dropped" << microthreadLog.endLog;
 			_continuationCallback = nullptr;
 		}
@@ -801,15 +815,7 @@ void DarlingServer::Thread::doWork() {
 
 			if (_continuationCallback) {
 				// for continuations, we discard the old stack and start with a new one
-				assert(!_stack.isValid());
-				stackPool.allocate(_stack);
-
-				// we also ahve to set up the resume context properly with the new stack
-				_resumeContext.uc_stack.ss_sp = _stack.base;
-				_resumeContext.uc_stack.ss_size = _stack.size;
-				_resumeContext.uc_stack.ss_flags = 0;
-				_resumeContext.uc_link = &_topContext;
-				makecontext(&_resumeContext, microthreadContinuation, 0);
+				_resumeWithContinuation();
 			} else {
 				// otherwise, we expect to have a valid stack to continue where we left off
 				assert(_stack.isValid());
@@ -1104,7 +1110,7 @@ void DarlingServer::Thread::syscallReturn(int resultCode) {
 		self->_didSyscallReturnDuringInterrupt = true;
 #if DSERVER_ASAN
 		if (self->_handlingInterruptedCall) {
-			__sanitizer_start_switch_fiber(nullptr, self->_stack.base, self->_stack.size);
+			__sanitizer_start_switch_fiber(nullptr, self->_interrupts.top().savedStack.base, self->_interrupts.top().savedStack.size);
 		}
 #endif
 		setcontext(&self->_syscallReturnHereDuringInterrupt);
@@ -2559,12 +2565,18 @@ void DarlingServer::Thread::_handleInterruptEnterForCurrentThread(bool transpare
 	getcontext(&self->_syscallReturnHereDuringInterrupt);
 
 	if (!self->_didSyscallReturnDuringInterrupt) {
-		if (interrupt.continuation) {
-			interrupt.continuation();
-		} else if (interrupt.interruptedCall) {
+		if (interrupt.continuation || interrupt.interruptedCall) {
 			self->_handlingInterruptedCall = true;
 			self->_pendingCallOverride = true;
-			self->jumpToResume(interrupt.savedStack.base, interrupt.savedStack.size);
+			// The interrupted call can wait again before it returns, and a wait with a continuation gives up `_stack`. So
+			// until we are back here, `_stack` is the one the call runs on and `savedStack` is ours.
+			std::swap(self->_stack, interrupt.savedStack);
+			if (interrupt.continuation) {
+				getcontext(&self->_resumeContext);
+				self->_continuationCallback = std::move(interrupt.continuation);
+				self->_resumeWithContinuation();
+			}
+			self->jumpToResume(self->_stack.base, self->_stack.size);
 		}
 	} else if (self->_handlingInterruptedCall) {
 #if DSERVER_ASAN
@@ -2575,6 +2587,8 @@ void DarlingServer::Thread::_handleInterruptEnterForCurrentThread(bool transpare
 
 		self->_handlingInterruptedCall = false;
 		self->_pendingCallOverride = false;
+		std::swap(self->_stack, interrupt.savedStack);
+		self->_currentContinuation = nullptr;
 	}
 
 	interrupt.continuation = nullptr;

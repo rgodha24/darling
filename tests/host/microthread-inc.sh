@@ -14,6 +14,7 @@ sh "$here/extract-static.sh" "$root/src/thread.cpp" \
 	DarlingServer::Thread::currentThread \
 	DarlingServer::Thread::microthreadWorker \
 	DarlingServer::Thread::microthreadContinuation \
+	DarlingServer::Thread::_resumeWithContinuation \
 	DarlingServer::Thread::doWork \
 	DarlingServer::Thread::suspend \
 	DarlingServer::Thread::setupKernelThread \

@@ -233,6 +233,7 @@ namespace DarlingServer {
 
 		[[noreturn]]
 		void jumpToResume(void* stack, size_t stackSize);
+		void _resumeWithContinuation();
 
 		void _dispose();
 		void _scheduleRelease();
