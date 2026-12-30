@@ -26,6 +26,7 @@
 
 struct la_context_state {
 	int invalidated;
+	BOOL interactionNotAllowed;
 	NSString *localizedFallbackTitle;
 	NSString *localizedCancelTitle;
 	NSNumber *maxBiometryFailures;
@@ -149,6 +150,16 @@ static void replyWithFailure(LAContext *context, NSInteger code, void (^reply)(B
 		free(state);
 	}
 	[super dealloc];
+}
+
+- (BOOL)interactionNotAllowed
+{
+	return ((struct la_context_state *)_private)->interactionNotAllowed;
+}
+
+- (void)setInteractionNotAllowed:(BOOL)interactionNotAllowed
+{
+	((struct la_context_state *)_private)->interactionNotAllowed = interactionNotAllowed;
 }
 
 - (NSString *)localizedFallbackTitle

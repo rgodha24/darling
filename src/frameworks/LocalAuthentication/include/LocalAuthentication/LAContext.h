@@ -69,6 +69,8 @@ typedef NS_ENUM(NSInteger, LAAccessControlOperation)
                         NS_AVAILABLE(10_11, 9_0) __WATCHOS_AVAILABLE(3.0) __TVOS_UNAVAILABLE;
 
 
+@property (nonatomic) BOOL interactionNotAllowed;
+
 @property (nonatomic, nullable, copy) NSString *localizedFallbackTitle;
 
 
