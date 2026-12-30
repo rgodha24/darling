@@ -128,12 +128,14 @@ void setupUserHome(const char* prefix, uid_t originalUID)
 	// Remove the old /Users symlink that may exist
 	unlink(buf);
 
-	// mkdir /Users
-	mkdir(buf, 0777);
+	// The modes of macOS (Apple's files project, hierarchy.osx), whatever the user's umask is
+	if (mkdir(buf, 0755) == 0)
+		chmod(buf, 0755);
 
 	// mkdir /Users/Shared
 	strcat(buf, "/Shared");
-	mkdir(buf, 0777);
+	if (mkdir(buf, 0755) == 0)
+		chmod(buf, 01777);
 
 	const char* home = getenv("HOME");
 
