@@ -53,7 +53,9 @@ unsigned int rlimit_bsd_to_linux(unsigned int which)
 		case BSD_RLIMIT_CORE:
 			return LINUX_RLIMIT_CORE;
 		case BSD_RLIMIT_AS:
-			return LINUX_RLIMIT_AS;
+			// XNU stores RLIMIT_AS (RLIMIT_RSS) without enforcing it (bsd/kern/kern_resource.c).
+			// Linux's RLIMIT_RSS is also only stored and is inherited across fork and exec.
+			return LINUX_RLIMIT_RSS;
 		case BSD_RLIMIT_MEMLOCK:
 			return LINUX_RLIMIT_MEMLOCK;
 		case BSD_RLIMIT_NPROC:
