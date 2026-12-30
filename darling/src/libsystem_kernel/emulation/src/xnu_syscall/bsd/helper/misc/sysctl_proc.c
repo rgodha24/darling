@@ -16,6 +16,8 @@
 #include <darling/emulation/conversion/stat/dev.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
+#include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/pread.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/host_platform.h>
 
 #include <darlingserver/rpc.h>
@@ -609,66 +611,203 @@ static void free_chain(struct kinfo_proc_chain* chain)
 	}
 }
 
+// Where the data of KERN_PROCARGS2 goes: the bytes before `skip` and those behind the end of the buffer are only counted.
+struct procargs_output
+{
+	char* buffer;
+	unsigned long capacity;
+	unsigned long skip;
+	unsigned long length;
+};
+
+static void procargs_write(struct procargs_output* out, const char* data, unsigned long size)
+{
+	for (unsigned long i = 0; i < size; i++, out->length++)
+	{
+		if (out->buffer != NULL && out->length >= out->skip && out->length - out->skip < out->capacity)
+			out->buffer[out->length - out->skip] = data[i];
+	}
+}
+
+// The path of the executable, followed by zeroes up to the next multiple of the pointer size.
+static bool procargs_write_path(struct procargs_output* out, int pid)
+{
+	struct vchroot_unexpand_args args;
+	uint64_t length = 0;
+
+	if (dserver_rpc_get_executable_path(pid, args.path, sizeof(args.path), &length) != 0)
+		return false;
+	args.path[sizeof(args.path) - 1] = '\0';
+	if (args.path[0] != '\0' && vchroot_unexpand(&args) != 0)
+		return false;
+
+	// on the stack of the process the string starts with "executable_path=", which the kernel leaves out here
+	length = sizeof("executable_path=") - 1 + strlen(args.path) + 1;
+	procargs_write(out, args.path, strlen(args.path) + 1);
+	for (; length % sizeof(uint64_t) != 0; length++)
+		procargs_write(out, "", 1);
+	return true;
+}
+
+// The number of arguments the process was started with, or -1. The strings alone do not tell: the loader takes its own
+// path out of them and leaves as many zeroes behind the last one, which look like empty arguments. Linux started the
+// loader with one argument more, and the count stays where it put it, at the start of the stack.
+static int procargs_count(int pid, bool is_64_bit)
+{
+	char path[56];
+	char stat[1024];
+	char* fields = stat;
+	unsigned long count = 0;
+
+	__simple_sprintf(path, "/proc/%d/stat", pid);
+	if (!read_string(path, stat, sizeof(stat)))
+		return -1;
+	skip_stat_elems(&fields, 27);
+	const char* start_stack = next_stat_elem(&fields);
+	if (start_stack == NULL)
+		return -1;
+
+	const long long address = __simple_atoi(start_stack, NULL);
+	__simple_sprintf(path, "/proc/%d/mem", pid);
+	int fd = sys_open_nocancel(path, BSD_O_RDONLY, 0);
+	if (fd < 0)
+		return -1;
+	const unsigned long size = is_64_bit ? sizeof(uint64_t) : sizeof(uint32_t);
+	const long got = sys_pread_nocancel(fd, &count, size < sizeof(count) ? size : sizeof(count), address);
+	close_internal(fd);
+	if (got <= 0)
+		return -1;
+	return count > 0 && count < 0x7fffffff ? (int) count - 1 : -1;
+}
+
+// Copies the zero-terminated strings of a file in /proc, no more than `limit` unless it is negative, and returns their
+// number, or an error. Variables of Darling's loader are not the application's and are left out of an environment.
+static int procargs_write_strings(struct procargs_output* out, int pid, const char* file, bool environment, int limit)
+{
+	static const char* const internal[] = { "__mldr_", "__darling_" };
+	char path[56];
+	char data[1024];
+	char start[10]; // of a string, as long as it is not known whose it is
+	unsigned int start_length = 0;
+	enum { START, COPY, SKIP } state = START;
+	int count = 0;
+	bool in_string = false;
+
+	if (limit == 0)
+		return 0;
+	__simple_sprintf(path, "/proc/%d/%s", pid, file);
+	int fd = sys_open_nocancel(path, BSD_O_RDONLY, 0);
+	if (fd < 0)
+		return fd;
+
+	for (;;)
+	{
+		long size = sys_read_nocancel(fd, data, sizeof(data));
+		if (size <= 0)
+		{
+			close_internal(fd);
+			if (size < 0)
+				return size;
+			break;
+		}
+		for (long i = 0; i < size; i++)
+		{
+			const char c = data[i];
+			in_string = c != '\0';
+			if (state == START)
+			{
+				start[start_length++] = c;
+				if (in_string && environment && start_length < sizeof(start))
+					continue;
+				state = COPY;
+				for (unsigned int n = 0; environment && n < sizeof(internal) / sizeof(*internal); n++)
+				{
+					if (start_length >= strlen(internal[n]) && strncmp(start, internal[n], strlen(internal[n])) == 0)
+						state = SKIP;
+				}
+				if (state == COPY)
+					procargs_write(out, start, start_length);
+			}
+			else if (state == COPY)
+				procargs_write(out, &c, 1);
+
+			if (!in_string)
+			{
+				count += state == COPY;
+				state = START;
+				start_length = 0;
+				if (count == limit)
+				{
+					close_internal(fd);
+					return count;
+				}
+			}
+		}
+	}
+
+	// a program can overwrite its arguments, and the last zero with them
+	if (in_string)
+	{
+		if (state == START)
+			procargs_write(out, start, start_length);
+		if (state != SKIP)
+		{
+			procargs_write(out, "", 1);
+			count++;
+		}
+	}
+	return count;
+}
+
+// The number of arguments, and in `out` the path, the arguments and the environment.
+static int procargs_write_all(struct procargs_output* out, int pid, bool is_64_bit)
+{
+	const int started_with = procargs_count(pid, is_64_bit);
+
+	if (!procargs_write_path(out, pid))
+		return -EINVAL;
+	const int argc = procargs_write_strings(out, pid, "cmdline", false, started_with);
+	// Linux only lets the user of a process read its environment, and XNU leaves it out for protected processes
+	if (argc >= 0)
+		procargs_write_strings(out, pid, "environ", true, -1);
+	if (argc < 0)
+		return -EINVAL;
+	return started_with >= 0 ? started_with : argc;
+}
+
+// See sysctl_procargsx() in XNU's bsd/kern/kern_sysctl.c.
 int _sysctl_procargs(int pid, char* buf, unsigned long* buflen)
 {
 	bool is_64_bit;
-	if (dserver_rpc_task_is_64_bit(pid, &is_64_bit) < 0)
-		return -ESRCH;
+	char name[12];
 
-	char path[56];
-	char cmdline[2048];
-	int argc = 0, i, arg0len = 0, argslen = 0;
-	int totallen, ret = 0;
+	if (buf != NULL && *buflen <= sizeof(int))
+		return -EINVAL;
+	// every process it cannot tell about is EINVAL: the kernel, one that does not exist, one that has ended
+	if (pid <= 0 || dserver_rpc_task_is_64_bit(pid, &is_64_bit) != 0)
+		return -EINVAL;
+	__simple_sprintf(name, "%d", pid);
+	if (proc_is_zombie(name))
+		return -EINVAL;
 
-	__simple_sprintf(path, "/proc/%d/cmdline", pid);
-
-	if (!read_string(path, cmdline, sizeof(cmdline)))
-		return -ENOTDIR;
-
-	if (!cmdline[0])
+	struct procargs_output out = { 0 };
+	int argc = procargs_write_all(&out, pid, is_64_bit);
+	if (argc < 0)
+		return argc;
+	if (buf != NULL)
 	{
-		int len;
-
-		// Provide comm instead
-		__simple_sprintf(path, "/proc/%d/comm", pid);
-		
-		if (!read_string(path, cmdline, sizeof(cmdline)))
-			return -ENOTDIR;
-
-		len = strlen(cmdline);
-		cmdline[len-1] = '\0'; // comm ends with \r
-	}
-
-	for (i = 0; i < sizeof(cmdline)-1; i++)
-	{
-		if (!cmdline[i])
-		{
-			argc++;
-			if (argc == 1)
-				arg0len = i;
-		}
-		if (i > 0 && !cmdline[i-1] && !cmdline[i])
-		{
-			argslen = i;
-			break;
-		}
-	}
-	totallen = sizeof(int) + arg0len + 2 + argslen + 1;
-
-	if (*buflen < totallen)
-	{
-		*buflen = totallen;
-		ret = (buf) ? -ENOSPC : 0;
-	}
-	else
-	{
-		*buflen = totallen;
+		// a buffer that is too small gets the end of the data
+		out.buffer = buf + sizeof(int);
+		out.capacity = *buflen - sizeof(int);
+		out.skip = out.length > out.capacity ? out.length - out.capacity : 0;
+		out.length = 0;
+		argc = procargs_write_all(&out, pid, is_64_bit);
+		if (argc < 0)
+			return argc;
 		memcpy(buf, &argc, sizeof(argc));
-		strcpy(buf+sizeof(argc), cmdline); // copy arg0 as executable_path (TODO: not 100% correct)
-		buf[sizeof(argc)+arg0len+1] = 0;
-		buf[sizeof(argc)+arg0len+2] = 0;
-		memcpy(buf+sizeof(argc)+arg0len+2, cmdline, argslen+1);
+		if (out.length - out.skip > out.capacity) // it has changed in the meantime
+			out.length = out.skip + out.capacity;
 	}
-
-	return ret;
+	*buflen = sizeof(int) + out.length - out.skip;
+	return 0;
 }
