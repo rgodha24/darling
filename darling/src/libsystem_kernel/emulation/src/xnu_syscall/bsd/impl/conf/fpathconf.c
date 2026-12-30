@@ -8,6 +8,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/fstat.h>
 #include <darling/emulation/conversion/stat/common.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/stat/linux_statfs.h>
 
 enum {
 	BSD_PC_LINK_MAX = 1,
@@ -127,22 +128,6 @@ long pathconf_for_mode(unsigned int mode, int name)
 		break;
 	}
 	return table[name] == INV ? -EINVAL : table[name];
-}
-
-// Linux reports both ends of an anonymous pipe as a FIFO, like macOS does in fstat; the
-// anonymous pipe is told apart from a named FIFO by living on the kernel's pipe filesystem
-// (PIPEFS_MAGIC), and gets the anonymous table.
-static int fd_is_anonymous_pipe(int fd)
-{
-	struct linux_statfs64 lbuf;
-	int ret;
-
-#ifdef __NR_fstatfs64
-	ret = LINUX_SYSCALL3(__NR_fstatfs64, fd, sizeof(lbuf), &lbuf);
-#else
-	ret = LINUX_SYSCALL2(__NR_fstatfs, fd, &lbuf);
-#endif
-	return ret >= 0 && (unsigned long)lbuf.f_type == 0x50495045UL;
 }
 
 long sys_fpathconf(int fd, int name)

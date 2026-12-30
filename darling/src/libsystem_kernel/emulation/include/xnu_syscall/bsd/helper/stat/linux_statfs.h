@@ -28,4 +28,13 @@ static inline long linux_statfs_fd(int fd, struct linux_statfs64* lbuf)
 #endif
 }
 
+// Linux reports an anonymous pipe as a FIFO, like macOS does. It is told apart from a named FIFO by living on the
+// kernel's pipe filesystem (PIPEFS_MAGIC, <linux/magic.h>).
+static inline int fd_is_anonymous_pipe(int fd)
+{
+	struct linux_statfs64 lbuf;
+
+	return linux_statfs_fd(fd, &lbuf) >= 0 && (unsigned long)lbuf.f_type == 0x50495045UL;
+}
+
 #endif // DARLING_LINUX_STATFS_H

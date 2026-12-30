@@ -1,7 +1,10 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/fstat.h>
 
+#include <sys/stat.h>
+
 #include <darling/emulation/conversion/stat/common.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/stat/birthtime.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/stat/linux_statfs.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/bsdflags.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
@@ -22,6 +25,26 @@ static void bpf_fstat_fixup(int fd, struct linux_stat* lstat)
 	}
 }
 
+// XNU fills in the stat of a pipe or a socket itself (bsd/kern/sys_pipe.c, pipe_stat(); bsd/kern/sys_socket.c,
+// soo_stat()): neither is on a file system, so st_dev and st_nlink are 0. A FIFO opened by its name is a file and keeps
+// its link count, and programs tell the two apart by that.
+static void pipe_fstat_fixup(int fd, struct linux_stat* lstat)
+{
+	if (S_ISFIFO(lstat->st_mode)) {
+		int waiting = 0;
+
+		if (!fd_is_anonymous_pipe(fd))
+			return;
+		lstat->st_mode = (lstat->st_mode & ~0777) | 0660;
+		if (LINUX_SYSCALL(__NR_ioctl, fd, 0x541B /* FIONREAD */, &waiting) == 0)
+			lstat->st_size = waiting;
+	} else if (!S_ISSOCK(lstat->st_mode)) {
+		return;
+	}
+	lstat->st_dev = 0;
+	lstat->st_nlink = 0;
+}
+
 long sys_fstat(int fd, struct stat* stat)
 {
 	int ret;
@@ -37,6 +60,7 @@ long sys_fstat(int fd, struct stat* stat)
 		return errno_linux_to_bsd(ret);
 
 	bpf_fstat_fixup(fd, &lstat);
+	pipe_fstat_fixup(fd, &lstat);
 	stat_linux_to_bsd(&lstat, stat);
 #if defined(__aarch64__) || defined(__arm64__)
 	struct darling_birthtime birth;
@@ -64,6 +88,7 @@ long sys_fstat64(int fd, darling_stat64_t* stat)
 		return errno_linux_to_bsd(ret);
 
 	bpf_fstat_fixup(fd, &lstat);
+	pipe_fstat_fixup(fd, &lstat);
 	stat_linux_to_bsd64(&lstat, stat);
 	struct darling_birthtime birth;
 	darling_birthtime_at(fd, "", 0x1000 /* AT_EMPTY_PATH */, &birth);
