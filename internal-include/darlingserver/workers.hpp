@@ -116,6 +116,7 @@ namespace DarlingServer {
 
 				// if we failed to find any work items, let's die
 				if (!waitResult) {
+					--_threadsAvailable;
 					auto thisThread = std::move(_workerThreads[std::this_thread::get_id()]);
 					_workerThreads.erase(thisThread.get_id());
 					thisThread.detach();
@@ -220,9 +221,10 @@ namespace DarlingServer {
 				return;
 			}
 
-			// if there are no threads available to perform the work AND we have less than the
-			// maximum number of worker threads currently active, spawn a temporary worker thread.
-			if (_threadsAvailable == 0 && (_unlimitedThreads || _workerThreads.size() < maximumThreads())) {
+			// if there are fewer threads available than there is work (a thread that has been notified stays available
+			// until it takes its work) AND we have less than the maximum number of worker threads currently active,
+			// spawn a temporary worker thread.
+			if (_workItems.size() > _threadsAvailable && (_unlimitedThreads || _workerThreads.size() < maximumThreads())) {
 				std::thread worker = std::thread(&WorkQueue::worker, this, false);
 				_workerThreads[worker.get_id()] = std::move(worker);
 

@@ -44,7 +44,32 @@ static size_t ranCount() {
 	return ran.size();
 }
 
+// A temporary worker that ends for want of work is no longer available: work pushed while the others are busy must
+// start a new one, not wait for a thread that is gone.
+static void expiredWorkers() {
+	std::mutex gate;
+	std::atomic<int> started{0}, finished{0};
+	std::unique_lock held(gate);
+	WorkQueue<int> q([&](int) {
+		++started;
+		{ std::scoped_lock wait(gate); }
+		++finished;
+	}, true);
+	const int busy = 6;
+	for (int i = 0; i < busy; ++i) q.push(i);
+	CHECK(waitFor([&] { return started == busy; }), "every item that finds no free worker gets one");
+	held.unlock();
+	CHECK(waitFor([&] { return finished == busy; }), "the items finish");
+	std::this_thread::sleep_for(std::chrono::seconds(17)); // longer than a temporary worker waits for work
+	held.lock();
+	for (int i = 0; i < busy; ++i) q.push(i);
+	CHECK(waitFor([&] { return started == 2 * busy; }), "also after the temporary workers have ended");
+	held.unlock();
+	CHECK(waitFor([&] { return finished == 2 * busy; }), "those items finish");
+}
+
 int main() {
+	expiredWorkers();
 	const auto self = std::this_thread::get_id();
 
 	if (!Config::singleThreadedWorkQueue) {
