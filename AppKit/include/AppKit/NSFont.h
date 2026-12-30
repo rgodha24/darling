@@ -48,16 +48,16 @@ enum {
     NSControlGlyph = 0xFFFFFF,
 };
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSMultibyteGlyphPacking) {
     NSNativeShortGlyphPacking,
-} NSMultibyteGlyphPacking;
+};
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSFontRenderingMode) {
     NSFontDefaultRenderingMode,
     NSFontAntialiasedRenderingMode,
     NSFontIntegerAdvancementsRenderingMode,
     NSFontAntialiasedIntegerAdvancementsRenderingMode,
-} NSFontRenderingMode;
+};
 
 // Legacy ObjC ABI (i386): instance size must stay 0x18, Apple's; the ivars
 // before the extras keep their position in the original order. Add new state

@@ -42,11 +42,12 @@ APPKIT_EXPORT NSFontDescriptorAttributeName NSFontFeatureSettingsAttribute;
 // Keys of the dictionaries that describe a variation axis; their values are those of the kCTFontVariationAxis keys.
 typedef NSString *NSFontVariationAxisKey NS_TYPED_ENUM;
 
-APPKIT_EXPORT NSFontVariationAxisKey const NSFontVariationAxisIdentifierKey;
-APPKIT_EXPORT NSFontVariationAxisKey const NSFontVariationAxisMinimumValueKey;
-APPKIT_EXPORT NSFontVariationAxisKey const NSFontVariationAxisMaximumValueKey;
-APPKIT_EXPORT NSFontVariationAxisKey const NSFontVariationAxisDefaultValueKey;
-APPKIT_EXPORT NSFontVariationAxisKey const NSFontVariationAxisNameKey;
+typedef NSFontVariationAxisKey NSFontDescriptorVariationKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSFontDescriptorVariationKey const NSFontVariationAxisIdentifierKey;
+APPKIT_EXPORT NSFontDescriptorVariationKey const NSFontVariationAxisMinimumValueKey;
+APPKIT_EXPORT NSFontDescriptorVariationKey const NSFontVariationAxisMaximumValueKey;
+APPKIT_EXPORT NSFontDescriptorVariationKey const NSFontVariationAxisDefaultValueKey;
+APPKIT_EXPORT NSFontDescriptorVariationKey const NSFontVariationAxisNameKey;
 
 typedef NSString *NSFontDescriptorFeatureKey NS_STRING_ENUM;
 

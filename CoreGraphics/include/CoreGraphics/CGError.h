@@ -3,7 +3,9 @@
 
 #include <stdint.h>
 
-typedef enum {
+CF_IMPLICIT_BRIDGING_ENABLED
+
+typedef CF_ENUM(int32_t, CGError) {
     kCGErrorSuccess = 0,
     kCGErrorFailure = 1000,
     kCGErrorIllegalArgument = 1001,
@@ -15,8 +17,10 @@ typedef enum {
     kCGErrorTypeCheck = 1008,
     kCGErrorInvalidOperation = 1010,
     kCGErrorNoneAvailable = 1011,
-} CGError;
+};
 
 typedef CGError CGDisplayErr;
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif

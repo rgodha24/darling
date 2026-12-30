@@ -14,6 +14,8 @@ typedef struct CGPDFArray *CGPDFArrayRef;
 #include <CoreGraphics/CGPDFString.h>
 #include <CoreGraphics/CoreGraphicsExport.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 #ifdef __BLOCKS__
 typedef bool (^CGPDFArrayApplierBlock)(size_t index, CGPDFObjectRef value, void *info);
 COREGRAPHICS_EXPORT void CGPDFArrayApplyBlock(CGPDFArrayRef array, CF_NOESCAPE CGPDFArrayApplierBlock block, void *info);
@@ -30,5 +32,7 @@ COREGRAPHICS_EXPORT bool CGPDFArrayGetString(CGPDFArrayRef array, size_t index, 
 COREGRAPHICS_EXPORT bool CGPDFArrayGetArray(CGPDFArrayRef array, size_t index, CGPDFArrayRef *value);
 COREGRAPHICS_EXPORT bool CGPDFArrayGetDictionary(CGPDFArrayRef array, size_t index, CGPDFDictionaryRef *value);
 COREGRAPHICS_EXPORT bool CGPDFArrayGetStream(CGPDFArrayRef array, size_t index, CGPDFStreamRef *value);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif // COREGRAPHICS_CGPDFARRAY_H

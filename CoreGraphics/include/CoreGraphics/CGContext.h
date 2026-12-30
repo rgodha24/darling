@@ -39,10 +39,10 @@ typedef struct CF_BRIDGED_TYPE(id) CGContext *CGContextRef;
 
 CF_IMPLICIT_BRIDGING_ENABLED
 
-typedef enum {
+typedef CF_ENUM(int32_t, CGTextEncoding) {
     kCGEncodingFontSpecific,
     kCGEncodingMacRoman,
-} CGTextEncoding;
+};
 
 typedef CF_ENUM(int32_t, CGPathDrawingMode) {
     kCGPathFill,

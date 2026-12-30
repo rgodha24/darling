@@ -4,6 +4,8 @@
 #import <CoreGraphics/CGDirectDisplay.h>
 #import <CoreGraphics/CoreGraphicsExport.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef uint32_t CGDisplayFadeReservationToken;
 typedef float CGDisplayBlendFraction;
 typedef float CGDisplayFadeInterval;
@@ -16,5 +18,7 @@ COREGRAPHICS_EXPORT CGError CGDisplayFade(CGDisplayFadeReservationToken token, C
 COREGRAPHICS_EXPORT CGError CGAcquireDisplayFadeReservation(CGDisplayReservationInterval seconds, CGDisplayFadeReservationToken *token);
 COREGRAPHICS_EXPORT CGError CGReleaseDisplayFadeReservation(CGDisplayFadeReservationToken token);
 COREGRAPHICS_EXPORT boolean_t CGDisplayFadeOperationInProgress(void);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGDISPLAYFADE_H */

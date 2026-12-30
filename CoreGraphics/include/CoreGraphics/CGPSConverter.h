@@ -6,6 +6,8 @@
 #import <CoreGraphics/CGDataConsumer.h>
 #import <CoreGraphics/CGDataProvider.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef struct CF_BRIDGED_TYPE(id) CGPSConverter* CGPSConverterRef;
 
 typedef void (*CGPSConverterBeginDocumentCallback)(void* info);
@@ -36,5 +38,7 @@ COREGRAPHICS_EXPORT bool CGPSConverterConvert(CGPSConverterRef converter, CGData
 COREGRAPHICS_EXPORT bool CGPSConverterAbort(CGPSConverterRef converter);
 
 COREGRAPHICS_EXPORT bool CGPSConverterIsConverting(CGPSConverterRef converter);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGPSCONVERTER_H */

@@ -21,26 +21,26 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 #import <Foundation/NSObjCRuntime.h>
 
-APPKIT_EXPORT NSString *const NSTextListMarkerDecimal;
-APPKIT_EXPORT NSString *const NSTextListMarkerDisc;
-APPKIT_EXPORT NSString *const NSTextListMarkerHyphen;
-APPKIT_EXPORT NSString *const NSTextListMarkerBox;
-APPKIT_EXPORT NSString *const NSTextListMarkerCheck;
-APPKIT_EXPORT NSString *const NSTextListMarkerCircle;
-APPKIT_EXPORT NSString *const NSTextListMarkerDiamond;
-APPKIT_EXPORT NSString *const NSTextListMarkerSquare;
-APPKIT_EXPORT NSString *const NSTextListMarkerLowercaseHexadecimal;
-APPKIT_EXPORT NSString *const NSTextListMarkerUppercaseHexadecimal;
-APPKIT_EXPORT NSString *const NSTextListMarkerOctal;
-APPKIT_EXPORT NSString *const NSTextListMarkerLowercaseAlpha;
-APPKIT_EXPORT NSString *const NSTextListMarkerUppercaseAlpha;
-APPKIT_EXPORT NSString *const NSTextListMarkerLowercaseLatin;
-APPKIT_EXPORT NSString *const NSTextListMarkerUppercaseLatin;
-APPKIT_EXPORT NSString *const NSTextListMarkerLowercaseRoman;
-APPKIT_EXPORT NSString *const NSTextListMarkerUppercaseRoman;
+typedef NSString *NSTextListMarkerFormat NS_TYPED_EXTENSIBLE_ENUM;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerDecimal;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerDisc;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerHyphen;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerBox;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerCheck;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerCircle;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerDiamond;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerSquare;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerLowercaseHexadecimal;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerUppercaseHexadecimal;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerOctal;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerLowercaseAlpha;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerUppercaseAlpha;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerLowercaseLatin;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerUppercaseLatin;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerLowercaseRoman;
+APPKIT_EXPORT NSTextListMarkerFormat const NSTextListMarkerUppercaseRoman;
 
 typedef NS_OPTIONS(NSUInteger, NSTextListOptions) { NSTextListPrependEnclosingMarker = 0x01 };
-typedef NSString *NSTextListMarkerFormat;
 
 #define _NS_SIDE_NSTextList 0, 1,
 #define _NS_HAS_EXTRA_IVARS_NSTextList 1

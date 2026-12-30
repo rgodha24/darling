@@ -35,11 +35,11 @@ typedef struct {
     void (*releaseInfo)(void *);
 } CGPatternCallbacks;
 
-typedef enum {
+typedef CF_ENUM(int32_t, CGPatternTiling) {
     kCGPatternTilingNoDistortion,
     kCGPatternTilingConstantSpacingMinimalDistortion,
     kCGPatternTilingConstantSpacing,
-} CGPatternTiling;
+};
 
 CF_IMPLICIT_BRIDGING_ENABLED
 

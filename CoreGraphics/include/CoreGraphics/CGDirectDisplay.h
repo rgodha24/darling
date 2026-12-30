@@ -19,6 +19,8 @@ typedef int32_t CGDisplayCoord;
 
 #import <CoreGraphics/CGDirectPalette.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 #define kCGDirectMainDisplay CGMainDisplayID()
 #define kCGDisplayBlendNormal 0
 #define kCGDisplayBlendSolidColor 1
@@ -201,5 +203,7 @@ COREGRAPHICS_EXPORT CGError CGGetDisplayTransferByTable(CGDirectDisplayID displa
                                                         CGGammaValue *blueTable,
                                                         uint32_t *sampleCount);
 COREGRAPHICS_EXPORT void CGDisplayRestoreColorSyncSettings(void);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGDIRECTDISPLAY_H */

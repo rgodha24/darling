@@ -27,6 +27,8 @@
 #import <CoreFoundation/CoreFoundation.h>
 #include <dispatch/dispatch.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 COREGRAPHICS_EXPORT const CFStringRef kCGDisplayStreamSourceRect;
 COREGRAPHICS_EXPORT const CFStringRef kCGDisplayStreamDestinationRect;
 COREGRAPHICS_EXPORT const CFStringRef kCGDisplayStreamPreserveAspectRatio;
@@ -85,5 +87,7 @@ COREGRAPHICS_EXPORT CGDisplayStreamUpdateRef CGDisplayStreamUpdateCreateMergedUp
 COREGRAPHICS_EXPORT void CGDisplayStreamUpdateGetMovedRectsDelta(
     CGDisplayStreamUpdateRef updateRef, CGFloat *dx, CGFloat *dy);
 COREGRAPHICS_EXPORT size_t CGDisplayStreamUpdateGetDropCount(CGDisplayStreamUpdateRef updateRef);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGDISPLAYSTREAM_H */

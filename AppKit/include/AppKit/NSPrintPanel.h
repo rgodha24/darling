@@ -63,5 +63,6 @@ APPKIT_EXPORT NSPrintPanelJobStyleHint const NSPrintNoPresetsJobStyleHint;
 
 @end
 
-APPKIT_EXPORT NSString *const NSPrintPanelAccessorySummaryItemNameKey;
-APPKIT_EXPORT NSString *const NSPrintPanelAccessorySummaryItemDescriptionKey;
+typedef NSString *NSPrintPanelAccessorySummaryKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSPrintPanelAccessorySummaryKey const NSPrintPanelAccessorySummaryItemNameKey;
+APPKIT_EXPORT NSPrintPanelAccessorySummaryKey const NSPrintPanelAccessorySummaryItemDescriptionKey;

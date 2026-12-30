@@ -18,6 +18,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <AppKit/AppKitIvarLayout.h>
+#import <AppKit/NSColor.h>
 #import <AppKit/AppKitExport.h>
 #import <AppKit/NSGraphics.h>
 #import <AppKit/NSParagraphStyle.h>
@@ -87,11 +88,9 @@ typedef NS_ENUM(NSUInteger, NSImageScaling) {
 };
 
 // Names used before the modern spellings; plain constants, so Swift does not see them.
-enum {
-    NSScaleProportionally = NSImageScaleProportionallyDown,
-    NSScaleToFit = NSImageScaleAxesIndependently,
-    NSScaleNone = NSImageScaleNone,
-};
+static const NSImageScaling NSScaleProportionally = NSImageScaleProportionallyDown;
+static const NSImageScaling NSScaleToFit = NSImageScaleAxesIndependently;
+static const NSImageScaling NSScaleNone = NSImageScaleNone;
 
 // An extensible typed enum like the SDK's: the old names are constants of the
 // same type, so they compare and convert without an enum-to-enum cast.
@@ -118,8 +117,6 @@ typedef NS_ENUM(NSUInteger, NSControlSize) {
 #define NSSmallControlSize NSControlSizeSmall
 #define NSMiniControlSize NSControlSizeMini
 
-typedef NSUInteger NSControlTint;
-
 typedef NS_ENUM(NSInteger, NSBackgroundStyle) {
     NSBackgroundStyleNormal = 0,
     NSBackgroundStyleEmphasized = 1,
@@ -128,12 +125,10 @@ typedef NS_ENUM(NSInteger, NSBackgroundStyle) {
 };
 
 // Names used before the modern spellings; plain constants, so Swift does not see them.
-enum {
-    NSBackgroundStyleLight = NSBackgroundStyleNormal,
-    NSBackgroundStyleDark = NSBackgroundStyleEmphasized,
-};
+static const NSBackgroundStyle NSBackgroundStyleLight = NSBackgroundStyleNormal;
+static const NSBackgroundStyle NSBackgroundStyleDark = NSBackgroundStyleEmphasized;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSCellHitResult) {
     NSCellHitNone = 0x00,
     NSCellHitContentArea = 0x01,
     NSCellHitEditableTextArea = 0x02,

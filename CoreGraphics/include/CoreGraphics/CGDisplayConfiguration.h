@@ -35,6 +35,8 @@ typedef CF_ENUM(uint32_t, CGConfigureOption) {
 
 CF_EXTERN_C_BEGIN
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 extern CGError CGBeginDisplayConfiguration(CGDisplayConfigRef *config);
 extern CGError CGCompleteDisplayConfiguration(CGDisplayConfigRef config, CGConfigureOption option);
 extern CGError CGCancelDisplayConfiguration(CGDisplayConfigRef config);
@@ -46,6 +48,8 @@ extern CGError CGConfigureDisplayFadeEffect(CGDisplayConfigRef config, CGDisplay
 extern CGError CGDisplayRegisterReconfigurationCallback(CGDisplayReconfigurationCallBack callback, void *userInfo);
 extern CGError CGDisplayRemoveReconfigurationCallback(CGDisplayReconfigurationCallBack callback, void *userInfo);
 extern void CGRestorePermanentDisplayConfiguration(void);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 CF_EXTERN_C_END
 

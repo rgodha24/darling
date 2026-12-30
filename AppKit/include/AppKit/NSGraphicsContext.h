@@ -27,14 +27,14 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSImageInterpolation) {
     NSImageInterpolationDefault = kCGInterpolationDefault,
     NSImageInterpolationNone = kCGInterpolationNone,
     NSImageInterpolationLow = kCGInterpolationLow,
     NSImageInterpolationHigh = kCGInterpolationHigh,
-} NSImageInterpolation;
+};
 
-typedef enum {
+typedef NS_ENUM(NSInteger, NSColorRenderingIntent) {
     NSColorRenderingIntentDefault = kCGRenderingIntentDefault,
     NSColorRenderingIntentAbsoluteColorimetric =
             kCGRenderingIntentAbsoluteColorimetric,
@@ -42,7 +42,7 @@ typedef enum {
             kCGRenderingIntentRelativeColorimetric,
     NSColorRenderingIntentPerceptual = kCGRenderingIntentPerceptual,
     NSColorRenderingIntentSaturation = kCGRenderingIntentSaturation,
-} NSColorRenderingIntent;
+};
 
 #define _NS_SIDE_NSGraphicsContext 0, 1,
 @interface NSGraphicsContext : NSObject {

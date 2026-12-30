@@ -25,7 +25,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 NS_ASSUME_NONNULL_BEGIN
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSCellStyleMask) {
     NSNoCellMask = 0x00,
     NSContentsCellMask = 0x01,
     NSPushInCellMask = 0x02,

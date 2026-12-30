@@ -10,14 +10,14 @@ typedef NS_ENUM(NSInteger, NSTypesetterBehavior) {
     NSTypesetterLatestBehavior,
 };
 
-typedef enum {
+typedef NS_OPTIONS(NSUInteger, NSTypesetterControlCharacterAction) {
     NSTypesetterZeroAdvancementAction,
     NSTypesetterWhitespaceAction,
     NSTypesetterHorizontalTabAction,
     NSTypesetterLineBreakAction,
     NSTypesetterParagraphBreakAction,
     NSTypesetterContainerBreakAction,
-} NSTypesetterControlCharacterAction;
+};
 
 // Tells the implementation (UIFoundation) that the instance variables are in
 // the extra-state structure, to be reached with NS_EXTRA.

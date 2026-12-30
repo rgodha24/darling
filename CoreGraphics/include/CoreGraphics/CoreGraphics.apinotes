@@ -1,12 +1,661 @@
 ---
 # Swift names for Darling's CoreGraphics where the SDK's differ from what the importer would infer.
+# iOS 13 and macOS spell the generic-RGB constructor CGColor(red:green:blue:alpha:).
 Name: CoreGraphics
 Enumerators:
-- Name: kCGEventTapOptionDefault
-  SwiftName: defaultTap
-- Name: kCGEventSourceStatePrivate
-  SwiftName: privateState
+  - Name: kCGEventTapOptionDefault
+    SwiftName: defaultTap
+  - Name: kCGEventSourceStatePrivate
+    SwiftName: privateState
+  - Name: kCGBaseWindowLevelKey
+    SwiftName: baseWindow
+  - Name: kCGMinimumWindowLevelKey
+    SwiftName: minimumWindow
+  - Name: kCGDesktopWindowLevelKey
+    SwiftName: desktopWindow
+  - Name: kCGBackstopMenuLevelKey
+    SwiftName: backstopMenu
+  - Name: kCGNormalWindowLevelKey
+    SwiftName: normalWindow
+  - Name: kCGFloatingWindowLevelKey
+    SwiftName: floatingWindow
+  - Name: kCGTornOffMenuWindowLevelKey
+    SwiftName: tornOffMenuWindow
+  - Name: kCGDockWindowLevelKey
+    SwiftName: dockWindow
+  - Name: kCGMainMenuWindowLevelKey
+    SwiftName: mainMenuWindow
+  - Name: kCGStatusWindowLevelKey
+    SwiftName: statusWindow
+  - Name: kCGModalPanelWindowLevelKey
+    SwiftName: modalPanelWindow
+  - Name: kCGPopUpMenuWindowLevelKey
+    SwiftName: popUpMenuWindow
+  - Name: kCGDraggingWindowLevelKey
+    SwiftName: draggingWindow
+  - Name: kCGScreenSaverWindowLevelKey
+    SwiftName: screenSaverWindow
+  - Name: kCGMaximumWindowLevelKey
+    SwiftName: maximumWindow
+  - Name: kCGOverlayWindowLevelKey
+    SwiftName: overlayWindow
+  - Name: kCGHelpWindowLevelKey
+    SwiftName: helpWindow
+  - Name: kCGUtilityWindowLevelKey
+    SwiftName: utilityWindow
+  - Name: kCGDesktopIconWindowLevelKey
+    SwiftName: desktopIconWindow
+  - Name: kCGCursorWindowLevelKey
+    SwiftName: cursorWindow
+  - Name: kCGAssistiveTechHighWindowLevelKey
+    SwiftName: assistiveTechHighWindow
 Functions:
-# iOS 13 and macOS spell the generic-RGB constructor CGColor(red:green:blue:alpha:).
-- Name: CGColorCreateGenericRGB
-  SwiftName: 'CGColor.init(red:green:blue:alpha:)'
+  - Name: CGColorCreateGenericRGB
+    SwiftName: 'CGColor.init(red:green:blue:alpha:)'
+  - Name: CGBitmapContextCreateWithData
+    SwiftName: 'CGContext.init(data:width:height:bitsPerComponent:bytesPerRow:space:bitmapInfo:releaseCallback:releaseInfo:)'
+  - Name: CGPDFContextCreateWithURL
+    SwiftName: 'CGContext.init(_:mediaBox:_:)'
+  - Name: CGPDFContextCreate
+    SwiftName: 'CGContext.init(consumer:mediaBox:_:)'
+  - Name: CGContextGetUserSpaceToDeviceSpaceTransform
+    SwiftName: 'getter:CGContext.userSpaceToDeviceSpaceTransform(self:)'
+  - Name: CGContextConvertPointToDeviceSpace
+    SwiftName: 'CGContext.convertToDeviceSpace(self:_:)'
+  - Name: CGContextConvertPointToUserSpace
+    SwiftName: 'CGContext.convertToUserSpace(self:_:)'
+  - Name: CGContextConvertRectToDeviceSpace
+    SwiftName: 'CGContext.convertToDeviceSpace(self:_:)'
+  - Name: CGContextConvertRectToUserSpace
+    SwiftName: 'CGContext.convertToUserSpace(self:_:)'
+  - Name: CGContextConvertSizeToDeviceSpace
+    SwiftName: 'CGContext.convertToDeviceSpace(self:_:)'
+  - Name: CGContextConvertSizeToUserSpace
+    SwiftName: 'CGContext.convertToUserSpace(self:_:)'
+  - Name: CGContextBeginPath
+    SwiftName: 'CGContext.beginPath(self:)'
+  - Name: CGContextAddRect
+    SwiftName: 'CGContext.addRect(self:_:)'
+  - Name: CGContextAddEllipseInRect
+    SwiftName: 'CGContext.addEllipse(self:in:)'
+  - Name: CGContextClosePath
+    SwiftName: 'CGContext.closePath(self:)'
+  - Name: CGContextCopyPath
+    SwiftName: 'getter:CGContext.path(self:)'
+  - Name: CGContextReplacePathWithStrokedPath
+    SwiftName: 'CGContext.replacePathWithStrokedPath(self:)'
+  - Name: CGContextGetPathBoundingBox
+    SwiftName: 'getter:CGContext.boundingBoxOfPath(self:)'
+  - Name: CGContextGetPathCurrentPoint
+    SwiftName: 'getter:CGContext.currentPointOfPath(self:)'
+  - Name: CGContextIsPathEmpty
+    SwiftName: 'getter:CGContext.isPathEmpty(self:)'
+  - Name: CGContextPathContainsPoint
+    SwiftName: 'CGContext.pathContains(self:_:mode:)'
+  - Name: CGContextStrokePath
+    SwiftName: 'CGContext.strokePath(self:)'
+  - Name: CGContextClearRect
+    SwiftName: 'CGContext.clear(self:_:)'
+  - Name: CGContextFillRect
+    SwiftName: 'CGContext.fill(self:_:)'
+  - Name: CGContextFillEllipseInRect
+    SwiftName: 'CGContext.fillEllipse(self:in:)'
+  - Name: CGContextStrokeRect
+    SwiftName: 'CGContext.stroke(self:_:)'
+  - Name: CGContextStrokeRectWithWidth
+    SwiftName: 'CGContext.stroke(self:_:width:)'
+  - Name: CGContextStrokeEllipseInRect
+    SwiftName: 'CGContext.strokeEllipse(self:in:)'
+  - Name: CGContextDrawPDFPage
+    SwiftName: 'CGContext.drawPDFPage(self:_:)'
+  - Name: CGContextGetInterpolationQuality
+    SwiftName: 'getter:CGContext.interpolationQuality(self:)'
+  - Name: CGContextDrawLinearGradient
+    SwiftName: 'CGContext.drawLinearGradient(self:_:start:end:options:)'
+  - Name: CGContextDrawRadialGradient
+    SwiftName: 'CGContext.drawRadialGradient(self:_:startCenter:startRadius:endCenter:endRadius:options:)'
+  - Name: CGContextDrawShading
+    SwiftName: 'CGContext.drawShading(self:_:)'
+  - Name: CGContextGetTextMatrix
+    SwiftName: 'getter:CGContext.textMatrix(self:)'
+  - Name: CGContextSelectFont
+    SwiftName: 'CGContext.selectFont(self:name:size:textEncoding:)'
+  - Name: CGContextSetCharacterSpacing
+    SwiftName: 'CGContext.setCharacterSpacing(self:_:)'
+  - Name: CGContextSetFont
+    SwiftName: 'CGContext.setFont(self:_:)'
+  - Name: CGContextSetFontSize
+    SwiftName: 'CGContext.setFontSize(self:_:)'
+  - Name: CGContextSetTextDrawingMode
+    SwiftName: 'CGContext.setTextDrawingMode(self:_:)'
+  - Name: CGContextSetAllowsFontSmoothing
+    SwiftName: 'CGContext.setAllowsFontSmoothing(self:_:)'
+  - Name: CGContextSetAllowsFontSubpixelPositioning
+    SwiftName: 'CGContext.setAllowsFontSubpixelPositioning(self:_:)'
+  - Name: CGContextSetAllowsFontSubpixelQuantization
+    SwiftName: 'CGContext.setAllowsFontSubpixelQuantization(self:_:)'
+  - Name: CGContextSetShouldSmoothFonts
+    SwiftName: 'CGContext.setShouldSmoothFonts(self:_:)'
+  - Name: CGContextSetShouldSubpixelPositionFonts
+    SwiftName: 'CGContext.setShouldSubpixelPositionFonts(self:_:)'
+  - Name: CGContextSetShouldSubpixelQuantizeFonts
+    SwiftName: 'CGContext.setShouldSubpixelQuantizeFonts(self:_:)'
+  - Name: CGContextShowGlyphs
+    SwiftName: 'CGContext.showGlyphs(self:g:count:)'
+  - Name: CGContextShowGlyphsAtPoint
+    SwiftName: 'CGContext.showGlyphsAtPoint(self:x:y:glyphs:count:)'
+  - Name: CGContextShowGlyphsWithAdvances
+    SwiftName: 'CGContext.showGlyphsWithAdvances(self:glyphs:advances:count:)'
+  - Name: CGContextShowText
+    SwiftName: 'CGContext.showText(self:string:length:)'
+  - Name: CGContextShowTextAtPoint
+    SwiftName: 'CGContext.showTextAtPoint(self:x:y:string:length:)'
+  - Name: CGContextSetFillColorWithColor
+    SwiftName: 'CGContext.setFillColor(self:_:)'
+  - Name: CGContextSetFillColor
+    SwiftName: 'CGContext.setFillColor(self:_:)'
+  - Name: CGContextSetCMYKFillColor
+    SwiftName: 'CGContext.setFillColor(self:cyan:magenta:yellow:black:alpha:)'
+  - Name: CGContextSetRGBFillColor
+    SwiftName: 'CGContext.setFillColor(self:red:green:blue:alpha:)'
+  - Name: CGContextSetFillColorSpace
+    SwiftName: 'CGContext.setFillColorSpace(self:_:)'
+  - Name: CGContextSetShadow
+    SwiftName: 'CGContext.setShadow(self:offset:blur:)'
+  - Name: CGContextSetShadowWithColor
+    SwiftName: 'CGContext.setShadow(self:offset:blur:color:)'
+  - Name: CGContextSetStrokeColorWithColor
+    SwiftName: 'CGContext.setStrokeColor(self:_:)'
+  - Name: CGContextSetStrokeColor
+    SwiftName: 'CGContext.setStrokeColor(self:_:)'
+  - Name: CGContextSetCMYKStrokeColor
+    SwiftName: 'CGContext.setStrokeColor(self:cyan:magenta:yellow:black:alpha:)'
+  - Name: CGContextSetGrayStrokeColor
+    SwiftName: 'CGContext.setStrokeColor(self:gray:alpha:)'
+  - Name: CGContextSetRGBStrokeColor
+    SwiftName: 'CGContext.setStrokeColor(self:red:green:blue:alpha:)'
+  - Name: CGContextSetStrokeColorSpace
+    SwiftName: 'CGContext.setStrokeColorSpace(self:_:)'
+  - Name: CGContextSetStrokePattern
+    SwiftName: 'CGContext.setStrokePattern(self:_:colorComponents:)'
+  - Name: CGContextSetAlpha
+    SwiftName: 'CGContext.setAlpha(self:_:)'
+  - Name: CGContextClipToRect
+    SwiftName: 'CGContext.clip(self:to:)'
+  - Name: CGContextClipToMask
+    SwiftName: 'CGContext.clip(self:to:mask:)'
+  - Name: CGContextGetClipBoundingBox
+    SwiftName: 'getter:CGContext.boundingBoxOfClipPath(self:)'
+  - Name: CGContextBeginTransparencyLayerWithRect
+    SwiftName: 'CGContext.beginTransparencyLayer(self:in:auxiliaryInfo:)'
+  - Name: CGContextBeginTransparencyLayer
+    SwiftName: 'CGContext.beginTransparencyLayer(self:auxiliaryInfo:)'
+  - Name: CGContextEndTransparencyLayer
+    SwiftName: 'CGContext.endTransparencyLayer(self:)'
+  - Name: CGContextGetCTM
+    SwiftName: 'getter:CGContext.ctm(self:)'
+  - Name: CGContextRotateCTM
+    SwiftName: 'CGContext.rotate(self:by:)'
+  - Name: CGContextScaleCTM
+    SwiftName: 'CGContext.scaleBy(self:x:y:)'
+  - Name: CGContextTranslateCTM
+    SwiftName: 'CGContext.translateBy(self:x:y:)'
+  - Name: CGContextConcatCTM
+    SwiftName: 'CGContext.concatenate(self:_:)'
+  - Name: CGContextSetAllowsAntialiasing
+    SwiftName: 'CGContext.setAllowsAntialiasing(self:_:)'
+  - Name: CGContextSetFlatness
+    SwiftName: 'CGContext.setFlatness(self:_:)'
+  - Name: CGContextSetLineCap
+    SwiftName: 'CGContext.setLineCap(self:_:)'
+  - Name: CGContextSetLineJoin
+    SwiftName: 'CGContext.setLineJoin(self:_:)'
+  - Name: CGContextSetLineWidth
+    SwiftName: 'CGContext.setLineWidth(self:_:)'
+  - Name: CGContextSetMiterLimit
+    SwiftName: 'CGContext.setMiterLimit(self:_:)'
+  - Name: CGContextSetPatternPhase
+    SwiftName: 'CGContext.setPatternPhase(self:_:)'
+  - Name: CGContextSetFillPattern
+    SwiftName: 'CGContext.setFillPattern(self:_:colorComponents:)'
+  - Name: CGContextSetShouldAntialias
+    SwiftName: 'CGContext.setShouldAntialias(self:_:)'
+  - Name: CGContextFlush
+    SwiftName: 'CGContext.flush(self:)'
+  - Name: CGContextSynchronize
+    SwiftName: 'CGContext.synchronize(self:)'
+  - Name: CGContextSetBlendMode
+    SwiftName: 'CGContext.setBlendMode(self:_:)'
+  - Name: CGContextSetRenderingIntent
+    SwiftName: 'CGContext.setRenderingIntent(self:_:)'
+  - Name: CGBitmapContextGetBitmapInfo
+    SwiftName: 'getter:CGContext.bitmapInfo(self:)'
+  - Name: CGBitmapContextGetAlphaInfo
+    SwiftName: 'getter:CGContext.alphaInfo(self:)'
+  - Name: CGBitmapContextGetBitsPerComponent
+    SwiftName: 'getter:CGContext.bitsPerComponent(self:)'
+  - Name: CGBitmapContextGetBitsPerPixel
+    SwiftName: 'getter:CGContext.bitsPerPixel(self:)'
+  - Name: CGBitmapContextGetBytesPerRow
+    SwiftName: 'getter:CGContext.bytesPerRow(self:)'
+  - Name: CGBitmapContextGetColorSpace
+    SwiftName: 'getter:CGContext.colorSpace(self:)'
+  - Name: CGBitmapContextGetData
+    SwiftName: 'getter:CGContext.data(self:)'
+  - Name: CGBitmapContextGetHeight
+    SwiftName: 'getter:CGContext.height(self:)'
+  - Name: CGBitmapContextGetWidth
+    SwiftName: 'getter:CGContext.width(self:)'
+  - Name: CGBitmapContextCreateImage
+    SwiftName: 'CGContext.makeImage(self:)'
+  - Name: CGPDFContextBeginPage
+    SwiftName: 'CGContext.beginPDFPage(self:_:)'
+  - Name: CGPDFContextEndPage
+    SwiftName: 'CGContext.endPDFPage(self:)'
+  - Name: CGPDFContextAddDestinationAtPoint
+    SwiftName: 'CGContext.addDestination(self:_:at:)'
+  - Name: CGPDFContextSetDestinationForRect
+    SwiftName: 'CGContext.setDestination(self:_:for:)'
+  - Name: CGPDFContextSetURLForRect
+    SwiftName: 'CGContext.setURL(self:_:for:)'
+  - Name: CGPDFContextClose
+    SwiftName: 'CGContext.closePDF(self:)'
+  - Name: CGContextBeginPage
+    SwiftName: 'CGContext.beginPage(self:mediaBox:)'
+  - Name: CGContextEndPage
+    SwiftName: 'CGContext.endPage(self:)'
+  - Name: CGColorCreateCopy
+    SwiftName: 'CGColor.copy(self:)'
+  - Name: CGColorCreateCopyWithAlpha
+    SwiftName: 'CGColor.copy(self:alpha:)'
+  - Name: CGColorCreateGenericCMYK
+    SwiftName: 'CGColor.init(genericCMYKCyan:magenta:yellow:black:alpha:)'
+  - Name: CGColorCreateGenericGray
+    SwiftName: 'CGColor.init(gray:alpha:)'
+  - Name: CGColorCreateWithPattern
+    SwiftName: 'CGColor.init(patternSpace:pattern:components:)'
+  - Name: CGColorGetAlpha
+    SwiftName: 'getter:CGColor.alpha(self:)'
+  - Name: CGColorGetColorSpace
+    SwiftName: 'getter:CGColor.colorSpace(self:)'
+  - Name: CGColorGetNumberOfComponents
+    SwiftName: 'getter:CGColor.numberOfComponents(self:)'
+  - Name: CGColorGetPattern
+    SwiftName: 'getter:CGColor.pattern(self:)'
+  - Name: CGColorGetTypeID
+    SwiftName: 'getter:CGColor.typeID()'
+  - Name: CGColorSpaceCreateCalibratedGray
+    SwiftName: 'CGColorSpace.init(calibratedGrayWhitePoint:blackPoint:gamma:)'
+  - Name: CGColorSpaceCreateCalibratedRGB
+    SwiftName: 'CGColorSpace.init(calibratedRGBWhitePoint:blackPoint:gamma:matrix:)'
+  - Name: CGColorSpaceCreateICCBased
+    SwiftName: 'CGColorSpace.init(iccBasedNComponents:range:profile:alternate:)'
+  - Name: CGColorSpaceCreateIndexed
+    SwiftName: 'CGColorSpace.init(indexedBaseSpace:last:colorTable:)'
+  - Name: CGColorSpaceCreateLab
+    SwiftName: 'CGColorSpace.init(labWhitePoint:blackPoint:range:)'
+  - Name: CGColorSpaceCreatePattern
+    SwiftName: 'CGColorSpace.init(patternBaseSpace:)'
+  - Name: CGColorSpaceCreateWithPlatformColorSpace
+    SwiftName: 'CGColorSpace.init(platformColorSpaceRef:)'
+  - Name: CGColorSpaceCreateWithICCData
+    SwiftName: 'CGColorSpace.init(iccData:)'
+  - Name: CGColorSpaceCreateWithPropertyList
+    SwiftName: 'CGColorSpace.init(propertyListPlist:)'
+  - Name: CGColorSpaceCreateWithICCProfile
+    SwiftName: 'CGColorSpace.init(iccProfileData:)'
+  - Name: CGColorSpaceGetBaseColorSpace
+    SwiftName: 'getter:CGColorSpace.baseColorSpace(self:)'
+  - Name: CGColorSpaceGetNumberOfComponents
+    SwiftName: 'getter:CGColorSpace.numberOfComponents(self:)'
+  - Name: CGColorSpaceGetModel
+    SwiftName: 'getter:CGColorSpace.model(self:)'
+  - Name: CGColorSpaceCopyICCData
+    SwiftName: 'CGColorSpace.copyICCData(self:)'
+  - Name: CGColorSpaceCopyPropertyList
+    SwiftName: 'CGColorSpace.copyPropertyList(self:)'
+  - Name: CGColorSpaceCopyICCProfile
+    SwiftName: 'getter:CGColorSpace.iccData(self:)'
+  - Name: CGColorSpaceCopyName
+    SwiftName: 'getter:CGColorSpace.name(self:)'
+  - Name: CGColorSpaceSupportsOutput
+    SwiftName: 'getter:CGColorSpace.supportsOutput(self:)'
+  - Name: CGColorSpaceIsWideGamutRGB
+    SwiftName: 'getter:CGColorSpace.isWideGamutRGB(self:)'
+  - Name: CGColorSpaceGetTypeID
+    SwiftName: 'getter:CGColorSpace.typeID()'
+  - Name: CGDataConsumerCreate
+    SwiftName: 'CGDataConsumer.init(info:cbks:)'
+  - Name: CGDataConsumerCreateWithURL
+    SwiftName: 'CGDataConsumer.init(url:)'
+  - Name: CGDataConsumerCreateWithCFData
+    SwiftName: 'CGDataConsumer.init(data:)'
+  - Name: CGDataProviderCreateSequential
+    SwiftName: 'CGDataProvider.init(sequentialInfo:callbacks:)'
+  - Name: CGDataProviderCreateDirect
+    SwiftName: 'CGDataProvider.init(directInfo:size:callbacks:)'
+  - Name: CGDataProviderCreateWithCFData
+    SwiftName: 'CGDataProvider.init(data:)'
+  - Name: CGDataProviderCreateWithURL
+    SwiftName: 'CGDataProvider.init(url:)'
+  - Name: CGDataProviderCreateWithData
+    SwiftName: 'CGDataProvider.init(dataInfo:data:size:releaseData:)'
+  - Name: CGDataProviderCreateWithFilename
+    SwiftName: 'CGDataProvider.init(filename:)'
+  - Name: CGDataProviderCopyData
+    SwiftName: 'getter:CGDataProvider.data(self:)'
+  - Name: CGFontCreateWithDataProvider
+    SwiftName: 'CGFont.init(_:)'
+  - Name: CGFontCreateWithFontName
+    SwiftName: 'CGFont.init(_:)'
+  - Name: CGFontCopyFullName
+    SwiftName: 'getter:CGFont.fullName(self:)'
+  - Name: CGFontGetAscent
+    SwiftName: 'getter:CGFont.ascent(self:)'
+  - Name: CGFontGetCapHeight
+    SwiftName: 'getter:CGFont.capHeight(self:)'
+  - Name: CGFontGetDescent
+    SwiftName: 'getter:CGFont.descent(self:)'
+  - Name: CGFontGetFontBBox
+    SwiftName: 'getter:CGFont.fontBBox(self:)'
+  - Name: CGFontGetItalicAngle
+    SwiftName: 'getter:CGFont.italicAngle(self:)'
+  - Name: CGFontGetLeading
+    SwiftName: 'getter:CGFont.leading(self:)'
+  - Name: CGFontGetStemV
+    SwiftName: 'getter:CGFont.stemV(self:)'
+  - Name: CGFontGetUnitsPerEm
+    SwiftName: 'getter:CGFont.unitsPerEm(self:)'
+  - Name: CGFontGetXHeight
+    SwiftName: 'getter:CGFont.xHeight(self:)'
+  - Name: CGFontCopyPostScriptName
+    SwiftName: 'getter:CGFont.postScriptName(self:)'
+  - Name: CGFontCopyTableTags
+    SwiftName: 'getter:CGFont.tableTags(self:)'
+  - Name: CGFontCopyTableForTag
+    SwiftName: 'CGFont.table(self:for:)'
+  - Name: CGFontCreateCopyWithVariations
+    SwiftName: 'CGFont.copy(self:withVariations:)'
+  - Name: CGFontCopyVariations
+    SwiftName: 'getter:CGFont.variations(self:)'
+  - Name: CGFontCopyVariationAxes
+    SwiftName: 'getter:CGFont.variationAxes(self:)'
+  - Name: CGFontGetNumberOfGlyphs
+    SwiftName: 'getter:CGFont.numberOfGlyphs(self:)'
+  - Name: CGFontCopyGlyphNameForGlyph
+    SwiftName: 'CGFont.name(self:for:)'
+  - Name: CGFontGetGlyphWithGlyphName
+    SwiftName: 'CGFont.getGlyphWithGlyphName(self:name:)'
+  - Name: CGFontGetGlyphBBoxes
+    SwiftName: 'CGFont.getGlyphBBoxes(self:glyphs:count:bboxes:)'
+  - Name: CGFontGetGlyphAdvances
+    SwiftName: 'CGFont.getGlyphAdvances(self:glyphs:count:advances:)'
+  - Name: CGFontGetTypeID
+    SwiftName: 'getter:CGFont.typeID()'
+  - Name: CGFunctionCreate
+    SwiftName: 'CGFunction.init(info:domainDimension:domain:rangeDimension:range:callbacks:)'
+  - Name: CGGradientCreateWithColorComponents
+    SwiftName: 'CGGradient.init(colorSpace:colorComponents:locations:count:)'
+  - Name: CGGradientCreateWithColors
+    SwiftName: 'CGGradient.init(colorsSpace:colors:locations:)'
+  - Name: CGGradientGetTypeID
+    SwiftName: 'getter:CGGradient.typeID()'
+  - Name: CGImageCreate
+    SwiftName: 'CGImage.init(width:height:bitsPerComponent:bitsPerPixel:bytesPerRow:space:bitmapInfo:provider:decode:shouldInterpolate:intent:)'
+  - Name: CGImageCreateWithJPEGDataProvider
+    SwiftName: 'CGImage.init(jpegDataProviderSource:decode:shouldInterpolate:intent:)'
+  - Name: CGImageCreateWithPNGDataProvider
+    SwiftName: 'CGImage.init(pngDataProviderSource:decode:shouldInterpolate:intent:)'
+  - Name: CGImageCreateWithContentHeadroom
+    SwiftName: 'CGImage.init(headroom:width:height:bitsPerComponent:bitsPerPixel:bytesPerRow:space:bitmapInfo:provider:decode:shouldInterpolate:intent:)'
+  - Name: CGImageIsMask
+    SwiftName: 'getter:CGImage.isMask(self:)'
+  - Name: CGImageGetWidth
+    SwiftName: 'getter:CGImage.width(self:)'
+  - Name: CGImageGetHeight
+    SwiftName: 'getter:CGImage.height(self:)'
+  - Name: CGImageGetBitsPerComponent
+    SwiftName: 'getter:CGImage.bitsPerComponent(self:)'
+  - Name: CGImageGetBitsPerPixel
+    SwiftName: 'getter:CGImage.bitsPerPixel(self:)'
+  - Name: CGImageGetBytesPerRow
+    SwiftName: 'getter:CGImage.bytesPerRow(self:)'
+  - Name: CGImageGetColorSpace
+    SwiftName: 'getter:CGImage.colorSpace(self:)'
+  - Name: CGImageGetAlphaInfo
+    SwiftName: 'getter:CGImage.alphaInfo(self:)'
+  - Name: CGImageGetDataProvider
+    SwiftName: 'getter:CGImage.dataProvider(self:)'
+  - Name: CGImageGetDecode
+    SwiftName: 'getter:CGImage.decode(self:)'
+  - Name: CGImageGetShouldInterpolate
+    SwiftName: 'getter:CGImage.shouldInterpolate(self:)'
+  - Name: CGImageGetRenderingIntent
+    SwiftName: 'getter:CGImage.renderingIntent(self:)'
+  - Name: CGImageGetBitmapInfo
+    SwiftName: 'getter:CGImage.bitmapInfo(self:)'
+  - Name: CGImageGetUTType
+    SwiftName: 'getter:CGImage.utType(self:)'
+  - Name: CGImageCreateCopy
+    SwiftName: 'CGImage.copy(self:)'
+  - Name: CGImageCreateCopyWithColorSpace
+    SwiftName: 'CGImage.copy(self:colorSpace:)'
+  - Name: CGImageCreateWithImageInRect
+    SwiftName: 'CGImage.cropping(self:to:)'
+  - Name: CGImageCreateWithMask
+    SwiftName: 'CGImage.masking(self:_:)'
+  - Name: CGImageMaskCreate
+    SwiftName: 'CGImage.init(maskWidth:height:bitsPerComponent:bitsPerPixel:bytesPerRow:provider:decode:shouldInterpolate:)'
+  - Name: CGImageGetContentHeadroom
+    SwiftName: 'getter:CGImage.contentHeadroom(self:)'
+  - Name: CGImageCalculateContentHeadroom
+    SwiftName: 'getter:CGImage.calculatedContentHeadroom(self:)'
+  - Name: CGImageGetContentAverageLightLevel
+    SwiftName: 'getter:CGImage.contentAverageLightLevel(self:)'
+  - Name: CGImageGetTypeID
+    SwiftName: 'getter:CGImage.typeID()'
+  - Name: CGLayerCreateWithContext
+    SwiftName: 'CGLayer.init(_:size:auxiliaryInfo:)'
+  - Name: CGLayerGetContext
+    SwiftName: 'getter:CGLayer.context(self:)'
+  - Name: CGLayerGetSize
+    SwiftName: 'getter:CGLayer.size(self:)'
+  - Name: CGLayerGetTypeID
+    SwiftName: 'getter:CGLayer.typeID()'
+  - Name: CGPathCreateCopy
+    SwiftName: 'CGPath.copy(self:)'
+  - Name: CGPathCreateMutableCopy
+    SwiftName: 'CGPath.mutableCopy(self:)'
+  - Name: CGPathGetBoundingBox
+    SwiftName: 'getter:CGPath.boundingBox(self:)'
+  - Name: CGPathGetPathBoundingBox
+    SwiftName: 'getter:CGPath.boundingBoxOfPath(self:)'
+  - Name: CGPathGetCurrentPoint
+    SwiftName: 'getter:CGPath.currentPoint(self:)'
+  - Name: CGPathIsEmpty
+    SwiftName: 'getter:CGPath.isEmpty(self:)'
+  - Name: CGPathIsRect
+    SwiftName: 'CGPath.isRect(self:_:)'
+  - Name: CGPathApply
+    SwiftName: 'CGPath.apply(self:info:function:)'
+  - Name: CGPatternCreate
+    SwiftName: 'CGPattern.init(info:bounds:matrix:xStep:yStep:tiling:isColored:callbacks:)'
+  - Name: CGPDFDocumentCreateWithProvider
+    SwiftName: 'CGPDFDocument.init(_:)'
+  - Name: CGPDFDocumentCreateWithURL
+    SwiftName: 'CGPDFDocument.init(_:)'
+  - Name: CGPDFDocumentGetCatalog
+    SwiftName: 'getter:CGPDFDocument.catalog(self:)'
+  - Name: CGPDFDocumentGetID
+    SwiftName: 'getter:CGPDFDocument.fileIdentifier(self:)'
+  - Name: CGPDFDocumentGetInfo
+    SwiftName: 'getter:CGPDFDocument.info(self:)'
+  - Name: CGPDFDocumentGetNumberOfPages
+    SwiftName: 'getter:CGPDFDocument.numberOfPages(self:)'
+  - Name: CGPDFDocumentGetVersion
+    SwiftName: 'CGPDFDocument.getVersion(self:majorVersion:minorVersion:)'
+  - Name: CGPDFDocumentGetPage
+    SwiftName: 'CGPDFDocument.page(self:at:)'
+  - Name: CGPDFDocumentIsEncrypted
+    SwiftName: 'getter:CGPDFDocument.isEncrypted(self:)'
+  - Name: CGPDFDocumentAllowsCopying
+    SwiftName: 'getter:CGPDFDocument.allowsCopying(self:)'
+  - Name: CGPDFDocumentAllowsPrinting
+    SwiftName: 'getter:CGPDFDocument.allowsPrinting(self:)'
+  - Name: CGPDFDocumentIsUnlocked
+    SwiftName: 'getter:CGPDFDocument.isUnlocked(self:)'
+  - Name: CGPDFDocumentUnlockWithPassword
+    SwiftName: 'CGPDFDocument.unlockWithPassword(self:_:)'
+  - Name: CGPDFPageGetBoxRect
+    SwiftName: 'CGPDFPage.getBoxRect(self:_:)'
+  - Name: CGPDFPageGetDictionary
+    SwiftName: 'getter:CGPDFPage.dictionary(self:)'
+  - Name: CGPDFPageGetDocument
+    SwiftName: 'getter:CGPDFPage.document(self:)'
+  - Name: CGPDFPageGetPageNumber
+    SwiftName: 'getter:CGPDFPage.pageNumber(self:)'
+  - Name: CGPDFPageGetRotationAngle
+    SwiftName: 'getter:CGPDFPage.rotationAngle(self:)'
+  - Name: CGPDFPageGetDrawingTransform
+    SwiftName: 'CGPDFPage.getDrawingTransform(self:_:rect:rotate:preserveAspectRatio:)'
+  - Name: CGPSConverterCreate
+    SwiftName: 'CGPSConverter.init(info:callbacks:options:)'
+  - Name: CGPSConverterConvert
+    SwiftName: 'CGPSConverter.convert(self:_:consumer:options:)'
+  - Name: CGPSConverterIsConverting
+    SwiftName: 'getter:CGPSConverter.isConverting(self:)'
+  - Name: CGPSConverterAbort
+    SwiftName: 'CGPSConverter.abort(self:)'
+  - Name: CGPSConverterGetTypeID
+    SwiftName: 'getter:CGPSConverter.typeID()'
+  - Name: CGShadingCreateAxial
+    SwiftName: 'CGShading.init(axialSpace:start:end:function:extendStart:extendEnd:)'
+  - Name: CGShadingCreateRadial
+    SwiftName: 'CGShading.init(radialSpace:start:startRadius:end:endRadius:function:extendStart:extendEnd:)'
+  - Name: CGDisplayModeGetWidth
+    SwiftName: 'getter:CGDisplayMode.width(self:)'
+  - Name: CGDisplayModeGetHeight
+    SwiftName: 'getter:CGDisplayMode.height(self:)'
+  - Name: CGDisplayModeCopyPixelEncoding
+    SwiftName: 'getter:CGDisplayMode.pixelEncoding(self:)'
+  - Name: CGDisplayModeGetRefreshRate
+    SwiftName: 'getter:CGDisplayMode.refreshRate(self:)'
+  - Name: CGDisplayModeGetIOFlags
+    SwiftName: 'getter:CGDisplayMode.ioFlags(self:)'
+  - Name: CGDisplayModeGetIODisplayModeID
+    SwiftName: 'getter:CGDisplayMode.ioDisplayModeID(self:)'
+  - Name: CGDisplayModeIsUsableForDesktopGUI
+    SwiftName: 'CGDisplayMode.isUsableForDesktopGUI(self:)'
+  - Name: CGDisplayModeGetPixelHeight
+    SwiftName: 'getter:CGDisplayMode.pixelHeight(self:)'
+  - Name: CGDisplayModeGetPixelWidth
+    SwiftName: 'getter:CGDisplayMode.pixelWidth(self:)'
+  - Name: CGPDFTagTypeGetName
+    SwiftName: 'getter:CGPDFTagType.name(self:)'
+  - Name: CGImageGetByteOrderInfo
+    SwiftName: 'getter:CGImage.byteOrderInfo(self:)'
+  - Name: CGColorSpaceIsHDR
+    SwiftName: 'CGColorSpace.isHDR(self:)'
+  - Name: CGPDFDocumentGetOutline
+    SwiftName: 'getter:CGPDFDocument.outline(self:)'
+  - Name: CGImageGetPixelFormatInfo
+    SwiftName: 'getter:CGImage.pixelFormatInfo(self:)'
+  - Name: CGContextResetClip
+    SwiftName: 'CGContext.resetClip(self:)'
+  - Name: CGContextSetEDRTargetHeadroom
+    SwiftName: 'CGContext.setEDRTargetHeadroom(self:_:)'
+  - Name: CGColorGetContentHeadroom
+    SwiftName: 'getter:CGColor.contentHeadroom(self:)'
+  - Name: CGColorCreateWithContentHeadroom
+    SwiftName: 'CGColor.init(headroom:colorSpace:red:green:blue:alpha:)'
+  - Name: CGContextSetInterpolationQuality
+    SwiftName: 'setter:CGContext.interpolationQuality(self:newValue:)'
+  - Name: CGContextSetTextMatrix
+    SwiftName: 'setter:CGContext.textMatrix(self:newValue:)'
+  - Name: CGContextSetCTM
+    SwiftName: 'setter:CGContext.ctm(self:newValue:)'
+Globals:
+  - Name: kCGColorSpaceDisplayP3
+    SwiftName: CGColorSpace.displayP3
+  - Name: kCGColorSpaceDisplayP3_HLG
+    SwiftName: CGColorSpace.displayP3_HLG
+  - Name: kCGColorSpaceDisplayP3_PQ_EOTF
+    SwiftName: CGColorSpace.displayP3_PQ_EOTF
+  - Name: kCGColorSpaceExtendedLinearDisplayP3
+    SwiftName: CGColorSpace.extendedLinearDisplayP3
+  - Name: kCGColorSpaceSRGB
+    SwiftName: CGColorSpace.sRGB
+  - Name: kCGColorSpaceLinearSRGB
+    SwiftName: CGColorSpace.linearSRGB
+  - Name: kCGColorSpaceExtendedSRGB
+    SwiftName: CGColorSpace.extendedSRGB
+  - Name: kCGColorSpaceExtendedLinearSRGB
+    SwiftName: CGColorSpace.extendedLinearSRGB
+  - Name: kCGColorSpaceGenericGrayGamma2_2
+    SwiftName: CGColorSpace.genericGrayGamma2_2
+  - Name: kCGColorSpaceExtendedGray
+    SwiftName: CGColorSpace.extendedGray
+  - Name: kCGColorSpaceLinearGray
+    SwiftName: CGColorSpace.linearGray
+  - Name: kCGColorSpaceExtendedLinearGray
+    SwiftName: CGColorSpace.extendedLinearGray
+  - Name: kCGColorSpaceGenericCMYK
+    SwiftName: CGColorSpace.genericCMYK
+  - Name: kCGColorSpaceGenericRGBLinear
+    SwiftName: CGColorSpace.genericRGBLinear
+  - Name: kCGColorSpaceGenericXYZ
+    SwiftName: CGColorSpace.genericXYZ
+  - Name: kCGColorSpaceGenericLab
+    SwiftName: CGColorSpace.genericLab
+  - Name: kCGColorSpaceACESCGLinear
+    SwiftName: CGColorSpace.acescgLinear
+  - Name: kCGColorSpaceAdobeRGB1998
+    SwiftName: CGColorSpace.adobeRGB1998
+  - Name: kCGColorSpaceDCIP3
+    SwiftName: CGColorSpace.dcip3
+  - Name: kCGColorSpaceITUR_709
+    SwiftName: CGColorSpace.itur_709
+  - Name: kCGColorSpaceROMMRGB
+    SwiftName: CGColorSpace.rommrgb
+  - Name: kCGColorSpaceITUR_2020
+    SwiftName: CGColorSpace.itur_2020
+  - Name: kCGColorSpaceITUR_2020_HLG
+    SwiftName: CGColorSpace.itur_2020_HLG
+  - Name: kCGColorSpaceITUR_2020_PQ_EOTF
+    SwiftName: CGColorSpace.itur_2020_PQ_EOTF
+  - Name: kCGColorSpaceExtendedLinearITUR_2020
+    SwiftName: CGColorSpace.extendedLinearITUR_2020
+  - Name: kCGColorSpaceCoreMedia709
+    SwiftName: CGColorSpace.coreMedia709
+  - Name: kCGColorSpaceDisplayP3_PQ
+    SwiftName: CGColorSpace.displayP3_PQ
+  - Name: kCGColorSpaceExtendedDisplayP3
+    SwiftName: CGColorSpace.extendedDisplayP3
+  - Name: kCGColorSpaceExtendedITUR_2020
+    SwiftName: CGColorSpace.extendedITUR_2020
+  - Name: kCGColorSpaceITUR_2020_PQ
+    SwiftName: CGColorSpace.itur_2020_PQ
+  - Name: kCGColorSpaceITUR_2020_sRGBGamma
+    SwiftName: CGColorSpace.itur_2020_sRGBGamma
+  - Name: kCGColorSpaceITUR_2100_HLG
+    SwiftName: CGColorSpace.itur_2100_HLG
+  - Name: kCGColorSpaceITUR_2100_PQ
+    SwiftName: CGColorSpace.itur_2100_PQ
+  - Name: kCGColorSpaceITUR_709_PQ
+    SwiftName: CGColorSpace.itur_709_PQ
+  - Name: kCGColorSpaceLinearDisplayP3
+    SwiftName: CGColorSpace.linearDisplayP3
+  - Name: kCGColorSpaceLinearITUR_2020
+    SwiftName: CGColorSpace.linearITUR_2020
+  - Name: kCGFontVariationAxisName
+    SwiftName: CGFont.variationAxisName
+  - Name: kCGFontVariationAxisMinValue
+    SwiftName: CGFont.variationAxisMinValue
+  - Name: kCGFontVariationAxisMaxValue
+    SwiftName: CGFont.variationAxisMaxValue
+  - Name: kCGFontVariationAxisDefaultValue
+    SwiftName: CGFont.variationAxisDefaultValue
+  - Name: kCGDisplayStreamYCbCrMatrix_ITU_R_601_4
+    SwiftName: CGDisplayStream.yCbCrMatrix_ITU_R_601_4
+  - Name: kCGDisplayStreamYCbCrMatrix_ITU_R_709_2
+    SwiftName: CGDisplayStream.yCbCrMatrix_ITU_R_709_2

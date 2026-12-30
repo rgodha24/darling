@@ -24,7 +24,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 @class NSButton, NSColorWell, NSMatrix, NSView, NSColorList, NSSplitView,
         NSTextField, NSSlider;
 
-enum {
+typedef NS_OPTIONS(NSUInteger, NSColorPanelOptions) {
     NSColorPanelGrayModeMask = (1 << 0),
     NSColorPanelRGBModeMask = (1 << 1),
     NSColorPanelCMYKModeMask = (1 << 2),

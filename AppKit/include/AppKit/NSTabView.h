@@ -36,15 +36,13 @@ typedef NS_ENUM(NSUInteger, NSTabViewType) {
 };
 
 // Names used before the modern spellings; plain constants, so Swift does not see them.
-enum {
-    NSTopTabsBezelBorder = NSTabViewTypeTopTabsBezelBorder,
-    NSLeftTabsBezelBorder = NSTabViewTypeLeftTabsBezelBorder,
-    NSBottomTabsBezelBorder = NSTabViewTypeBottomTabsBezelBorder,
-    NSRightTabsBezelBorder = NSTabViewTypeRightTabsBezelBorder,
-    NSNoTabsBezelBorder = NSTabViewTypeNoTabsBezelBorder,
-    NSNoTabsLineBorder = NSTabViewTypeNoTabsLineBorder,
-    NSNoTabsNoBorder = NSTabViewTypeNoTabsNoBorder,
-};
+static const NSTabViewType NSTopTabsBezelBorder = NSTabViewTypeTopTabsBezelBorder;
+static const NSTabViewType NSLeftTabsBezelBorder = NSTabViewTypeLeftTabsBezelBorder;
+static const NSTabViewType NSBottomTabsBezelBorder = NSTabViewTypeBottomTabsBezelBorder;
+static const NSTabViewType NSRightTabsBezelBorder = NSTabViewTypeRightTabsBezelBorder;
+static const NSTabViewType NSNoTabsBezelBorder = NSTabViewTypeNoTabsBezelBorder;
+static const NSTabViewType NSNoTabsLineBorder = NSTabViewTypeNoTabsLineBorder;
+static const NSTabViewType NSNoTabsNoBorder = NSTabViewTypeNoTabsNoBorder;
 
 typedef NS_ENUM(NSUInteger, NSTabPosition) {
     NSTabPositionNone,

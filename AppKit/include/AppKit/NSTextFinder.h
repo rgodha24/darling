@@ -35,8 +35,9 @@ typedef NS_ENUM(NSInteger, NSTextFinderMatchingType) {
 
 // Keys of the search options dictionary the text finder keeps on the find pasteboard under
 // NSPasteboardTypeTextFinderOptions: an NSNumber BOOL (default YES) and an NSNumber NSTextFinderMatchingType.
-APPKIT_EXPORT NSString *const NSTextFinderCaseInsensitiveKey;
-APPKIT_EXPORT NSString *const NSTextFinderMatchingTypeKey;
+typedef NSString *NSPasteboardTypeTextFinderOptionKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSPasteboardTypeTextFinderOptionKey const NSTextFinderCaseInsensitiveKey;
+APPKIT_EXPORT NSPasteboardTypeTextFinderOptionKey const NSTextFinderMatchingTypeKey;
 
 // What a text finder asks of the object whose text it searches. Every method is optional: the finder needs the
 // string (-string, or -stringLength with -stringAtIndex:effectiveRange:endsWithSearchBoundary:), and the

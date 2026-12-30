@@ -16,6 +16,8 @@ typedef struct CGPDFScanner *CGPDFScannerRef;
 #include <CoreGraphics/CGPDFString.h>
 #include <CoreGraphics/CoreGraphicsExport.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 COREGRAPHICS_EXPORT CGPDFScannerRef CGPDFScannerCreate(CGPDFContentStreamRef cs, CGPDFOperatorTableRef table, void *info);
 COREGRAPHICS_EXPORT CGPDFScannerRef CGPDFScannerRetain(CGPDFScannerRef scanner);
 COREGRAPHICS_EXPORT void CGPDFScannerRelease(CGPDFScannerRef scanner);
@@ -31,5 +33,7 @@ COREGRAPHICS_EXPORT bool CGPDFScannerPopString(CGPDFScannerRef scanner, CGPDFStr
 COREGRAPHICS_EXPORT bool CGPDFScannerPopArray(CGPDFScannerRef scanner, CGPDFArrayRef *value);
 COREGRAPHICS_EXPORT bool CGPDFScannerPopDictionary(CGPDFScannerRef scanner, CGPDFDictionaryRef *value);
 COREGRAPHICS_EXPORT bool CGPDFScannerPopStream(CGPDFScannerRef scanner, CGPDFStreamRef *value);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif // COREGRAPHICS_CGPDFSCANNER_H

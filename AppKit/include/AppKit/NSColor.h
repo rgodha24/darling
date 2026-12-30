@@ -43,8 +43,7 @@ typedef NS_ENUM(NSInteger, NSColorType) {
 @class NSColorSpace;
 @class NSAppearance;
 
-typedef NSUInteger NSControlTint;
-enum {
+typedef NS_ENUM(NSUInteger, NSControlTint) {
     NSDefaultControlTint = 0,
     NSBlueControlTint = 1,
     NSGraphiteControlTint = 6,

@@ -27,13 +27,13 @@ typedef struct CF_BRIDGED_TYPE(id) CGPDFPage *CGPDFPageRef;
 // Declared here rather than in CGPDFDocument.h, which includes this header.
 typedef struct CF_BRIDGED_TYPE(id) CGPDFDocument *CGPDFDocumentRef;
 
-typedef enum {
+typedef CF_ENUM(int32_t, CGPDFBox) {
     kCGPDFMediaBox = 0,
     kCGPDFCropBox = 1,
     kCGPDFBleedBox = 2,
     kCGPDFTrimBox = 3,
     kCGPDFArtBox = 4,
-} CGPDFBox;
+};
 
 CF_IMPLICIT_BRIDGING_ENABLED
 

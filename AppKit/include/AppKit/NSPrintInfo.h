@@ -27,11 +27,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @class NSDictionary, NSMutableDictionary, NSPDFInfo, NSPrinter;
 
-typedef enum NSPrintingPaginationMode : int {
+typedef NS_ENUM(NSUInteger, NSPrintingPaginationMode) {
     NSPrintingPaginationModeAutomatic,
     NSPrintingPaginationModeFit,
     NSPrintingPaginationModeClip,
-} NSPrintingPaginationMode;
+};
 
 static const NSPrintingPaginationMode NSFitPagination = NSPrintingPaginationModeFit;
 static const NSPrintingPaginationMode NSAutoPagination = NSPrintingPaginationModeAutomatic;

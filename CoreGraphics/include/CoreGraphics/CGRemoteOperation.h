@@ -28,6 +28,8 @@
 #include <mach/boolean.h>
 #include <stdint.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef CGError CGEventErr;
 typedef uint32_t CGButtonCount;
 typedef uint32_t CGWheelCount;
@@ -87,5 +89,7 @@ COREGRAPHICS_EXPORT CGError CGAssociateMouseAndMouseCursorPosition(boolean_t con
 COREGRAPHICS_EXPORT CGError CGSetLocalEventsSuppressionInterval(CFTimeInterval seconds);
 // The mouse motion since the last call, in the global display space's units (pixels, y down).
 COREGRAPHICS_EXPORT void CGGetLastMouseDelta(int32_t *deltaX, int32_t *deltaY);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif

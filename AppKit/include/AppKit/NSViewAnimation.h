@@ -19,13 +19,15 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSAnimation.h>
 #import <AppKit/AppKitIvarLayout.h>
 
-APPKIT_EXPORT NSString *const NSViewAnimationStartFrameKey;
-APPKIT_EXPORT NSString *const NSViewAnimationEndFrameKey;
-APPKIT_EXPORT NSString *const NSViewAnimationTargetKey;
-APPKIT_EXPORT NSString *const NSViewAnimationEffectKey;
+typedef NSString *NSViewAnimationKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationStartFrameKey;
+APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationEndFrameKey;
+APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationTargetKey;
+APPKIT_EXPORT NSViewAnimationKey const NSViewAnimationEffectKey;
 
-APPKIT_EXPORT NSString *const NSViewAnimationFadeInEffect;
-APPKIT_EXPORT NSString *const NSViewAnimationFadeOutEffect;
+typedef NSString *NSViewAnimationEffectName NS_TYPED_ENUM;
+APPKIT_EXPORT NSViewAnimationEffectName const NSViewAnimationFadeInEffect;
+APPKIT_EXPORT NSViewAnimationEffectName const NSViewAnimationFadeOutEffect;
 
 @interface NSViewAnimation : NSAnimation {
     NSArray *_animations;

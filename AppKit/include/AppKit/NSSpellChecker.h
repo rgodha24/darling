@@ -36,18 +36,19 @@ APPKIT_EXPORT NSString
 APPKIT_EXPORT NSString
         *const NSSpellCheckerDidChangeAutomaticDashSubstitutionNotification;
 
-APPKIT_EXPORT NSString *const NSTextCheckingOrthographyKey;
-APPKIT_EXPORT NSString *const NSTextCheckingQuotesKey;
+typedef NSString *NSTextCheckingOptionKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingOrthographyKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingQuotesKey;
 #ifdef DARLING
 // not in the macOS SDK; code built against it declares it itself
 APPKIT_EXPORT NSString *const NSTextCheckingInsertionPointKey;
 #endif
-APPKIT_EXPORT NSString *const NSTextCheckingReplacementsKey;
-APPKIT_EXPORT NSString *const NSTextCheckingReferenceDateKey;
-APPKIT_EXPORT NSString *const NSTextCheckingReferenceTimeZoneKey;
-APPKIT_EXPORT NSString *const NSTextCheckingDocumentURLKey;
-APPKIT_EXPORT NSString *const NSTextCheckingDocumentTitleKey;
-APPKIT_EXPORT NSString *const NSTextCheckingDocumentAuthorKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingReplacementsKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingReferenceDateKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingReferenceTimeZoneKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingDocumentURLKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingDocumentTitleKey;
+APPKIT_EXPORT NSTextCheckingOptionKey const NSTextCheckingDocumentAuthorKey;
 
 typedef NS_ENUM(NSInteger, NSCorrectionIndicatorType) {
     NSCorrectionIndicatorTypeDefault = 0,

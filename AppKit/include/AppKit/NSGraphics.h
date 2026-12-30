@@ -96,11 +96,11 @@ typedef NS_ENUM(NSInteger, NSWindowOrderingMode) {
     NSWindowAbove = 1
 } NS_SWIFT_NAME(NSWindow.OrderingMode);
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSFocusRingPlacement) {
     NSFocusRingOnly,
     NSFocusRingBelow,
     NSFocusRingAbove
-} NSFocusRingPlacement;
+};
 
 typedef NS_ENUM(NSUInteger, NSFocusRingType) {
     NSFocusRingTypeDefault = 0,

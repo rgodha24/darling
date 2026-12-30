@@ -62,7 +62,7 @@ enum {
 };
 typedef NSSelectionAffinity NSTextViewSelectionAffinity;
 
-typedef enum {
+typedef NS_ENUM(NSUInteger, NSFindPanelAction) {
     NSFindPanelActionShowFindPanel = 1,
     NSFindPanelActionNext,
     NSFindPanelActionPrevious,
@@ -73,7 +73,7 @@ typedef enum {
     NSFindPanelActionReplaceAllInSelection,
     NSFindPanelActionSelectAll,
     NSFindPanelActionSelectAllInSelection
-} NSFindPanelAction;
+};
 
 APPKIT_EXPORT NSString *const NSTextViewDidChangeSelectionNotification;
 APPKIT_EXPORT NSString *const NSOldSelectedCharacterRange;

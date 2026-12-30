@@ -12,6 +12,8 @@ typedef struct CGPDFDictionary *CGPDFDictionaryRef;
 #include <CoreGraphics/CGPDFString.h>
 #include <CoreGraphics/CoreGraphicsExport.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef void (*CGPDFDictionaryApplierFunction)(const char *key, CGPDFObjectRef value, void *info);
 
 COREGRAPHICS_EXPORT size_t CGPDFDictionaryGetCount(CGPDFDictionaryRef dict);
@@ -25,5 +27,7 @@ COREGRAPHICS_EXPORT bool CGPDFDictionaryGetArray(CGPDFDictionaryRef dict, const 
 COREGRAPHICS_EXPORT bool CGPDFDictionaryGetDictionary(CGPDFDictionaryRef dict, const char *key, CGPDFDictionaryRef *value);
 COREGRAPHICS_EXPORT bool CGPDFDictionaryGetStream(CGPDFDictionaryRef dict, const char *key, CGPDFStreamRef *value);
 COREGRAPHICS_EXPORT void CGPDFDictionaryApplyFunction(CGPDFDictionaryRef dict, CGPDFDictionaryApplierFunction function, void *info);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif // COREGRAPHICS_CGPDFDICTIONARY_H

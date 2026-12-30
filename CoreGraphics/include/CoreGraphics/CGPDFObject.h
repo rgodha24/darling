@@ -7,6 +7,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef struct CGPDFObject* CGPDFObjectRef;
 
 typedef unsigned char CGPDFBoolean;
@@ -29,5 +31,7 @@ typedef CF_ENUM(int32_t, CGPDFObjectType) {
 
 COREGRAPHICS_EXPORT CGPDFObjectType CGPDFObjectGetType(CGPDFObjectRef object);
 COREGRAPHICS_EXPORT bool CGPDFObjectGetValue(CGPDFObjectRef object, CGPDFObjectType type, void *value);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGPDFOBJECT_H */

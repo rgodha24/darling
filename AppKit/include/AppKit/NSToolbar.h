@@ -47,8 +47,9 @@ typedef NS_ENUM(NSUInteger, NSToolbarDisplayMode) {
 
 APPKIT_EXPORT const NSNotificationName NSToolbarWillAddItemNotification;
 APPKIT_EXPORT const NSNotificationName NSToolbarDidRemoveItemNotification;
-APPKIT_EXPORT NSString *const NSToolbarItemKey;
-APPKIT_EXPORT NSString *const NSToolbarNewIndexKey;
+typedef NSString *NSToolbarUserInfoKey NS_TYPED_ENUM;
+APPKIT_EXPORT NSToolbarUserInfoKey const NSToolbarItemKey;
+APPKIT_EXPORT NSToolbarUserInfoKey const NSToolbarNewIndexKey;
 
 typedef NSString *NSToolbarIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 

@@ -24,7 +24,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 @class NSWindow, NSWindowController, NSSavePanel, NSMenuItem, NSFileWrapper,
         NSPrintOperation, NSPrintInfo, NSPageLayout, NSView;
 
-typedef enum NSDocumentChangeType : NSUInteger {
+typedef NS_ENUM(NSUInteger, NSDocumentChangeType) {
     NSChangeDone,
     NSChangeUndone,
     NSChangeCleared,
@@ -32,7 +32,7 @@ typedef enum NSDocumentChangeType : NSUInteger {
     NSChangeAutosaved,
     NSChangeRedone,
     NSChangeDiscardable = 256,
-} NSDocumentChangeType;
+};
 
 typedef NS_ENUM(NSUInteger, NSSaveOperationType) {
     NSSaveOperation,

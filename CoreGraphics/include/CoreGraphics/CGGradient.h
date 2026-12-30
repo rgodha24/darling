@@ -5,6 +5,8 @@
 #import <CoreGraphics/CGGeometry.h>
 #import <CoreGraphics/CoreGraphicsExport.h>
 
+CF_IMPLICIT_BRIDGING_ENABLED
+
 typedef struct CGGradient *CGGradientRef;
 
 typedef CF_OPTIONS(uint32_t, CGGradientDrawingOptions)
@@ -25,5 +27,7 @@ void CGGradientRelease(CGGradientRef self);
 CGGradientRef CGGradientRetain(CGGradientRef self);
 
 COREGRAPHICS_EXPORT CFTypeID CGGradientGetTypeID(void);
+
+CF_IMPLICIT_BRIDGING_DISABLED
 
 #endif /* CGGRADIENT_H */
