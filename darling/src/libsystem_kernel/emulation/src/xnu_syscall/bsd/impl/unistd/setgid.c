@@ -10,5 +10,5 @@
 
 long sys_setgid(int gid)
 {
-	return __setuidgid(-1, gid);
+	return __setgroupid(gid);
 }

@@ -10,5 +10,5 @@
 
 long sys_setegid(int egid)
 {
-	return __setuidgid(-1, egid);
+	return __setegroupid(egid);
 }

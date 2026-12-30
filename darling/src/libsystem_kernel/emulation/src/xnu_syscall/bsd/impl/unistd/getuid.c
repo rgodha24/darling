@@ -1,6 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
 
 #include <stddef.h>
+#include <sys/errno.h>
 #include <libsimple/lock.h>
 
 #include <darling/emulation/common/base.h>
@@ -16,6 +17,15 @@
 static libsimple_rwlock_t uidgid_rwlock = LIBSIMPLE_RWLOCK_INITIALIZER;
 static int32_t stored_uid = -1;
 static int32_t stored_gid = -1;
+
+// The two above are the effective ids, which are all the server knows and what a new program starts with. The real and
+// saved ones are kept here.
+struct id_pair {
+	int32_t real;
+	int32_t saved;
+};
+static struct id_pair kept_uid = { -1, -1 };
+static struct id_pair kept_gid = { -1, -1 };
 
 void __getuidgid(int32_t* uid, int32_t* gid) {
 	int32_t tmp_uid = -1;
@@ -41,6 +51,8 @@ void __getuidgid(int32_t* uid, int32_t* gid) {
 			if (dserver_rpc_uidgid(-1, -1, &stored_uid, &stored_gid) < 0) {
 				__simple_abort();
 			}
+			kept_uid = (struct id_pair) { stored_uid, stored_uid };
+			kept_gid = (struct id_pair) { stored_gid, stored_gid };
 		}
 		tmp_uid = stored_uid;
 		tmp_gid = stored_gid;
@@ -55,10 +67,10 @@ void __getuidgid(int32_t* uid, int32_t* gid) {
 	}
 };
 
-long __setuidgid(int32_t uid, int32_t gid) {
+// Changes the effective ids; -1 leaves one alone. The caller holds the lock for writing.
+static long set_effective(int32_t uid, int32_t gid) {
 	int ret = 0;
 
-	libsimple_rwlock_lock_write(&uidgid_rwlock);
 	// see note about impossibility of deadlocks in __getuidgid
 	ret = dserver_rpc_uidgid(uid, gid, NULL, NULL);
 	if (ret == 0) {
@@ -72,16 +84,90 @@ long __setuidgid(int32_t uid, int32_t gid) {
 	} else {
 		ret = errno_linux_to_bsd(ret);
 	}
-	libsimple_rwlock_unlock_write(&uidgid_rwlock);
 
 	return ret;
 };
 
+// The rules of XNU's setuid(), seteuid(), setgid() and setegid() (bsd/kern/kern_prot.c): root may take any id, others
+// only their real and saved one, and only root's setuid() and setgid() change those two.
+static long change_id(int32_t id, bool group, bool all) {
+	__getuidgid(NULL, NULL);
+
+	libsimple_rwlock_lock_write(&uidgid_rwlock);
+	struct id_pair* const kept = group ? &kept_gid : &kept_uid;
+	const bool root = stored_uid == 0;
+	long ret = -EPERM;
+	if (root || id == kept->real || id == kept->saved) {
+		ret = set_effective(group ? -1 : id, group ? id : -1);
+		if (ret == 0 && root && all) {
+			kept->real = id;
+			kept->saved = id;
+		}
+	}
+	libsimple_rwlock_unlock_write(&uidgid_rwlock);
+
+	return ret;
+}
+
+long __setid(int32_t uid) {
+	return change_id(uid, false, true);
+}
+
+long __seteid(int32_t uid) {
+	return change_id(uid, false, false);
+}
+
+long __setgroupid(int32_t gid) {
+	return change_id(gid, true, true);
+}
+
+long __setegroupid(int32_t gid) {
+	return change_id(gid, true, false);
+}
+
+// settid(): only a root process may take another identity, and it goes back to its own with KAUTH_UID_NONE.
+long __setassumedid(int32_t uid, int32_t gid, bool give_up) {
+	__getuidgid(NULL, NULL);
+
+	libsimple_rwlock_lock_write(&uidgid_rwlock);
+	long ret = -EPERM;
+	if (give_up)
+		ret = set_effective(kept_uid.saved, kept_gid.saved);
+	else if (stored_uid == 0 || kept_uid.saved == 0)
+		ret = set_effective(uid, gid);
+	libsimple_rwlock_unlock_write(&uidgid_rwlock);
+
+	return ret;
+}
+
+// For Darling's own sudo, which has no set-user-ID bit to rely on: takes ids whatever the caller's are. They are what
+// the program is told; its rights on the host stay those of the user.
+__attribute__((visibility("default")))
+int __darling_assume_ids(unsigned int uid, unsigned int gid) {
+	__getuidgid(NULL, NULL);
+
+	libsimple_rwlock_lock_write(&uidgid_rwlock);
+	const long ret = set_effective((int32_t) uid, (int32_t) gid);
+	if (ret == 0) {
+		kept_uid = (struct id_pair) { stored_uid, stored_uid };
+		kept_gid = (struct id_pair) { stored_gid, stored_gid };
+	}
+	libsimple_rwlock_unlock_write(&uidgid_rwlock);
+
+	return ret == 0 ? 0 : -1;
+}
+
+int32_t __getrealid(bool group) {
+	__getuidgid(NULL, NULL);
+	libsimple_rwlock_lock_read(&uidgid_rwlock);
+	const int32_t id = group ? kept_gid.real : kept_uid.real;
+	libsimple_rwlock_unlock_read(&uidgid_rwlock);
+	return id;
+}
+
 long sys_getuid(void)
 {
-	int32_t uid;
-	__getuidgid(&uid, NULL);
 	// uid_t/gid_t are unsigned: return the value zero-extended, so that
 	// ids such as -2 (nobody) are not taken for -errno.
-	return (uint32_t) uid;
+	return (uint32_t) __getrealid(false);
 }
