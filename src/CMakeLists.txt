@@ -683,6 +683,7 @@ if (COMPONENT_cli)
 	darling_add_unit(lzfse external/lzfse)
 	add_subdirectory(clt)
 	add_subdirectory(diskutil)
+	add_subdirectory(leaks)
 	add_subdirectory(ditto)
 	add_subdirectory(mdfind)
 
