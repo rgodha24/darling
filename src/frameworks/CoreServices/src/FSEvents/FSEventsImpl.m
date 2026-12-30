@@ -107,6 +107,14 @@ static BOOL isStrictlyBelow(NSString* path, NSString* directory)
 	return [path length] > [prefix length] && [path hasPrefix: prefix];
 }
 
+// File names are UTF-8. %s would read them in the system encoding, which is only right for ASCII. The host can have
+// names that are not UTF-8; there is no right string for those.
+static NSString* fileNameString(const char* name)
+{
+	NSString* string = [NSString stringWithUTF8String: name];
+	return string != nil ? string : [NSString stringWithFormat: @"%s", name];
+}
+
 // An excluded path as it is compared with the paths of events: symbolic links resolved if it exists,
 // otherwise only made absolute.
 static NSString* exclusionPath(NSString* path)
@@ -116,7 +124,7 @@ static NSString* exclusionPath(NSString* path)
 	if (realpath([path fileSystemRepresentation], resolved) != NULL)
 		return [NSString stringWithUTF8String: resolved];
 	if (![path isAbsolutePath] && getcwd(resolved, sizeof(resolved)) != NULL)
-		path = [NSString stringWithFormat: @"%s/%@", resolved, path];
+		path = [NSString stringWithFormat: @"%@/%@", fileNameString(resolved), path];
 	while ([path length] > 1 && [path hasSuffix: @"/"])
 		path = [path substringToIndex: [path length] - 1];
 	return path;
@@ -1236,8 +1244,8 @@ static NSString* exclusionPath(NSString* path)
 						name:(const char*)name
 {
 	if ([dir hasSuffix: @"/"])
-		return [NSString stringWithFormat: @"%@%s", dir, name];
-	return [NSString stringWithFormat: @"%@/%s", dir, name];
+		return [dir stringByAppendingString: fileNameString(name)];
+	return [NSString stringWithFormat: @"%@/%@", dir, fileNameString(name)];
 }
 
 -(void)_dispatchEvents
