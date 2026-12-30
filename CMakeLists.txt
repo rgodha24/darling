@@ -13,6 +13,10 @@ add_compile_options(
 	-nostdinc
 )
 
+# Every Objective-C source here is written for ARC, and the Xcode project turns it on for all targets. Without it the objects leak,
+# and pointers that ARC sets to nil are not initialized. The legacy runtime of i386 has no ARC.
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Xarch_x86_64 -fobjc-arc -Xarch_arm64 -fobjc-arc")
+
 add_compile_definitions(
 	__KEYCHAINCORE__=1
 	CORECRYPTO_DONOT_USE_TRANSPARENT_UNION=1

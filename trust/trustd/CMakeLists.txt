@@ -42,13 +42,8 @@ add_lib_ios_shim(libtrustd
 		LIBTRUSTD=1
 )
 
-# Apple's trustd sources are written for ARC (e.g. assign-by-default properties
-# would otherwise dangle). Without it the library's object ownership is wrong.
-target_compile_options(libtrustd PRIVATE
-	$<$<COMPILE_LANGUAGE:C,OBJC>:-fobjc-arc>
-)
 # these use Foundation/MobileAsset APIs Darling lacks, which ARC refuses to compile; they stay as they were
-set_source_files_properties(OTATrustUtilities.m SecRevocationNetworking.m trustdFileLocations.m PROPERTIES COMPILE_OPTIONS -fno-objc-arc)
+set_source_files_properties(OTATrustUtilities.m SecRevocationNetworking.m trustdFileLocations.m PROPERTIES COMPILE_OPTIONS "-Xarch_x86_64;-fno-objc-arc;-Xarch_arm64;-fno-objc-arc")
 
 add_darling_executable(trustd
 	../../OSX/sec/ipc/server_entitlement_helpers.c
