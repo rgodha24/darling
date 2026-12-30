@@ -198,6 +198,29 @@ static int relocate_exec_pipe_descriptor(int* descriptor)
 	return 0;
 }
 
+#ifdef __NR_newfstatat
+#define EXECVE_FSTATAT __NR_newfstatat
+#else
+#define EXECVE_FSTATAT __NR_fstatat64
+#endif
+
+// The tests XNU's exec_check_permissions() makes of a program or of a script's interpreter: a regular file with at least
+// one execute bit (for root, too), not empty, that the caller may execute. `path` is the host's; `st` gets its attributes.
+static long check_executable(const char* path, struct linux_stat* st)
+{
+	long ret = LINUX_SYSCALL(EXECVE_FSTATAT, LINUX_AT_FDCWD, path, st, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+	if ((st->st_mode & 0170000) != 0100000 /* S_IFREG */ || !(st->st_mode & 0111))
+		return -EACCES;
+	if (st->st_size == 0)
+		return -ENOEXEC;
+
+	ret = LINUX_SYSCALL(__NR_faccessat2, LINUX_AT_FDCWD, path, 1 /* X_OK */, LINUX_AT_EACCESS);
+	// Linux before 5.8, or a seccomp filter: execve() itself decides
+	return ret == -LINUX_EACCES ? -EACCES : 0;
+}
+
 long sys_execve_with_spawn_options(const char* fname, const char** argvp, const char** envp,
 		const bool* materialize, uint64_t ports_ticket, const void* requirement, size_t requirement_size, bool disclaim)
 {
@@ -237,6 +260,9 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	struct linux_stat st;
+	const long permitted = check_executable(vc.path, &st);
+
 	char shebang[SHEBANG_SIZE];
 	int fd = sys_open_nocancel(fname, BSD_O_RDONLY, 0);
 	if (fd < 0)
@@ -245,7 +271,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	ret = sys_read_nocancel(fd, shebang, sizeof(shebang));
 	if (ret < 0) {
 		close_internal(fd);
-		return ret;
+		return permitted < 0 ? permitted : ret;
 	}
 
 	bool is_script = false;
@@ -286,6 +312,9 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	}
 
 	close_internal(fd);
+	// a Classic application is no program for macOS either, so it needs no execute permission
+	if (!is_classic && permitted < 0)
+		return permitted;
 
 	if (is_classic) {
 		// The launcher takes the application as its only argument (it exits with a usage error for more), and a classic
@@ -393,19 +422,9 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		if (ret < 0)
 			return errno_linux_to_bsd(ret);
 
-#ifdef __NR_newfstatat
-		const long fstatat_nr = __NR_newfstatat;
-#else
-		const long fstatat_nr = __NR_fstatat64;
-#endif
-		struct linux_stat st;
-		ret = LINUX_SYSCALL(fstatat_nr, LINUX_AT_FDCWD, vc.path, &st, 0);
+		ret = check_executable(vc.path, &st);
 		if (ret < 0)
-			return errno_linux_to_bsd(ret);
-		if ((st.st_mode & 0170000) != 0100000 /* S_IFREG */ || !(st.st_mode & 0111))
-			return -EACCES;
-		if (st.st_size == 0)
-			return -ENOEXEC;
+			return ret;
 
 		// mldr runs the path after a '!' in its argv[0]
 		char* followed = __builtin_alloca(strlen(mldr_path) + 2 + strlen(vc.path));
