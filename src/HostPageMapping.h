@@ -117,10 +117,10 @@ static inline bool dyldHostPageFailUnmap(DyldHostPageFailure* f, uint64_t base, 
 
 typedef void* (*DyldHostPageMmapFn)(void* addr, size_t len, int prot, int flags, int fd, off_t offset);
 
-// The granularity the kernel enforces for the file offset of a mapping, MEASURED: mmap() of one byte at offset 4096, 8192, ... up
-// to 256 KiB, the first offset it accepts is the answer (offsets are multiples of the page size, so the smallest accepted
-// power of two is the page size). An advertised value (vm_page_size, host_page_size()) is not used: in a ppc guest on a 16K
-// host vm_page_size reads 4096, which made the gate see 4K-granular segments as aligned and the fix dead code.
+// The granularity of mappings: this program's page size, or the kernel's where that is larger, which is MEASURED: mmap() of one
+// byte at offset getpagesize(), twice that, ... up to 256 KiB, the first offset it accepts is the answer (offsets are multiples of
+// the page size, so the smallest accepted power of two is the page size). The advertised value alone is not enough: in a ppc guest
+// on a 16K host it reads 4096, which made the gate see 4K-granular segments as aligned and the fix dead code.
 // The file length does not matter: the kernel checks the alignment of an offset past the end of the file like any other, so a file
 // shorter than a page still tells the size. Returns 0 when nothing can be concluded and then *reason says why: EINVAL when even
 // 256 KiB is refused, else the errno of a failure other than EINVAL, which makes the probe itself unreliable. *probes counts the
@@ -129,7 +129,7 @@ static inline uint64_t dyldMeasureHostPageSize(int fd, DyldHostPageMmapFn mapFn,
 {
 	*probes = 0;
 	*reason = EINVAL;
-	for (uint64_t candidate = 4096; candidate <= 262144; candidate <<= 1) {
+	for (uint64_t candidate = getpagesize(); candidate <= 262144; candidate <<= 1) {
 		++*probes;
 		void* p = mapFn(NULL, 1, PROT_READ, MAP_PRIVATE, fd, (off_t)candidate);
 		if ( p != MAP_FAILED ) {
