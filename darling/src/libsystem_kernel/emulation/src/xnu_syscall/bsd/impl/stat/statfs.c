@@ -46,7 +46,7 @@ long sys_statfs64(const char* path, struct bsd_statfs64* buf)
 	// statfs(NULL) is EFAULT on Darwin; strcpy from NULL would kill the caller
 	if (!path)
 		return -EFAULT;
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 	ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

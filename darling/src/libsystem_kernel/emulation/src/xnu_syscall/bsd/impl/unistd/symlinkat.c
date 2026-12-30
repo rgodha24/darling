@@ -18,7 +18,7 @@ long sys_symlinkat(const char* path, int fd, const char* link)
 	vc.flags = 0;
 	vc.dfd = atfd(fd);
 	
-	strcpy(vc.path, link);
+	vchroot_copy_path(&vc.path, link);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

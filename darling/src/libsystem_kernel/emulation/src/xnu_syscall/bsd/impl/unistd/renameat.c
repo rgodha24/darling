@@ -23,12 +23,12 @@ long sys_renameat(int oldfd, const char* oldpath, int newfd, const char* newpath
 	vc.flags = 0;
 	vc.dfd = atfd(oldfd);
 	
-	strcpy(vc.path, oldpath);
+	vchroot_copy_path(&vc.path, oldpath);
 
 	vc2.flags = 0;
 	vc2.dfd = atfd(newfd);
 
-	strcpy(vc2.path, newpath);
+	vchroot_copy_path(&vc2.path, newpath);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

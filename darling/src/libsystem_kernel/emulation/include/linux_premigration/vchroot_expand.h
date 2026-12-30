@@ -49,4 +49,14 @@ static inline void vchroot_rebase_beneath(struct vchroot_expand_args* args)
 int vchroot_unexpand(struct vchroot_unexpand_args* args);
 int vchroot_fdpath(struct vchroot_fdpath_args* args);
 
+// Copies the path a program passed to a system call into `path`. One that does not fit is cut, which leaves it longer
+// than macOS's PATH_MAX, so that vchroot_expand() fails with ENAMETOOLONG.
+static inline void vchroot_copy_path(char (*path)[4096], const char* guest)
+{
+	unsigned int i;
+	for (i = 0; i < sizeof(*path) - 1 && guest[i] != '\0'; i++)
+		(*path)[i] = guest[i];
+	(*path)[i] = '\0';
+}
+
 #endif // _VCHROOT_EXPAND_H

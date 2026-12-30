@@ -23,7 +23,7 @@ long sys_mknodat(int fd, const char* path, int mode, int dev)
 	vc.flags = 0;
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

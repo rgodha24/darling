@@ -22,7 +22,7 @@ int inotify_add_watch (int __fd, const char *__name, uint32_t __mask)
 	vc.flags = 0;
 	vc.dfd = get_perthread_wd();
 
-	strcpy(vc.path, __name);
+	vchroot_copy_path(&vc.path, __name);
 	rv = vchroot_expand(&vc);
 
 	if (rv < 0)

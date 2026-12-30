@@ -25,7 +25,7 @@ long sys_rmdir(const char* path)
 	vc.flags = 0;
 	vc.dfd = get_perthread_wd();
 	
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

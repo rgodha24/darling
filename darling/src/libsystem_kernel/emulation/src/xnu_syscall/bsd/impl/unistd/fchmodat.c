@@ -69,7 +69,7 @@ long sys_fchmodat(int fd, const char* path, int mode, int flag)
 	vc.flags |= atflags_bsd_to_vchroot(flag);
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

@@ -39,7 +39,7 @@ long sys_fchownat(int fd, const char* path, int uid, int gid, int flag)
 	vc.flags = (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) ? 0 : VCHROOT_FOLLOW;
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

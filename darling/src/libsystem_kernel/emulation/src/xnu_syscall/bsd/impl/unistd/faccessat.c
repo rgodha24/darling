@@ -30,7 +30,7 @@ long sys_faccessat(int fd, const char* filename, int amode, int flag)
 	vc.flags |= atflags_bsd_to_vchroot(flag);
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, filename);
+	vchroot_copy_path(&vc.path, filename);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

@@ -317,7 +317,7 @@ long sys_openat_filesec(int fd, const char* filename, int flags, unsigned int mo
 	// a strict open that meets a link the lookup did not see is looked up once more
 	bool retried = false;
 lookup:
-	strcpy(vc.path, filename);
+	vchroot_copy_path(&vc.path, filename);
 	ret = vchroot_expand(&vc);
 	if (ret < 0) {
 		return errno_vchroot_to_bsd(ret);

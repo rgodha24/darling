@@ -25,7 +25,7 @@ long sys_mkfifoat(int fd, const char* path, unsigned int mode)
 	vc.flags = 0;
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

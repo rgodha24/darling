@@ -38,7 +38,7 @@ static long unmount_host_path(const char* path, struct vchroot_expand_args* vc)
 
 	vc->flags = VCHROOT_FOLLOW;
 	vc->dfd = LINUX_AT_FDCWD;
-	strcpy(vc->path, path);
+	vchroot_copy_path(&vc->path, path);
 	ret = vchroot_expand(vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

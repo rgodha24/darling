@@ -19,7 +19,7 @@ long sys_readlinkat(int fd, const char* path, char* buf, size_t count)
 	vc.flags = 0;
 	vc.dfd = atfd(fd);
 	
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

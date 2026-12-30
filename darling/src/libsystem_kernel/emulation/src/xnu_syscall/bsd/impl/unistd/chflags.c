@@ -16,7 +16,7 @@ long sys_chflags(const char* file, int flags)
 	struct vchroot_expand_args vc;
 	vc.flags = VCHROOT_FOLLOW;
 	vc.dfd = get_perthread_wd();
-	strcpy(vc.path, file);
+	vchroot_copy_path(&vc.path, file);
 	long r = vchroot_expand(&vc);
 	if (r < 0)
 		return errno_linux_to_bsd(r);

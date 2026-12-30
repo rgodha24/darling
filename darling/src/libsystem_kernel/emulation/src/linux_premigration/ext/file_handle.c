@@ -59,7 +59,7 @@ int sys_name_to_handle(const char* name, RefData* ref, int follow)
 	if (strlen(name) >= sizeof(vc.path))
 		return -ENAMETOOLONG;
 
-	strcpy(vc.path, name);
+	vchroot_copy_path(&vc.path, name);
 	ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

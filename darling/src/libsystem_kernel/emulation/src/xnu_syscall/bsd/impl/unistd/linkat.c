@@ -62,12 +62,12 @@ long sys_linkat(int fd, const char* path, int fdlink, const char* link, int flag
 	vc.flags |= atflags_bsd_to_vchroot(flag); // as XNU, for the source path only
 	vc.dfd = atfd(fd);
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 
 	vc2.flags = 0;
 	vc2.dfd = atfd(fdlink);
 
-	strcpy(vc2.path, link);
+	vchroot_copy_path(&vc2.path, link);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

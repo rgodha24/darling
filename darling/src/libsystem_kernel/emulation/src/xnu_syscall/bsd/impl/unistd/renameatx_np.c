@@ -146,10 +146,10 @@ long sys_renameatx_np(int fromfd, const char* from, int tofd, const char* to, un
 
 	vc.flags = 0;
 	vc.dfd = atfd(fromfd);
-	strcpy(vc.path, from);
+	vchroot_copy_path(&vc.path, from);
 	vc2.flags = 0;
 	vc2.dfd = atfd(tofd);
-	strcpy(vc2.path, to);
+	vchroot_copy_path(&vc2.path, to);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

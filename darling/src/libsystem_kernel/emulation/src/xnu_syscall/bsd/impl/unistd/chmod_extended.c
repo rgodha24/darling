@@ -19,7 +19,7 @@ long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec
 	vc.flags = VCHROOT_FOLLOW;
 	vc.dfd = get_perthread_wd();
 
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 	ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

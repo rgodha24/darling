@@ -30,7 +30,7 @@ int fanotify_mark(int fanotify_fd, unsigned flags, unsigned long long mask, int 
 	vc.flags = 0;
 	vc.dfd = dfd;
 
-	strcpy(vc.path, pathname);
+	vchroot_copy_path(&vc.path, pathname);
 	int rv = vchroot_expand(&vc);
 
 	if (rv < 0)

@@ -254,7 +254,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	vc.flags = VCHROOT_FOLLOW;
 	vc.dfd = get_perthread_wd();
 
-	strcpy(vc.path, fname);
+	vchroot_copy_path(&vc.path, fname);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)

@@ -241,7 +241,7 @@ long sys_fsctl(const char* path, unsigned long cmd, void* data, unsigned int opt
 	struct vchroot_expand_args vc;
 	vc.flags = (options & FSOPT_NOFOLLOW) ? 0 : VCHROOT_FOLLOW;
 	vc.dfd = get_perthread_wd();
-	strcpy(vc.path, path);
+	vchroot_copy_path(&vc.path, path);
 	long rv = vchroot_expand(&vc);
 	if (rv < 0)
 		return errno_linux_to_bsd(rv);
