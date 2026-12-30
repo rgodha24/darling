@@ -311,10 +311,16 @@ static int read_hwcaps(uint64_t caps[2])
  * arch/arm64/include/uapi/asm/hwcap.h). compiler-rt's outline atomics read
  * hw.optional.armv8_1_atomics to decide whether to use LSE instructions.
  * Absent features read as 0, as on macOS.
+ *
+ * The names under hw.optional.arm are those of XNU's osfmk/arm/arm_features.inc
+ * and the older ones under hw.optional those of its bsd/kern/kern_mib.c.
+ * HWCAP_NONE marks a feature that Linux has no hwcap for: whether the
+ * processor has it is not known, so it reads as absent.
  */
 #define HWCAP1(bit) (bit)
 #define HWCAP2(bit) (64 + (bit))
 #define HWCAP_ALWAYS (-1)
+#define HWCAP_NONE (-2)
 
 static int hwcap_feature(int bit)
 {
@@ -322,6 +328,8 @@ static int hwcap_feature(int bit)
 
 	if (bit == HWCAP_ALWAYS)
 		return 1;
+	if (bit == HWCAP_NONE)
+		return 0;
 	if (!read_hwcaps(caps))
 		return 0;
 	return (caps[bit / 64] >> (bit % 64)) & 1;
@@ -338,7 +346,8 @@ static int hwcap_feature(int bit)
 optional_handler(floatingpoint, HWCAP1(0))
 optional_handler(neon, HWCAP1(1))
 optional_handler(neon_hpfp, HWCAP1(10))
-optional_handler(neon_fp16, HWCAP1(10))
+optional_handler(neon_fp16, HWCAP1(9))
+optional_handler(armv8_gpi, HWCAP_NONE)
 optional_handler(armv8_1_atomics, HWCAP1(8))
 optional_handler(armv8_crc32, HWCAP1(7))
 optional_handler(armv8_2_fhm, HWCAP1(23))
@@ -363,68 +372,104 @@ static sysctl_handler(handle_optional_breakpoint)
 	return 0;
 }
 
-optional_handler(FEAT_LSE, HWCAP1(8))
-optional_handler(FEAT_LSE2, HWCAP1(25))
-optional_handler(FEAT_CRC32, HWCAP1(7))
-optional_handler(FEAT_AES, HWCAP1(3))
-optional_handler(FEAT_PMULL, HWCAP1(4))
-optional_handler(FEAT_SHA1, HWCAP1(5))
-optional_handler(FEAT_SHA256, HWCAP1(6))
-optional_handler(FEAT_SHA512, HWCAP1(21))
-optional_handler(FEAT_SHA3, HWCAP1(17))
-optional_handler(FEAT_FP16, HWCAP1(9))
-optional_handler(FEAT_RDM, HWCAP1(12))
-optional_handler(FEAT_JSCVT, HWCAP1(13))
-optional_handler(FEAT_FCMA, HWCAP1(14))
-optional_handler(FEAT_LRCPC, HWCAP1(15))
-optional_handler(FEAT_LRCPC2, HWCAP1(26))
-optional_handler(FEAT_DPB, HWCAP1(16))
-optional_handler(FEAT_DotProd, HWCAP1(20))
-optional_handler(FEAT_FHM, HWCAP1(23))
-optional_handler(FEAT_DIT, HWCAP1(24))
-optional_handler(FEAT_FlagM, HWCAP1(27))
-optional_handler(FEAT_SSBS, HWCAP1(28))
-optional_handler(FEAT_SB, HWCAP1(29))
-optional_handler(FEAT_DPB2, HWCAP2(0))
-optional_handler(FEAT_FlagM2, HWCAP2(7))
-optional_handler(FEAT_FRINTTS, HWCAP2(8))
-optional_handler(FEAT_I8MM, HWCAP2(13))
-optional_handler(FEAT_BF16, HWCAP2(14))
-optional_handler(FEAT_BTI, HWCAP2(17))
+// The features under hw.optional.arm: the name, the hwcap, and the bit in hw.optional.arm.caps (the CAP_BIT_ constants of
+// XNU's osfmk/arm/cpu_capabilities_public.h).
+#define ARM_FEATURES(X) \
+	X(FEAT_FlagM, HWCAP1(27), 0) \
+	X(FEAT_FlagM2, HWCAP2(7), 1) \
+	X(FEAT_FHM, HWCAP1(23), 2) \
+	X(FEAT_DotProd, HWCAP1(20), 3) \
+	X(FEAT_SHA3, HWCAP1(17), 4) \
+	X(FEAT_RDM, HWCAP1(12), 5) \
+	X(FEAT_LSE, HWCAP1(8), 6) \
+	X(FEAT_SHA256, HWCAP1(6), 7) \
+	X(FEAT_SHA512, HWCAP1(21), 8) \
+	X(FEAT_SHA1, HWCAP1(5), 9) \
+	X(FEAT_AES, HWCAP1(3), 10) \
+	X(FEAT_PMULL, HWCAP1(4), 11) \
+	X(FEAT_SPECRES, HWCAP_NONE, 12) \
+	X(FEAT_SB, HWCAP1(29), 13) \
+	X(FEAT_FRINTTS, HWCAP2(8), 14) \
+	X(FEAT_LRCPC, HWCAP1(15), 15) \
+	X(FEAT_LRCPC2, HWCAP1(26), 16) \
+	X(FEAT_FCMA, HWCAP1(14), 17) \
+	X(FEAT_JSCVT, HWCAP1(13), 18) \
+	X(FEAT_PAuth, HWCAP1(30), 19) \
+	X(FEAT_PAuth2, HWCAP_NONE, 20) \
+	X(FEAT_FPAC, HWCAP_NONE, 21) \
+	X(FEAT_DPB, HWCAP1(16), 22) \
+	X(FEAT_DPB2, HWCAP2(0), 23) \
+	X(FEAT_BF16, HWCAP2(14), 24) \
+	X(FEAT_I8MM, HWCAP2(13), 25) \
+	X(FEAT_WFxT, HWCAP2(31), 26) \
+	X(FEAT_RPRES, HWCAP2(21), 27) \
+	X(FEAT_ECV, HWCAP2(19), 28) \
+	X(FEAT_AFP, HWCAP2(20), 29) \
+	X(FEAT_LSE2, HWCAP1(25), 30) \
+	X(FEAT_CSV2, HWCAP_NONE, 31) \
+	X(FEAT_CSV3, HWCAP_NONE, 32) \
+	X(FEAT_DIT, HWCAP1(24), 33) \
+	X(FEAT_FP16, HWCAP1(9), 34) \
+	X(FEAT_SSBS, HWCAP1(28), 35) \
+	X(FEAT_BTI, HWCAP2(17), 36) \
+	X(FEAT_SME, HWCAP2(23), 40) \
+	X(FEAT_SME2, HWCAP2(37), 41) \
+	X(FEAT_SME_F64F64, HWCAP2(25), 42) \
+	X(FEAT_SME_I16I64, HWCAP2(24), 43) \
+	X(AdvSIMD, HWCAP1(1), 49) \
+	X(AdvSIMD_HPFPCvt, HWCAP1(10), 50) \
+	X(FEAT_CRC32, HWCAP1(7), 51) \
+	X(SME_F32F32, HWCAP2(29), 52) \
+	X(SME_BI32I32, HWCAP2(40), 53) \
+	X(SME_B16F32, HWCAP2(28), 54) \
+	X(SME_F16F32, HWCAP2(27), 55) \
+	X(SME_I8I32, HWCAP2(26), 56) \
+	X(SME_I16I32, HWCAP2(39), 57) \
+	X(FEAT_PACIMP, HWCAP_NONE, 58) \
+	X(FEAT_HBC, HWCAP2(44), 64) \
+	X(FEAT_EBF16, HWCAP2(32), 65) \
+	X(FEAT_SPECRES2, HWCAP_NONE, 66) \
+	X(FEAT_CSSC, HWCAP2(34), 67) \
+	X(FEAT_FPACCOMBINE, HWCAP_NONE, 68) \
+	X(FP_SyncExceptions, HWCAP_NONE, 73)
+#define ARM_CAPS_SIZE 10 // CAP_BIT_NB, 80 bits
+
+#define arm_feature_handler(_name, _hwcap, _cap) optional_handler(_name, _hwcap)
+ARM_FEATURES(arm_feature_handler)
+
+static sysctl_handler(handle_optional_arm_caps)
+{
+	uint8_t caps[ARM_CAPS_SIZE] = { 0 };
+
+	sysctl_handle_size(sizeof(caps));
+#define arm_feature_cap(_name, _hwcap, _cap) caps[(_cap) / 8] |= hwcap_feature(_hwcap) << ((_cap) % 8);
+	ARM_FEATURES(arm_feature_cap)
+	for (unsigned int i = 0; i < sizeof(caps); i++)
+		((uint8_t*) old)[i] = caps[i];
+	return 0;
+}
+
+// The streaming vector length in bytes, 0 without SME. RDSVL needs no streaming mode.
+static sysctl_handler(handle_optional_arm_sme_max_svl_b)
+{
+	long length = 0;
+
+	sysctl_handle_size(sizeof(int));
+	if (hwcap_feature(HWCAP2(23)))
+		__asm__(".arch_extension sme\n\trdsvl %0, #1" : "=r"(length));
+	*((int*) old) = length;
+	return 0;
+}
 
 #define optional_entry(_oid, _name) \
 	{ .oid = _oid, .type = CTLTYPE_INT, .exttype = "I", .name = #_name, .handler = handle_optional_##_name }
 
 // XNU registers these with OID_AUTO, so the numbers here are arbitrary.
+#define arm_feature_entry(_name, _hwcap, _cap) optional_entry((_cap) + 1, _name),
 static const struct known_sysctl sysctls_hw_optional_arm[] = {
-	optional_entry(1, FEAT_LSE),
-	optional_entry(2, FEAT_LSE2),
-	optional_entry(3, FEAT_CRC32),
-	optional_entry(4, FEAT_AES),
-	optional_entry(5, FEAT_PMULL),
-	optional_entry(6, FEAT_SHA1),
-	optional_entry(7, FEAT_SHA256),
-	optional_entry(8, FEAT_SHA512),
-	optional_entry(9, FEAT_SHA3),
-	optional_entry(10, FEAT_FP16),
-	optional_entry(11, FEAT_RDM),
-	optional_entry(12, FEAT_JSCVT),
-	optional_entry(13, FEAT_FCMA),
-	optional_entry(14, FEAT_LRCPC),
-	optional_entry(15, FEAT_LRCPC2),
-	optional_entry(16, FEAT_DPB),
-	optional_entry(17, FEAT_DotProd),
-	optional_entry(18, FEAT_FHM),
-	optional_entry(19, FEAT_DIT),
-	optional_entry(20, FEAT_FlagM),
-	optional_entry(21, FEAT_SSBS),
-	optional_entry(22, FEAT_SB),
-	optional_entry(23, FEAT_DPB2),
-	optional_entry(24, FEAT_FlagM2),
-	optional_entry(25, FEAT_FRINTTS),
-	optional_entry(26, FEAT_I8MM),
-	optional_entry(27, FEAT_BF16),
-	optional_entry(28, FEAT_BTI),
+	ARM_FEATURES(arm_feature_entry)
+	{ .oid = 100, .type = CTLTYPE_QUAD, .exttype = "Q", .name = "caps", .handler = handle_optional_arm_caps },
+	{ .oid = 101, .type = CTLTYPE_INT, .exttype = "I", .name = "sme_max_svl_b", .handler = handle_optional_arm_sme_max_svl_b },
 	{ .oid = -1 }
 };
 
@@ -443,6 +488,7 @@ static const struct known_sysctl sysctls_hw_optional[] = {
 	{ .oid = 12, .type = CTLTYPE_NODE, .exttype = "", .name = "arm", .subctls = sysctls_hw_optional_arm },
 	optional_entry(13, watchpoint),
 	optional_entry(14, breakpoint),
+	optional_entry(15, armv8_gpi),
 	{ .oid = -1 }
 };
 #endif
