@@ -220,6 +220,8 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	char android_ld_env[3 * 4096] = { '\0' };
 	char mldr_bprefs_env[64] = { '\0' };
 	char classic_process_path_env[4096 + 16] = { '\0' };
+	char mldr_exec_name_env[4096 + 32] = { '\0' };
+	const char* exec_name = fname;
 
 	ret = dserver_rpc_mldr_path(mldr_path, sizeof(mldr_path), &mldr_path_length);
 	if (ret < 0) {
@@ -302,6 +304,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 
 		// from here on it is a Mach-O program, the launcher
 		strcpy(vc.path, launcher.path);
+		exec_name = EXECVE_CLASSIC_LAUNCHER;
 		is_macho = true;
 	}
 
@@ -362,14 +365,14 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		while (argvp[orig_argc])
 			orig_argc++;
 
-		// Allocate a new argvp: mldr_path, interp (vc.path), the interpreter's
+		// Allocate a new argvp: mldr_path!interp, interp, the interpreter's
 		// arguments, fname, argvp[1..orig_argc-1], NULL. That is at most
 		// orig_argc + interp_argc + 3 entries, or 4 when the caller passed an empty argv.
 		modargvp = (const char**) __builtin_alloca(sizeof(void*) * (orig_argc + interp_argc + 4));
 
 		i = 0;
-		modargvp[i++] = mldr_path;
-		modargvp[i++] = vc.path; // expanded later
+		modargvp[i++] = mldr_path; // replaced below
+		modargvp[i++] = interp; // the name in the script, as XNU does
 		for (j = 0; j < interp_argc; j++)
 			modargvp[i++] = interp_args[j];
 		modargvp[i++] = fname;
@@ -383,6 +386,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 
 		// mldr finds out only after our image is gone, so look at the file here: the lookup, and the type, mode and size
 		// tests of XNU's exec_check_permissions()
+		exec_name = interp;
 		vc.flags = VCHROOT_FOLLOW;
 		strcpy(vc.path, interp);
 		ret = vchroot_expand(&vc);
@@ -409,22 +413,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		strcat(followed, "!");
 		strcat(followed, vc.path);
 
-		vc.flags = 0;
-		strcpy(vc.path, interp);
-
-		ret = vchroot_expand(&vc);
-		if (ret < 0)
-			return errno_linux_to_bsd(ret);
-
-		// mldr's plain open() takes the target of an absolute symlink from the host's root. If that does not reach the
-		// file checked above, give mldr the followed path, and the program the name in the script, as XNU does.
-		struct linux_stat opened;
-		if (LINUX_SYSCALL(fstatat_nr, LINUX_AT_FDCWD, vc.path, &opened, 0) < 0 ||
-				opened.st_dev != st.st_dev || opened.st_ino != st.st_ino)
-		{
-			modargvp[0] = followed;
-			modargvp[1] = interp;
-		}
+		modargvp[0] = followed;
 
 		path_to_exec = mldr_path;
 	} else if (is_macho) {
@@ -476,13 +465,17 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 			__simple_snprintf(mldr_bprefs_env, sizeof(mldr_bprefs_env) - 1, "__mldr_bprefs=%x,%x,%x,%x",
 				affinity_prefs[0], affinity_prefs[1], affinity_prefs[2], affinity_prefs[3]);
 
+		// The path as it was given, for the executable_path= string of the new image. The one in argv[0] has its symlinks
+		// resolved, while XNU's exec_save_path() keeps the caller's (and the interpreter's as the script spells it).
+		__simple_snprintf(mldr_exec_name_env, sizeof(mldr_exec_name_env) - 1, "__mldr_exec_name=%s", exec_name);
+
 		// count original env vars (handling NULL envp safely)
 		if (envp) {
 			while (envp[len]) len++;
 		}
 
 		const int add_process_path = classic_process_path_env[0] != '\0';
-		const int new_env_count = (have_nofile_env ? 3 : 2) + add_android_ld + add_bprefs + add_process_path;
+		const int new_env_count = (have_nofile_env ? 4 : 3) + add_android_ld + add_bprefs + add_process_path;
 
 		// allocate a new envp and env0, env1 (+1 for trailing NULL)
 		modenvp = (const char**)__builtin_alloca(sizeof(void*) * (len + new_env_count + 1));
@@ -494,6 +487,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		int env_idx = 0;
 		modenvp[env_idx++] = buf;
 		modenvp[env_idx++] = mldr_lifetime_pipe_env;
+		modenvp[env_idx++] = mldr_exec_name_env;
 		if (add_android_ld)
 			modenvp[env_idx++] = android_ld_env;
 		if (have_nofile_env)
