@@ -1000,7 +1000,12 @@ void DarlingServer::Call::Kprintf::processCall() {
 					}
 					tmp[len] = '\0';
 
-					kprintfLog.info() << tmp << kprintfLog.endLog;
+					// "<3>" in front is KERN_ERR, as Linux's printk has it: for the user, not just for a developer
+					if (strncmp(tmp, "<3>", 3) == 0) {
+						kprintfLog.error() << (tmp + 3) << kprintfLog.endLog;
+					} else {
+						kprintfLog.info() << tmp << kprintfLog.endLog;
+					}
 				} else {
 					// readMemory returns a positive error code, but we want a negative one
 					code = -code;
