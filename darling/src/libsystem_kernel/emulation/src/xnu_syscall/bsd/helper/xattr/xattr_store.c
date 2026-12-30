@@ -76,9 +76,24 @@ static long xs_native_error(long linux_ret)
 	return errno_linux_xattr_to_bsd((int) linux_ret);
 }
 
-// The errors with which the host says it cannot keep this attribute, so that the sidecar does
-static int xs_is_overflow(long linux_ret)
+static int xs_is_type(const struct xattr_target* t, unsigned int type)
 {
+	struct linux_stat st;
+	long r;
+
+	if (t->fd >= 0)
+		r = LINUX_SYSCALL(XS_FSTAT, t->fd, &st);
+	else
+		r = LINUX_SYSCALL(XS_STATAT, t->dfd, t->path, &st, t->nofollow ? LINUX_AT_SYMLINK_NOFOLLOW : 0);
+	return r >= 0 && (st.st_mode & S_IFMT) == type;
+}
+
+// The errors with which the host says it cannot keep this attribute, so that the sidecar does. It has no user
+// attributes for a symbolic link and says EPERM.
+static int xs_is_overflow(const struct xattr_target* t, long linux_ret)
+{
+	if (linux_ret == -LINUX_EPERM)
+		return xs_is_type(t, S_IFLNK);
 	return linux_ret == -LINUX_E2BIG || linux_ret == -LINUX_ENOSPC || linux_ret == -LINUX_EOPNOTSUPP;
 }
 
@@ -122,10 +137,24 @@ static int xs_location(const struct xattr_target* t, int* dfd, const char** path
 /*
  * The native store. These return what the host returned, a negative Linux errno.
  */
+// The descriptor of a symbolic link is an O_PATH one, which the f*xattr calls refuse with EBADF: they go through the
+// name of the descriptor. 0 if `r` is not that case.
+static int xs_link_path(const struct xattr_target* t, long r, char* link)
+{
+	if (r != -LINUX_EBADF || LINUX_SYSCALL(__NR_fcntl, t->fd, 1 /* F_GETFD */) < 0)
+		return 0;
+	__simple_sprintf(link, "/proc/self/fd/%d", t->fd);
+	return 1;
+}
+
 static long xs_nat_get(const struct xattr_target* t, const char* lname, void* value, unsigned long size)
 {
 	if (t->fd >= 0)
-		return LINUX_SYSCALL(__NR_fgetxattr, t->fd, lname, value, size);
+	{
+		char link[48];
+		long r = LINUX_SYSCALL(__NR_fgetxattr, t->fd, lname, value, size);
+		return xs_link_path(t, r, link) ? LINUX_SYSCALL(__NR_getxattr, link, lname, value, size) : r;
+	}
 	return LINUX_SYSCALL(t->nofollow ? __NR_lgetxattr : __NR_getxattr, t->path, lname, value, size);
 }
 
@@ -133,14 +162,22 @@ static long xs_nat_set(const struct xattr_target* t, const char* lname, const vo
 		int flags)
 {
 	if (t->fd >= 0)
-		return LINUX_SYSCALL(__NR_fsetxattr, t->fd, lname, value, size, flags);
+	{
+		char link[48];
+		long r = LINUX_SYSCALL(__NR_fsetxattr, t->fd, lname, value, size, flags);
+		return xs_link_path(t, r, link) ? LINUX_SYSCALL(__NR_setxattr, link, lname, value, size, flags) : r;
+	}
 	return LINUX_SYSCALL(t->nofollow ? __NR_lsetxattr : __NR_setxattr, t->path, lname, value, size, flags);
 }
 
 static long xs_nat_remove(const struct xattr_target* t, const char* lname)
 {
 	if (t->fd >= 0)
-		return LINUX_SYSCALL(__NR_fremovexattr, t->fd, lname);
+	{
+		char link[48];
+		long r = LINUX_SYSCALL(__NR_fremovexattr, t->fd, lname);
+		return xs_link_path(t, r, link) ? LINUX_SYSCALL(__NR_removexattr, link, lname) : r;
+	}
 	return LINUX_SYSCALL(t->nofollow ? __NR_lremovexattr : __NR_removexattr, t->path, lname);
 }
 
@@ -271,7 +308,7 @@ static long xs_set_plain(const struct xattr_target* t, const char* name, const v
 			appledouble_remove(dfd, path, name);
 		return 0;
 	}
-	if (!xs_is_overflow(r) || !have_loc)
+	if (!xs_is_overflow(t, r) || !have_loc)
 		return xs_native_error(r);
 
 	// the host cannot keep it
@@ -297,18 +334,6 @@ static long xs_set_plain(const struct xattr_target* t, const char* name, const v
 	return 0;
 }
 
-static int xs_is_directory(const struct xattr_target* t)
-{
-	struct linux_stat st;
-	long r;
-
-	if (t->fd >= 0)
-		r = LINUX_SYSCALL(XS_FSTAT, t->fd, &st);
-	else
-		r = LINUX_SYSCALL(XS_STATAT, t->dfd, t->path, &st, t->nofollow ? LINUX_AT_SYMLINK_NOFOLLOW : 0);
-	return r >= 0 && S_ISDIR(st.st_mode);
-}
-
 static long xs_set_rsrc(const struct xattr_target* t, const char* name, const void* value, unsigned long size,
 		unsigned int pos, int options)
 {
@@ -321,7 +346,7 @@ static long xs_set_rsrc(const struct xattr_target* t, const char* name, const vo
 	// observation on macOS 10.14.4, a FAT volume (tier 2); macOS 26.7.3 reports EINVAL there, the older
 	// result is followed.
 	// Test: tests/src/xattr_appledouble.c (the resource fork of a directory)
-	if (xs_is_directory(t))
+	if (xs_is_type(t, S_IFDIR))
 		return -EPERM;
 	if (end > 0xffffffffull)
 		return -EINVAL;
@@ -424,7 +449,7 @@ long xattr_store_remove(const struct xattr_target* t, const char* name, int opti
 		return 0;
 	if (sr != -ENOATTR && sr != APPLEDOUBLE_UNUSABLE)
 		return sr;
-	if (xs_is_missing(nr))
+	if (xs_is_missing(nr) || xs_is_overflow(t, nr))
 		return -ENOATTR;
 	return xs_native_error(nr);
 }
