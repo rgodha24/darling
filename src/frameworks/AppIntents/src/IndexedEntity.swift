@@ -37,7 +37,7 @@ extension IndexedEntity {
     // GUESS: the content type, and that an image named by a file or symbol name is left out.
     public var attributeSet: CSSearchableItemAttributeSet {
         let display = displayRepresentation
-        let attributes = CSSearchableItemAttributeSet(contentType: UTTypeReference(UTType.item.identifier)!)
+        let attributes = CSSearchableItemAttributeSet(contentType: UTType.item)
         attributes.title = String(localized: display.title)
         attributes.contentDescription = display.subtitle.map { String(localized: $0) }
         switch display.image?.source {
