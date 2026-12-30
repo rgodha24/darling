@@ -1243,10 +1243,14 @@ static void configureLayerMask(NSView *self) {
 
 // Gives the layer the shadow of the view, or none. The offset is used as it is in a flipped view too.
 // Observed on macOS 26.7.3, like when this is done (tier 2). Test: tests/appkit-view-shadow.m
+// Layer changes belong to the implicit transaction, which keeps the disable
+// actions only for them and commits when the run loop turns. An explicit
+// transaction here would commit pending CATransaction handlers inside every
+// view geometry update.
 static void configureLayerShadow(NSView *self) {
     NSShadow *shadow = NS_EXTRA(NSView, self)->_shadow;
 
-    [CATransaction begin];
+    BOOL wasDisable = [CATransaction disableActions];
     [CATransaction setDisableActions: YES];
     [self->_layer setShadowOpacity: shadow != nil ? 1 : 0];
     if (shadow != nil) {
@@ -1254,7 +1258,7 @@ static void configureLayerShadow(NSView *self) {
         [self->_layer setShadowOffset: [shadow shadowOffset]];
         [self->_layer setShadowColor: [[shadow shadowColor] CGColor]];
     }
-    [CATransaction commit];
+    [CATransaction setDisableActions: wasDisable];
 }
 
 static inline void configureLayerGeometry(NSView *self) {
@@ -1263,7 +1267,7 @@ static inline void configureLayerGeometry(NSView *self) {
     if (layer == nil)
         return;
 
-    [CATransaction begin];
+    BOOL wasDisable = [CATransaction disableActions];
     [CATransaction setDisableActions: YES];
 
     configureLayerPosition(self);
@@ -1276,7 +1280,7 @@ static inline void configureLayerGeometry(NSView *self) {
         for (NSView *child in self->_subviews)
             configureLayerPosition(child);
 
-    [CATransaction commit];
+    [CATransaction setDisableActions: wasDisable];
 }
 
 static inline void buildTransformsIfNeeded(NSView *self) {
