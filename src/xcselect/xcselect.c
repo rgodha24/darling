@@ -26,7 +26,10 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <limits.h>
+#include <sys/sysctl.h>
 #include "xcselect.h"
+#include "host_sdk.h"
 
 static char path_buffer[1024];
 
@@ -405,3 +408,31 @@ void xcselect_manpaths_free(xcselect_manpaths* p)
 	free(p);
 }
 
+errno_t xcselect_host_sdk_path(xcselect_host_sdk_policy_t policy, char** path)
+{
+	char found[PATH_MAX];
+	int major = 0;
+
+	if (path == NULL)
+		return EINVAL;
+
+	if (policy != XCSELECT_HOST_SDK_POLICY_LATEST)
+	{
+		char host[64] = "";
+		size_t length = sizeof(host) - 1;
+
+		// Both other policies want the SDK of the host's major version. They differ when there is none: one takes the
+		// latest instead, the other fails. Without knowing which was asked for, fail.
+		if (sysctlbyname("kern.osproductversion", host, &length, NULL, 0) != 0 || (major = atoi(host)) == 0)
+			return ENOENT;
+	}
+
+	if (!host_sdk_find(major, NULL, found, sizeof(found)))
+		return ENOENT;
+
+	char* copy = strdup(found);
+	if (copy == NULL)
+		return ENOMEM;
+	*path = copy;
+	return 0;
+}

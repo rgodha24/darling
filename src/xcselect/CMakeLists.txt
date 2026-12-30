@@ -9,7 +9,7 @@ set(DYLIB_INSTALL_NAME "/usr/lib/libxcselect.dylib")
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
 
-add_darling_library(xcselect xcselect.c)
+add_darling_library(xcselect xcselect.c host_sdk.c)
 target_link_libraries(xcselect system CoreFoundation)
 
 add_darling_executable(xcrun xcrun.c)

@@ -20,6 +20,9 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #define _LIBXCSELECT_H_
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <sys/types.h>
+#include <sys/_types/_errno_t.h>
 
 #define XCSELECT_FLAG_REQUIRE_XCODE	1
 
@@ -33,6 +36,14 @@ xcselect_manpaths* xcselect_get_manpaths(const char* sdkname);
 unsigned int xcselect_manpaths_get_num_paths(xcselect_manpaths* p);
 const char* xcselect_manpaths_get_path(xcselect_manpaths* p, unsigned int idx);
 void xcselect_manpaths_free(xcselect_manpaths* p);
+
+// https://developer.apple.com/documentation/xcselect names two more policies, XCSELECT_HOST_SDK_POLICY_MATCHING_PREFERRED
+// and XCSELECT_HOST_SDK_POLICY_MATCHING_ONLY, but not their values. This value is the one that a clang built with
+// CLANG_USE_XCSELECT and the default policy, LATEST, passes.
+typedef uint32_t xcselect_host_sdk_policy_t;
+#define XCSELECT_HOST_SDK_POLICY_LATEST	3
+
+errno_t xcselect_host_sdk_path(xcselect_host_sdk_policy_t policy, char** path);
 
 #endif
 

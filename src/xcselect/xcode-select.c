@@ -55,6 +55,11 @@ int main(int argc, const char** argv)
 
 			if (xcselect_get_developer_dir_path(path, sizeof(path), &is_cmd_line))
 			{
+				size_t length = strlen(path);
+
+				// libxcselect ends the path with a slash; the printed form has none.
+				while (length > 1 && path[length - 1] == '/')
+					path[--length] = 0;
 				printf("%s\n", path);
 			}
 			else
