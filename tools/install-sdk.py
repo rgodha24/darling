@@ -10,6 +10,7 @@ with a non-zero exit status on any real I/O or destination error.
 
 import argparse
 import os
+import re
 import shutil
 import stat
 import sys
@@ -246,6 +247,56 @@ def _module_maps(dst_root):
                 output.write(module(folder, name, "", submodules(folder)))
 
 
+# What matters in a header to find the instance variables of a class. Comments and strings may hold braces of their own.
+TOKEN = re.compile(r"/\*.*?\*/|//[^\n]*|\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|@interface\b|\b(?:typedef|enum|struct|static)\b|[-+@;{}]", re.S)
+CONDITION = re.compile(r"^[ \t]*#[ \t]*(if|endif)", re.M)
+
+
+def _hide_instance_variables(text):
+    """The header without the instance variables of its classes.
+
+    They are Darling's own, and with the non-fragile ABI no client needs them. In the header they get in the way: a
+    subclass may not have a variable of the same name, and cgo loads the types of all of them.
+    """
+    result, position = "", 0
+    depth, start = 0, None  # the open braces of the block, and where it starts (0: after @interface and its names)
+    for token in TOKEN.finditer(text):
+        kind = token[0]
+        if kind[0] in "/\"'":
+            continue
+        if not depth:
+            if kind == "@interface":
+                start = 0
+            elif kind == "{" and start is not None:
+                depth, start = 1, token.start()
+            else:
+                start = None
+            continue
+        depth += {"{": 1, "}": -1}.get(kind, 0)
+        if not depth:
+            block = text[start : token.end()]
+            conditions = [match[1] for match in CONDITION.finditer(block)]
+            if conditions.count("if") == conditions.count("endif"):
+                result += text[position:start] + "\n" * block.count("\n")
+                position = token.end()
+            start = None
+    return result + text[position:]
+
+
+def _hide_framework_internals(dst_root):
+    for folder, _, names in os.walk(os.path.join(dst_root, "System/Library/Frameworks")):
+        for name in names:
+            path = os.path.join(folder, name)
+            if not name.endswith(".h") or os.path.islink(path):
+                continue
+            with open(path, encoding="utf-8", errors="surrogateescape") as source:
+                text = source.read()
+            public = _hide_instance_variables(text)
+            if public != text:
+                with open(path, "w", encoding="utf-8", errors="surrogateescape") as output:
+                    output.write(public)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dst", help="Destination MacOSX.sdk directory")
@@ -281,6 +332,7 @@ def main(argv=None):
             _install_tree(overlay, args.dst, [], stats)
 
     _module_maps(args.dst)
+    _hide_framework_internals(args.dst)
 
     if args.runtime_root:
         _link_runtime(os.path.abspath(args.dst), os.path.abspath(args.runtime_root))

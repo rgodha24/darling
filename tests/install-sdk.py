@@ -190,6 +190,79 @@ InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX13.5.sdk")
             self.assertEqual((dst / 'System/Library/Frameworks/Foo.framework/Foo').read_text(), 'foo')
             self.assertTrue((dst / 'System/Library/Frameworks/Foo.framework/Headers/Foo.h').is_file())
 
+    def test_module_maps_for_frameworks_without_one(self):
+        frameworks = self.src / 'System/Library/Frameworks'
+        inner = frameworks / 'Foo.framework/Frameworks/Inner.framework/Headers'
+        inner.mkdir(parents=True)
+        (inner / 'Inner.h').write_text('')
+        own = frameworks / 'Own.framework'
+        (own / 'Headers').mkdir(parents=True)
+        (own / 'Headers/Own.h').write_text('')
+        (own / 'Modules').mkdir()
+        (own / 'Modules/module.modulemap').write_text('own')
+        (frameworks / 'NoMain.framework/Headers').mkdir(parents=True)
+        self.assertEqual(self.run_script(str(self.dst), str(self.src)).returncode, 0)
+        frameworks = self.dst / 'System/Library/Frameworks'
+        text = (frameworks / 'Foo.framework/Modules/module.modulemap').read_text()
+        self.assertIn('framework module Foo ', text)
+        self.assertIn('  framework module Inner ', text)
+        self.assertEqual((frameworks / 'Own.framework/Modules/module.modulemap').read_text(), 'own')
+        self.assertFalse((frameworks / 'NoMain.framework/Modules').exists())
+
+    def test_hides_instance_variables(self):
+        header = 'System/Library/Frameworks/Foo.framework/Headers/Foo.h'
+        (self.src / header).write_text('''@interface Foo<__covariant T> : NSObject <A, B> /* { */
+{
+    @public id _x; // }
+#if X
+    struct { int a; } _s;
+#endif
+}
+@property int x;
+- (void) run: (void (^)(void)) block;
+@end
+@interface Bar : Foo
+typedef enum { One } Two;
+- (int) one;
+@end
+static inline int two(void) { return 2; }
+@interface Bar () { int _y; }
+@end
+@interface Half {
+#if X
+}
+#else
+}
+#endif
+@end
+''')
+        self.assertEqual(self.run_script(str(self.dst), str(self.src)).returncode, 0)
+        self.assertEqual((self.dst / header).read_text(), '''@interface Foo<__covariant T> : NSObject <A, B> /* { */
+
+
+
+
+
+
+@property int x;
+- (void) run: (void (^)(void)) block;
+@end
+@interface Bar : Foo
+typedef enum { One } Two;
+- (int) one;
+@end
+static inline int two(void) { return 2; }
+@interface Bar () 
+@end
+@interface Half {
+#if X
+}
+#else
+}
+#endif
+@end
+''')
+
 
 if __name__ == '__main__':
     unittest.main()
