@@ -106,6 +106,9 @@ SET(CMAKE_SKIP_RPATH TRUE)
 # technically ignored by CMake when building on non-Apple platforms, but it's already a standard variable for the
 # SDK deployment target, so we'll just use it and then add it to the compiler flags manually
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The version of macOS we're simulating")
+# Apple's own main programs are built for the macOS release Darling reports; libraries and user programs
+# keep the older deployment target.
+set(DARLING_PROGRAM_OS_VERSION 26.4)
 
 project(darling)
 

@@ -57,6 +57,10 @@ FUNCTION(add_darling_executable exe)
 	endif ()
 
 	use_ld64(${exe})
+	# Stamp only the main program, not the libraries it loads: dyld_get_program_min_os_version() and
+	# dyld_get_program_sdk_version() read the main executable.
+	set_property(TARGET ${exe} APPEND_STRING PROPERTY
+		LINK_FLAGS " -mmacosx-version-min=${DARLING_PROGRAM_OS_VERSION} -Wl,-sdk_version,${DARLING_PROGRAM_OS_VERSION}")
 	target_link_libraries(${exe} system)
 	add_dependencies(${exe} crt1.10.6)
 
