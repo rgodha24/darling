@@ -57,6 +57,43 @@ static pthread_mutex_t g_typeLock = PTHREAD_MUTEX_INITIALIZER; // guards g_appli
 static LSServerConnectionAllowedBlock g_connectionAllowedBlock = NULL;
 #endif
 
+// A flag of Info.plist is a boolean, a number or a string ("1", "YES").
+static bool infoFlag(CFBundleRef bundle, CFStringRef key)
+{
+	CFTypeRef value = CFBundleGetValueForInfoDictionaryKey(bundle, key);
+	int number = 0;
+
+	if (!value)
+		return false;
+	if (CFGetTypeID(value) == CFBooleanGetTypeID())
+		return CFBooleanGetValue(value);
+	if (CFGetTypeID(value) == CFNumberGetTypeID())
+		return CFNumberGetValue(value, kCFNumberIntType, &number) && number != 0;
+	if (CFGetTypeID(value) == CFStringGetTypeID())
+		return CFStringGetIntValue(value) != 0 || CFStringHasPrefix(value, CFSTR("Y")) || CFStringHasPrefix(value, CFSTR("y"));
+	return false;
+}
+
+// The type of a process that has not been given one. NSRunningApplication.h documents it with the activation
+// policies: an ordinary application is "the default for bundled apps, unless overridden in the Info.plist",
+// LSUIElement makes an accessory application, LSBackgroundOnly one that has no user interface, and the latter is
+// also "the default for unbundled executables that do not have Info.plists".
+static CFStringRef defaultApplicationType(void)
+{
+	CFBundleRef bundle = CFBundleGetMainBundle();
+	UInt32 packageType = 0, creator;
+
+	if (bundle)
+		CFBundleGetPackageInfo(bundle, &packageType, &creator);
+	if (packageType != 'APPL')
+		return _kLSApplicationBackgroundOnlyTypeKey;
+	if (infoFlag(bundle, CFSTR("LSBackgroundOnly")))
+		return _kLSApplicationBackgroundOnlyTypeKey;
+	if (infoFlag(bundle, CFSTR("LSUIElement")))
+		return _kLSApplicationUIElementTypeKey;
+	return _kLSApplicationForegroundTypeKey;
+}
+
 CFDictionaryRef _LSApplicationCheckIn(LSSessionID sessionID, CFDictionaryRef applicationInfo)
 {
 #if LSD_USE_MACH_TRANSPORT
@@ -182,10 +219,9 @@ static CFStringRef copyTypeKeyForSelf(void)
 {
 	CFStringRef type;
 	pthread_mutex_lock(&g_typeLock);
-	// A process that never checked in as an application is not a foreground one.
-	type = g_applicationType ? g_applicationType : _kLSApplicationBackgroundOnlyTypeKey;
+	type = g_applicationType;
 	pthread_mutex_unlock(&g_typeLock);
-	return type;
+	return type ? type : defaultApplicationType();
 }
 
 // The path of the Mach-O executable a process runs. /proc/<pid>/exe would name
