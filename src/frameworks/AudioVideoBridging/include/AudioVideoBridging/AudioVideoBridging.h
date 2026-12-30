@@ -21,6 +21,7 @@
 #ifndef _AudioVideoBridging_H_
 #define _AudioVideoBridging_H_
 
+#ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
 #import <AudioVideoBridging/ADDDeviceService.h>
@@ -198,18 +199,6 @@
 #import <AudioVideoBridging/AVBInputStream.h>
 #import <AudioVideoBridging/AVBStream.h>
 #import <AudioVideoBridging/AVBOutputStream.h>
-
-void* AVB17221AEMVideoColorSpaceBitsPerPixel(void);
-void* AVB17221AEMVideoColorSpaceFromCVPixelFormatType(void);
-void* AVB17221AEMVideoColorSpaceFromIIDCVideoFormat(void);
-void* AVB17221AEMVideoColorSpaceIsSupportedByCVPixelFormatType(void);
-void* AVB17221AEMVideoColorSpaceSupportsCVPixelFormatType(void);
-void* AVB17221AEMVideoColorSpaceToCVPixelFormatType(void);
-void* _Z11AAA_add_128yy(void);
-void* _Z13AAA_uint64mulyy(void);
-void* _ZNK8AAA_U128dvERKS_(void);
-void* _ZNK8AAA_U128mlERKS_(void);
-void* _ZmlRK8AAA_U128y(void);
-void* _ZmlyRK8AAA_U128(void);
+#endif // __OBJC__
 
 #endif

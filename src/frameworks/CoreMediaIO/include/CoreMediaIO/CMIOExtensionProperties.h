@@ -20,6 +20,7 @@
 #ifndef _CMIOExtensionProperties_H_
 #define _CMIOExtensionProperties_H_
 
+#ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
 typedef NSString *CMIOExtensionProperty NS_TYPED_ENUM;
@@ -41,5 +42,7 @@ FOUNDATION_EXTERN CMIOExtensionProperty const CMIOExtensionPropertyStreamSinkBuf
 FOUNDATION_EXTERN CMIOExtensionProperty const CMIOExtensionPropertyStreamSinkBufferUnderrunCount;
 FOUNDATION_EXTERN CMIOExtensionProperty const CMIOExtensionPropertyStreamSinkBuffersRequiredForStartup;
 FOUNDATION_EXTERN CMIOExtensionProperty const CMIOExtensionPropertyStreamSinkEndOfData;
+
+#endif // __OBJC__
 
 #endif

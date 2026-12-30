@@ -20,9 +20,12 @@
 #ifndef _CMIOExtensionProvider_H_
 #define _CMIOExtensionProvider_H_
 
+#ifdef __OBJC__
 #import <Foundation/Foundation.h>
 
 FOUNDATION_EXTERN NSString * const CMIOExtensionInfoDictionaryKey;
 FOUNDATION_EXTERN NSString * const CMIOExtensionMachServiceNameKey;
+
+#endif // __OBJC__
 
 #endif

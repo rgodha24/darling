@@ -42,6 +42,7 @@ extern NSString *const GCControllerDidConnectNotification;
 extern NSString *const GCControllerDidDisconnectNotification;
 extern NSString *const GCControllerDidBecomeCurrentNotification;
 extern NSString *const GCControllerDidStopBeingCurrentNotification;
+extern NSString *const GCControllerUserCustomizationsDidChangeNotification;
 
 typedef NS_ENUM(NSInteger, GCControllerPlayerIndex) {
 	GCControllerPlayerIndexUnset = -1,
