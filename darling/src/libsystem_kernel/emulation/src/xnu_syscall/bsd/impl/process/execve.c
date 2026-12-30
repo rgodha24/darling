@@ -61,11 +61,6 @@ static bool shebang_is_end(char c)
 
 extern void _xtrace_execve_inject(const char*** envp_ptr);
 
-static inline bool istext(char c)
-{
-	return c >= 0x20 && c < 0x7F;
-}
-
 static bool env_has_name(const char* entry, const char* name)
 {
 	size_t i = 0;
@@ -298,7 +293,7 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 	// what LaunchServices does on macOS, where exec of such a file fails. Only a file that is neither Mach-O,
 	// fat nor a "#!" script and that would not run otherwise (its data fork is empty, binary, or a PEF
 	// container whose tag happens to be text) is looked at. Without LaunchCFMApp (a build without PowerPC
-	// emulation) nothing changes: the file fails with ENOEXEC, or runs as a script, as before.
+	// emulation) nothing changes: the file fails with ENOEXEC, as before.
 	// Test: tests/ppc-cfm/check_exec_classic.sh
 	if (!is_macho && execve_classic_candidate((const uint8_t*) shebang, ret)) {
 		launcher.flags = VCHROOT_FOLLOW;
@@ -343,17 +338,10 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 
 	if (!is_classic)
 	{
+		// Text without a "#!" line is no program: the caller gets ENOEXEC, and execvp(), posix_spawnp() or a shell then
+		// runs it with sh itself.
 		is_script = shebang[0] == '#' && shebang[1] == '!';
-		if (!is_script)
-		{
-			if (istext(shebang[0]) && istext(shebang[1]) && istext(shebang[2]) && istext(shebang[3]))
-			{
-				strcpy(shebang, "#!/bin/sh\n");
-				is_script = true;
-			}
-		}
 	}
-
 
 	if (is_script)
 	{
