@@ -1,6 +1,6 @@
 # Darling for macOS CI jobs on arm64 Linux
 
-**This is the branch `arm64-ci-swift`**: `arm64-ci` plus 48 commits for the Swift view of CoreGraphics, Foundation, AppKit and SwiftUI. Use `arm64-ci` unless you need them. This branch is less tested: 22 of the 24 projects below (not pi and Apktool) were run once on it, for arm64 only, and passed. What the text below says about three runs, x86-64 and the small tests is about `arm64-ci`.
+**This is the branch `arm64-ci-swift`**: `arm64-ci` plus 48 commits for the Swift view of CoreGraphics, Foundation, AppKit and SwiftUI. Use `arm64-ci` unless you need them. This branch is less tested: 22 of the 24 projects below (not pi and Apktool) were run once on it, for arm64 only, and passed, before the last fix (a crash when a thread ends while another joins it) was added; it was not built again since. What the text below says about three runs, x86-64 and the small tests is about `arm64-ci`.
 
 Before you install it over another build, delete `<prefix>/libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`, and in the guest `~/.cache/clang` and the `.build` folders of Swift packages. Old module maps there make the Swift compiler crash.
 
@@ -121,6 +121,8 @@ The changes came with about 280 small tests. Their last full run was on an earli
 - A universal program started by an x86-64 one runs as arm64, where macOS keeps x86-64: `arch -x86_64 bash -c 'uname -m'` prints arm64. `arch -x86_64 uname -m` prints x86_64, and programs that are only x86-64 are not affected.
 - Users inside the guest look and behave as on macOS (owners, modes, sudo, password checks), but they are not kept apart for security: every program runs as the host user that started Darling and can become root in the guest. Isolate jobs from each other on the host.
 - AES, CAST, Blowfish, RC2 and RSA operations with a private key are not constant time: another program on the same machine could learn a key from their timing. Signing on elliptic curves is written to be constant time, but nobody outside has checked it. Don't use this build with keys that matter.
+- An x86-64 program that makes a system call itself (the `syscall` instruction with a macOS number) instead of calling libSystem gets the error of an unknown call. For arm64 programs (`svc #0x80`) this works.
+- Each thread that ends leaves its signal stack behind (two memory regions, until the program ends). A program that starts and ends very many threads grows by that.
 - darlingserver can run out of memory. Seen once in about a day of jobs, on an earlier build: it went from normal (under 250 MB) to 27 GB, probably within half a minute, and the kernel killed it, which ends every program inside Darling. It happened with the tests of folly, the Chrome tests of dioxus and the updater tests of lapce side by side. The cause is not known, and repeating the same jobs twice did not bring it back. Start Darling fresh for each job, or watch darlingserver's memory and restart it above 2 GB.
 - Each program that ends in a sandbox (`sandbox-exec`, SwiftPM) leaves one dead helper process on the host, because darlingserver never waits for it: about 1,600 after 90 minutes of jobs. Restarting Darling clears them.
 - No Metal device is offered on a host without a GPU; set DARLING_METAL_SOFTWARE_DEVICE=1 to get the software one.
