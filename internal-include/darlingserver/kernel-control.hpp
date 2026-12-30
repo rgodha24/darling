@@ -11,6 +11,7 @@ namespace DarlingServer::KernelControl {
     int querySocket(int client, uint32_t& unit);
     int attachUtun(int client, FD tunnel, uint32_t& unit);
     int attachNetSource(int client);
+    int syncNetSource(int client);
 
     using ChannelID = std::array<uint8_t, 16>;
 

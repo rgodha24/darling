@@ -434,6 +434,20 @@ int DarlingServer::KernelControl::attachUtun(int client, FD tunnel, uint32_t& un
     return 0;
 }
 
+// The source-address control answers within send(2) on macOS (netsrc_ctlsend in bsd/net/netsrc.c), and Libinfo reads the
+// answer without waiting (si_destination_fill_netsrc in lookup.subproj/si_compare.c): the guest calls this after a write.
+int DarlingServer::KernelControl::syncNetSource(int client) {
+    auto connection = lookup(client);
+    if (!connection)
+        return -ENOTSOCK;
+    std::lock_guard guard(connection->lock);
+    if (connection->closed || !connection->netSource)
+        return -ENOTCONN;
+    if (!DarlingServer::NetSource::serve(connection->socketMonitor->fd()->fd()))
+        closeConnection(*connection);
+    return 0;
+}
+
 int DarlingServer::KernelControl::attachNetSource(int client) {
     auto connection = lookup(client);
     if (!connection)

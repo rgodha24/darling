@@ -3894,6 +3894,8 @@ void DarlingServer::Call::RouteSocketSync::processCall() {
 	auto process = thread ? thread->process() : nullptr;
 	int32_t error = 0;
 	int status = process ? RouteSocket::sync(_body.socket, error) : -ESRCH;
+	if (status == -ENOTSOCK)
+		status = KernelControl::syncNetSource(_body.socket);
 	_sendReply(status, error);
 }
 
