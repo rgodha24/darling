@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Lubos Dolezel */
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/route_socket.h>
 
@@ -119,6 +120,14 @@ int kernel_control_connect(int fd, const void *address, int length)
         return status;
     if (current)
         return -EISCONN;
+    // published profiles allow a control with (allow network-outbound (control-name "com.apple.netsrc"))
+    const char *name = target.sc_id == netsrc_control_id ? "com.apple.netsrc" :
+        target.sc_id == utun_control_id ? "com.apple.net.utun_control" : NULL;
+    if (name) {
+        long denied = __darling_sandbox_require("network-outbound", dserver_sandbox_key_control_name, name, 0, 0);
+        if (denied)
+            return (int)denied;
+    }
     // The source-address control answers from darlingserver; it has no unit.
     // Test: darling/tests/netsrc-control.c
     if (target.sc_id == netsrc_control_id) {
