@@ -23,13 +23,19 @@
  Sessions, nodes, records and queries are CF types, so they can be retained,
  released and wrapped by the OpenDirectory.framework classes. There is one
  node, "/Local/Default", which serves the user and group accounts that
- Libinfo knows about (getpwnam_r(), getgrnam_r() and their enumerators); its
- UUIDs come from the membership API. "/Search" is the search node and, with
- nothing else configured, finds exactly what the local node holds.
+ Libinfo knows about (getpwnam_r(), getgrnam_r() and their enumerators).
+ "/Search" is the search node and, with nothing else configured, finds
+ exactly what the local node holds. "/Configure" has a record for every
+ standard attribute type and record type, and nothing else.
 
- Records are snapshots of the account entry taken when the record is
- copied. Password hashes are never stored in a record or returned as an
- attribute; ODRecordVerifyPassword() asks Libinfo again.
+ What passwd(5) and group(5) have a field for is kept there, where Libinfo
+ reads it, and everything else in od_record_store.h's files. A record that
+ has no user or group id yet is only in those, so getpwnam() does not find
+ it until it has one.
+
+ Records are snapshots of the account taken when the record is copied. A
+ change is written at once and starts from what is stored then. Password
+ hashes are never kept in a record or returned as an attribute.
 */
 
 #include "../include/generated-stubs.h"
@@ -39,10 +45,13 @@
 #include <CoreFoundation/CFRuntime.h>
 #include <dispatch/dispatch.h>
 #include "od_passwd_file.h"
+#include "od_record_store.h"
 
+#include <CommonCrypto/CommonCrypto.h>
+#include <CommonCrypto/CommonKeyDerivation.h>
+#include <CommonCrypto/CommonRandom.h>
 #include <errno.h>
 #include <grp.h>
-#include <membership.h>
 #include <pthread.h>
 #include <pwd.h>
 #include <stdlib.h>
@@ -54,6 +63,11 @@ const CFStringRef kODErrorDomainFramework = CFSTR("com.apple.OpenDirectory");
 
 #define LOCAL_NODE_NAME CFSTR("/Local/Default")
 #define SEARCH_NODE_NAME CFSTR("/Search")
+#define CONFIGURE_NODE_NAME CFSTR("/Configure")
+
+// In constants.c; they end with NULL
+extern const CFStringRef* const od_standard_attribute_types[];
+extern const CFStringRef* const od_standard_record_types[];
 
 // Bit that turns a match type into its case-insensitive variant
 // (kODMatchInsensitiveEqualTo is kODMatchEqualTo | 0x100).
@@ -68,6 +82,8 @@ struct __ODNode
 {
 	CFRuntimeBase base;
 	CFStringRef name;
+	// an administrator's credentials were given for it
+	bool authenticated;
 };
 
 struct __ODRecord
@@ -77,10 +93,9 @@ struct __ODRecord
 	CFStringRef recordName;
 	// attribute name -> CFArray of CFString values
 	CFDictionaryRef attributes;
-	// attributes changed by ODRecordSetValue() and not yet written back
-	CFMutableSetRef changed;
 	// UniqueID of a user record, -1 for other records
 	long long uid;
+	bool authenticated;
 };
 
 struct __ODQuery
@@ -116,8 +131,6 @@ static void recordFinalize(CFTypeRef cf)
 		CFRelease(record->recordName);
 	if (record->attributes)
 		CFRelease(record->attributes);
-	if (record->changed)
-		CFRelease(record->changed);
 }
 
 static void queryFinalize(CFTypeRef cf)
@@ -313,6 +326,24 @@ static void addGecos(CFMutableDictionaryRef attributes, const char* gecos)
 	}
 }
 
+// The hash of a user's password, in the format of macOS: a property list with
+// the parameters of PBKDF2. It is only ever read here.
+#define SHADOW_HASH CFSTR("dsAttrTypeNative:ShadowHashData")
+#define SHADOW_HASH_TYPE CFSTR("SALTED-SHA512-PBKDF2")
+
+static void setStoredAttribute(const void* key, const void* value, void* attributes)
+{
+	if (isA(key, CFStringGetTypeID()) && isA(value, CFArrayGetTypeID()) && !CFEqual(key, SHADOW_HASH))
+		CFDictionarySetValue(attributes, key, value);
+}
+
+static void addStored(CFMutableDictionaryRef attributes, bool user, const char* name)
+{
+	CFDictionaryRef stored = od_store_copy(user, name);
+	CFDictionaryApplyFunction(stored, setStoredAttribute, attributes);
+	CFRelease(stored);
+}
+
 static ODRecordRef createUserRecord(const struct passwd* pw)
 {
 	CFMutableDictionaryRef attributes = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
@@ -320,13 +351,14 @@ static ODRecordRef createUserRecord(const struct passwd* pw)
 	uuid_t uuid;
 
 	addCString(attributes, kODAttributeTypeRecordName, pw->pw_name);
-	addNumber(attributes, kODAttributeTypeUniqueID, (long long) pw->pw_uid);
-	addNumber(attributes, kODAttributeTypePrimaryGroupID, (long long) pw->pw_gid);
+	addNumber(attributes, kODAttributeTypeUniqueID, (int) pw->pw_uid);
+	addNumber(attributes, kODAttributeTypePrimaryGroupID, (int) pw->pw_gid);
 	addGecos(attributes, pw->pw_gecos);
 	addCString(attributes, kODAttributeTypeNFSHomeDirectory, pw->pw_dir);
 	addCString(attributes, kODAttributeTypeUserShell, pw->pw_shell);
-	if (mbr_uid_to_uuid(pw->pw_uid, uuid) == 0)
-		addUUID(attributes, uuid);
+	od_store_default_uuid(true, pw->pw_uid, uuid);
+	addUUID(attributes, uuid);
+	addStored(attributes, true, pw->pw_name);
 
 	ODRecordRef record = createRecord(kODRecordTypeUsers, attributes, pw->pw_name);
 	if (record != NULL)
@@ -342,9 +374,9 @@ static ODRecordRef createGroupRecord(const struct group* gr)
 	uuid_t uuid;
 
 	addCString(attributes, kODAttributeTypeRecordName, gr->gr_name);
-	addNumber(attributes, kODAttributeTypePrimaryGroupID, (long long) gr->gr_gid);
-	if (mbr_gid_to_uuid(gr->gr_gid, uuid) == 0)
-		addUUID(attributes, uuid);
+	addNumber(attributes, kODAttributeTypePrimaryGroupID, (int) gr->gr_gid);
+	od_store_default_uuid(false, gr->gr_gid, uuid);
+	addUUID(attributes, uuid);
 
 	if (gr->gr_mem != NULL && gr->gr_mem[0] != NULL)
 	{
@@ -362,7 +394,26 @@ static ODRecordRef createGroupRecord(const struct group* gr)
 		CFRelease(members);
 	}
 
+	addStored(attributes, false, gr->gr_name);
 	ODRecordRef record = createRecord(kODRecordTypeGroups, attributes, gr->gr_name);
+	CFRelease(attributes);
+	return record;
+}
+
+// A record that Libinfo does not know because it has no id yet, or NULL
+static ODRecordRef createStoredRecord(CFTypeRef recordType, const char* name)
+{
+	CFMutableDictionaryRef attributes = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
+			&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	ODRecordRef record = NULL;
+
+	addStored(attributes, isRecordType(recordType, kODRecordTypeUsers), name);
+	if (CFDictionaryGetCount(attributes) > 0)
+	{
+		if (!CFDictionaryContainsKey(attributes, kODAttributeTypeRecordName))
+			addCString(attributes, kODAttributeTypeRecordName, name);
+		record = createRecord(recordType, attributes, name);
+	}
 	CFRelease(attributes);
 	return record;
 }
@@ -377,6 +428,16 @@ static void appendRecord(CFMutableArrayRef records, ODRecordRef record)
 		CFArrayAppendValue(records, record);
 		CFRelease(record);
 	}
+}
+
+static bool haveRecordNamed(CFArrayRef records, CFStringRef name)
+{
+	for (CFIndex i = 0; i < CFArrayGetCount(records); i++)
+	{
+		if (CFEqual(((ODRecordRef) CFArrayGetValueAtIndex(records, i))->recordName, name))
+			return true;
+	}
+	return false;
 }
 
 // All records of the type, in the order Libinfo enumerates them
@@ -402,6 +463,20 @@ static CFArrayRef copyAllRecords(CFTypeRef recordType)
 		endgrent();
 	}
 	pthread_mutex_unlock(&enumerationLock);
+
+	if (isSupportedRecordType(recordType))
+	{
+		CFArrayRef stored = od_store_copy_names(isRecordType(recordType, kODRecordTypeUsers));
+		for (CFIndex i = 0; i < CFArrayGetCount(stored); i++)
+		{
+			CFStringRef name = CFArrayGetValueAtIndex(stored, i);
+			char* cname = haveRecordNamed(records, name) ? NULL : copyCString(name);
+			if (cname != NULL)
+				appendRecord(records, createStoredRecord(recordType, cname));
+			free(cname);
+		}
+		CFRelease(stored);
+	}
 
 	return records;
 }
@@ -463,6 +538,8 @@ static ODRecordRef copyRecordNamed(CFTypeRef recordType, CFStringRef name)
 		size *= 2;
 	}
 
+	if (record == NULL)
+		record = createStoredRecord(recordType, cname);
 	free(cname);
 
 	if (record == NULL)
@@ -519,6 +596,11 @@ ODNodeRef ODNodeCreateWithName(CFAllocatorRef allocator, ODSessionRef session, C
 			clearError(error);
 			return createNode(allocator, SEARCH_NODE_NAME);
 		}
+		if (CFEqual(nodeName, CONFIGURE_NODE_NAME))
+		{
+			clearError(error);
+			return createNode(allocator, CONFIGURE_NODE_NAME);
+		}
 	}
 
 	setError(error, kODErrorNodeUnknownName);
@@ -538,6 +620,9 @@ ODNodeRef ODNodeCreateWithNodeType(CFAllocatorRef allocator, ODSessionRef sessio
 		case kODNodeTypeNetwork:
 			clearError(error);
 			return createNode(allocator, SEARCH_NODE_NAME);
+		case kODNodeTypeConfigure:
+			clearError(error);
+			return createNode(allocator, CONFIGURE_NODE_NAME);
 		default:
 			setError(error, kODErrorNodeUnknownType);
 			return NULL;
@@ -552,6 +637,43 @@ CFStringRef ODNodeGetName(ODNodeRef node)
 static bool isSearchNode(ODNodeRef node)
 {
 	return CFEqual(node->name, SEARCH_NODE_NAME);
+}
+
+static bool isConfigureNode(ODNodeRef node)
+{
+	return CFEqual(node->name, CONFIGURE_NODE_NAME);
+}
+
+static bool nodeHasRecordType(ODNodeRef node, CFTypeRef type)
+{
+	if (isConfigureNode(node))
+		return isRecordType(type, kODRecordTypeAttributeTypes) || isRecordType(type, kODRecordTypeRecordTypes);
+	return isSupportedRecordType(type);
+}
+
+// All records of the type in the configuration node
+static CFArrayRef copyConfiguredTypes(CFStringRef recordType)
+{
+	const CFStringRef* const* types = CFEqual(recordType, kODRecordTypeAttributeTypes) ? od_standard_attribute_types
+		: od_standard_record_types;
+	CFMutableArrayRef records = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+
+	for (; *types != NULL; types++)
+	{
+		char* name = copyCString(**types);
+		CFMutableDictionaryRef attributes = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
+				&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+		addCString(attributes, kODAttributeTypeRecordName, name);
+		ODRecordRef record = createRecord(recordType, attributes, name);
+		if (record != NULL)
+		{
+			CFArrayAppendValue(records, record);
+			CFRelease(record);
+		}
+		CFRelease(attributes);
+		free(name);
+	}
+	return records;
 }
 
 CFArrayRef ODNodeCopySubnodeNames(ODNodeRef node, CFErrorRef* error)
@@ -595,7 +717,8 @@ CFArrayRef ODNodeCopyUnreachableSubnodeNames(ODNodeRef node, CFErrorRef* error)
 
 CFArrayRef ODNodeCopySupportedRecordTypes(ODNodeRef node, CFErrorRef* error)
 {
-	const void* types[] = { kODRecordTypeUsers, kODRecordTypeGroups };
+	const void* local[] = { kODRecordTypeUsers, kODRecordTypeGroups };
+	const void* configure[] = { kODRecordTypeAttributeTypes, kODRecordTypeRecordTypes };
 
 	if (!isA(node, ODNodeGetTypeID()))
 	{
@@ -604,7 +727,71 @@ CFArrayRef ODNodeCopySupportedRecordTypes(ODNodeRef node, CFErrorRef* error)
 	}
 
 	clearError(error);
-	return CFArrayCreate(kCFAllocatorDefault, types, 2, &kCFTypeArrayCallBacks);
+	return CFArrayCreate(kCFAllocatorDefault, isConfigureNode(node) ? configure : local, 2, &kCFTypeArrayCallBacks);
+}
+
+CFArrayRef ODNodeCopySupportedAttributes(ODNodeRef node, ODRecordType recordType, CFErrorRef* error)
+{
+	// The ones with a meaning here; a record can have any others too
+	const void* shared[] = { kODAttributeTypeRecordName, kODAttributeTypeRecordType, kODAttributeTypeMetaNodeLocation,
+		kODAttributeTypeGUID, kODAttributeTypeFullName, kODAttributeTypePassword, kODAttributeTypePrimaryGroupID };
+	const void* user[] = { kODAttributeTypeUniqueID, kODAttributeTypeNFSHomeDirectory, kODAttributeTypeUserShell,
+		kODAttributeTypeBuilding, kODAttributeTypePhoneNumber, kODAttributeTypeHomePhoneNumber,
+		kODAttributeTypeAuthenticationAuthority };
+	const void* group[] = { kODAttributeTypeGroupMembership, kODAttributeTypeGroupMembers, kODAttributeTypeNestedGroups };
+
+	if (!isA(node, ODNodeGetTypeID()) || (recordType != NULL && !isSupportedRecordType(recordType)))
+	{
+		setError(error, isA(node, ODNodeGetTypeID()) ? kODErrorRecordInvalidType : kODErrorRecordParameterError);
+		return NULL;
+	}
+
+	CFMutableArrayRef attributes = CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+	for (int i = 0; i < 7; i++)
+		CFArrayAppendValue(attributes, shared[i]);
+	for (int i = 0; i < 7 && (recordType == NULL || CFEqual(recordType, kODRecordTypeUsers)); i++)
+		CFArrayAppendValue(attributes, user[i]);
+	for (int i = 0; i < 3 && (recordType == NULL || CFEqual(recordType, kODRecordTypeGroups)); i++)
+		CFArrayAppendValue(attributes, group[i]);
+	clearError(error);
+	return attributes;
+}
+
+CFDictionaryRef ODNodeCopyDetails(ODNodeRef node, CFArrayRef keys, CFErrorRef* error)
+{
+	if (!isA(node, ODNodeGetTypeID()) || (keys != NULL && !isA(keys, CFArrayGetTypeID())))
+	{
+		setError(error, kODErrorRecordParameterError);
+		return NULL;
+	}
+
+	CFMutableDictionaryRef details = CFDictionaryCreateMutable(kCFAllocatorDefault, 0,
+			&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	const void* local[] = { CFSTR("Local"), CFSTR("Default") };
+	const void* other = isSearchNode(node) ? CFSTR("Search") : CFSTR("Configure");
+	bool readOnly = isSearchNode(node) || isConfigureNode(node);
+	CFArrayRef path = CFArrayCreate(kCFAllocatorDefault, readOnly ? &other : local, readOnly ? 1 : 2, &kCFTypeArrayCallBacks);
+	CFDictionarySetValue(details, kODAttributeTypeNodePath, path);
+	CFRelease(path);
+	addCString(details, kODAttributeTypeReadOnlyNode, readOnly ? "ReadOnly" : "ReadWrite");
+	CFArrayRef types = ODNodeCopySupportedRecordTypes(node, NULL);
+	CFDictionarySetValue(details, kODAttributeTypeRecordType, types);
+	CFRelease(types);
+	if (isSearchNode(node))
+		addValue(details, kODAttributeTypeSearchPath, CFStringCreateCopy(kCFAllocatorDefault, LOCAL_NODE_NAME));
+
+	if (keys != NULL && !CFArrayContainsValue(keys, CFRangeMake(0, CFArrayGetCount(keys)), kODAttributeTypeAllAttributes))
+	{
+		const void* all[] = { kODAttributeTypeNodePath, kODAttributeTypeReadOnlyNode, kODAttributeTypeRecordType,
+			kODAttributeTypeSearchPath };
+		for (int i = 0; i < 4; i++)
+		{
+			if (!CFArrayContainsValue(keys, CFRangeMake(0, CFArrayGetCount(keys)), all[i]))
+				CFDictionaryRemoveValue(details, all[i]);
+		}
+	}
+	clearError(error);
+	return details;
 }
 
 ODRecordRef ODNodeCopyRecord(ODNodeRef node, ODRecordType recordType, CFStringRef recordName, CFTypeRef attributes, CFErrorRef* error)
@@ -618,7 +805,7 @@ ODRecordRef ODNodeCopyRecord(ODNodeRef node, ODRecordType recordType, CFStringRe
 		setError(error, kODErrorRecordParameterError);
 		return NULL;
 	}
-	if (!isSupportedRecordType(recordType))
+	if (!nodeHasRecordType(node, recordType))
 	{
 		setError(error, kODErrorRecordAttributeUnknownType);
 		return NULL;
@@ -626,7 +813,23 @@ ODRecordRef ODNodeCopyRecord(ODNodeRef node, ODRecordType recordType, CFStringRe
 
 	// A record that does not exist is not an error.
 	clearError(error);
-	return copyRecordNamed(recordType, recordName);
+	ODRecordRef record = NULL;
+	if (isConfigureNode(node))
+	{
+		CFArrayRef all = copyConfiguredTypes(recordType);
+		for (CFIndex i = 0; i < CFArrayGetCount(all) && record == NULL; i++)
+		{
+			ODRecordRef candidate = (ODRecordRef) CFArrayGetValueAtIndex(all, i);
+			if (CFEqual(candidate->recordName, recordName))
+				record = (ODRecordRef) CFRetain(candidate);
+		}
+		CFRelease(all);
+	}
+	else
+		record = copyRecordNamed(recordType, recordName);
+	if (record != NULL)
+		record->authenticated = node->authenticated;
+	return record;
 }
 
 #pragma mark - Record
@@ -771,7 +974,102 @@ static bool constantTimeEquals(const char* a, const char* b)
 	return diff == 0;
 }
 
-// Checks the password against the hash Libinfo returns for the account. An
+static CFDataRef createHash(CFStringRef password, CFDataRef salt, long rounds, CFIndex length)
+{
+	char* text = copyCString(password);
+	CFMutableDataRef hash = CFDataCreateMutable(kCFAllocatorDefault, length);
+	CFDataSetLength(hash, length);
+
+	bool ok = text != NULL && CCKeyDerivationPBKDF(kCCPBKDF2, text, strlen(text), CFDataGetBytePtr(salt), CFDataGetLength(salt),
+			kCCPRFHmacAlgSHA512, (unsigned) rounds, CFDataGetMutableBytePtr(hash), length) == kCCSuccess;
+	if (text != NULL)
+	{
+		memset(text, 0, strlen(text));
+		free(text);
+	}
+	if (!ok)
+	{
+		CFRelease(hash);
+		return NULL;
+	}
+	return hash;
+}
+
+// The value of SHADOW_HASH for a new password
+static CFArrayRef createShadowHash(CFStringRef password)
+{
+	enum { saltLength = 32, hashLength = 128, rounds = 100000 };
+	CFMutableDataRef salt = CFDataCreateMutable(kCFAllocatorDefault, saltLength);
+	CFDataRef hash = NULL;
+	CFArrayRef values = NULL;
+
+	CFDataSetLength(salt, saltLength);
+	if (CCRandomGenerateBytes(CFDataGetMutableBytePtr(salt), saltLength) == kCCSuccess)
+		hash = createHash(password, salt, rounds, hashLength);
+	if (hash != NULL)
+	{
+		int count = rounds;
+		CFNumberRef iterations = CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &count);
+		const void* keys[] = { CFSTR("entropy"), CFSTR("iterations"), CFSTR("salt") };
+		const void* parameters[] = { hash, iterations, salt };
+		CFDictionaryRef inner = CFDictionaryCreate(kCFAllocatorDefault, keys, parameters, 3, &kCFTypeDictionaryKeyCallBacks,
+				&kCFTypeDictionaryValueCallBacks);
+		const void* type = SHADOW_HASH_TYPE;
+		CFDictionaryRef outer = CFDictionaryCreate(kCFAllocatorDefault, &type, (const void**) &inner, 1,
+				&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+		CFDataRef data = CFPropertyListCreateData(kCFAllocatorDefault, outer, kCFPropertyListBinaryFormat_v1_0, 0, NULL);
+		values = CFArrayCreate(kCFAllocatorDefault, (const void**) &data, 1, &kCFTypeArrayCallBacks);
+		CFRelease(data);
+		CFRelease(outer);
+		CFRelease(inner);
+		CFRelease(iterations);
+		CFRelease(hash);
+	}
+	CFRelease(salt);
+	return values;
+}
+
+// Returns whether the user has such a hash, and in *matches whether it is the one of the password
+static bool verifyAgainstShadowHash(const char* name, const char* password, bool* matches)
+{
+	CFDictionaryRef stored = od_store_copy(true, name);
+	CFTypeRef values = CFDictionaryGetValue(stored, SHADOW_HASH);
+	CFTypeRef data = isA(values, CFArrayGetTypeID()) && CFArrayGetCount(values) > 0 ? CFArrayGetValueAtIndex(values, 0) : NULL;
+	CFPropertyListRef plist = isA(data, CFDataGetTypeID())
+		? CFPropertyListCreateWithData(kCFAllocatorDefault, data, kCFPropertyListImmutable, NULL, NULL) : NULL;
+	CFTypeRef parameters = isA(plist, CFDictionaryGetTypeID()) ? CFDictionaryGetValue(plist, SHADOW_HASH_TYPE) : NULL;
+	bool found = false;
+
+	if (isA(parameters, CFDictionaryGetTypeID()))
+	{
+		CFTypeRef hash = CFDictionaryGetValue(parameters, CFSTR("entropy"));
+		CFTypeRef salt = CFDictionaryGetValue(parameters, CFSTR("salt"));
+		CFTypeRef iterations = CFDictionaryGetValue(parameters, CFSTR("iterations"));
+		int rounds = 0;
+
+		found = isA(hash, CFDataGetTypeID()) && CFDataGetLength(hash) > 0 && isA(salt, CFDataGetTypeID())
+			&& isA(iterations, CFNumberGetTypeID()) && CFNumberGetValue(iterations, kCFNumberIntType, &rounds) && rounds > 0;
+		if (found)
+		{
+			CFStringRef text = createString(password);
+			CFDataRef computed = text != NULL ? createHash(text, salt, rounds, CFDataGetLength(hash)) : NULL;
+			unsigned char difference = computed == NULL;
+			for (CFIndex i = 0; computed != NULL && i < CFDataGetLength(hash); i++)
+				difference |= CFDataGetBytePtr(hash)[i] ^ CFDataGetBytePtr(computed)[i];
+			*matches = difference == 0;
+			if (computed != NULL)
+				CFRelease(computed);
+			if (text != NULL)
+				CFRelease(text);
+		}
+	}
+	if (plist != NULL)
+		CFRelease(plist);
+	CFRelease(stored);
+	return found;
+}
+
+// Checks the password against the stored hash, or the one Libinfo returns for the account. An
 // account without a usable hash (empty, "*" or disabled with "!") never
 // verifies, and Libinfo hands out hashes only to callers allowed to see them.
 static bool verifyAgainstAccountEx(const char* name, const char* password, bool* hasHash)
@@ -795,7 +1093,12 @@ static bool verifyAgainstAccountEx(const char* name, const char* password, bool*
 		if (err == 0 && result != NULL)
 		{
 			const char* hash = result->pw_passwd;
-			if (hash != NULL && strlen(hash) > 2 && hash[0] != '*' && hash[0] != '!')
+			if (verifyAgainstShadowHash(name, password, &matches))
+			{
+				if (hasHash != NULL)
+					*hasHash = true;
+			}
+			else if (hash != NULL && strlen(hash) > 2 && hash[0] != '*' && hash[0] != '!')
 			{
 				if (hasHash != NULL)
 					*hasHash = true;
@@ -850,156 +1153,6 @@ bool ODRecordVerifyPassword(ODRecordRef record, CFStringRef password, CFErrorRef
 
 #pragma mark - Changing records
 
-// What the local node stores for a user: the shell and the parts of the
-// gecos field. Everything else of an account (ids, home directory, password,
-// groups) is not changed through the directory API here.
-static bool isGecosAttribute(CFStringRef attribute)
-{
-	CFStringRef const* gecos = gecosAttributes();
-
-	for (int i = 0; i < 4; i++)
-	{
-		if (CFEqual(attribute, gecos[i]))
-			return true;
-	}
-	return false;
-}
-
-static bool isStoredUserAttribute(CFStringRef attribute)
-{
-	return isGecosAttribute(attribute) || CFEqual(attribute, kODAttributeTypeUserShell);
-}
-
-// Account changes are made by the account's owner or by root; the files they
-// end up in are the ones the user database reads.
-static bool callerMayChange(ODRecordRef record)
-{
-	return geteuid() == 0 || record->uid == (long long) geteuid();
-}
-
-static bool valueIsStorable(CFStringRef value, bool forGecos)
-{
-	char* text = copyCString(value);
-	bool ok = text != NULL && strpbrk(text, ":\n\r") == NULL && !(forGecos && strchr(text, ',') != NULL);
-	free(text);
-	return ok;
-}
-
-// Replaces the values of an attribute in the record's own copy and remembers
-// that it has to be written back. values may be empty, which removes the
-// attribute.
-static bool changeValues(ODRecordRef record, CFStringRef attribute, CFArrayRef values, CFErrorRef* error)
-{
-	if (!isRecordType(record->recordType, kODRecordTypeUsers))
-	{
-		setError(error, kODErrorRecordReadOnlyNode);
-		return false;
-	}
-	if (!isStoredUserAttribute(attribute) || !callerMayChange(record))
-	{
-		setError(error, kODErrorRecordPermissionError);
-		return false;
-	}
-	if (CFArrayGetCount(values) > 1)
-	{
-		setError(error, kODErrorRecordAttributeValueSchemaError);
-		return false;
-	}
-	for (CFIndex i = 0; i < CFArrayGetCount(values); i++)
-	{
-		CFTypeRef value = CFArrayGetValueAtIndex(values, i);
-		if (!isA(value, CFStringGetTypeID()))
-		{
-			setError(error, kODErrorRecordParameterError);
-			return false;
-		}
-		if (!valueIsStorable(value, isGecosAttribute(attribute)))
-		{
-			setError(error, kODErrorRecordAttributeValueSchemaError);
-			return false;
-		}
-	}
-
-	pthread_mutex_lock(&recordLock);
-	CFMutableDictionaryRef attributes = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, record->attributes);
-	if (CFArrayGetCount(values) == 0)
-		CFDictionaryRemoveValue(attributes, attribute);
-	else
-		CFDictionarySetValue(attributes, attribute, values);
-	CFRelease(record->attributes);
-	record->attributes = attributes;
-	if (record->changed == NULL)
-		record->changed = CFSetCreateMutable(kCFAllocatorDefault, 0, &kCFTypeSetCallBacks);
-	CFSetAddValue(record->changed, attribute);
-	pthread_mutex_unlock(&recordLock);
-
-	clearError(error);
-	return true;
-}
-
-bool ODRecordSetValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef valueOrValues, CFErrorRef* error)
-{
-	if (!isA(record, ODRecordGetTypeID()) || !isA(attribute, CFStringGetTypeID()) || valueOrValues == NULL)
-	{
-		setError(error, kODErrorRecordParameterError);
-		return false;
-	}
-
-	CFArrayRef values;
-	if (isA(valueOrValues, CFArrayGetTypeID()))
-		values = CFRetain(valueOrValues);
-	else
-		values = CFArrayCreate(kCFAllocatorDefault, &valueOrValues, 1, &kCFTypeArrayCallBacks);
-
-	bool ok = changeValues(record, attribute, values, error);
-	CFRelease(values);
-	return ok;
-}
-
-bool ODRecordAddValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef value, CFErrorRef* error)
-{
-	if (!isA(record, ODRecordGetTypeID()) || !isA(attribute, CFStringGetTypeID()) || !isA(value, CFStringGetTypeID()))
-	{
-		setError(error, kODErrorRecordParameterError);
-		return false;
-	}
-
-	// The attributes that can be stored hold one value each.
-	CFArrayRef current = ODRecordCopyValues(record, attribute, NULL);
-	bool occupied = current != NULL && CFArrayGetCount(current) > 0;
-	if (current != NULL)
-		CFRelease(current);
-	if (occupied)
-	{
-		setError(error, kODErrorRecordAttributeValueSchemaError);
-		return false;
-	}
-	return ODRecordSetValue(record, attribute, value, error);
-}
-
-bool ODRecordRemoveValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef value, CFErrorRef* error)
-{
-	if (!isA(record, ODRecordGetTypeID()) || !isA(attribute, CFStringGetTypeID()) || !isA(value, CFStringGetTypeID()))
-	{
-		setError(error, kODErrorRecordParameterError);
-		return false;
-	}
-
-	CFArrayRef current = ODRecordCopyValues(record, attribute, NULL);
-	bool present = current != NULL && CFArrayContainsValue(current, CFRangeMake(0, CFArrayGetCount(current)), value);
-	if (current != NULL)
-		CFRelease(current);
-	if (!present)
-	{
-		setError(error, kODErrorRecordAttributeValueNotFound);
-		return false;
-	}
-	CFArrayRef none = CFArrayCreate(kCFAllocatorDefault, NULL, 0, &kCFTypeArrayCallBacks);
-	bool ok = changeValues(record, attribute, none, error);
-	CFRelease(none);
-	return ok;
-}
-
 // First value of the attribute as a C string ("" when it has none)
 static char* copyFirstValue(CFDictionaryRef attributes, CFStringRef attribute)
 {
@@ -1053,6 +1206,445 @@ static CFIndex errorForErrno(int err)
 	}
 }
 
+static bool attributeIsOneOf(CFStringRef attribute, const CFStringRef* list, size_t count)
+{
+	for (size_t i = 0; i < count; i++)
+	{
+		if (CFEqual(attribute, list[i]))
+			return true;
+	}
+	return false;
+}
+
+static bool isGecosAttribute(CFStringRef attribute)
+{
+	return attributeIsOneOf(attribute, gecosAttributes(), 4);
+}
+
+// The attributes that passwd(5) or group(5) hold once the record has its ids.
+// All but the members of a group have one value.
+static bool isFileAttribute(CFStringRef recordType, CFStringRef attribute)
+{
+	if (CFEqual(attribute, kODAttributeTypeRecordName) || CFEqual(attribute, kODAttributeTypePrimaryGroupID))
+		return true;
+	if (CFEqual(recordType, kODRecordTypeGroups))
+		return CFEqual(attribute, kODAttributeTypeGroupMembership);
+
+	const CFStringRef user[] = { kODAttributeTypeUniqueID, kODAttributeTypeNFSHomeDirectory, kODAttributeTypeUserShell };
+	return isGecosAttribute(attribute) || attributeIsOneOf(attribute, user, 3);
+}
+
+static bool isSingleValued(CFStringRef recordType, CFStringRef attribute)
+{
+	return (isFileAttribute(recordType, attribute) && !CFEqual(attribute, kODAttributeTypeGroupMembership)
+		&& !CFEqual(attribute, kODAttributeTypeRecordName)) || CFEqual(attribute, kODAttributeTypeGUID);
+}
+
+// Root and administrators whose credentials were given change everything, the
+// owner of an account its shell and the parts of the gecos field.
+static bool callerMayChange(ODRecordRef record, CFStringRef attribute)
+{
+	if (geteuid() == 0 || record->authenticated)
+		return true;
+	return attribute != NULL && record->uid == (long long) geteuid()
+		&& (isGecosAttribute(attribute) || CFEqual(attribute, kODAttributeTypeUserShell));
+}
+
+static bool parseId(CFDictionaryRef attributes, CFStringRef attribute, int* id)
+{
+	char* text = copyFirstValue(attributes, attribute);
+	char* end;
+	errno = 0;
+	long value = strtol(text, &end, 10);
+	bool ok = text[0] != '\0' && *end == '\0' && errno == 0 && value >= INT_MIN && value <= UINT32_MAX;
+	free(text);
+	*id = (int) value;
+	return ok;
+}
+
+static char* copyMembers(CFDictionaryRef attributes)
+{
+	CFArrayRef values = CFDictionaryGetValue(attributes, kODAttributeTypeGroupMembership);
+	CFStringRef joined = values != NULL ? CFStringCreateByCombiningStrings(kCFAllocatorDefault, values, CFSTR(",")) : NULL;
+	char* text = joined != NULL ? copyCString(joined) : strdup("");
+	if (joined != NULL)
+		CFRelease(joined);
+	return text;
+}
+
+// Whether the values fit into the record's fields in passwd(5) or group(5);
+// a full name with a comma is stored with the other attributes instead
+static bool fitsField(CFArrayRef values, const char* separators)
+{
+	for (CFIndex i = 0; i < CFArrayGetCount(values); i++)
+	{
+		char* text = copyCString(CFArrayGetValueAtIndex(values, i));
+		bool fits = text != NULL && strpbrk(text, separators) == NULL;
+		free(text);
+		if (!fits)
+			return false;
+	}
+	return true;
+}
+
+static int setEntries(bool user, const char* name, CFDictionaryRef attributes)
+{
+	static const struct { const char* path; enum odpw_format format; } files[] = {
+		{ "/etc/master.passwd", ODPW_MASTER },
+		{ "/etc/passwd", ODPW_PASSWD },
+		{ "/etc/group", ODPW_GROUP },
+	};
+	int uid = 0, gid = 0;
+	int err = 0;
+	bool any = false;
+	// without its ids the record has no entry
+	bool complete = attributes != NULL && parseId(attributes, kODAttributeTypePrimaryGroupID, &gid)
+		&& (!user || parseId(attributes, kODAttributeTypeUniqueID, &uid));
+
+	for (int i = user ? 0 : 2; i < (user ? 2 : 3) && err == 0; i++)
+	{
+		if (!complete)
+		{
+			err = odpw_set_entry(files[i].path, files[i].format, name, NULL);
+		}
+		else
+		{
+			char uidText[16], gidText[16];
+			char* line;
+			char* old[ODPW_MAX_FIELDS];
+			snprintf(uidText, sizeof(uidText), "%d", uid);
+			snprintf(gidText, sizeof(gidText), "%d", gid);
+			err = odpw_copy_entry(files[i].path, files[i].format, name, &line, old);
+			if (err == 0)
+			{
+				const char* hash = line != NULL ? old[1] : "*";
+				char* gecos = copyGecos(attributes);
+				char* home = copyFirstValue(attributes, kODAttributeTypeNFSHomeDirectory);
+				char* shell = copyFirstValue(attributes, kODAttributeTypeUserShell);
+				char* members = copyMembers(attributes);
+				if (files[i].format == ODPW_MASTER)
+				{
+					const char* fields[] = { name, hash, uidText, gidText, line ? old[4] : "", line ? old[5] : "0",
+						line ? old[6] : "0", gecos, home, shell };
+					err = odpw_set_entry(files[i].path, ODPW_MASTER, name, fields);
+				}
+				else if (files[i].format == ODPW_PASSWD)
+				{
+					const char* fields[] = { name, hash, uidText, gidText, gecos, home, shell };
+					err = odpw_set_entry(files[i].path, ODPW_PASSWD, name, fields);
+				}
+				else
+				{
+					const char* fields[] = { name, hash, gidText, members };
+					err = odpw_set_entry(files[i].path, ODPW_GROUP, name, fields);
+				}
+				free(gecos);
+				free(home);
+				free(shell);
+				free(members);
+			}
+			free(line);
+		}
+		// a prefix may lack one of the files
+		if (err == ENOENT)
+			err = 0;
+		else
+			any = true;
+	}
+	return err != 0 ? err : any ? 0 : ENOENT;
+}
+
+struct splitContext
+{
+	CFStringRef recordType;
+	CFMutableDictionaryRef file, other;
+	bool complete;
+	int err;
+};
+
+static void splitAttribute(const void* key, const void* value, void* rawContext)
+{
+	struct splitContext* split = rawContext;
+
+	if (!split->complete)
+		CFDictionarySetValue(split->other, key, value);
+	else if (!isFileAttribute(split->recordType, key))
+		CFDictionarySetValue(split->other, key, value);
+	else if (CFEqual(key, kODAttributeTypeRecordName))
+	{
+		// the first one is the entry's
+		if (CFArrayGetCount(value) > 1)
+			CFDictionarySetValue(split->other, key, value);
+	}
+	else if (fitsField(value, isGecosAttribute(key) || CFEqual(key, kODAttributeTypeGroupMembership) ? ",:\n\r" : ":\n\r"))
+		CFDictionarySetValue(split->file, key, value);
+	else if (isGecosAttribute(key))
+		CFDictionarySetValue(split->other, key, value);
+	else
+		split->err = EINVAL;
+}
+
+// Writes a record; the caller has the store's lock
+static int saveRecord(CFStringRef recordType, const char* name, CFDictionaryRef attributes)
+{
+	bool user = CFEqual(recordType, kODRecordTypeUsers);
+	int uid, gid;
+	struct splitContext split = { .recordType = recordType,
+		.complete = parseId(attributes, kODAttributeTypePrimaryGroupID, &gid)
+			&& (!user || parseId(attributes, kODAttributeTypeUniqueID, &uid)) };
+
+	split.file = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	split.other = CFDictionaryCreateMutable(kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CFDictionaryApplyFunction(attributes, splitAttribute, &split);
+
+	// what every record of the node has is not stored
+	CFDictionaryRemoveValue(split.other, kODAttributeTypeRecordType);
+	CFDictionaryRemoveValue(split.other, kODAttributeTypeMetaNodeLocation);
+	if (split.complete)
+	{
+		uuid_t standard;
+		uuid_string_t text;
+		char* own = copyFirstValue(attributes, kODAttributeTypeGUID);
+		od_store_default_uuid(user, user ? uid : gid, standard);
+		uuid_unparse_upper(standard, text);
+		if (strcasecmp(own, text) == 0)
+			CFDictionaryRemoveValue(split.other, kODAttributeTypeGUID);
+		free(own);
+	}
+
+	// the hash is not among the record's attributes
+	CFDictionaryRef before = od_store_copy(user, name);
+	CFTypeRef hash = CFDictionaryGetValue(before, SHADOW_HASH);
+	if (hash != NULL && !CFDictionaryContainsKey(split.other, SHADOW_HASH))
+		CFDictionarySetValue(split.other, SHADOW_HASH, hash);
+	CFRelease(before);
+
+	int err = split.err;
+	if (err == 0)
+		err = od_store_write(user, name, split.other);
+	if (err == 0)
+		err = setEntries(user, name, split.complete ? split.file : NULL);
+	CFRelease(split.file);
+	CFRelease(split.other);
+	return err;
+}
+
+static int removeRecord(CFStringRef recordType, const char* name)
+{
+	bool user = CFEqual(recordType, kODRecordTypeUsers);
+	CFDictionaryRef nothing = CFDictionaryCreate(kCFAllocatorDefault, NULL, NULL, 0, &kCFTypeDictionaryKeyCallBacks,
+			&kCFTypeDictionaryValueCallBacks);
+	int err = setEntries(user, name, NULL);
+	if (err == 0)
+		err = od_store_write(user, name, nothing);
+	CFRelease(nothing);
+	return err;
+}
+
+static bool valuesAreValid(CFArrayRef values)
+{
+	for (CFIndex i = 0; i < CFArrayGetCount(values); i++)
+	{
+		CFTypeRef value = CFArrayGetValueAtIndex(values, i);
+		if (!isA(value, CFStringGetTypeID()) && !isA(value, CFDataGetTypeID()))
+			return false;
+	}
+	return true;
+}
+
+// How a change makes the new values of an attribute out of the stored ones
+enum change
+{
+	CHANGE_SET,
+	CHANGE_ADD,
+	CHANGE_REMOVE,
+};
+
+static CFIndex applyChange(CFMutableDictionaryRef attributes, CFStringRef recordType, CFStringRef attribute, enum change change,
+		CFArrayRef values)
+{
+	CFArrayRef current = CFDictionaryGetValue(attributes, attribute);
+	CFMutableArrayRef result = change != CHANGE_SET && current != NULL
+		? CFArrayCreateMutableCopy(kCFAllocatorDefault, 0, current) : CFArrayCreateMutable(kCFAllocatorDefault, 0, &kCFTypeArrayCallBacks);
+	CFIndex code = kODErrorSuccess;
+
+	for (CFIndex i = 0; i < CFArrayGetCount(values); i++)
+	{
+		CFTypeRef value = CFArrayGetValueAtIndex(values, i);
+		if (change != CHANGE_REMOVE)
+		{
+			CFArrayAppendValue(result, value);
+			continue;
+		}
+		CFIndex at = CFArrayGetFirstIndexOfValue(result, CFRangeMake(0, CFArrayGetCount(result)), value);
+		if (at == kCFNotFound)
+			code = kODErrorRecordAttributeValueNotFound;
+		else
+			CFArrayRemoveValueAtIndex(result, at);
+	}
+	if (CFArrayGetCount(result) > 1 && isSingleValued(recordType, attribute))
+		code = kODErrorRecordAttributeValueSchemaError;
+	if (CFArrayGetCount(result) == 0 && CFEqual(attribute, kODAttributeTypeRecordName))
+		code = kODErrorRecordAttributeValueSchemaError;
+
+	if (CFArrayGetCount(result) == 0)
+		CFDictionaryRemoveValue(attributes, attribute);
+	else
+		CFDictionarySetValue(attributes, attribute, result);
+	CFRelease(result);
+	return code;
+}
+
+static void replaceContents(ODRecordRef record, ODRecordRef current)
+{
+	pthread_mutex_lock(&recordLock);
+	CFDictionaryRef attributes = record->attributes;
+	CFStringRef name = record->recordName;
+	record->attributes = CFRetain(current->attributes);
+	record->recordName = CFRetain(current->recordName);
+	record->uid = current->uid;
+	pthread_mutex_unlock(&recordLock);
+	CFRelease(attributes);
+	CFRelease(name);
+}
+
+static bool changeRecord(ODRecordRef record, CFStringRef attribute, enum change change, CFArrayRef values, CFErrorRef* error)
+{
+	if (!valuesAreValid(values))
+	{
+		setError(error, kODErrorRecordParameterError);
+		return false;
+	}
+	if (!callerMayChange(record, attribute) || CFEqual(attribute, kODAttributeTypeRecordType)
+		|| CFEqual(attribute, kODAttributeTypeMetaNodeLocation) || CFEqual(attribute, SHADOW_HASH))
+	{
+		setError(error, kODErrorRecordPermissionError);
+		return false;
+	}
+
+	int lock = od_store_lock();
+	if (lock == -1)
+	{
+		setError(error, errorForErrno(errno));
+		return false;
+	}
+
+	CFIndex code = kODErrorSuccess;
+	ODRecordRef current = copyRecordNamed(record->recordType, record->recordName);
+	if (current == NULL)
+		code = kODErrorRecordNoLongerExists;
+	else
+	{
+		CFMutableDictionaryRef attributes = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, current->attributes);
+		code = applyChange(attributes, record->recordType, attribute, change, values);
+
+		char* oldName = copyCString(current->recordName);
+		char* newName = copyFirstValue(attributes, kODAttributeTypeRecordName);
+		bool renamed = strcmp(oldName, newName) != 0;
+		if (code == kODErrorSuccess && !od_store_valid_name(newName))
+			code = kODErrorRecordAttributeValueSchemaError;
+		if (code == kODErrorSuccess && renamed && strcasecmp(oldName, newName) != 0)
+		{
+			CFStringRef wanted = createString(newName);
+			ODRecordRef other = copyRecordNamed(record->recordType, wanted);
+			CFRelease(wanted);
+			if (other != NULL)
+			{
+				code = kODErrorRecordAlreadyExists;
+				CFRelease(other);
+			}
+		}
+		if (code == kODErrorSuccess)
+		{
+			if (renamed)
+			{
+				// the hash moves along
+				CFDictionaryRef stored = od_store_copy(CFEqual(record->recordType, kODRecordTypeUsers), oldName);
+				CFTypeRef hash = CFDictionaryGetValue(stored, SHADOW_HASH);
+				if (hash != NULL)
+					CFDictionarySetValue(attributes, SHADOW_HASH, hash);
+				CFRelease(stored);
+			}
+			int err = saveRecord(record->recordType, newName, attributes);
+			if (err == 0 && renamed)
+				err = removeRecord(record->recordType, oldName);
+			if (err != 0)
+				code = errorForErrno(err);
+			else
+			{
+				CFStringRef name = createString(newName);
+				ODRecordRef after = copyRecordNamed(record->recordType, name);
+				CFRelease(name);
+				if (after != NULL)
+				{
+					replaceContents(record, after);
+					CFRelease(after);
+				}
+			}
+		}
+		free(oldName);
+		free(newName);
+		CFRelease(attributes);
+		CFRelease(current);
+	}
+	od_store_unlock(lock);
+
+	if (code != kODErrorSuccess)
+	{
+		setError(error, code);
+		return false;
+	}
+	clearError(error);
+	return true;
+}
+
+static CFArrayRef copyValueAsArray(CFTypeRef valueOrValues)
+{
+	return isA(valueOrValues, CFArrayGetTypeID()) ? CFRetain(valueOrValues)
+		: CFArrayCreate(kCFAllocatorDefault, &valueOrValues, 1, &kCFTypeArrayCallBacks);
+}
+
+bool ODRecordSetValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef valueOrValues, CFErrorRef* error)
+{
+	if (!isA(record, ODRecordGetTypeID()) || !isA(attribute, CFStringGetTypeID()) || valueOrValues == NULL)
+	{
+		setError(error, kODErrorRecordParameterError);
+		return false;
+	}
+
+	CFArrayRef values = copyValueAsArray(valueOrValues);
+	bool ok = changeRecord(record, attribute, CHANGE_SET, values, error);
+	CFRelease(values);
+	return ok;
+}
+
+static bool changeOneValue(ODRecordRef record, ODAttributeType attribute, enum change change, CFTypeRef value, CFErrorRef* error)
+{
+	if (!isA(record, ODRecordGetTypeID()) || !isA(attribute, CFStringGetTypeID()) || value == NULL
+		|| isA(value, CFArrayGetTypeID()))
+	{
+		setError(error, kODErrorRecordParameterError);
+		return false;
+	}
+
+	CFArrayRef values = copyValueAsArray(value);
+	bool ok = changeRecord(record, attribute, change, values, error);
+	CFRelease(values);
+	return ok;
+}
+
+bool ODRecordAddValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef value, CFErrorRef* error)
+{
+	return changeOneValue(record, attribute, CHANGE_ADD, value, error);
+}
+
+bool ODRecordRemoveValue(ODRecordRef record, ODAttributeType attribute, CFTypeRef value, CFErrorRef* error)
+{
+	return changeOneValue(record, attribute, CHANGE_REMOVE, value, error);
+}
+
+// Changes are written when they are made, so what is left is to read what
+// others have changed
 bool ODRecordSynchronize(ODRecordRef record, CFErrorRef* error)
 {
 	if (!isA(record, ODRecordGetTypeID()))
@@ -1060,100 +1652,333 @@ bool ODRecordSynchronize(ODRecordRef record, CFErrorRef* error)
 		setError(error, kODErrorRecordParameterError);
 		return false;
 	}
-	if (!isRecordType(record->recordType, kODRecordTypeUsers))
+
+	ODRecordRef current = copyRecordNamed(record->recordType, record->recordName);
+	if (current == NULL)
 	{
-		setError(error, kODErrorRecordReadOnlyNode);
+		setError(error, kODErrorRecordNoLongerExists);
 		return false;
 	}
+	replaceContents(record, current);
+	CFRelease(current);
+	clearError(error);
+	return true;
+}
 
-	pthread_mutex_lock(&recordLock);
-	CFDictionaryRef attributes = CFDictionaryCreateCopy(kCFAllocatorDefault, record->attributes);
-	CFSetRef changed = record->changed != NULL ? CFSetCreateCopy(kCFAllocatorDefault, record->changed) : NULL;
-	pthread_mutex_unlock(&recordLock);
+struct createContext
+{
+	CFMutableDictionaryRef attributes;
+	CFStringRef recordType;
+	CFIndex code;
+};
 
-	bool ok = false;
-	if (changed == NULL || CFSetGetCount(changed) == 0)
+static void addInitialAttribute(const void* key, const void* value, void* rawContext)
+{
+	struct createContext* create = rawContext;
+	if (!isA(key, CFStringGetTypeID()) || !isA(value, CFArrayGetTypeID()) || !valuesAreValid(value))
 	{
-		// Nothing to write
-		clearError(error);
-		ok = true;
+		create->code = kODErrorRecordParameterError;
+		return;
 	}
-	else if (!callerMayChange(record))
+	// the record's name is an argument of its own
+	if (CFEqual(key, kODAttributeTypeRecordName))
+		return;
+	CFIndex code = applyChange(create->attributes, create->recordType, key, CHANGE_SET, value);
+	if (code != kODErrorSuccess)
+		create->code = code;
+}
+
+ODRecordRef ODNodeCreateRecord(ODNodeRef node, ODRecordType recordType, CFStringRef recordName, CFDictionaryRef attributeDict,
+		CFErrorRef* error)
+{
+	if (!isA(node, ODNodeGetTypeID()) || !isA(recordName, CFStringGetTypeID())
+		|| (attributeDict != NULL && !isA(attributeDict, CFDictionaryGetTypeID())))
 	{
-		setError(error, kODErrorRecordPermissionError);
+		setError(error, kODErrorRecordParameterError);
+		return NULL;
+	}
+	if (!isSupportedRecordType(recordType))
+	{
+		setError(error, kODErrorRecordInvalidType);
+		return NULL;
+	}
+	// records are created in a node that holds some
+	bool readOnly = isSearchNode(node) || isConfigureNode(node);
+	if (readOnly || (geteuid() != 0 && !node->authenticated))
+	{
+		setError(error, readOnly ? kODErrorRecordReadOnlyNode : kODErrorRecordPermissionError);
+		return NULL;
+	}
+
+	char* name = copyCString(recordName);
+	if (!od_store_valid_name(name))
+	{
+		free(name);
+		setError(error, kODErrorRecordParameterError);
+		return NULL;
+	}
+	int lock = od_store_lock();
+	if (lock == -1)
+	{
+		free(name);
+		setError(error, errorForErrno(errno));
+		return NULL;
+	}
+
+	struct createContext create = { CFDictionaryCreateMutable(kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks,
+			&kCFTypeDictionaryValueCallBacks), recordType, kODErrorSuccess };
+	ODRecordRef record = copyRecordNamed(recordType, recordName);
+	if (record != NULL)
+	{
+		create.code = kODErrorRecordAlreadyExists;
+		CFRelease(record);
+		record = NULL;
 	}
 	else
 	{
-		struct odpw_changes changes = { NULL, NULL };
-		char* shell = NULL;
-		char* gecos = NULL;
-		char* name = copyCString(record->recordName);
-
-		bool gecosChanged = false;
-
-		if (CFSetContainsValue(changed, kODAttributeTypeUserShell))
-			changes.shell = shell = copyFirstValue(attributes, kODAttributeTypeUserShell);
-		for (int i = 0; i < 4; i++)
-			gecosChanged = gecosChanged || CFSetContainsValue(changed, gecosAttributes()[i]);
-		if (gecosChanged)
-			changes.gecos = gecos = copyGecos(attributes);
-
-		if (name == NULL || (gecosChanged && gecos == NULL))
+		addCString(create.attributes, kODAttributeTypeRecordName, name);
+		addCString(create.attributes, kODAttributeTypePassword, "*");
+		if (attributeDict != NULL)
+			CFDictionaryApplyFunction(attributeDict, addInitialAttribute, &create);
+		// as on macOS, every record gets a UUID of its own
+		if (!CFDictionaryContainsKey(create.attributes, kODAttributeTypeGUID))
 		{
-			setError(error, kODErrorPluginError);
+			uuid_t uuid;
+			uuid_generate_random(uuid);
+			addUUID(create.attributes, uuid);
 		}
+	}
+	if (create.code == kODErrorSuccess)
+	{
+		int err = saveRecord(recordType, name, create.attributes);
+		if (err != 0)
+			create.code = errorForErrno(err);
+		else if ((record = copyRecordNamed(recordType, recordName)) == NULL)
+			create.code = kODErrorPluginError;
 		else
-		{
-			// master.passwd first: it is what getpwnam() returns to root and
-			// what passwd is derived from. A prefix may lack either file.
-			static const struct { const char* path; enum odpw_format format; } files[] = {
-				{ "/etc/master.passwd", ODPW_MASTER },
-				{ "/etc/passwd", ODPW_PASSWD },
-			};
-			bool any = false;
-			int err = 0;
+			record->authenticated = node->authenticated;
+	}
+	od_store_unlock(lock);
+	CFRelease(create.attributes);
+	free(name);
 
-			for (int i = 0; i < 2 && err == 0; i++)
-			{
-				bool found = false;
-				err = odpw_update_user(files[i].path, files[i].format, name, &changes, &found);
-				if (err == ENOENT)
-					err = 0;
-				any = any || found;
-			}
+	if (create.code != kODErrorSuccess)
+		setError(error, create.code);
+	else
+		clearError(error);
+	return record;
+}
 
-			if (err != 0)
-				setError(error, errorForErrno(err));
-			else if (!any)
-				setError(error, kODErrorRecordParameterError);
-			else
-			{
-				pthread_mutex_lock(&recordLock);
-				CFSetRemoveAllValues(record->changed);
-				pthread_mutex_unlock(&recordLock);
-				clearError(error);
-				ok = true;
-			}
-		}
-
-		free(shell);
-		free(gecos);
-		free(name);
+bool ODRecordDelete(ODRecordRef record, CFErrorRef* error)
+{
+	if (!isA(record, ODRecordGetTypeID()))
+	{
+		setError(error, kODErrorRecordParameterError);
+		return false;
+	}
+	if (!callerMayChange(record, NULL))
+	{
+		setError(error, kODErrorRecordPermissionError);
+		return false;
 	}
 
-	CFRelease(attributes);
-	if (changed != NULL)
-		CFRelease(changed);
+	int lock = od_store_lock();
+	if (lock == -1)
+	{
+		setError(error, errorForErrno(errno));
+		return false;
+	}
+	char* name = copyCString(record->recordName);
+	int err = removeRecord(record->recordType, name);
+	free(name);
+	od_store_unlock(lock);
+
+	if (err != 0)
+		setError(error, errorForErrno(err));
+	else
+		clearError(error);
+	return err == 0;
+}
+
+#pragma mark - Members
+
+static CFStringRef copyFirstString(ODRecordRef record, CFStringRef attribute)
+{
+	CFArrayRef values = ODRecordCopyValues(record, attribute, NULL);
+	CFTypeRef value = values != NULL && CFArrayGetCount(values) > 0 ? CFArrayGetValueAtIndex(values, 0) : NULL;
+	CFStringRef result = isA(value, CFStringGetTypeID()) ? CFRetain(value) : NULL;
+	if (values != NULL)
+		CFRelease(values);
+	return result;
+}
+
+static bool hasValue(ODRecordRef record, CFStringRef attribute, CFStringRef wanted)
+{
+	CFArrayRef values = wanted != NULL ? ODRecordCopyValues(record, attribute, NULL) : NULL;
+	bool found = values != NULL && CFArrayContainsValue(values, CFRangeMake(0, CFArrayGetCount(values)), wanted);
+	if (values != NULL)
+		CFRelease(values);
+	return found;
+}
+
+static bool checkMemberArguments(ODRecordRef group, ODRecordRef member, CFErrorRef* error)
+{
+	if (!isA(group, ODRecordGetTypeID()) || !isA(member, ODRecordGetTypeID()))
+	{
+		setError(error, kODErrorRecordParameterError);
+		return false;
+	}
+	if (!isRecordType(group->recordType, kODRecordTypeGroups))
+	{
+		setError(error, kODErrorRecordInvalidType);
+		return false;
+	}
+	clearError(error);
+	return true;
+}
+
+// A user is listed in a group by name and by UUID, a group by UUID
+static bool changeMember(ODRecordRef group, ODRecordRef member, bool add, CFErrorRef* error)
+{
+	if (!checkMemberArguments(group, member, error))
+		return false;
+
+	bool user = isRecordType(member->recordType, kODRecordTypeUsers);
+	CFStringRef uuid = copyFirstString(member, kODAttributeTypeGUID);
+	const struct { CFStringRef attribute, value; } lists[] = {
+		{ user ? kODAttributeTypeGroupMembers : kODAttributeTypeNestedGroups, uuid },
+		{ kODAttributeTypeGroupMembership, user ? member->recordName : NULL },
+	};
+	bool ok = true;
+
+	for (int i = 0; i < 2 && ok; i++)
+	{
+		if (lists[i].value != NULL && hasValue(group, lists[i].attribute, lists[i].value) != add)
+			ok = changeOneValue(group, lists[i].attribute, add ? CHANGE_ADD : CHANGE_REMOVE, lists[i].value, error);
+	}
+	if (uuid != NULL)
+		CFRelease(uuid);
 	return ok;
 }
 
-// The local node takes the account's own credentials. An account without a
-// usable password (as the accounts of a Darling prefix are) is accepted for the
-// user it belongs to and for root, since a process that runs as that user can
-// already change the account's files.
-bool ODRecordSetNodeCredentials(ODRecordRef record, CFStringRef username, CFStringRef password, CFErrorRef* error)
+bool ODRecordAddMember(ODRecordRef group, ODRecordRef member, CFErrorRef* error)
 {
-	if (!isA(record, ODRecordGetTypeID()) || !isA(username, CFStringGetTypeID()) || !isA(password, CFStringGetTypeID()))
+	return changeMember(group, member, true, error);
+}
+
+bool ODRecordRemoveMember(ODRecordRef group, ODRecordRef member, CFErrorRef* error)
+{
+	return changeMember(group, member, false, error);
+}
+
+static bool containsMember(ODRecordRef group, ODRecordRef member, int depth)
+{
+	CFStringRef uuid = copyFirstString(member, kODAttributeTypeGUID);
+	bool user = isRecordType(member->recordType, kODRecordTypeUsers);
+	bool found;
+
+	if (user)
+	{
+		CFStringRef gid = copyFirstString(group, kODAttributeTypePrimaryGroupID);
+		found = hasValue(member, kODAttributeTypePrimaryGroupID, gid) || hasValue(group, kODAttributeTypeGroupMembers, uuid)
+			|| hasValue(group, kODAttributeTypeGroupMembership, member->recordName);
+		if (gid != NULL)
+			CFRelease(gid);
+	}
+	else
+		found = hasValue(group, kODAttributeTypeNestedGroups, uuid);
+	if (uuid != NULL)
+		CFRelease(uuid);
+
+	// groups can contain each other
+	CFArrayRef nested = !found && depth < 16 ? ODRecordCopyValues(group, kODAttributeTypeNestedGroups, NULL) : NULL;
+	if (nested != NULL)
+	{
+		CFArrayRef groups = copyAllRecords(kODRecordTypeGroups);
+		for (CFIndex i = 0; i < CFArrayGetCount(groups) && !found; i++)
+		{
+			ODRecordRef other = (ODRecordRef) CFArrayGetValueAtIndex(groups, i);
+			CFStringRef otherUUID = copyFirstString(other, kODAttributeTypeGUID);
+			if (otherUUID == NULL)
+				continue;
+			if (CFArrayContainsValue(nested, CFRangeMake(0, CFArrayGetCount(nested)), otherUUID))
+				found = containsMember(other, member, depth + 1);
+			CFRelease(otherUUID);
+		}
+		CFRelease(groups);
+		CFRelease(nested);
+	}
+	return found;
+}
+
+bool ODRecordContainsMember(ODRecordRef group, ODRecordRef member, CFErrorRef* error)
+{
+	return checkMemberArguments(group, member, error) && containsMember(group, member, 0);
+}
+
+bool ODRecordContainsMemberRefresh(ODRecordRef group, ODRecordRef member, CFErrorRef* error)
+{
+	return checkMemberArguments(group, member, error) && ODRecordSynchronize(group, error)
+		&& containsMember(group, member, 0);
+}
+
+#pragma mark - Credentials
+
+// The user's own password is needed to change it, unless root or an administrator does
+bool ODRecordChangePassword(ODRecordRef record, CFStringRef oldPassword, CFStringRef newPassword, CFErrorRef* error)
+{
+	if (!isA(record, ODRecordGetTypeID()) || !isRecordType(record->recordType, kODRecordTypeUsers)
+		|| !isA(newPassword, CFStringGetTypeID()) || (oldPassword != NULL && !isA(oldPassword, CFStringGetTypeID())))
+	{
+		setError(error, kODErrorCredentialsParameterError);
+		return false;
+	}
+	if (!callerMayChange(record, NULL))
+	{
+		if (oldPassword == NULL)
+		{
+			setError(error, kODErrorRecordPermissionError);
+			return false;
+		}
+		if (!ODRecordVerifyPassword(record, oldPassword, error))
+			return false;
+	}
+
+	CFArrayRef hash = createShadowHash(newPassword);
+	if (hash == NULL)
+	{
+		setError(error, kODErrorPluginError);
+		return false;
+	}
+	int lock = od_store_lock();
+	int err = lock == -1 ? errno : 0;
+	if (err == 0)
+	{
+		char* name = copyCString(record->recordName);
+		CFMutableDictionaryRef stored = od_store_copy(true, name);
+		CFDictionarySetValue(stored, SHADOW_HASH, hash);
+		addCString(stored, kODAttributeTypePassword, "********");
+		addCString(stored, kODAttributeTypeAuthenticationAuthority, ";ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>");
+		err = od_store_write(true, name, stored);
+		CFRelease(stored);
+		free(name);
+		od_store_unlock(lock);
+	}
+	CFRelease(hash);
+	if (err != 0)
+	{
+		setError(error, errorForErrno(err));
+		return false;
+	}
+	return ODRecordSynchronize(record, error);
+}
+
+// An account without a usable password (as the accounts of a Darling prefix
+// are) is accepted for the user it belongs to and for root, since a process
+// that runs as that user can already change the account's files.
+static bool credentialsAreValid(CFStringRef username, CFStringRef password, CFErrorRef* error)
+{
+	if (!isA(username, CFStringGetTypeID()) || !isA(password, CFStringGetTypeID()))
 	{
 		setError(error, kODErrorCredentialsParameterError);
 		return false;
@@ -1186,6 +2011,44 @@ bool ODRecordSetNodeCredentials(ODRecordRef record, CFStringRef username, CFStri
 	else
 		setError(error, kODErrorCredentialsInvalid);
 	return ok;
+}
+
+static bool isAdministrator(CFStringRef username)
+{
+	ODRecordRef user = copyRecordNamed(kODRecordTypeUsers, username);
+	ODRecordRef admin = copyRecordNamed(kODRecordTypeGroups, CFSTR("admin"));
+	bool result = user != NULL && (user->uid == 0 || (admin != NULL && containsMember(admin, user, 0)));
+	if (user != NULL)
+		CFRelease(user);
+	if (admin != NULL)
+		CFRelease(admin);
+	return result;
+}
+
+bool ODRecordSetNodeCredentials(ODRecordRef record, CFStringRef username, CFStringRef password, CFErrorRef* error)
+{
+	if (!isA(record, ODRecordGetTypeID()))
+	{
+		setError(error, kODErrorCredentialsParameterError);
+		return false;
+	}
+	if (!credentialsAreValid(username, password, error))
+		return false;
+	record->authenticated = isAdministrator(username);
+	return true;
+}
+
+bool ODNodeSetCredentials(ODNodeRef node, ODRecordType recordType, CFStringRef recordName, CFStringRef password, CFErrorRef* error)
+{
+	if (!isA(node, ODNodeGetTypeID()) || (recordType != NULL && !isRecordType(recordType, kODRecordTypeUsers)))
+	{
+		setError(error, kODErrorCredentialsParameterError);
+		return false;
+	}
+	if (!credentialsAreValid(recordName, password, error))
+		return false;
+	node->authenticated = isAdministrator(recordName);
+	return true;
 }
 
 #pragma mark - Query
@@ -1241,6 +2104,11 @@ ODQueryRef ODQueryCreateWithNode(CFAllocatorRef allocator, ODNodeRef node, CFTyp
 		}
 	}
 	CFRelease(values);
+
+	// DirectoryService callers ask for every record with this name (kDSRecordsAll in the public DirServicesConst.h)
+	if (isA(attribute, CFStringGetTypeID()) && CFEqual(attribute, kODAttributeTypeRecordName)
+		&& CFArrayContainsValue(strings, CFRangeMake(0, CFArrayGetCount(strings)), CFSTR("dsRecordsAll")))
+		matchType = kODMatchAny;
 
 	query->node = (ODNodeRef) CFRetain(node);
 	query->recordTypes = copyAsArray(recordTypeOrList);
@@ -1335,12 +2203,14 @@ CFArrayRef ODQueryCopyResults(ODQueryRef query, bool allowPartialResults, CFErro
 	for (CFIndex t = 0; t < CFArrayGetCount(query->recordTypes); t++)
 	{
 		CFTypeRef recordType = CFArrayGetValueAtIndex(query->recordTypes, t);
-		if (!isSupportedRecordType(recordType))
+		if (!nodeHasRecordType(query->node, recordType))
 			continue;
 		anySupported = true;
 
 		CFArrayRef candidates;
-		if ((query->matchType & ~MATCH_INSENSITIVE_BIT) == kODMatchEqualTo && query->attribute != NULL
+		if (isConfigureNode(query->node))
+			candidates = copyConfiguredTypes(recordType);
+		else if ((query->matchType & ~MATCH_INSENSITIVE_BIT) == kODMatchEqualTo && query->attribute != NULL
 			&& CFEqual(query->attribute, kODAttributeTypeRecordName))
 		{
 			// Direct lookups instead of enumerating every account

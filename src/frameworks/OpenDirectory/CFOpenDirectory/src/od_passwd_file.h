@@ -22,41 +22,40 @@
 
 #include <stdbool.h>
 
-// Rewriting of one user's entry in passwd(5) and master.passwd(5) style files,
-// used by the local directory node to store account changes. This is plain C
-// without CoreFoundation so that it can be tested on the host.
+// Reading and rewriting of one entry in passwd(5), master.passwd(5) and
+// group(5) files, used by the local directory node to store accounts. This is
+// plain C without CoreFoundation so that it can be tested on the host.
 //
 // Formats (fields separated by ':'):
 //   ODPW_PASSWD  name:passwd:uid:gid:gecos:dir:shell
 //   ODPW_MASTER  name:passwd:uid:gid:class:change:expire:gecos:dir:shell
+//   ODPW_GROUP   name:passwd:gid:members
 
 enum odpw_format
 {
-	ODPW_PASSWD,
-	ODPW_MASTER,
+	ODPW_PASSWD = 7,
+	ODPW_MASTER = 10,
+	ODPW_GROUP = 4,
 };
 
-// Fields to change; NULL keeps the field as it is, "" empties it.
-struct odpw_changes
-{
-	const char* gecos;
-	const char* shell;
-};
+#define ODPW_MAX_FIELDS 10
 
-// Replaces the given fields of the entry for `name` in the file at `path`.
-// Every other line and every other field of the entry is kept as it was
-// (including comments, blank lines and a missing final newline). The new file
-// is written next to the old one with the old one's permissions and
-// ownership (the ownership as far as the caller is allowed to set it),
-// flushed to disk and renamed over it, so readers see either the old or
-// the new file.
+// Replaces the entry for `name` in the file at `path` by these fields (as many
+// as the format has), adds it at the end if there is none, or removes it if
+// `fields` is NULL. Every other line is kept as it was (including comments,
+// blank lines and a missing final newline). The new file is written next to
+// the old one with the old one's permissions and ownership (the ownership as
+// far as the caller is allowed to set it), flushed to disk and renamed over
+// it, so readers see either the old or the new file.
 //
-// *found tells whether the file has a well-formed entry for `name`; when it
-// has not, the file is left untouched. Returns 0 on success (also when there
-// is no such entry) or an errno value: EINVAL when a new value contains ':'
-// or a line break, ENOENT when the file does not exist, otherwise what the
-// failing system call reported.
-int odpw_update_user(const char* path, enum odpw_format format, const char* name,
-		const struct odpw_changes* changes, bool* found);
+// Returns 0 or an errno value: EINVAL when a field contains ':' or a line
+// break, ENOENT when the file does not exist, otherwise what the failing
+// system call reported. The file is untouched after an error.
+int odpw_set_entry(const char* path, enum odpw_format format, const char* name, const char* const* fields);
+
+// Finds the well-formed entry for `name`. Sets *line to a buffer the caller
+// frees and `fields` to strings in it, or *line to NULL if there is none.
+int odpw_copy_entry(const char* path, enum odpw_format format, const char* name, char** line,
+		char* fields[ODPW_MAX_FIELDS]);
 
 #endif

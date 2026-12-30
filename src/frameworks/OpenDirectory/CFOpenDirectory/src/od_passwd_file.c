@@ -26,24 +26,22 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define MAX_FIELDS 10
-
 static bool valueIsValid(const char* value)
 {
-	return value == NULL || strpbrk(value, ":\n\r") == NULL;
+	return strpbrk(value, ":\n\r") == NULL;
 }
 
 // Splits a line without its newline in place; returns the number of fields
-static int splitFields(char* line, char* fields[MAX_FIELDS])
+static int splitFields(char* line, char* fields[ODPW_MAX_FIELDS])
 {
 	int count = 0;
 	char* p = line;
 
 	for (;;)
 	{
-		if (count == MAX_FIELDS + 1)
+		if (count == ODPW_MAX_FIELDS + 1)
 			return count;
-		if (count < MAX_FIELDS)
+		if (count < ODPW_MAX_FIELDS)
 			fields[count] = p;
 		count++;
 		p = strchr(p, ':');
@@ -53,22 +51,63 @@ static int splitFields(char* line, char* fields[MAX_FIELDS])
 	}
 }
 
-static int writeEntry(FILE* out, char* fields[MAX_FIELDS], int count)
+// Whether the line is the entry for `name`. *copy is a buffer the caller frees, `fields` are strings in it
+static int parseEntry(const char* line, size_t length, enum odpw_format format, const char* name, char** copy,
+		char* fields[ODPW_MAX_FIELDS], bool* matches)
+{
+	*matches = false;
+	*copy = NULL;
+	if (line[0] == '#' || line[0] == '\n')
+		return 0;
+	*copy = strdup(line);
+	if (*copy == NULL)
+		return ENOMEM;
+	if (length > 0 && (*copy)[length - 1] == '\n')
+		(*copy)[length - 1] = '\0';
+	*matches = splitFields(*copy, fields) == (int) format && strcmp(fields[0], name) == 0;
+	return 0;
+}
+
+int odpw_copy_entry(const char* path, enum odpw_format format, const char* name, char** result,
+		char* fields[ODPW_MAX_FIELDS])
+{
+	FILE* in = fopen(path, "r");
+	char* line = NULL;
+	size_t lineSize = 0;
+	ssize_t length;
+	int err = 0;
+
+	*result = NULL;
+	if (in == NULL)
+		return errno;
+	while (*result == NULL && err == 0 && (length = getline(&line, &lineSize, in)) != -1)
+	{
+		char* copy;
+		bool matches;
+
+		err = parseEntry(line, length, format, name, &copy, fields, &matches);
+		if (matches)
+			*result = copy;
+		else
+			free(copy);
+	}
+	free(line);
+	fclose(in);
+	return err;
+}
+
+static int writeEntry(FILE* out, const char* const* fields, int count, bool newline)
 {
 	for (int i = 0; i < count; i++)
 	{
 		if ((i > 0 && fputc(':', out) == EOF) || fputs(fields[i], out) == EOF)
 			return EOF;
 	}
-	return 0;
+	return newline ? fputc('\n', out) : 0;
 }
 
-int odpw_update_user(const char* path, enum odpw_format format, const char* name,
-		const struct odpw_changes* changes, bool* found)
+int odpw_set_entry(const char* path, enum odpw_format format, const char* name, const char* const* fields)
 {
-	const int expected = format == ODPW_MASTER ? 10 : 7;
-	const int gecosIndex = format == ODPW_MASTER ? 7 : 4;
-	const int shellIndex = expected - 1;
 	FILE* in = NULL;
 	FILE* out = NULL;
 	char* tmpPath = NULL;
@@ -76,11 +115,17 @@ int odpw_update_user(const char* path, enum odpw_format format, const char* name
 	size_t lineSize = 0;
 	int err = 0;
 	int tmpFd = -1;
+	bool found = false;
+	bool endsWithNewline = true;
 	struct stat st;
 
-	*found = false;
-	if (!valueIsValid(changes->gecos) || !valueIsValid(changes->shell) || strpbrk(name, ":\n") != NULL)
+	if (!valueIsValid(name))
 		return EINVAL;
+	for (int i = 0; fields != NULL && i < (int) format; i++)
+	{
+		if (!valueIsValid(fields[i]))
+			return EINVAL;
+	}
 
 	in = fopen(path, "r");
 	if (in == NULL)
@@ -104,6 +149,8 @@ int odpw_update_user(const char* path, enum odpw_format format, const char* name
 	if (tmpFd == -1)
 	{
 		err = errno;
+		free(tmpPath);
+		tmpPath = NULL;
 		goto done;
 	}
 	out = fdopen(tmpFd, "w");
@@ -129,47 +176,40 @@ int odpw_update_user(const char* path, enum odpw_format format, const char* name
 	ssize_t length;
 	while ((length = getline(&line, &lineSize, in)) != -1)
 	{
-		bool hasNewline = length > 0 && line[length - 1] == '\n';
-		char* fields[MAX_FIELDS];
+		char* parsed[ODPW_MAX_FIELDS];
 		char* copy = NULL;
-		int count = 0;
+		bool matches = false;
 
-		// Entries are found on a copy, the line itself is written as it was
-		// unless it is the entry to change.
-		if (line[0] != '#' && line[0] != '\n' && !*found)
+		endsWithNewline = length > 0 && line[length - 1] == '\n';
+		if (!found)
+			err = parseEntry(line, length, format, name, &copy, parsed, &matches);
+		free(copy);
+		if (err != 0)
+			goto done;
+		if (matches)
 		{
-			copy = strdup(line);
-			if (copy == NULL)
-			{
-				err = ENOMEM;
-				goto done;
-			}
-			if (hasNewline)
-				copy[length - 1] = '\0';
-			count = splitFields(copy, fields);
-		}
-
-		if (copy != NULL && count == expected && strcmp(fields[0], name) == 0)
-		{
-			*found = true;
-			if (changes->gecos != NULL)
-				fields[gecosIndex] = (char*) changes->gecos;
-			if (changes->shell != NULL)
-				fields[shellIndex] = (char*) changes->shell;
-			if (writeEntry(out, fields, count) == EOF || (hasNewline && fputc('\n', out) == EOF))
+			found = true;
+			if (fields != NULL && writeEntry(out, fields, format, endsWithNewline) == EOF)
 				err = errno ? errno : EIO;
 		}
 		else if (fwrite(line, 1, length, out) != (size_t) length)
 		{
 			err = errno ? errno : EIO;
 		}
-		free(copy);
 		if (err != 0)
 			goto done;
 	}
 
-	if (!*found)
-		goto done;
+	if (!found)
+	{
+		if (fields == NULL)
+			goto done;
+		if ((!endsWithNewline && fputc('\n', out) == EOF) || writeEntry(out, fields, format, true) == EOF)
+		{
+			err = errno ? errno : EIO;
+			goto done;
+		}
+	}
 
 	if (fflush(out) == EOF || fsync(fileno(out)) != 0 || fclose(out) == EOF)
 	{
@@ -200,7 +240,5 @@ done:
 	if (in != NULL)
 		fclose(in);
 	free(line);
-	if (err != 0)
-		*found = false;
 	return err;
 }

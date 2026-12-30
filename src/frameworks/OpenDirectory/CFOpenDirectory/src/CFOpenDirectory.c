@@ -53,12 +53,6 @@ bool ODNodeCopyCredentials(ODNodeRef node, ODRecordType *recordType, CFStringRef
     return false;
 }
 
-CFDictionaryRef ODNodeCopyDetails(ODNodeRef node, CFArrayRef keys, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODNodeCopyDetails called");
-    return NULL;
-}
-
 CFDictionaryRef ODNodeCopyPolicies(ODNodeRef node, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODNodeCopyPolicies called");
@@ -77,12 +71,6 @@ void* ODNodeCopySession(void)
     return NULL;
 }
 
-CFArrayRef ODNodeCopySupportedAttributes(ODNodeRef node, ODRecordType recordType, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODNodeCopySupportedAttributes called");
-    return NULL;
-}
-
 CFDictionaryRef ODNodeCopySupportedPolicies(ODNodeRef node, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODNodeCopySupportedPolicies called");
@@ -92,12 +80,6 @@ CFDictionaryRef ODNodeCopySupportedPolicies(ODNodeRef node, CFErrorRef *error)
 ODNodeRef ODNodeCreateCopy(CFAllocatorRef allocator, ODNodeRef node, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODNodeCreateCopy called");
-    return NULL;
-}
-
-ODRecordRef ODNodeCreateRecord(ODNodeRef node, ODRecordType recordType, CFStringRef recordName, CFDictionaryRef attributeDict, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODNodeCreateRecord called");
     return NULL;
 }
 
@@ -164,12 +146,6 @@ void* ODNodeReplaceUserRecord(void)
 bool ODNodeSetAccountPolicies(ODNodeRef node, CFDictionaryRef policies, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODNodeSetAccountPolicies called");
-    return NULL;
-}
-
-bool ODNodeSetCredentials(ODNodeRef node, ODRecordType recordType, CFStringRef recordName, CFStringRef password, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODNodeSetCredentials called");
     return NULL;
 }
 
@@ -260,30 +236,6 @@ bool ODRecordAddAccountPolicy(ODRecordRef record, CFDictionaryRef policy, ODPoli
     return false;
 }
 
-bool ODRecordAddMember(ODRecordRef group, ODRecordRef member, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODRecordAddMember called");
-    return false;
-}
-
-bool ODRecordChangePassword(ODRecordRef record, CFStringRef oldPassword, CFStringRef newPassword, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODRecordChangePassword called");
-    return false;
-}
-
-bool ODRecordContainsMember(ODRecordRef group, ODRecordRef member, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODRecordContainsMember called");
-    return false;
-}
-
-bool ODRecordContainsMemberRefresh(ODRecordRef inGroupRef, ODRecordRef inMemberRef, CFErrorRef *outError)
-{
-    if (verbose) puts("STUB: ODRecordContainsMemberRefresh called");
-    return false;
-}
-
 CFDictionaryRef ODRecordCopyAccountPolicies(ODRecordRef record, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODRecordCopyAccountPolicies called");
@@ -320,12 +272,6 @@ CFDictionaryRef ODRecordCopySupportedPolicies(ODRecordRef record, CFErrorRef *er
     return NULL;
 }
 
-bool ODRecordDelete(ODRecordRef record, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODRecordDelete called");
-    return false;
-}
-
 void* ODRecordEnumerateMembers(void)
 {
     if (verbose) puts("STUB: ODRecordEnumerateMembers called");
@@ -346,12 +292,6 @@ bool ODRecordPasswordChangeAllowed(ODRecordRef record, CFStringRef newPassword, 
 bool ODRecordRemoveAccountPolicy(ODRecordRef record, CFDictionaryRef policy, ODPolicyCategoryType category, CFErrorRef *error)
 {
     if (verbose) puts("STUB: ODRecordRemoveAccountPolicy called");
-    return false;
-}
-
-bool ODRecordRemoveMember(ODRecordRef group, ODRecordRef member, CFErrorRef *error)
-{
-    if (verbose) puts("STUB: ODRecordRemoveMember called");
     return false;
 }
 

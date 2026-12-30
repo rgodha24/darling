@@ -3,10 +3,10 @@
 // Host test of the passwd/master.passwd rewriting the CFOpenDirectory local
 // node uses to store account changes (od_passwd_file.c).
 //
-// Pinned behavior: only the named user's shell and gecos fields change; every
-// other line and field, comments, blank lines and a missing final newline
+// Pinned behavior: only the named entry changes, is added or goes; every other
+// line, comments, blank lines and a missing final newline
 // stay as they were; the file keeps its mode; no temporary file is left; a
-// missing user or file or an unusable value changes nothing.
+// missing file or an unusable value changes nothing.
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,67 +57,66 @@ static int entries(void)
 
 int main(void)
 {
-	bool found;
-	int err;
+	char* line;
+	char* got[ODPW_MAX_FIELDS];
 
 	if (mkdtemp(dir) == NULL)
 		return 2;
 	snprintf(path, sizeof(path), "%s/passwd", dir);
 
-	// passwd format: shell and gecos change, the rest is kept
+	// an entry is replaced in place, the rest is kept
 	put("# a comment\n\nroot:*:0:0:System Administrator:/var/root:/bin/sh\n"
 		"joe:*:501:20:Joe:/Users/joe:/bin/zsh\n"
 		"joey:*:502:20:Joey:/Users/joey:/bin/zsh\n", 0640);
-	struct odpw_changes shell = { NULL, "/bin/bash" };
-	err = odpw_update_user(path, ODPW_PASSWD, "joe", &shell, &found);
-	CHECK(err == 0 && found);
+	const char* joe[] = { "joe", "*", "501", "20", "Joe Doe,Room 1", "/Users/joe", "/bin/bash" };
+	CHECK(odpw_set_entry(path, ODPW_PASSWD, "joe", joe) == 0);
 	CHECK(strcmp(get(), "# a comment\n\nroot:*:0:0:System Administrator:/var/root:/bin/sh\n"
-		"joe:*:501:20:Joe:/Users/joe:/bin/bash\n"
+		"joe:*:501:20:Joe Doe,Room 1:/Users/joe:/bin/bash\n"
 		"joey:*:502:20:Joey:/Users/joey:/bin/zsh\n") == 0);
 	struct stat st;
 	CHECK(stat(path, &st) == 0 && (st.st_mode & 07777) == 0640);
 	CHECK(entries() == 1);
-
-	struct odpw_changes both = { "Joe Doe,Room 1,555-1,555-2", "/bin/sh" };
-	err = odpw_update_user(path, ODPW_PASSWD, "joe", &both, &found);
-	CHECK(err == 0 && found);
-	CHECK(strstr(get(), "joe:*:501:20:Joe Doe,Room 1,555-1,555-2:/Users/joe:/bin/sh\n") != NULL);
-	struct odpw_changes empty = { "", NULL };
-	err = odpw_update_user(path, ODPW_PASSWD, "joe", &empty, &found);
-	CHECK(err == 0 && found);
-	CHECK(strstr(get(), "joe:*:501:20::/Users/joe:/bin/sh\n") != NULL);
+	CHECK(odpw_copy_entry(path, ODPW_PASSWD, "joe", &line, got) == 0 && line != NULL
+		&& strcmp(got[4], "Joe Doe,Room 1") == 0 && strcmp(got[6], "/bin/bash") == 0);
+	free(line);
+	CHECK(odpw_set_entry(path, ODPW_PASSWD, "joe", NULL) == 0);
+	CHECK(strcmp(get(), "# a comment\n\nroot:*:0:0:System Administrator:/var/root:/bin/sh\n"
+		"joey:*:502:20:Joey:/Users/joey:/bin/zsh\n") == 0);
 
 	// master.passwd format, last line without a newline
 	put("root:*:0:0::0:0:System Administrator:/var/root:/bin/sh\n"
 		"joe:$1$x:501:20::0:0:Joe:/Users/joe:/bin/zsh", 0600);
-	err = odpw_update_user(path, ODPW_MASTER, "joe", &both, &found);
-	CHECK(err == 0 && found);
+	const char* master[] = { "joe", "$1$x", "501", "20", "", "0", "0", "", "/Users/joe", "/bin/sh" };
+	CHECK(odpw_set_entry(path, ODPW_MASTER, "joe", master) == 0);
 	CHECK(strcmp(get(), "root:*:0:0::0:0:System Administrator:/var/root:/bin/sh\n"
-		"joe:$1$x:501:20::0:0:Joe Doe,Room 1,555-1,555-2:/Users/joe:/bin/sh") == 0);
+		"joe:$1$x:501:20::0:0::/Users/joe:/bin/sh") == 0);
 	CHECK(stat(path, &st) == 0 && (st.st_mode & 07777) == 0600);
 
-	// a passwd-format line in a master-format file is not an entry
+	// a new entry goes to the end, also after such a line
+	master[0] = "ann";
+	CHECK(odpw_set_entry(path, ODPW_MASTER, "ann", master) == 0);
+	CHECK(strcmp(get(), "root:*:0:0::0:0:System Administrator:/var/root:/bin/sh\n"
+		"joe:$1$x:501:20::0:0::/Users/joe:/bin/sh\nann:$1$x:501:20::0:0::/Users/joe:/bin/sh\n") == 0);
+
+	// a line of another format is not an entry; removing an unknown one changes nothing
 	char before[4096];
 	strcpy(before, get());
-	err = odpw_update_user(path, ODPW_PASSWD, "joe", &shell, &found);
-	CHECK(err == 0 && !found && strcmp(get(), before) == 0);
-
-	// unknown user: untouched, no error
-	err = odpw_update_user(path, ODPW_MASTER, "nobody", &shell, &found);
-	CHECK(err == 0 && !found && strcmp(get(), before) == 0 && entries() == 1);
+	CHECK(odpw_copy_entry(path, ODPW_PASSWD, "joe", &line, got) == 0 && line == NULL);
+	CHECK(odpw_set_entry(path, ODPW_MASTER, "nobody", NULL) == 0 && strcmp(get(), before) == 0 && entries() == 1);
 
 	// values that would corrupt the file
-	struct odpw_changes colon = { NULL, "/bin/sh:x" };
-	err = odpw_update_user(path, ODPW_MASTER, "joe", &colon, &found);
-	CHECK(err == EINVAL && !found && strcmp(get(), before) == 0);
-	struct odpw_changes newline = { "a\nb", NULL };
-	err = odpw_update_user(path, ODPW_MASTER, "joe", &newline, &found);
-	CHECK(err == EINVAL && !found && strcmp(get(), before) == 0);
+	master[9] = "/bin/sh:x";
+	CHECK(odpw_set_entry(path, ODPW_MASTER, "ann", master) == EINVAL && strcmp(get(), before) == 0);
+	master[9] = "/bin/sh\nx";
+	CHECK(odpw_set_entry(path, ODPW_MASTER, "ann", master) == EINVAL && strcmp(get(), before) == 0);
+
+	put("wheel:*:0:root\nstaff:*:20:root,joe\n", 0644);
+	const char* staff[] = { "staff", "*", "20", "" };
+	CHECK(odpw_set_entry(path, ODPW_GROUP, "staff", staff) == 0 && strcmp(get(), "wheel:*:0:root\nstaff:*:20:\n") == 0);
 
 	// missing file
 	unlink(path);
-	err = odpw_update_user(path, ODPW_MASTER, "joe", &shell, &found);
-	CHECK(err == ENOENT && !found && entries() == 0);
+	CHECK(odpw_set_entry(path, ODPW_GROUP, "staff", staff) == ENOENT && entries() == 0);
 
 	rmdir(dir);
 	if (failures == 0)

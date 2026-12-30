@@ -28,6 +28,7 @@ add_framework(CFOpenDirectory
 		src/CFOpenDirectory.c
 		src/CFOpenDirectoryLocal.c
 		src/od_passwd_file.c
+		src/od_record_store.c
 		src/constants.c
 		src/legacy_errors.c
 
