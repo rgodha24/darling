@@ -545,7 +545,9 @@ typedef struct dserver_system_config {
  *   - `board_id`: Mac-E1008331FDC96864 on x86_64 and i386, none on arm64;
  *   - `platform_uuid`: derived from the host's machine ID (see below);
  *   - `serial_number`: "DARLING-" and 8 hex digits from the same derivation;
- *   - `cpu_brand_string`, `memory_size`: none, so the host's values are used;
+ *   - `cpu_brand_string`: none on x86_64 and i386, so the host's value is used;
+ *     "Apple M2", the chip of the default model, on arm64;
+ *   - `memory_size`: none, so the host's value is used;
  *   - `os_product_version`, `os_version`, `os_release`: none, so libsystem_kernel's
  *     built-in emulated values are used for kern.osproductversion, kern.osversion,
  *     and kern.osrelease;

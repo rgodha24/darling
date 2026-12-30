@@ -50,12 +50,17 @@ static const uint8_t darlingApplicationID[16] = {
 static const char defaultModel[] = "MacBookPro16,1";
 static const char defaultProductName[] = "MacBookPro16,1";
 static const char defaultBoardID[] = "Mac-E1008331FDC96864";
+// the host CPU has a brand string of its own (CPUID)
+static const char defaultCPUBrandString[] = "";
 #elif __aarch64__
 // a MacBook Air (M2, 2022); Apple silicon Macs have no "Mac-" board ID and use a marketing
 // name as the product name, which is not synthesized
 static const char defaultModel[] = "Mac14,2";
 static const char defaultProductName[] = "";
 static const char defaultBoardID[] = "";
+// the chip of that model. an ARM host has no brand string to fall back to, and programs tell
+// an Apple silicon Mac from an Intel one by the "Apple" in it
+static const char defaultCPUBrandString[] = "Apple M2";
 #else
 	#error Unknown architecture
 #endif
@@ -190,6 +195,7 @@ DarlingServer::PlatformIdentity::PlatformIdentity(const uint8_t* machineID) {
 	copyString(_defaults.model, defaultModel);
 	copyString(_defaults.product_name, defaultProductName);
 	copyString(_defaults.board_id, defaultBoardID);
+	copyString(_defaults.cpu_brand_string, defaultCPUBrandString);
 
 	if (machineID && !deriveIdentifiers(machineID, _defaults.platform_uuid, _defaults.serial_number)) {
 		memset(_defaults.platform_uuid, 0, sizeof(_defaults.platform_uuid));

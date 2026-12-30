@@ -136,7 +136,13 @@ int main(int argc, char** argv) {
 		CHECK(std::strcmp(current.serial_number, expectedSerial) == 0, "defaults: derived serial");
 		CHECK(current.os_product_version[0] == 0 && current.os_version[0] == 0 && current.os_release[0] == 0,
 			"defaults: OS product version, version, release left empty");
-		CHECK(current.cpu_brand_string[0] == 0 && current.memory_size == 0, "defaults: brand string and memory size left to the host");
+#if __aarch64__
+		CHECK(std::strcmp(current.model, "Mac14,2") == 0, "defaults: model Mac14,2");
+		CHECK(std::strcmp(current.cpu_brand_string, "Apple M2") == 0, "defaults: brand string of the chip of Mac14,2");
+#else
+		CHECK(current.cpu_brand_string[0] == 0, "defaults: brand string left to the host");
+#endif
+		CHECK(current.memory_size == 0, "defaults: memory size left to the host");
 		dserver_platform_identity_t zero;
 		std::memset(&zero, 0, sizeof(zero));
 		CHECK(std::memcmp(current.rom, zero.rom, sizeof(zero.rom)) == 0 && std::memcmp(current.system_id, zero.system_id, 16) == 0 &&
