@@ -217,7 +217,7 @@ static inline CFUUIDRef _nsuuidCreateCFUUID(const uint8_t b[16])
 
 - (id)description
 {
-    return [NSString stringWithFormat:@"<%s %p> %@", object_getClassName(self), self, [self UUIDString]];
+    return [self UUIDString];
 }
 
 - (CFUUIDBytes)_cfUUIDBytes

@@ -10,12 +10,26 @@
 #import <Foundation/NSCoder.h>
 #import <Foundation/NSData.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSString.h>
 #import <objc/runtime.h>
 #import <stdint.h>
 #import <stdlib.h>
 #import <string.h>
 
+
 @implementation NSIndexPath
+- (NSString *)description
+{
+    NSMutableString *result = [NSMutableString stringWithFormat:@"{length = %lu, path = ", (unsigned long)_length];
+    for (NSUInteger i = 0; i < _length; i++) {
+        if (i > 0)
+            [result appendString:@" - "];
+        [result appendFormat:@"%lu", (unsigned long)_indexes[i]];
+    }
+    [result appendString:@"}"];
+    return result;
+}
+
 // Declared in the header; the accessors are the methods of this class.
 @dynamic length;
 
