@@ -159,5 +159,11 @@ add_darling_executable(darling_configd
 set_target_properties(darling_configd PROPERTIES OUTPUT_NAME configd)
 target_link_libraries(darling_configd CoreFoundation)
 install(TARGETS darling_configd DESTINATION libexec/darling/usr/libexec)
+
+add_darling_executable(scutil ../darling/src/scutil/scutil.c)
+target_include_directories(scutil PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../dnsinfo)
+target_link_libraries(scutil SystemConfiguration CoreFoundation)
+install(TARGETS scutil DESTINATION libexec/darling/usr/sbin)
+
 install(FILES ../configd.tproj/com.apple.configd.plist
 	DESTINATION libexec/darling/System/Library/LaunchDaemons)

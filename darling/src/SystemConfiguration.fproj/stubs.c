@@ -1305,7 +1305,9 @@ CFPropertyListRef SCDynamicStoreCopyValue(SCDynamicStoreRef store, CFStringRef k
 		return NULL;
 	if (store != NULL && !isStore(store))
 		return NULL;
-	return copyHostNetworkValue(key);
+	CFPropertyListRef value = copyHostNetworkValue(key);
+	setSCError(value != NULL ? kSCStatusOK : kSCStatusNoKey);
+	return value;
 }
 
 CFArrayRef SCDynamicStoreCopyKeyList(SCDynamicStoreRef store, CFStringRef pattern)
@@ -1334,6 +1336,63 @@ CFArrayRef SCDynamicStoreCopyKeyList(SCDynamicStoreRef store, CFStringRef patter
 
 	setSCError(kSCStatusOK);
 	return keys;
+}
+
+CFDictionaryRef SCDynamicStoreCopyMultiple(SCDynamicStoreRef store, CFArrayRef keys, CFArrayRef patterns)
+{
+	if (store != NULL && !isStore(store)) {
+		setSCError(kSCStatusNoStoreSession);
+		return NULL;
+	}
+
+	CFDictionaryRef snapshot = copyHostNetworkState();
+	if (snapshot == NULL) {
+		setSCError(kSCStatusFailed);
+		return NULL;
+	}
+
+	CFDictionaryRef matches = copyStoreMatches(snapshot, keys, patterns);
+	CFRelease(snapshot);
+	setSCError(matches != NULL ? kSCStatusOK : kSCStatusInvalidArgument);
+	return matches;
+}
+
+// The store is made from the host's state when it is read. A change is refused as configd refuses it to a program without
+// the right to write.
+static Boolean refuseStoreChange(SCDynamicStoreRef store)
+{
+	setSCError(store != NULL && !isStore(store) ? kSCStatusNoStoreSession : kSCStatusAccessError);
+	return FALSE;
+}
+
+Boolean SCDynamicStoreAddValue(SCDynamicStoreRef store, CFStringRef key, CFPropertyListRef value)
+{
+	return refuseStoreChange(store);
+}
+
+Boolean SCDynamicStoreAddTemporaryValue(SCDynamicStoreRef store, CFStringRef key, CFPropertyListRef value)
+{
+	return refuseStoreChange(store);
+}
+
+Boolean SCDynamicStoreSetValue(SCDynamicStoreRef store, CFStringRef key, CFPropertyListRef value)
+{
+	return refuseStoreChange(store);
+}
+
+Boolean SCDynamicStoreSetMultiple(SCDynamicStoreRef store, CFDictionaryRef keysToSet, CFArrayRef keysToRemove, CFArrayRef keysToNotify)
+{
+	return refuseStoreChange(store);
+}
+
+Boolean SCDynamicStoreRemoveValue(SCDynamicStoreRef store, CFStringRef key)
+{
+	return refuseStoreChange(store);
+}
+
+Boolean SCDynamicStoreNotifyValue(SCDynamicStoreRef store, CFStringRef key)
+{
+	return refuseStoreChange(store);
 }
 
 CFArrayRef SCDynamicStoreCopyConsoleInformation(SCDynamicStoreRef store)

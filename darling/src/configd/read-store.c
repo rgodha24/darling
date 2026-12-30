@@ -456,12 +456,13 @@ CFDictionaryRef copyHostNetworkState(void)
     addGlobalState(snapshot, AF_INET, order);
     addGlobalState(snapshot, AF_INET6, order);
 
-    /* the DNS configuration goes with the primary service */
+    /* the DNS configuration goes with the primary service, whose configuration is the global one */
     CFDictionaryRef dns = CFArrayGetCount(order) ? copyResolverConfiguration() : NULL;
     if (dns) {
         CFStringRef key = CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Service/%@/DNS"),
             CFArrayGetValueAtIndex(order, 0));
         CFDictionarySetValue(snapshot, key, dns);
+        CFDictionarySetValue(snapshot, CFSTR("State:/Network/Global/DNS"), dns);
         CFRelease(key);
         CFRelease(dns);
     }
