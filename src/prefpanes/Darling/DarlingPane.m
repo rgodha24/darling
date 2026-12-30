@@ -346,7 +346,7 @@ static CGFloat HeightOfText(NSString *text, NSFont *font, CGFloat width)
         [field setEditable:YES];
         [field setBezeled:YES];
         [field setDelegate:self];
-        [[field cell] setPlaceholderString:setting.placeholder ?: setting.defaultText];
+        [(NSTextFieldCell *)[field cell] setPlaceholderString:setting.placeholder ?: setting.defaultText];
         row.control = field;
         if (setting.unit != nil)
             [view addSubview:MakeLabel(setting.unit, NSMakeRect(kControlX + 176, y + 3, 60, 17), font, [NSColor grayColor], NSTextAlignmentLeft)];
@@ -485,7 +485,7 @@ static NSString *DisplayNameOfBundle(NSBundle *bundle, NSString *path)
 
     [view addSubview:MakeLabel(NSLocalizedString(@"Bundle identifier:", nil), NSMakeRect(kMargin, y + 3, kLabelWidth, 17), font, [NSColor blackColor], NSTextAlignmentRight)];
     _applicationField = [[NSTextField alloc] initWithFrame:NSMakeRect(kControlX, y, kControlWidth + 60, 22)];
-    [[_applicationField cell] setPlaceholderString:@"com.example.Application"];
+    [(NSTextFieldCell *)[_applicationField cell] setPlaceholderString:@"com.example.Application"];
     [_applicationField setDelegate:self];
     [_applicationField setToolTip:@"ApplicationIdentifier"];
     [view addSubview:_applicationField];

@@ -831,7 +831,7 @@ static void FinderFolderEvents(ConstFSEventStreamRef stream, void *info, size_t 
         [_historyControl setLabel:@"›" forSegment:1];
         [_historyControl setWidth:28 forSegment:0];
         [_historyControl setWidth:28 forSegment:1];
-        [[_historyControl cell] setTrackingMode:NSSegmentSwitchTrackingMomentary];
+        [(NSSegmentedCell *)[_historyControl cell] setTrackingMode:NSSegmentSwitchTrackingMomentary];
         _historyControl.target = self;
         _historyControl.action = @selector(historyControlChanged:);
         [self historyChanged];
@@ -850,7 +850,7 @@ static void FinderFolderEvents(ConstFSEventStreamRef stream, void *info, size_t 
     [_viewControl setLabel:@"List" forSegment:1];
     [_viewControl setWidth:52 forSegment:0];
     [_viewControl setWidth:52 forSegment:1];
-    [[_viewControl cell] setTrackingMode:NSSegmentSwitchTrackingSelectOne];
+    [(NSSegmentedCell *)[_viewControl cell] setTrackingMode:NSSegmentSwitchTrackingSelectOne];
     _viewControl.target = self;
     _viewControl.action = @selector(viewControlChanged:);
     _viewControl.selectedSegment = _viewStyle;
