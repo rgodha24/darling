@@ -19,6 +19,7 @@
 #import <Foundation/NSCharacterSet.h>
 #import <Foundation/NSData.h>
 #import <Foundation/NSException.h>
+#import <Foundation/NSHashTable.h>
 #import "NSObjectInternal.h"
 #import <pthread.h>
 #include <stdint.h>
@@ -83,6 +84,38 @@ static void initQueues() {
 
 @implementation NSUserDefaults (NSUserDefaults)
 
+// All instances of one suite show the same values, so a change through one is a change for the observers of each.
+static pthread_mutex_t instancesLock = PTHREAD_MUTEX_INITIALIZER;
+static NSHashTable *instances = nil;
+
+static void addInstance(NSUserDefaults *defaults)
+{
+    pthread_mutex_lock(&instancesLock);
+    if (instances == nil)
+    {
+        instances = [[NSHashTable weakObjectsHashTable] retain];
+    }
+    [instances addObject:defaults];
+    pthread_mutex_unlock(&instancesLock);
+}
+
+static NSArray *instancesOfSuite(NSString *suiteName)
+{
+    pthread_mutex_lock(&instancesLock);
+    NSArray *all = [instances allObjects];
+    pthread_mutex_unlock(&instancesLock);
+
+    NSMutableArray *found = [NSMutableArray array];
+    for (NSUserDefaults *defaults in all)
+    {
+        if (defaults->_suiteName == suiteName || [defaults->_suiteName isEqualToString:suiteName])
+        {
+            [found addObject:defaults];
+        }
+    }
+    return found;
+}
+
 + (NSUserDefaults *)standardUserDefaults
 {
     pthread_mutex_lock(&defaultsLock);
@@ -113,6 +146,7 @@ static void initQueues() {
 
     _suiteName = [name copy];
     _volatileDomains = [self _sharedVolatileDomains];
+    addInstance(self);
     _synchronizeTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, synchronizeQueue);
 
     // set interval
@@ -131,6 +165,7 @@ static void initQueues() {
 - (id) initWithSuiteName: (NSString *) name {
     _suiteName = [name copy];
     _volatileDomains = [self _sharedVolatileDomains];
+    addInstance(self);
 
     // (no timer synchronises the preferences every SYNC_INTERVAL seconds without libdispatch: they are synchronised on request)
     return self;
@@ -288,14 +323,21 @@ static void initQueues() {
     // "will" and "did" set notifications will lie and wrong values will be
     // received by observers. We additionally dispatch the notification
     // asynchronously to avoid blocking on observers of the notification itself.
-    [self willChangeValueForKey:key];
+    NSArray *same = instancesOfSuite(_suiteName);
+    for (NSUserDefaults *defaults in same)
+    {
+        [defaults willChangeValueForKey:key];
+    }
     dispatch_sync(synchronizeQueue, ^{
         CFPreferencesSetAppValue((CFStringRef)key, (CFTypeRef)value, APP_NAME);
         dispatch_async(notificationQueue, ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:NSUserDefaultsDidChangeNotification object:self userInfo:nil];
         });
     });
-    [self didChangeValueForKey:key];
+    for (NSUserDefaults *defaults in [same reverseObjectEnumerator])
+    {
+        [defaults didChangeValueForKey:key];
+    }
 }
 #else
 - (void)setObject:(id)value forKey:(NSString *)key
@@ -312,10 +354,17 @@ static void initQueues() {
     }
 
     // without queues the change notification is posted before the call returns
-    [self willChangeValueForKey:key];
+    NSArray *same = instancesOfSuite(_suiteName);
+    for (NSUserDefaults *defaults in same)
+    {
+        [defaults willChangeValueForKey:key];
+    }
     CFPreferencesSetAppValue((CFStringRef)key, (CFTypeRef)value, APP_NAME);
     [[NSNotificationCenter defaultCenter] postNotificationName:NSUserDefaultsDidChangeNotification object:self userInfo:nil];
-    [self didChangeValueForKey:key];
+    for (NSUserDefaults *defaults in [same reverseObjectEnumerator])
+    {
+        [defaults didChangeValueForKey:key];
+    }
 }
 #endif /* __BLOCKS__ */
 
