@@ -88,6 +88,10 @@ make_fat(xml2)
 install(TARGETS xml2 DESTINATION libexec/darling/usr/lib)
 InstallSymlink("libxml2.2.dylib" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/lib/libxml2.dylib")
 
+add_darling_executable(xmllint libxml2/xmllint.c)
+target_link_libraries(xmllint xml2 edit)
+install(TARGETS xmllint DESTINATION libexec/darling/usr/bin)
+
 install(FILES libxml2/xml2-config.1 DESTINATION libexec/darling/usr/share/man/man1)
 install(FILES libxml2/libxml.3 DESTINATION libexec/darling/usr/share/man/man3)
 
