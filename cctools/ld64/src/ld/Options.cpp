@@ -4095,6 +4095,12 @@ void Options::parse(int argc, const char* argv[])
 			else if (strcmp(arg, "-debug_variant") == 0) {
 			    fDebugVariant = true;
             }
+			else if (strcmp(arg, "-no_warn_duplicate_libraries") == 0) {
+				// This linker loads a library that is named twice once and has no such warning to control.
+			}
+			else if (strcmp(arg, "-ld_classic") == 0) {
+				// Selects ld64, which this is, over the newer linker of Xcode 15.
+			}
 			else if (strcmp(arg, "-no_new_main") == 0) {
 				// HACK until 39514191 is fixed
 			}
