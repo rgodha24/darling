@@ -263,11 +263,38 @@ static inline size_t mldr_cpu_rewrite_reads(uint32_t* insns, size_t count, struc
 	return rewritten;
 }
 
+// --- System calls -------------------------------------------------------------
+//
+// Darwin's `svc #0x80` would be a Linux call with the number in x8. It becomes
+// a UDF for which libsystem_kernel's SIGILL handler makes the Darwin call (see
+// svc_trap.h in xnu, which defines the word). A single instruction, reported
+// like the pairs with the instruction after it.
+
+#define MLDR_A64_SVC_DARWIN          0xD4001001u // SVC #0x80
+#define MLDR_A64_UDF_SVC_TRAP        0x0000DA80u
+
 enum mldr_thread_reg_kind
 {
 	MLDR_THREAD_REG_TSD = 1,
 	MLDR_THREAD_REG_CPU = 2,
+	MLDR_THREAD_REG_SVC = 3,
 };
+
+// Rewrites every Darwin system call instruction in `insns` that another one
+// follows. Same caller duties as mldr_tsd_rewrite_reads().
+static inline size_t mldr_svc_rewrite(uint32_t* insns, size_t count)
+{
+	size_t rewritten = 0;
+	for (size_t i = 0; i + 1 < count; i++)
+	{
+		if (insns[i] == MLDR_A64_SVC_DARWIN)
+		{
+			insns[i] = MLDR_A64_UDF_SVC_TRAP;
+			rewritten++;
+		}
+	}
+	return rewritten;
+}
 
 struct mldr_thread_reg_hit
 {
@@ -278,8 +305,8 @@ struct mldr_thread_reg_hit
 
 typedef bool (*mldr_thread_reg_hit_fn)(size_t index, uint8_t kind, uint32_t reg, void* ctx);
 
-// Scans `insns[0..count)` in one pass for both TSD base read pairs (when
-// `scan_tsd` is true) and CPU number read pairs, invoking `on_hit` with
+// Scans `insns[0..count)` in one pass for TSD base read pairs (when
+// `scan_tsd` is true), CPU number read pairs and system calls, invoking `on_hit` with
 // instruction index `base_index + i`. When `has_prev` is true, also checks the
 // boundary pair `(prev_insn, insns[0])` at `base_index - 1`. Stops early if
 // `on_hit` returns false; returns the number of hits reported.
@@ -299,6 +326,10 @@ static inline void mldr_thread_reg_patch_pair(uint32_t* pair, uint8_t kind, uint
 	else if (kind == MLDR_THREAD_REG_CPU)
 	{
 		pair[1] = mldr_cpu_number_load(cpu_source, pair[0] & 0x1F, reg);
+	}
+	else if (kind == MLDR_THREAD_REG_SVC)
+	{
+		pair[0] = MLDR_A64_UDF_SVC_TRAP;
 	}
 }
 

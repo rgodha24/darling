@@ -620,6 +620,35 @@ static void test_chunk_scanner_and_patching(void)
 		"chunk scanner: empty chunk returns 0");
 }
 
+static void test_system_calls(void)
+{
+	const uint32_t nop = 0xD503201Fu, svc = 0xD4001001u, udf = 0x0000DA80u;
+	uint32_t code[40];
+	for (size_t i = 0; i < 40; i++)
+		code[i] = nop;
+	code[0] = code[17] = code[18] = code[36] = svc;
+	code[19] = MLDR_A64_MRS_TPIDRRO_EL0 | 3; // a pair right behind a system call
+	code[20] = encode_and_not7(3, 3);
+	struct record_ctx found = { .count = 0, .stop_after = 0 };
+	size_t n = mldr_thread_reg_scan_chunk(code, 40, 0, false, 0, true, record_hit_cb, &found);
+	check(n == 5 && found.hits[0].index == 0 && found.hits[1].index == 17 && found.hits[2].index == 18 &&
+	      found.hits[3].index == 19 && found.hits[3].kind == MLDR_THREAD_REG_TSD && found.hits[4].index == 36 &&
+	      found.hits[4].kind == MLDR_THREAD_REG_SVC, "system calls: found, with the pair behind one");
+	mldr_thread_reg_patch_pair(code + 17, MLDR_THREAD_REG_SVC, 0, 64, mldr_cpu_number_source_for(false, 0));
+	check(code[17] == udf && code[18] == svc, "system calls: one word is patched");
+
+	// the last word of one chunk, and what follows it in the next
+	uint32_t next[3] = { MLDR_A64_MRS_TPIDRRO_EL0 | 5, encode_and_not7(5, 5), nop };
+	struct record_ctx split = { .count = 0, .stop_after = 0 };
+	n = mldr_thread_reg_scan_chunk(next, 3, 100, true, svc, true, record_hit_cb, &split);
+	check(n == 2 && split.hits[0].index == 99 && split.hits[0].kind == MLDR_THREAD_REG_SVC &&
+	      split.hits[1].index == 100 && split.hits[1].kind == MLDR_THREAD_REG_TSD, "system calls: at a chunk's end");
+
+	uint32_t linux_call[3] = { 0xD4000001u, nop, nop };
+	check(mldr_svc_rewrite(linux_call, 3) == 0 && linux_call[0] == 0xD4000001u, "system calls: svc #0 stays");
+	check(mldr_svc_rewrite(code, 40) == 3 && code[0] == udf && code[36] == udf, "system calls: full rewrite");
+}
+
 int main(void)
 {
 	test_encodings();
@@ -633,6 +662,7 @@ int main(void)
 	test_cpu_rewrite();
 	test_cpu_semantics();
 	test_chunk_scanner_and_patching();
+	test_system_calls();
 	if (failures) {
 		printf("FAIL: %d checks failed\n", failures);
 		return 1;

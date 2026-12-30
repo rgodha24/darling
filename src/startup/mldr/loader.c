@@ -347,6 +347,7 @@ static void mldr_rewrite_section_full(uint32_t* insns, size_t count, bool subpag
 	if (rewrite_tsd)
 		mldr_tsd_rewrite_reads(insns, count, slot_offset);
 	mldr_cpu_rewrite_reads(insns, count, cpu_source);
+	mldr_svc_rewrite(insns, count);
 
 	// Make the new instructions visible to instruction fetch before the
 	// pages can execute again.
@@ -362,7 +363,8 @@ static void mldr_rewrite_section_full(uint32_t* insns, size_t count, bool subpag
 
 // Changes the Darwin TSD base reads in the instruction sections of one mapped
 // segment so that they read the native TLS slot, and the Darwin CPU number
-// reads so that they yield the CPU number (see tsd_rewrite.h). Only sections
+// reads so that they yield the CPU number, and `svc #0x80` so that it is a
+// Darwin system call (see tsd_rewrite.h). Only sections
 // the Mach-O marks as holding instructions are scanned, so data words that
 // happen to look like a pair are never touched. Scans large file-backed sections
 // with pread() in one pass so clean images incur zero __TEXT page faults or
@@ -533,7 +535,9 @@ static void mldr_rewrite_tsd_reads(int fd, off_t file_offset, bool subpage_fallb
 				if (idx + 1 >= count)
 					continue;
 				uint32_t live_reg = 0;
-				bool valid = (coll.hits[h].kind == MLDR_THREAD_REG_TSD)
+				bool valid = (coll.hits[h].kind == MLDR_THREAD_REG_SVC)
+					? insns[idx] == MLDR_A64_SVC_DARWIN
+					: (coll.hits[h].kind == MLDR_THREAD_REG_TSD)
 					? (rewrite_tsd && mldr_tsd_read_pair(insns[idx], insns[idx + 1], &live_reg))
 					: mldr_cpu_read_pair(insns[idx], insns[idx + 1], &live_reg);
 				if (valid && live_reg == coll.hits[h].reg)
