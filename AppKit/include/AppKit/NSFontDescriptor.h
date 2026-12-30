@@ -24,6 +24,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @class NSDictionary, NSAffineTransform, NSArray, NSSet, NSFontDescriptor;
 
+NS_ASSUME_NONNULL_BEGIN
+
 typedef NSString *NSFontDescriptorAttributeName NS_STRING_ENUM;
 
 APPKIT_EXPORT NSFontDescriptorAttributeName NSFontFamilyAttribute;
@@ -150,25 +152,25 @@ typedef NSString *NSFontTextStyleOptionKey NS_TYPED_ENUM;
     NS_LEGACY_IVAR_PAD(_NSFontDescriptorReserved, 20)
 }
 
-- initWithFontAttributes: (NSDictionary *) attributes;
+- initWithFontAttributes: (NSDictionary<NSFontDescriptorAttributeName, id> *) attributes;
 
-+ fontDescriptorWithFontAttributes: (NSDictionary *) attributes;
++ fontDescriptorWithFontAttributes: (NSDictionary<NSFontDescriptorAttributeName, id> *) attributes;
 + fontDescriptorWithName: (NSString *) name
                   matrix: (NSAffineTransform *) matrix;
 + fontDescriptorWithName: (NSString *) name size: (CGFloat) pointSize;
 + (nonnull NSFontDescriptor *) preferredFontDescriptorForTextStyle: (nonnull NSFontTextStyle) style
                                                            options: (nonnull NSDictionary<NSFontTextStyleOptionKey, id> *) options;
 
-- (NSDictionary *) fontAttributes;
+@property (readonly, copy) NSDictionary *fontAttributes;
 
 - (nullable id) objectForKey: (NSFontDescriptorAttributeName) attributeKey;
 
-- (CGFloat) pointSize;
-- (NSAffineTransform *) matrix;
-- (NSFontSymbolicTraits) symbolicTraits;
+@property (readonly) CGFloat pointSize;
+@property (readonly, copy) NSAffineTransform *matrix;
+@property (readonly) NSFontSymbolicTraits symbolicTraits;
 
 - (NSFontDescriptor *) fontDescriptorByAddingAttributes:
-        (NSDictionary *) attributes;
+        (NSDictionary<NSFontDescriptorAttributeName, id> *) attributes;
 - (NSFontDescriptor *) fontDescriptorWithFace: (NSString *) face;
 - (NSFontDescriptor *) fontDescriptorWithFamily: (NSString *) family;
 - (NSFontDescriptor *) fontDescriptorWithMatrix: (NSAffineTransform *) matrix;
@@ -194,3 +196,5 @@ APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCallout;
 APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleFootnote;
 APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCaption1;
 APPKIT_EXPORT NSFontTextStyle const NSFontTextStyleCaption2;
+
+NS_ASSUME_NONNULL_END

@@ -81,9 +81,9 @@ typedef NS_ENUM(NSUInteger, NSFontRenderingMode) {
     NS_EXTRA_IVARS_END(NSFont)
 }
 
-+ (CGFloat) systemFontSize;
-+ (CGFloat) smallSystemFontSize;
-+ (CGFloat) labelFontSize;
+@property (class, readonly) CGFloat systemFontSize;
+@property (class, readonly) CGFloat smallSystemFontSize;
+@property (class, readonly) CGFloat labelFontSize;
 + (CGFloat) systemFontSizeForControlSize: (NSControlSize) size;
 
 + (NSFont *) boldSystemFontOfSize: (CGFloat) size;
