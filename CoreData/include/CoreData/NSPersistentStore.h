@@ -30,12 +30,11 @@
 - (NSURL *) URL;
 - (NSDictionary *) options;
 
-- (BOOL) isReadOnly;
+@property (getter=isReadOnly) BOOL readOnly;
 - (NSString *) identifier;
 - (NSDictionary *) metadata;
 
 - (void) setURL: (NSURL *) value;
-- (void) setReadOnly: (BOOL) value;
 - (void) setIdentifier: (NSString *) value;
 - (void) setMetadata: (NSDictionary *) value;
 

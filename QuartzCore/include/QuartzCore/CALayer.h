@@ -365,6 +365,12 @@ CA_EXPORT CAToneMapMode const CAToneMapModeIfSupported;
 
 @end
 
+@interface CALayer (CALayerDocumented)
+
+@property BOOL wantsExtendedDynamicRangeContent;
+
+@end
+
 @interface CALayer (CALayerRender)
 - (void) renderInContext: (CGContextRef) context;
 @end

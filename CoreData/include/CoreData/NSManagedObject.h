@@ -63,10 +63,10 @@ typedef NS_OPTIONS(NSUInteger, NSSnapshotEventType) {
 - self;
 
 - (NSManagedObjectContext *) managedObjectContext;
-- (BOOL) isInserted;
-- (BOOL) isUpdated;
-- (BOOL) isDeleted;
-- (BOOL) isFault;
+@property (nonatomic, readonly, getter=isInserted) BOOL inserted;
+@property (nonatomic, readonly, getter=isUpdated) BOOL updated;
+@property (nonatomic, readonly, getter=isDeleted) BOOL deleted;
+@property (nonatomic, readonly, getter=isFault) BOOL fault;
 - (BOOL) hasFaultForRelationshipNamed: (NSString *) key;
 
 - (void) awakeFromFetch;

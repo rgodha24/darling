@@ -52,6 +52,6 @@
 + (CAEDRMetadata *) HLGMetadataWithAmbientViewingEnvironment: (NSData *) data;
 
 // Whether the current display connection can present extended-range content.
-+ (BOOL) isAvailable;
+@property (class, readonly, getter=isAvailable) BOOL available;
 
 @end

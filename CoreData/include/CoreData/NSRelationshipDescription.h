@@ -37,10 +37,9 @@ typedef enum {
 }
 
 // Recorded with the model; the values of an ordered relationship are still sets.
-- (BOOL) isOrdered;
-- (void) setOrdered: (BOOL) value;
+@property (getter=isOrdered) BOOL ordered;
 
-- (BOOL) isToMany;
+@property (readonly, getter=isToMany) BOOL toMany;
 - (NSUInteger) maxCount;
 - (NSUInteger) minCount;
 - (NSDeleteRule) deleteRule;

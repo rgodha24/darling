@@ -53,7 +53,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSManagedObjectModel *) managedObjectModel;
 
 - (NSString *) name;
-- (BOOL) isAbstract;
+@property (getter=isAbstract) BOOL abstract;
 - (NSString *) managedObjectClassName;
 - (NSArray *) properties;
 - (NSArray *) subentities;
@@ -74,7 +74,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSArray *) compoundIndexes;
 - (void) setCompoundIndexes: (NSArray *) value;
 - (void) setName: (NSString *) value;
-- (void) setAbstract: (BOOL) value;
 - (void) setManagedObjectClassName: (NSString *) value;
 - (void) setProperties: (NSArray *) value;
 - (void) setSubentities: (NSArray *) value;

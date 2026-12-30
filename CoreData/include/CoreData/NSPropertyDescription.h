@@ -40,8 +40,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSEntityDescription *) entity;
 
 - (NSString *) name;
-- (BOOL) isOptional;
-- (BOOL) isTransient;
+@property (getter=isOptional) BOOL optional;
+@property (getter=isTransient) BOOL transient;
 - (NSDictionary *) userInfo;
 - (NSArray *) validationPredicates;
 - (NSArray *) validationWarnings;
@@ -50,17 +50,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (NSString *) renamingIdentifier;
 - (NSString *) versionHashModifier;
 // Recorded with the model; no store uses them.
-- (BOOL) isIndexed;
-- (BOOL) isIndexedBySpotlight;
-- (BOOL) isStoredInExternalRecord;
+@property (getter=isIndexed) BOOL indexed;
+@property (getter=isIndexedBySpotlight) BOOL indexedBySpotlight;
+@property (getter=isStoredInExternalRecord) BOOL storedInExternalRecord;
 - (void) setRenamingIdentifier: (NSString *) value;
 - (void) setVersionHashModifier: (NSString *) value;
-- (void) setIndexed: (BOOL) value;
-- (void) setIndexedBySpotlight: (BOOL) value;
-- (void) setStoredInExternalRecord: (BOOL) value;
 - (void) setName: (NSString *) value;
-- (void) setOptional: (BOOL) value;
-- (void) setTransient: (BOOL) value;
 - (void) setUserInfo: (NSDictionary *) value;
 - (void) setValidationPredicates: (NSArray *) predicates
           withValidationWarnings: (NSArray *) warnings;
