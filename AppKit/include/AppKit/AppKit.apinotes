@@ -2180,6 +2180,8 @@ Globals:
   SwiftName: NSWorkspace.screensDidWakeNotification
 - Name: NSWorkspaceSessionDidBecomeActiveNotification
   SwiftName: NSWorkspace.sessionDidBecomeActiveNotification
+- Name: NSWorkspaceSessionDidResignActiveNotification
+  SwiftName: NSWorkspace.sessionDidResignActiveNotification
 - Name: NSWorkspaceWillPowerOffNotification
   SwiftName: NSWorkspace.willPowerOffNotification
 - Name: NSWorkspaceWillSleepNotification
