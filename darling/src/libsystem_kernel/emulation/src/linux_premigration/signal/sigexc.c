@@ -167,8 +167,8 @@ void sigexc_altstack_app_view(struct linux_stack* stack)
 }
 
 // void sigexc_call_on_stack(uintptr_t sp, void (*fn)(void*), void* arg): calls fn(arg) with the stack
-// pointer set to sp (16-byte aligned) and returns on the caller's stack. The frame pointer links fn's
-// frames to the caller's, so backtraces go through.
+// pointer set to sp (16-byte aligned) and returns on the caller's stack. sp points to a frame record (a frame
+// pointer and a return address), which fn's frames are linked to.
 void sigexc_call_on_stack(uintptr_t sp, void (*fn)(void*), void* arg);
 __asm__(
 	".text\n"
@@ -176,37 +176,46 @@ __asm__(
 #if defined(__x86_64__)
 	"_sigexc_call_on_stack:\n"
 	"	pushq %rbp\n"
-	"	movq %rsp, %rbp\n"
+	"	pushq %rbx\n"
+	"	movq %rsp, %rbx\n"
 	"	movq %rdi, %rsp\n"
+	"	movq %rdi, %rbp\n"
 	"	movq %rdx, %rdi\n"
 	"	callq *%rsi\n"
-	"	movq %rbp, %rsp\n"
+	"	movq %rbx, %rsp\n"
+	"	popq %rbx\n"
 	"	popq %rbp\n"
 	"	retq\n"
 #elif defined(__i386__)
 	"_sigexc_call_on_stack:\n"
 	"	pushl %ebp\n"
+	"	pushl %ebx\n"
+	"	movl %esp, %ebx\n"
+	"	movl 12(%ebx), %esp\n"
 	"	movl %esp, %ebp\n"
-	"	movl 8(%ebp), %esp\n"
 	"	subl $12, %esp\n" // keeps the stack 16-byte aligned at the call
-	"	pushl 16(%ebp)\n"
-	"	calll *12(%ebp)\n"
-	"	movl %ebp, %esp\n"
+	"	pushl 20(%ebx)\n"
+	"	calll *16(%ebx)\n"
+	"	movl %ebx, %esp\n"
+	"	popl %ebx\n"
 	"	popl %ebp\n"
 	"	retl\n"
 #elif defined(__aarch64__) || defined(__arm64__)
 	".p2align 2\n"
 	"_sigexc_call_on_stack:\n"
-	"	stp x29, x30, [sp, #-16]!\n"
-	"	mov x29, sp\n"
+	"	stp x29, x30, [sp, #-32]!\n"
+	"	str x19, [sp, #16]\n"
+	"	mov x19, sp\n"
 	"	mov sp, x0\n"
+	"	mov x29, x0\n"
 	"	mov x0, x2\n"
 	"	blr x1\n"
-	"	mov sp, x29\n"
-	"	ldp x29, x30, [sp], #16\n"
+	"	mov sp, x19\n"
+	"	ldr x19, [sp, #16]\n"
+	"	ldp x29, x30, [sp], #32\n"
 	"	ret\n"
 #elif defined(__ppc__)
-	// a frame on the new stack whose back chain is the old stack pointer
+	// a frame on the new stack whose back chain is the old stack pointer, which it needs to return
 	".align 2\n"
 	"_sigexc_call_on_stack:\n"
 	"	mflr r0\n"
@@ -244,6 +253,24 @@ static uintptr_t interrupted_sp(const struct linux_ucontext* ctxt)
 #elif defined(__ppc__)
 	return ctxt->uc_mcontext.gregs.r[1];
 #endif
+}
+
+// A frame record that makes the interrupted function the caller of what runs at `sp` on its stack, as a signal frame of
+// XNU does: backtrace() in a handler goes on through the code the signal hit. Returns the record's address.
+static uintptr_t link_to_interrupted(uintptr_t sp, const struct linux_ucontext* ctxt)
+{
+	uintptr_t* record = (uintptr_t*) (sp - 16);
+#if defined(__x86_64__)
+	record[0] = ctxt->uc_mcontext.gregs.rbp;
+	record[1] = ctxt->uc_mcontext.gregs.rip;
+#elif defined(__i386__)
+	record[0] = ctxt->uc_mcontext.gregs.ebp;
+	record[1] = ctxt->uc_mcontext.gregs.eip;
+#elif defined(__aarch64__) || defined(__arm64__)
+	record[0] = ctxt->uc_mcontext.gregs.regs[29];
+	record[1] = ctxt->uc_mcontext.gregs.pc;
+#endif
+	return (uintptr_t) record;
 }
 
 // Where the application's handler for the signal of ctxt runs: 0 for right here, on the stack the
@@ -376,7 +403,7 @@ void sigexc_run_app_handler(int linux_signum, struct linux_siginfo* info, struct
 	if (stack != 0)
 	{
 		struct app_handler_call call = { linux_signum, info, ctxt, *mask, stack };
-		sigexc_call_on_stack(stack, run_app_handler_off_altstack, &call);
+		sigexc_call_on_stack(link_to_interrupted(stack, ctxt), run_app_handler_off_altstack, &call);
 	}
 	else
 		handler_linux_to_bsd(linux_signum, info, ctxt);
