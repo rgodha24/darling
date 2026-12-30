@@ -164,6 +164,7 @@ namespace DarlingServer {
 			// the mapping whose header was parsed last
 			bool haveRegion = false;
 			uintptr_t regionStart = 0;
+			uintptr_t regionEnd = 0;
 			uint64_t privateKiB = 0;
 			uint64_t sharedKiB = 0;
 			// all the counts of the mapping have been parsed
@@ -388,7 +389,7 @@ namespace DarlingServer {
 		int openMappedFile(uint64_t device, uint64_t inode, bool writable, uint64_t& size) const;
 		// counts the resident pages of the mapping that starts at `startAddress`, split into pages only this process
 		// maps and pages shared with other mappings (from `/proc/<pid>/smaps`); false if there is no such mapping
-		bool regionResidency(uintptr_t startAddress, uint64_t& privatePages, uint64_t& sharedPages) const;
+		bool regionResidency(uintptr_t startAddress, uint64_t pageSize, uint64_t& privatePages, uint64_t& sharedPages) const;
 
 		std::shared_ptr<Process> tracerProcess() const;
 		bool setTracerProcess(std::shared_ptr<Process> tracerProcess);

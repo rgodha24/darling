@@ -117,12 +117,6 @@ static uint64_t dtape_map_page_count_round_up(vm_map_t map, uint64_t byte_count)
 	return vm_map_round_page(byte_count, VM_MAP_PAGE_MASK(map)) / sysconf(_SC_PAGESIZE);
 };
 
-// host pages as pages of the map's size, for counts that a task reads
-static unsigned int dtape_map_pages_from_host_pages(vm_map_t map, uint64_t host_pages) {
-	const uint64_t ratio = (VM_MAP_PAGE_MASK(map) + 1) / sysconf(_SC_PAGESIZE);
-	return (unsigned int)((host_pages + ratio - 1) / ratio);
-};
-
 static uint64_t dtape_byte_count_to_page_count_round_down(uint64_t byte_count) {
 	return byte_count / sysconf(_SC_PAGESIZE);
 };
@@ -2368,7 +2362,7 @@ region_info_out:
 				return KERN_INVALID_ADDRESS;
 			}
 
-			if (!dtape_hooks->task_get_region_residency(map->dtape_task->context, region_info.start_address, &private_pages, &shared_pages)) {
+			if (!dtape_hooks->task_get_region_residency(map->dtape_task->context, region_info.start_address, VM_MAP_PAGE_MASK(map) + 1, &private_pages, &shared_pages)) {
 				private_pages = 0;
 				shared_pages = 0;
 			}
@@ -2384,13 +2378,13 @@ region_info_out:
 				// shared memory (a mapped memory entry or file mapped shared): all its resident pages count as shared
 				out->share_mode = SM_SHARED;
 				out->ref_count = 2;
-				out->shared_pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
+				out->shared_pages_resident = (unsigned int)(private_pages + shared_pages);
 			} else if (region_info.inode != 0) {
 				// a private file mapping: copy-on-write of the file's pages
 				out->share_mode = SM_COW;
 				out->ref_count = 2;
-				out->private_pages_resident = dtape_map_pages_from_host_pages(map, private_pages);
-				out->shared_pages_resident = dtape_map_pages_from_host_pages(map, shared_pages);
+				out->private_pages_resident = (unsigned int) private_pages;
+				out->shared_pages_resident = (unsigned int) shared_pages;
 			} else if (private_pages + shared_pages == 0) {
 				// anonymous memory that was never touched has no memory object yet
 				out->share_mode = SM_EMPTY;
@@ -2398,7 +2392,7 @@ region_info_out:
 			} else {
 				out->share_mode = SM_PRIVATE;
 				out->ref_count = 1;
-				out->private_pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
+				out->private_pages_resident = (unsigned int)(private_pages + shared_pages);
 			}
 			return KERN_SUCCESS;
 		};
@@ -2507,8 +2501,8 @@ kern_return_t mach_vm_region_recurse(vm_map_t map, mach_vm_address_t* address, m
 		out->ref_count = ref_count;
 		out->max_protection = VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE;
 
-		if (dtape_hooks->task_get_region_residency(map->dtape_task->context, region_info.start_address, &private_pages, &shared_pages)) {
-			out->pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
+		if (dtape_hooks->task_get_region_residency(map->dtape_task->context, region_info.start_address, VM_MAP_PAGE_MASK(map) + 1, &private_pages, &shared_pages)) {
+			out->pages_resident = (unsigned int)(private_pages + shared_pages);
 			if (region_info.inode == 0) {
 				// no file to read them back from: gcore drops the contents of a region with no dirty pages
 				out->pages_dirtied = out->pages_resident;

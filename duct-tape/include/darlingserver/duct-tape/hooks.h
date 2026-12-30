@@ -84,7 +84,7 @@ typedef bool (*dtape_hook_task_has_locked_memory_f)(void* task_context);
 typedef int (*dtape_hook_task_open_mapped_file_f)(void* task_context, uint64_t device, uint64_t inode, bool writable, uint64_t* size);
 typedef uintptr_t (*dtape_hook_task_get_next_region_f)(void* task_context, uintptr_t address);
 // counts the resident pages of the region that starts at `start_address`: pages only this task maps, and pages shared with other mappings
-typedef bool (*dtape_hook_task_get_region_residency_f)(void* task_context, uintptr_t start_address, uint64_t* private_pages, uint64_t* shared_pages);
+typedef bool (*dtape_hook_task_get_region_residency_f)(void* task_context, uintptr_t start_address, uint64_t page_size, uint64_t* private_pages, uint64_t* shared_pages);
 // keep_executable: pages that are executable now stay executable (see mach_vm_protect); returns 0 or a Linux errno
 // value (ESRCH: the task's threads are gone)
 typedef int (*dtape_hook_task_change_protection_f)(void* task_context, uintptr_t address, size_t page_count, int protection, bool keep_executable);

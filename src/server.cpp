@@ -465,9 +465,9 @@ struct DTapeHooks {
 		}
 	};
 
-	static bool dtape_hook_task_get_region_residency(void* task_context, uintptr_t start_address, uint64_t* private_pages, uint64_t* shared_pages) {
+	static bool dtape_hook_task_get_region_residency(void* task_context, uintptr_t start_address, uint64_t page_size, uint64_t* private_pages, uint64_t* shared_pages) {
 		try {
-			return static_cast<DarlingServer::Process*>(task_context)->regionResidency(start_address, *private_pages, *shared_pages);
+			return static_cast<DarlingServer::Process*>(task_context)->regionResidency(start_address, page_size, *private_pages, *shared_pages);
 		} catch (...) {
 			return false;
 		}

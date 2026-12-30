@@ -1279,6 +1279,7 @@ bool DarlingServer::Process::_scanSmaps(uintptr_t startAddress, uint64_t& privat
 			if (parseMapsLine(line, start, end, perms, offset)) {
 				_smaps.haveRegion = true;
 				_smaps.regionStart = start;
+				_smaps.regionEnd = end;
 				_smaps.privateKiB = 0;
 				_smaps.sharedKiB = 0;
 				_smaps.regionComplete = false;
@@ -1308,7 +1309,124 @@ bool DarlingServer::Process::_scanSmaps(uintptr_t startAddress, uint64_t& privat
 	}
 };
 
-bool DarlingServer::Process::regionResidency(uintptr_t startAddress, uint64_t& privatePages, uint64_t& sharedPages) const {
+// Counts the map-sized pages of [start, end) that have at least one resident host page, from /proc/<pid>/pagemap.
+// Pagemap bits are from Documentation/admin-guide/mm/pagemap.rst: 63 is present, 56 is exclusively mapped.
+static bool countResidentMapPages(pid_t pid, uintptr_t start, uintptr_t end, uint64_t pageSize, uint64_t expectedHostPages, uint64_t& privatePages, uint64_t& sharedPages) {
+	const uint64_t hostPageSize = sysconf(_SC_PAGESIZE);
+	if (pageSize == 0 || end <= start || expectedHostPages == 0) {
+		return false;
+	}
+	int fd = open(("/proc/" + std::to_string(pid) + "/pagemap").c_str(), O_RDONLY | O_CLOEXEC);
+	if (fd < 0) {
+		return false;
+	}
+	uint64_t priv = 0, shared = 0, found = 0;
+	uint64_t currentGuest = UINT64_MAX;
+	bool any = false, anyExclusive = false, stopped = false;
+	auto flush = [&]() {
+		if (any) {
+			if (anyExclusive) {
+				priv++;
+			} else {
+				shared++;
+			}
+		}
+		any = false;
+		anyExclusive = false;
+		currentGuest = UINT64_MAX;
+	};
+	auto account = [&](uint64_t index, uint64_t entry) {
+		if (!(entry & (1ULL << 63))) {
+			return false;
+		}
+		const uint64_t guest = (index * hostPageSize) / pageSize;
+		if (guest != currentGuest) {
+			flush();
+			currentGuest = guest;
+		}
+		any = true;
+		if (entry & (1ULL << 56)) {
+			anyExclusive = true;
+		}
+		found++;
+		return found >= expectedHostPages;
+	};
+	auto readRange = [&](uint64_t rangeStart, uint64_t rangeEnd) {
+		uint64_t first = rangeStart / hostPageSize;
+		const uint64_t last = (rangeEnd + hostPageSize - 1) / hostPageSize;
+		if (lseek(fd, first * (off_t) sizeof(uint64_t), SEEK_SET) == (off_t) -1) {
+			return false;
+		}
+		uint64_t entries[4096];
+		while (first < last && !stopped) {
+			const size_t count = std::min<uint64_t>(sizeof(entries) / sizeof(entries[0]), last - first);
+			const size_t bytes = count * sizeof(uint64_t);
+			size_t got = 0;
+			while (got < bytes) {
+				ssize_t n = read(fd, (char*)entries + got, bytes - got);
+				if (n <= 0) {
+					return false;
+				}
+				got += n;
+			}
+			for (size_t i = 0; i < count; i++, first++) {
+				if (account(first, entries[i])) {
+					stopped = true;
+					break;
+				}
+			}
+		}
+		return true;
+	};
+
+	// PAGEMAP_SCAN walks the page tables without reading the pagemap text of holes in a large reservation.
+	bool scanned = true;
+	uintptr_t cursor = start;
+	while (cursor < end && !stopped) {
+		struct page_region regions[256];
+		struct pm_scan_arg arg;
+		memset(&arg, 0, sizeof(arg));
+		arg.size = sizeof(arg);
+		arg.start = cursor;
+		arg.end = end;
+		arg.vec = (uint64_t) (uintptr_t) regions;
+		arg.vec_len = sizeof(regions) / sizeof(regions[0]);
+		arg.category_mask = PAGE_IS_PRESENT;
+		arg.return_mask = PAGE_IS_PRESENT;
+		int ret = ioctl(fd, PAGEMAP_SCAN, &arg);
+		if (ret < 0) {
+			scanned = false;
+			break;
+		}
+		for (int i = 0; i < ret && !stopped; i++) {
+			if (!readRange(regions[i].start, regions[i].end)) {
+				close(fd);
+				return false;
+			}
+		}
+		if (arg.walk_end <= cursor) {
+			break;
+		}
+		cursor = arg.walk_end;
+	}
+	if (!scanned) {
+		// Older kernels: read the pages in order and stop once the resident host pages smaps counted are found.
+		priv = shared = found = 0;
+		currentGuest = UINT64_MAX;
+		any = anyExclusive = stopped = false;
+		if (!readRange(start, end)) {
+			close(fd);
+			return false;
+		}
+	}
+	flush();
+	close(fd);
+	privatePages = priv;
+	sharedPages = shared;
+	return true;
+}
+
+bool DarlingServer::Process::regionResidency(uintptr_t startAddress, uint64_t pageSize, uint64_t& privatePages, uint64_t& sharedPages) const {
 	if (isDead()) {
 		return false;
 	}
@@ -1316,6 +1434,7 @@ bool DarlingServer::Process::regionResidency(uintptr_t startAddress, uint64_t& p
 	struct Counts {
 		uint64_t privateKiB = 0;
 		uint64_t sharedKiB = 0;
+		uintptr_t end = 0;
 		bool found = false;
 	};
 	auto counts = std::make_shared<Counts>();
@@ -1351,12 +1470,18 @@ bool DarlingServer::Process::regionResidency(uintptr_t startAddress, uint64_t& p
 		}
 
 		bool readable = _scanSmaps(startAddress, counts->privateKiB, counts->sharedKiB, counts->found);
+		if (counts->found) {
+			counts->end = _smaps.regionEnd;
+		}
 
 		if (!counts->found && resumable) {
 			if (!restart()) {
 				return;
 			}
 			readable = _scanSmaps(startAddress, counts->privateKiB, counts->sharedKiB, counts->found);
+			if (counts->found) {
+				counts->end = _smaps.regionEnd;
+			}
 		}
 
 		if (!readable) {
@@ -1370,9 +1495,23 @@ bool DarlingServer::Process::regionResidency(uintptr_t startAddress, uint64_t& p
 		return false;
 	}
 
-	const uint64_t pageKiB = sysconf(_SC_PAGESIZE) / 1024;
-	privatePages = counts->privateKiB / pageKiB;
-	sharedPages = counts->sharedKiB / pageKiB;
+	const uint64_t hostPageSize = sysconf(_SC_PAGESIZE);
+	const uint64_t pageKiB = hostPageSize / 1024;
+	const uint64_t hostPrivate = counts->privateKiB / pageKiB;
+	const uint64_t hostShared = counts->sharedKiB / pageKiB;
+	if (hostPrivate == 0 && hostShared == 0) {
+		privatePages = 0;
+		sharedPages = 0;
+	} else if (pageSize > hostPageSize) {
+		if (!countResidentMapPages(_pid, startAddress, counts->end, pageSize, hostPrivate + hostShared, privatePages, sharedPages)) {
+			const uint64_t ratio = pageSize / hostPageSize;
+			privatePages = (hostPrivate + ratio - 1) / ratio;
+			sharedPages = (hostShared + ratio - 1) / ratio;
+		}
+	} else {
+		privatePages = hostPrivate;
+		sharedPages = hostShared;
+	}
 	return true;
 };
 
