@@ -43,6 +43,7 @@ void operator delete(void* memory, std::size_t) noexcept { std::free(memory); }
 
 typedef int dserver_rpc_architecture_t;
 typedef struct { uint32_t darling_flags; } dserver_cs_state_t;
+#define DSERVER_CS_SANDBOXED (1u << 2)
 struct dtape_task_t { dserver_rpc_architecture_t architecture; };
 struct dtape_semaphore_t {};
 
@@ -72,6 +73,11 @@ namespace DarlingServer {
 		static uint32_t darlingFlagsInheritedByFork(uint32_t flags) { return flags; }
 	}
 
+	// no process here is in a sandbox
+	struct Sandbox {
+		static std::shared_ptr<const Sandbox> ofProcess(pid_t) { return nullptr; }
+	};
+
 	struct Process {
 		enum class Architecture { Invalid = 0, i386, x86_64, ARM32, ARM64 };
 		using ID = pid_t;
@@ -94,6 +100,7 @@ namespace DarlingServer {
 		std::vector<uint32_t> _groups;
 		bool _materializeDatalessFiles = true;
 		dserver_cs_state_t _csState {};
+		std::shared_ptr<const Sandbox> _sandbox;
 		std::shared_ptr<const CodeSigning::Image> _csImage;
 		bool _csMayRegister = false;
 		std::array<uint8_t, 16> _executableUuid = {};

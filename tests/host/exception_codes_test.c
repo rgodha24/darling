@@ -41,6 +41,7 @@ typedef struct dtape_thread {
 	bool processing_signal;
 	void* context;
 	struct thread xnu_thread;
+	int ux_signal;
 	int suspension_mutex, suspension_condvar, suspension_gate;
 	bool debug_state_set;
 	uint64_t debug_state[8];
