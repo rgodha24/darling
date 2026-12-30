@@ -593,7 +593,7 @@ if (DARLING_BUILD_MACHO)
 	]=])
 	string(CONFIGURE "${_darling_sdk_install_code}" _darling_sdk_install_code @ONLY)
 	install(CODE "${_darling_sdk_install_code}")
-	InstallSymlink("MacOSX.sdk" "${DARLING_CLT_SDKS}/MacOSX10.13.sdk")
+	InstallSymlink("MacOSX.sdk" "${DARLING_CLT_SDKS}/MacOSX13.5.sdk")
 endif()
 
 if(NOT DEBIAN_PACKAGING)

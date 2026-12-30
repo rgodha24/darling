@@ -152,7 +152,7 @@ set(_sdk_code [=[
 ]=])
 string(CONFIGURE "${{_sdk_code}}" _sdk_code @ONLY)
 install(CODE "${{_sdk_code}}")
-InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX10.13.sdk")
+InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX13.5.sdk")
 ''')
         cfg = subprocess.run(
             ['cmake', '-S', str(proj), '-B', str(build), f'-DCMAKE_INSTALL_PREFIX={prefix}'],
@@ -166,7 +166,7 @@ InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX10.13.sdk")
         )
         self.assertEqual(inst.returncode, 0, inst.stdout)
         dest_sdks = stage / sdks.lstrip('/')
-        self.assertEqual(os.readlink(dest_sdks / 'MacOSX10.13.sdk'), 'MacOSX.sdk')
+        self.assertEqual(os.readlink(dest_sdks / 'MacOSX13.5.sdk'), 'MacOSX.sdk')
         self.assertEqual((dest_sdks / 'MacOSX.sdk/usr/include/ext.h').read_text(), '// generated overlay\n')
         self.assertFalse((dest_sdks / 'MacOSX.sdk/usr/lib').exists())
 
