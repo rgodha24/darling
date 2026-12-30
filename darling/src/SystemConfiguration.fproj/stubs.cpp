@@ -5,22 +5,39 @@
 #include <sys/utsname.h>
 
 #include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFPreferences.h>
 #include <SystemConfiguration/SCDynamicStoreCopySpecific.h>
 #include <SystemConfiguration/SCSchemaDefinitions.h>
 #include <vector>
 
 #define MAX_PASSENTRY_LENGTH 4096
 
+static CFStringRef copyStoredName(CFStringRef key)
+{
+	CFStringRef value = (CFStringRef)CFPreferencesCopyValue(key, CFSTR("com.apple.SystemConfiguration"),
+		kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+	if (value == nullptr)
+		value = (CFStringRef)CFPreferencesCopyValue(key, CFSTR("com.apple.SystemConfiguration"),
+			kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+	if (value != nullptr && CFGetTypeID(value) != CFStringGetTypeID()) {
+		CFRelease(value);
+		value = nullptr;
+	}
+	return value;
+}
+
 CFStringRef SCDynamicStoreCopyComputerName (SCDynamicStoreRef store, CFStringEncoding *nameEncoding)
 {
+	if (nameEncoding)
+		*nameEncoding = kCFStringEncodingUTF8;
+	CFStringRef stored = copyStoredName(CFSTR("ComputerName"));
+	if (stored != nullptr)
+		return stored;
 	char hostname[100];
 	if (gethostname(hostname, sizeof(hostname)) != 0)
 		return nullptr;
 	hostname[sizeof(hostname)-1] = '\0';
 
-	if (nameEncoding)
-		*nameEncoding = kCFStringEncodingUTF8;
-	
 	return CFStringCreateWithCString(nullptr, hostname, kCFStringEncodingUTF8);
 }
 
@@ -43,6 +60,9 @@ CFStringRef SCDynamicStoreCopyConsoleUser (SCDynamicStoreRef store, uid_t *uid, 
 }
 
 CFStringRef SCDynamicStoreCopyLocalHostName (SCDynamicStoreRef store){
+	CFStringRef stored = copyStoredName(CFSTR("LocalHostName"));
+	if (stored != nullptr)
+		return stored;
 	struct utsname info;
 
 	if (uname(&info) != 0)

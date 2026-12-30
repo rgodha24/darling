@@ -6,6 +6,7 @@
  * configd. Its output formats are kept; what Darling has no service for is refused with an error.
  */
 #include <SystemConfiguration/SystemConfiguration.h>
+#include <CoreFoundation/CFPreferences.h>
 
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -238,10 +239,27 @@ static Boolean isName(const char *name)
     return false;
 }
 
+#define NAME_DOMAIN CFSTR("com.apple.SystemConfiguration")
+
+/* The names scutil --set stores, system-wide when it can write them, else for this user. */
+static CFStringRef copyStoredName(const char *name)
+{
+    CFStringRef key = copyString(name);
+    if (!key)
+        return NULL;
+    CFStringRef value = CFPreferencesCopyValue(key, NAME_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+    if (!value)
+        value = CFPreferencesCopyValue(key, NAME_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+    CFRelease(key);
+    return value;
+}
+
 static int getName(const char *name)
 {
     CFStringRef value = NULL;
-    if (!strcmp(name, "ComputerName"))
+    if (!strcmp(name, "HostName"))
+        value = copyStoredName(name);
+    else if (!strcmp(name, "ComputerName"))
         value = SCDynamicStoreCopyComputerName(NULL, NULL);
     else if (!strcmp(name, "LocalHostName"))
         value = SCDynamicStoreCopyLocalHostName(NULL);
@@ -252,6 +270,32 @@ static int getName(const char *name)
     printString(value);
     putchar('\n');
     CFRelease(value);
+    return 0;
+}
+
+static int setName(const char *name, const char *text)
+{
+    CFStringRef key = copyString(name);
+    CFStringRef value = text ? copyString(text) : NULL;
+    if (!key || (text && !value)) {
+        if (key) CFRelease(key);
+        if (value) CFRelease(value);
+        fputs("scutil: out of memory\n", stderr);
+        return 1;
+    }
+    CFPreferencesSetValue(key, value, NAME_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+    Boolean ok = CFPreferencesSynchronize(NAME_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+    if (!ok) {
+        /* a user without the right to write the system preference keeps it in their own */
+        CFPreferencesSetValue(key, value, NAME_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+        ok = CFPreferencesSynchronize(NAME_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+    }
+    CFRelease(key);
+    if (value) CFRelease(value);
+    if (!ok || (text && !copyStoredName(name))) {
+        fprintf(stderr, "scutil: could not save %s\n", name);
+        return 1;
+    }
     return 0;
 }
 
@@ -371,6 +415,52 @@ static int runCommands(void)
     return 0;
 }
 
+static void printInterfaceValue(CFStringRef key)
+{
+    CFPropertyListRef value = SCDynamicStoreCopyValue(NULL, key);
+    if (!value)
+        return;
+    printf("   ");
+    printString(key);
+    fputs(" : ", stdout);
+    printValue(value, 0);
+    putchar('\n');
+    CFRelease(value);
+}
+
+static int showNetworkInfo(void)
+{
+    puts("Network information\n");
+
+    struct sockaddr_in zero = { .sin_len = sizeof(zero), .sin_family = AF_INET };
+    SCNetworkReachabilityRef target = SCNetworkReachabilityCreateWithAddress(NULL, (struct sockaddr *)&zero);
+    SCNetworkReachabilityFlags flags = 0;
+    if (target) {
+        SCNetworkReachabilityGetFlags(target, &flags);
+        CFRelease(target);
+    }
+    char reach[256];
+    reachabilityText(flags, reach, sizeof(reach));
+    printf("   REACH : flags 0x%08x (%s)\n", flags, reach);
+
+    for (int family = 4; family <= 6; family += 2) {
+        printf("\n   IPv%d network interface information\n", family);
+        CFStringRef pattern = CFStringCreateWithFormat(NULL, NULL, CFSTR("State:/Network/Interface/.*/IPv%d$"), family);
+        CFArrayRef keys = pattern ? SCDynamicStoreCopyKeyList(NULL, pattern) : NULL;
+        if (pattern) CFRelease(pattern);
+        if (!keys || !CFArrayGetCount(keys)) {
+            puts("        n/a");
+        } else {
+            CFArrayRef sorted = copySorted(keys);
+            for (CFIndex index = 0; index < CFArrayGetCount(sorted); ++index)
+                printInterfaceValue(CFArrayGetValueAtIndex(sorted, index));
+            CFRelease(sorted);
+        }
+        if (keys) CFRelease(keys);
+    }
+    return 0;
+}
+
 static int usage(void)
 {
     fputs("usage: scutil\n"
@@ -389,6 +479,8 @@ static int usage(void)
         "\tshow DNS configuration.\n\n"
         "   or: scutil --proxy\n"
         "\tshow \"proxy\" configuration.\n\n"
+        "   or: scutil --nwi\n"
+        "\tshow network information.\n\n"
         "   or: scutil --error err#\n"
         "\tdisplay a descriptive message for the given error code\n", stderr);
     return EX_USAGE;
@@ -396,7 +488,7 @@ static int usage(void)
 
 int main(int argc, char **argv)
 {
-    enum { kDNS = 256, kProxy, kGet, kSet, kError, kUnsupported };
+    enum { kDNS = 256, kProxy, kGet, kSet, kError, kNwi, kUnsupported };
     static const struct option options[] = {
         { "dns", no_argument, NULL, kDNS },
         { "proxy", no_argument, NULL, kProxy },
@@ -405,7 +497,7 @@ int main(int argc, char **argv)
         { "error", required_argument, NULL, kError },
         { "help", no_argument, NULL, '?' },
         { "nc", required_argument, NULL, kUnsupported },
-        { "nwi", no_argument, NULL, kUnsupported },
+        { "nwi", no_argument, NULL, kNwi },
         { "prefs", no_argument, NULL, kUnsupported },
         { "renew", required_argument, NULL, kUnsupported },
         { NULL, 0, NULL, 0 },
@@ -439,11 +531,12 @@ int main(int argc, char **argv)
         return showProxies();
     case kGet:
         return isName(argument) && argc == 0 ? getName(argument) : usage();
+    case kNwi:
+        return showNetworkInfo();
     case kSet:
-        if (!isName(argument))
+        if (!isName(argument) || argc > 1)
             return usage();
-        fprintf(stderr, "scutil: the names of the machine are the host's, Darling cannot set %s\n", argument);
-        return 1;
+        return setName(argument, argc == 1 ? argv[0] : NULL);
     case kError:
         printf("Error: 0x%08d %d %s\n", atoi(argument), atoi(argument), SCErrorString(atoi(argument)));
         return 0;
