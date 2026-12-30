@@ -8,6 +8,9 @@
 #include <sstream>
 #include "IOIterator.h"
 #include "ServiceRegistry.h"
+#include "iokitd.h"
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
+#include <darlingserver/sandbox-profile.h>
 extern "C" {
 #include "iokitmigServer.h"
 }
@@ -450,6 +453,19 @@ static kern_return_t serializeOutOfLine(id value, io_buf_ptr_t *properties, mach
 	return kr;
 }
 
+static bool callerIsSandboxed()
+{
+	bool applied = false;
+	return __darling_sandbox_is_applied(g_iokitCurrentCallerPID, &applied) == 0 && applied;
+}
+
+// The check that XNU's IOUserClient.cpp makes with mac_iokit_check_get_property()
+static bool callerMayGetProperty(const char* name)
+{
+	bool denied = true;
+	return __darling_sandbox_check(g_iokitCurrentCallerPID, "iokit-get-properties", dserver_sandbox_key_iokit_property, name, 0, 0, &denied) == 0 && !denied;
+}
+
 kern_return_t is_io_registry_entry_get_properties_bin
 (
 	mach_port_t registry_entry,
@@ -464,7 +480,20 @@ kern_return_t is_io_registry_entry_get_properties_bin
 	if (!e)
 		return kIOReturnBadArgument;
 
-	return serializeOutOfLine(e->getProperties(), properties, propertiesCnt);
+	NSDictionary* all = e->getProperties();
+	if (!callerIsSandboxed())
+		return serializeOutOfLine(all, properties, propertiesCnt);
+
+	// XNU leaves out what the sandbox denies (GetPropertiesEditor() in IOUserClient.cpp)
+	NSMutableDictionary* allowed = [[NSMutableDictionary alloc] init];
+	for (NSString* key in all)
+	{
+		if (callerMayGetProperty([key UTF8String]))
+			[allowed setObject: [all objectForKey: key] forKey: key];
+	}
+	kern_return_t kr = serializeOutOfLine(allowed, properties, propertiesCnt);
+	[allowed release];
+	return kr;
 }
 
 kern_return_t is_io_registry_entry_get_properties_bin_buf
@@ -723,6 +752,9 @@ kern_return_t is_io_registry_entry_get_property_bin
 	if (!e)
 		return kIOReturnBadArgument;
 
+	if (callerIsSandboxed() && !callerMayGetProperty(property_name))
+		return kIOReturnNotPermitted;
+
 	// TODO: compare property_name against kIORegistryEntryPropertyKeysKey, but IOKitUser doesn't seem to use it
 
 	NSString* propName = [NSString stringWithUTF8String: property_name];
@@ -793,6 +825,9 @@ kern_return_t is_io_registry_entry_get_property_bytes
 	IORegistryEntry* e = dynamic_cast<IORegistryEntry*>(IOObject::lookup(registry_entry));
 	if (!e)
 		return kIOReturnBadArgument;
+
+	if (callerIsSandboxed() && !callerMayGetProperty(property_name))
+		return kIOReturnNotPermitted;
 
 	CFStringRef key = CFStringCreateWithCString(kCFAllocatorDefault, property_name, kCFStringEncodingUTF8);
 	if (!key)
