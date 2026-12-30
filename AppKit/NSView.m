@@ -5664,6 +5664,32 @@ static CGFloat backingScaleFactor(NSView *view) {
     return [self intrinsicContentSize];
 }
 
+- (BOOL) _ignoresContentSizeForAxis: (NSInteger) axis {
+    return axis == 0 ? NS_EXTRA(NSView, self)->_ignoresHorizontalContentSize : NS_EXTRA(NSView, self)->_ignoresVerticalContentSize;
+}
+
+- (BOOL) isHorizontalContentSizeConstraintActive {
+    return !NS_EXTRA(NSView, self)->_ignoresHorizontalContentSize;
+}
+
+- (void) setHorizontalContentSizeConstraintActive: (BOOL) active {
+    if (active == [self isHorizontalContentSizeConstraintActive])
+        return;
+    NS_EXTRA(NSView, self)->_ignoresHorizontalContentSize = !active;
+    layoutInputsChanged(self);
+}
+
+- (BOOL) isVerticalContentSizeConstraintActive {
+    return !NS_EXTRA(NSView, self)->_ignoresVerticalContentSize;
+}
+
+- (void) setVerticalContentSizeConstraintActive: (BOOL) active {
+    if (active == [self isVerticalContentSizeConstraintActive])
+        return;
+    NS_EXTRA(NSView, self)->_ignoresVerticalContentSize = !active;
+    layoutInputsChanged(self);
+}
+
 - (NSUserInterfaceLayoutDirection) userInterfaceLayoutDirection {
     return NS_EXTRA(NSView, self)->_hasExplicitUserInterfaceLayoutDirection
                    ? NS_EXTRA(NSView, self)->_userInterfaceLayoutDirection

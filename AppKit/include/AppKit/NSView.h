@@ -173,6 +173,8 @@ APPKIT_EXPORT NSDefinitionPresentationType const NSDefinitionPresentationTypeDic
         NSLayoutPriority _verticalContentHuggingPriority;
         NSLayoutPriority _horizontalContentCompressionResistancePriority;
         NSLayoutPriority _verticalContentCompressionResistancePriority;
+        BOOL _ignoresHorizontalContentSize;
+        BOOL _ignoresVerticalContentSize;
 
         NSAppearance *_appearance;
         NSTouchTypeMask _allowedTouchTypes;
@@ -258,6 +260,9 @@ APPKIT_EXPORT NSDefinitionPresentationType const NSDefinitionPresentationTypeDic
 // The intrinsic size is read when the layout is solved, so a change to it
 // shows at the next -layoutSubtreeIfNeeded.
 - (void) invalidateIntrinsicContentSize;
+// NO lets the layout ignore the intrinsic size of the axis. YES by default.
+@property(getter=isHorizontalContentSizeConstraintActive) BOOL horizontalContentSizeConstraintActive API_AVAILABLE(macos(10.15));
+@property(getter=isVerticalContentSizeConstraintActive) BOOL verticalContentSizeConstraintActive API_AVAILABLE(macos(10.15));
 
 // Sent by -layoutSubtreeIfNeeded to each view that needs layout. The base
 // implementation clears needsLayout. Subclasses override and call super.

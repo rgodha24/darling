@@ -60,6 +60,8 @@ enum {
 - (NSSize) _intrinsicContentSizeForLayoutWidth: (CGFloat) width;
 /* Whether that size depends on the width now. A view with the method above has this one. */
 - (BOOL) _wrapsAtLayoutWidth;
+// Whether the layout takes the intrinsic size of the axis (0 is horizontal) as if there were none.
+- (BOOL) _ignoresContentSizeForAxis: (NSInteger) axis;
 /* Public in AppKit and UIKit. */
 - (id) window;
 @required

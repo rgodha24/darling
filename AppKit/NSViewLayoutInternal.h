@@ -33,6 +33,8 @@
 // public -intrinsicContentSize; a text field that wraps at the width layout
 // gives it answers the height of its wrapped text there.
 - (NSSize) _intrinsicContentSizeForLayout;
+// Whether the content size constraint of the axis (0 is horizontal) is not active.
+- (BOOL) _ignoresContentSizeForAxis: (NSInteger) axis;
 // The layout generation at which the view's intrinsic size was last invalidated, 0 if never.
 - (uint64_t) _intrinsicInvalidatedAt;
 // The content hugging priority of a view whose priority was not set: NSLayoutPriorityDefaultLow,

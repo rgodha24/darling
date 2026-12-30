@@ -338,10 +338,19 @@ private:
         required.clear(); rootSize.clear(); optional.clear();
     }
 
+    // An axis whose content size constraint is not active has no intrinsic size for the solver.
+    static NSSize activeSize(LayoutView view, NSSize size) {
+        if ([view respondsToSelector:@selector(_ignoresContentSizeForAxis:)]) {
+            if ([view _ignoresContentSizeForAxis:0]) size.width = noIntrinsicMetric;
+            if ([view _ignoresContentSizeForAxis:1]) size.height = noIntrinsicMetric;
+        }
+        return size;
+    }
+
     // Whether the view still answers what the last pass read from it (nothing, if the pass did not use it).
     static bool readsUnchanged(LayoutView view, const ViewReads &read) {
         if (read.intrinsic) {
-            NSSize now = [view _intrinsicContentSizeForLayout];
+            NSSize now = activeSize(view, [view _intrinsicContentSizeForLayout]);
             if (now.width != read.intrinsicSize.width || now.height != read.intrinsicSize.height)
                 return false;
             // A button's default hugging priority follows its bezel and image, which are invalidated, not set.
@@ -538,7 +547,7 @@ private:
     }
 
     void intrinsic(LayoutView view, Geometry &g) {
-        NSSize size = [view _intrinsicContentSizeForLayout];
+        NSSize size = activeSize(view, [view _intrinsicContentSizeForLayout]);
         NSEdgeInsets insets = [view alignmentRectInsets];
         g.reads.intrinsic = true;
         g.reads.intrinsicSize = size;
@@ -549,7 +558,7 @@ private:
             // A frame that holds the natural width answered the unwrapped size already.
             if (wrap > 0 || size.width == noIntrinsicMetric ||
                     [view frame].size.width - insets.left - insets.right < size.width)
-                size = [view _intrinsicContentSizeForLayoutWidth:wrap];
+                size = activeSize(view, [view _intrinsicContentSizeForLayoutWidth:wrap]);
         }
         for (int axis = 0; axis < 2; ++axis) {
             g.reads.hugging[axis] = [view _layoutHuggingPriorityForAxis:axis];
