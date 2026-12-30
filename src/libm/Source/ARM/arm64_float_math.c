@@ -58,6 +58,30 @@ static inline uint32_t arm64_f2u(float f) {
 	return u;
 }
 
+/*
+ * Results that come with an IEEE 754 exception (C99 F.9): the operation is done at run time so that it raises the flag, or traps
+ * when the program has unmasked it. The volatile operands keep the compiler from folding it into a constant.
+ */
+static __attribute__((noinline, cold)) float arm64_divbyzero(float sign) { /* +-Inf at a pole */
+	volatile float zero = 0.0f;
+	return sign / zero;
+}
+
+static __attribute__((noinline, cold)) float arm64_invalid(void) { /* the default NaN, 0x7fc00000 */
+	volatile float zero = 0.0f;
+	return zero / zero;
+}
+
+static __attribute__((noinline, cold)) float arm64_overflow(float sign) { /* +-Inf */
+	volatile float huge = 0x1.0p+127f;
+	return (sign * huge) * huge;
+}
+
+static __attribute__((noinline, cold)) float arm64_underflow(float sign) { /* +-0 */
+	volatile float tiny = 0x1.0p-126f;
+	return (sign * tiny) * tiny;
+}
+
 static inline double arm64_u2d(uint64_t u) {
 	double d;
 	__builtin_memcpy(&d, &u, sizeof(d));
@@ -254,9 +278,9 @@ static const double ARM64_INVPI_LO_53[53] = {
 float ARM64_MATH_FN(logf)(float x) {
     uint32_t ux = arm64_f2u(x);
     uint32_t ax = ux & 0x7fffffffu;
-    if (ax == 0u) return arm64_u2f(0xff800000u);         /* +-0 -> -Inf */
+    if (ax == 0u) return arm64_divbyzero(-1.0f);         /* +-0 -> -Inf */
     if (ax > 0x7f800000u) return x;                   /* preserve exact NaN bits (incl. sNaN) */
-    if (ux >= 0x80000000u) return arm64_u2f(0x7fc00000u);/* x < 0 -> canonical qNaN */
+    if (ux >= 0x80000000u) return arm64_invalid();/* x < 0 -> canonical qNaN */
     if (ux == 0x7f800000u) return x;                  /* +Inf -> +Inf */
 
     int e = 0;
@@ -347,7 +371,7 @@ float ARM64_MATH_FN(sinf)(float x) {
     uint32_t ux = arm64_f2u(x);
     uint32_t ax = ux & 0x7fffffffu;
     if (ax == 0u) return x;
-    if (ax >= 0x7f800000u) return (ax == 0x7f800000u) ? arm64_u2f(0x7fc00000u) : (x + x);
+    if (ax >= 0x7f800000u) return (ax == 0x7f800000u) ? arm64_invalid() : (x + x);
 
     if (ax <= 0x42f00000u) { /* |x| <= 120.0f */
         double dx = (double)x;
@@ -373,7 +397,7 @@ float ARM64_MATH_FN(cosf)(float x) {
     uint32_t ux = arm64_f2u(x);
     uint32_t ax = ux & 0x7fffffffu;
     if (ax >= 0x7f800000u) {
-        if (ax == 0x7f800000u) return arm64_u2f(0x7fc00000u);
+        if (ax == 0x7f800000u) return arm64_invalid();
         float pax = arm64_u2f(ax);
         return pax + pax;
     }
@@ -446,7 +470,7 @@ float ARM64_MATH_FN(powf)(float x, float y) {
     if (ax == 0u) {
         int odd = (arm64_classify_int_f(y) == 1);
         int neg_res = (int)(ux >> 31) && odd;
-        if (uy >> 31) return neg_res ? arm64_u2f(0xff800000u) : arm64_u2f(0x7f800000u);
+        if (uy >> 31) return arm64_divbyzero(neg_res ? -1.0f : 1.0f);
         else          return neg_res ? arm64_u2f(0x80000000u) : 0.0f;
     }
 
@@ -462,7 +486,7 @@ float ARM64_MATH_FN(powf)(float x, float y) {
     double res_sign = 1.0;
     if (ux >> 31) {
         int cls = arm64_classify_int_f(y);
-        if (cls == 0) return arm64_u2f(0x7fc00000u);
+        if (cls == 0) return arm64_invalid();
         if (cls == 1) res_sign = -1.0;
     }
 
@@ -493,8 +517,8 @@ float ARM64_MATH_FN(powf)(float x, float y) {
     double l2x = (double)e + (ARM64_LOG2_T_128[j] + r * __builtin_fma(r, __builtin_fma(r, __builtin_fma(r, L4, L3), L2), L1));
 
     double t = (double)y * l2x;
-    if (t >= 128.0)  return (res_sign < 0.0) ? arm64_u2f(0xff800000u) : arm64_u2f(0x7f800000u);
-    if (t <= -150.0) return (res_sign < 0.0) ? arm64_u2f(0x80000000u) : 0.0f;
+    if (t >= 128.0)  return arm64_overflow((float)res_sign);
+    if (t <= -150.0) return arm64_underflow((float)res_sign);
 
     /* exp2(t) */
     double kd = __builtin_round(t * 128.0);
@@ -527,8 +551,8 @@ float ARM64_MATH_FN(exp2f)(float x) {
         if (ax > 0x7f800000u) return x + x;
         return (ux >> 31) ? 0.0f : x;
     }
-    if (x >= 128.0f) return arm64_u2f(0x7f800000u);
-    if (x <= -150.0f) return 0.0f;
+    if (x >= 128.0f) return arm64_overflow(1.0f);
+    if (x <= -150.0f) return arm64_underflow(1.0f);
 
     double dx = (double)x;
     double kd = __builtin_rint(dx * 128.0);
@@ -615,7 +639,7 @@ float ARM64_MATH_FN(tanf)(float x) {
     uint32_t ax = ux & 0x7fffffffu;
     if (ax >= 0x7f800000u) {
         if (ax > 0x7f800000u) return x + x;
-        return arm64_u2f(0x7fc00000u);
+        return arm64_invalid();
     }
     if (ax <= 0x3f490fdbu) { /* |x| <= pi/4 */
         if (ax < 0x38000000u) return x;
@@ -678,8 +702,8 @@ float ARM64_MATH_FN(expf)(float x) {
         if (ax > 0x7f800000u) return x + x; /* quiet NaN preserving payload */
         return (ux & 0x80000000u) ? 0.0f : arm64_u2f(0x7f800000u);
     }
-    if (x > 88.72283172607421875f) return arm64_u2f(0x7f800000u);   /* > 0x42b17217 */
-    if (x < -103.972076416015625f) return 0.0f;       /* < 0xc2cff1b4 */
+    if (x > 88.72283172607421875f) return arm64_overflow(1.0f);   /* > 0x42b17217 */
+    if (x < -103.972076416015625f) return arm64_underflow(1.0f);       /* < 0xc2cff1b4 */
     return (float)arm64_expf_kernel_d((double)x);
 }
 
@@ -782,9 +806,9 @@ float ARM64_MATH_FN(log10f)(float x) {
     uint32_t ux = arm64_f2u(x);
     uint32_t ax = ux & 0x7fffffffu;
 
-    if (ax == 0u) return arm64_u2f(0xff800000u);          /* +-0.0f -> -Inf */
+    if (ax == 0u) return arm64_divbyzero(-1.0f);          /* +-0.0f -> -Inf */
     if (ax > 0x7f800000u) return x;          /* NaN -> preserve exact bit pattern */
-    if (ux >= 0x80000000u) return arm64_u2f(0x7fc00000u); /* negative -> qNaN */
+    if (ux >= 0x80000000u) return arm64_invalid(); /* negative -> qNaN */
     if (ux == 0x7f800000u) return arm64_u2f(0x7f800000u);  /* +Inf -> +Inf */
     if (ux == 0x3f800000u) return 0.0f;      /* 1.0f -> +0.0f */
 

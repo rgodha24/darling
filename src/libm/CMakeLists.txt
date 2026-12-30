@@ -21,7 +21,10 @@ function(libm_setup_family target family)
 		target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:C>:-msse -msse2 -msse3>)
 	else ()
 		target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/ARM)
-		target_compile_definitions(${target} PRIVATE ARMLIBM_FENV_SUPPORT)
+		target_compile_definitions(${target} PRIVATE ARMLIBM_FENV_SUPPORT ARMLIBM_SET_FLAGS)
+		# These functions raise the IEEE 754 exceptions of their results with expressions such as huge * huge and x / zero. By default
+		# the compiler folds those into constants, and computes others that the source does only on a branch that is not taken.
+		target_compile_options(${target} PRIVATE $<$<COMPILE_LANGUAGE:C>:-ffp-exception-behavior=strict>)
 	endif ()
 endfunction()
 
