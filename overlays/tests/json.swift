@@ -148,4 +148,36 @@ formattedDecoder.dateDecodingStrategy = .formatted(dayFormatter)
 check((try? formattedDecoder.decode([Date].self, from: Data(#"["2021-07-15 12:00"]"#.utf8))) == [summer], "formatted date decoding")
 check(text(try? snake.encode(["someKey": 1] as [String : Int])) == #"{"someKey":1}"#, "string-keyed dictionaries keep their keys")
 
+// JSON5 (https://spec.json5.org)
+struct Five : Codable, Equatable {
+    var plain: String, dollar: Int, single: String, hex: Int, big: UInt64, point: [Double], inf: [Double], list: [Int]
+    enum CodingKeys : String, CodingKey { case plain, dollar = "$key_1", single, hex, big, point, inf, list }
+}
+let json5 = JSONDecoder()
+json5.allowsJSON5 = true
+let five = """
+// a comment
+{ plain: "it\'s /* not a comment */", \\u0024key_1: +1, /* another
+  one */ 'single': 'a "b" \\x41\\v\\0\\
+c', hex: -0xFF, "big": 0xFFFFFFFFFFFFFFFF,\u{00A0}point: [.5, 5., +1.5e1, -.25], inf: [Infinity, -Infinity], list: [1, 2,], }
+"""
+let expected = Five(plain: "it's /* not a comment */", dollar: 1, single: "a \"b\" A\u{0B}\0c", hex: -255, big: .max, point: [0.5, 5, 15, -0.25], inf: [.infinity, -.infinity], list: [1, 2])
+do {
+    let value = try json5.decode(Five.self, from: Data(five.utf8))
+    check(value == expected, "JSON5 (\(value))")
+} catch { check(false, "JSON5 (\(error))") }
+check((try? json5.decode([Double].self, from: Data("[NaN]".utf8)))?.first?.isNaN == true, "JSON5 NaN")
+for text in ["{a b: 1}", "{'a: 1}", "[+-1]", "[0x]", "[.]", "[1 /* 2]", "{1a: 2}", "[Inf]", "['\\01']", "[,]"] {
+    check((try? json5.decode([String : Int].self, from: Data(text.utf8))) == nil && (try? json5.decode([Double].self, from: Data(text.utf8))) == nil, "not JSON5: \(text)")
+}
+for text in ["{a: 1}", "[+1]", "['a']", "[1] // x", "[.5]", "[0x1]"] {
+    check((try? JSONDecoder().decode([Double].self, from: Data(text.utf8))) == nil, "not JSON: \(text)")
+}
+let open = JSONDecoder()
+open.assumesTopLevelDictionary = true
+check((try? open.decode([String : Int].self, from: Data(#" "a": 1, "b": 2 "#.utf8))) == ["a": 1, "b": 2], "no braces")
+check((try? open.decode([String : Int].self, from: Data(#"{"a": 1}"#.utf8))) == ["a": 1], "braces all the same")
+check((try? open.decode([String : Int].self, from: Data(#""a": 1}"#.utf8))) == nil, "one brace")
+check(Date(timeIntervalSince1970: 1) >= Date(timeIntervalSince1970: 1) && Date(timeIntervalSince1970: 0) <= Date(timeIntervalSince1970: 1), "Date <= and >=")
+
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")

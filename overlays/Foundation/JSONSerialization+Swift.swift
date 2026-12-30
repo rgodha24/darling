@@ -208,12 +208,24 @@ internal enum _JSONSerialization {
 
     // MARK: - Parsing
 
-    static func object(with data: Data) throws -> Any {
-        var parser = _Parser(bytes: [UInt8](data))
+    struct ReadingOptions {
+        /// The syntax of https://spec.json5.org.
+        var json5 = false
+        /// The braces around the whole text may be missing.
+        var assumesTopLevelDictionary = false
+    }
+
+    static func object(with data: Data, options: ReadingOptions = .init()) throws -> Any {
+        var parser = _Parser(bytes: [UInt8](data), json5: options.json5)
         parser.skipByteOrderMark()
-        parser.skipWhitespace()
-        let value = try parser.parseValue(depth: 0)
-        parser.skipWhitespace()
+        try parser.skipWhitespace()
+        let value: Any
+        if options.assumesTopLevelDictionary && parser.current != UInt8(ascii: "{") {
+            value = try parser.parseObject(depth: 0, hasBraces: false)
+        } else {
+            value = try parser.parseValue(depth: 0)
+        }
+        try parser.skipWhitespace()
         guard parser.offset == parser.bytes.count else {
             throw Error.invalidJSON("Garbage at end", offset: parser.offset)
         }
@@ -222,10 +234,12 @@ internal enum _JSONSerialization {
 
     private struct _Parser {
         let bytes: [UInt8]
+        let json5: Bool
         var offset = 0
 
-        init(bytes: [UInt8]) {
+        init(bytes: [UInt8], json5: Bool) {
             self.bytes = bytes
+            self.json5 = json5
         }
 
         var current: UInt8? {
@@ -238,9 +252,52 @@ internal enum _JSONSerialization {
             }
         }
 
-        mutating func skipWhitespace() {
-            while let byte = current, byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D {
-                offset += 1
+        mutating func skipWhitespace() throws {
+            while let byte = current {
+                if byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D {
+                    offset += 1
+                } else if json5, let length = json5WhitespaceLength() {
+                    offset += length
+                } else if json5 && byte == UInt8(ascii: "/") {
+                    try skipComment()
+                } else {
+                    return
+                }
+            }
+        }
+
+        /// The white space of JSON5 that JSON does not have: VT, FF, U+00A0, U+2028, U+2029, U+FEFF and category Zs.
+        func json5WhitespaceLength() -> Int? {
+            if bytes[offset] == 0x0B || bytes[offset] == 0x0C { return 1 }
+            guard bytes[offset] >= 0x80, let (scalar, length) = scalarAtOffset() else { return nil }
+            let isSpace = scalar.properties.generalCategory == .spaceSeparator || [0x2028, 0x2029, 0xFEFF].contains(scalar.value)
+            return isSpace ? length : nil
+        }
+
+        func scalarAtOffset() -> (Unicode.Scalar, Int)? {
+            var decoder = UTF8()
+            var iterator = bytes[offset...].prefix(4).makeIterator()
+            guard case .scalarValue(let scalar) = decoder.decode(&iterator) else { return nil }
+            return (scalar, UTF8.width(scalar))
+        }
+
+        mutating func skipComment() throws {
+            let start = offset
+            switch offset + 1 < bytes.count ? bytes[offset + 1] : 0 {
+            case UInt8(ascii: "/"):
+                while let byte = current, byte != 0x0A, byte != 0x0D { offset += 1 }
+            case UInt8(ascii: "*"):
+                offset += 2
+                while offset + 1 < bytes.count {
+                    if bytes[offset] == UInt8(ascii: "*") && bytes[offset + 1] == UInt8(ascii: "/") {
+                        offset += 2
+                        return
+                    }
+                    offset += 1
+                }
+                throw Error.invalidJSON("Unterminated comment", offset: start)
+            default:
+                throw Error.invalidJSON("Invalid value", offset: start)
             }
         }
 
@@ -259,10 +316,14 @@ internal enum _JSONSerialization {
             guard let byte = current else {
                 throw Error.invalidJSON("Unexpected end of file", offset: offset)
             }
+            if json5 && "+-.0123456789IN".utf8.contains(byte) {
+                return try parseJSON5Number()
+            }
             switch byte {
             case UInt8(ascii: "{"): return try parseObject(depth: depth)
             case UInt8(ascii: "["): return try parseArray(depth: depth)
             case UInt8(ascii: "\""): return NSString(string: try parseString())
+            case UInt8(ascii: "'") where json5: return NSString(string: try parseString())
             case UInt8(ascii: "t"):
                 try expect("true")
                 return _JSONSerialization.trueNumber
@@ -279,35 +340,41 @@ internal enum _JSONSerialization {
             }
         }
 
-        mutating func parseObject(depth: Int) throws -> NSDictionary {
+        mutating func parseObject(depth: Int, hasBraces: Bool = true) throws -> NSDictionary {
             let result = NSMutableDictionary()
-            offset += 1
-            skipWhitespace()
+            if hasBraces { offset += 1 }
+            try skipWhitespace()
             while true {
-                skipWhitespace()
+                try skipWhitespace()
                 // One comma may come before the closing bracket (swift-foundation's JSONScanner says the same).
-                if current == UInt8(ascii: "}") {
-                    offset += 1
+                if hasBraces ? current == UInt8(ascii: "}") : current == nil {
+                    if hasBraces { offset += 1 }
                     return result
                 }
-                guard current == UInt8(ascii: "\"") else {
+                let key: String
+                if current == UInt8(ascii: "\"") || (json5 && current == UInt8(ascii: "'")) {
+                    key = try parseString()
+                } else if json5 {
+                    key = try parseIdentifier()
+                } else {
                     throw Error.invalidJSON("No string key for value in object", offset: offset)
                 }
-                let key = try parseString()
-                skipWhitespace()
+                try skipWhitespace()
                 guard current == UInt8(ascii: ":") else {
                     throw Error.invalidJSON("No value for key in object", offset: offset)
                 }
                 offset += 1
-                skipWhitespace()
+                try skipWhitespace()
                 let value = try parseValue(depth: depth + 1)
                 result.setObject(value, forKey: NSString(string: key))
-                skipWhitespace()
+                try skipWhitespace()
                 switch current {
                 case UInt8(ascii: ","):
                     offset += 1
-                case UInt8(ascii: "}"):
+                case UInt8(ascii: "}") where hasBraces:
                     offset += 1
+                    return result
+                case nil where !hasBraces:
                     return result
                 default:
                     throw Error.invalidJSON("Badly formed object", offset: offset)
@@ -318,15 +385,15 @@ internal enum _JSONSerialization {
         mutating func parseArray(depth: Int) throws -> NSArray {
             let result = NSMutableArray()
             offset += 1
-            skipWhitespace()
+            try skipWhitespace()
             while true {
-                skipWhitespace()
+                try skipWhitespace()
                 if current == UInt8(ascii: "]") {
                     offset += 1
                     return result
                 }
                 result.add(try parseValue(depth: depth + 1))
-                skipWhitespace()
+                try skipWhitespace()
                 switch current {
                 case UInt8(ascii: ","):
                     offset += 1
@@ -339,12 +406,39 @@ internal enum _JSONSerialization {
             }
         }
 
-        mutating func parseHex4() throws -> UInt32 {
-            guard offset + 4 <= bytes.count else {
+        /// A key without quotes: an IdentifierName of ECMAScript 5.1.
+        mutating func parseIdentifier() throws -> String {
+            let start = offset
+            var name = String.UnicodeScalarView()
+            while current != nil, var (scalar, length) = scalarAtOffset() {
+                if scalar == "\\" {
+                    guard offset + 1 < bytes.count, bytes[offset + 1] == UInt8(ascii: "u") else { break }
+                    offset += 2
+                    guard let escaped = Unicode.Scalar(try parseHex(4)) else {
+                        throw Error.invalidJSON("Invalid unicode escape sequence", offset: offset)
+                    }
+                    (scalar, length) = (escaped, 0)
+                }
+                let isStart = scalar == "$" || scalar == "_" || scalar.properties.isIDStart
+                guard isStart || (!name.isEmpty && (scalar.properties.isIDContinue || scalar == "\u{200C}" || scalar == "\u{200D}")) else {
+                    guard length > 0 else { throw Error.invalidJSON("Invalid key", offset: start) }
+                    break
+                }
+                name.append(scalar)
+                offset += length
+            }
+            guard !name.isEmpty else {
+                throw Error.invalidJSON("No string key for value in object", offset: start)
+            }
+            return String(name)
+        }
+
+        mutating func parseHex(_ count: Int) throws -> UInt32 {
+            guard offset + count <= bytes.count else {
                 throw Error.invalidJSON("Invalid unicode escape sequence", offset: offset)
             }
             var value: UInt32 = 0
-            for byte in bytes[offset..<offset + 4] {
+            for byte in bytes[offset..<offset + count] {
                 let digit: UInt8
                 switch byte {
                 case UInt8(ascii: "0")...UInt8(ascii: "9"): digit = byte - UInt8(ascii: "0")
@@ -354,11 +448,12 @@ internal enum _JSONSerialization {
                 }
                 value = value * 16 + UInt32(digit)
             }
-            offset += 4
+            offset += count
             return value
         }
 
         mutating func parseString() throws -> String {
+            let quote = bytes[offset]
             offset += 1
             var utf8: [UInt8] = []
             while true {
@@ -367,7 +462,7 @@ internal enum _JSONSerialization {
                 }
                 offset += 1
                 switch byte {
-                case UInt8(ascii: "\""):
+                case quote:
                     guard let string = String(validating: utf8, as: UTF8.self) else {
                         throw Error.invalidJSON("Unable to convert data to a string using UTF-8", offset: offset)
                     }
@@ -385,14 +480,14 @@ internal enum _JSONSerialization {
                     case UInt8(ascii: "r"): utf8.append(0x0D)
                     case UInt8(ascii: "t"): utf8.append(0x09)
                     case UInt8(ascii: "u"):
-                        var value = try parseHex4()
+                        var value = try parseHex(4)
                         if (0xD800..<0xDC00).contains(value) {
                             // A high surrogate must be followed by an escaped low surrogate.
                             guard current == UInt8(ascii: "\\"), offset + 1 < bytes.count, bytes[offset + 1] == UInt8(ascii: "u") else {
                                 throw Error.invalidJSON("Unable to convert hex escape sequence (no low character) to UTF8-encoded character", offset: offset)
                             }
                             offset += 2
-                            let low = try parseHex4()
+                            let low = try parseHex(4)
                             guard (0xDC00..<0xE000).contains(low) else {
                                 throw Error.invalidJSON("Unable to convert hex escape sequence (invalid low character) to UTF8-encoded character", offset: offset)
                             }
@@ -404,6 +499,15 @@ internal enum _JSONSerialization {
                             throw Error.invalidJSON("Invalid unicode escape sequence", offset: offset)
                         }
                         utf8.append(contentsOf: String(scalar).utf8)
+                    case UInt8(ascii: "'") where json5: utf8.append(escaped)
+                    case UInt8(ascii: "v") where json5: utf8.append(0x0B)
+                    case UInt8(ascii: "0") where json5 && !(current.map { (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) } ?? false):
+                        utf8.append(0)
+                    case UInt8(ascii: "x") where json5:
+                        utf8.append(contentsOf: String(Unicode.Scalar(UInt8(try parseHex(2)))).utf8)
+                    case 0x0A where json5: break
+                    case 0x0D where json5:
+                        if current == 0x0A { offset += 1 }
                     default:
                         throw Error.invalidJSON("Invalid escape sequence", offset: offset)
                     }
@@ -415,13 +519,50 @@ internal enum _JSONSerialization {
             }
         }
 
+        /// The numbers of JSON5 that JSON does not have too: a leading plus, a point at either end, hexadecimal, Infinity, NaN.
+        mutating func parseJSON5Number() throws -> NSObject {
+            let start = offset
+            var isNegative = false
+            if current == UInt8(ascii: "+") || current == UInt8(ascii: "-") {
+                isNegative = current == UInt8(ascii: "-")
+                offset += 1
+            }
+            switch current {
+            case UInt8(ascii: "I"):
+                try expect("Infinity")
+                return NSNumber(value: isNegative ? -Double.infinity : Double.infinity)
+            case UInt8(ascii: "N"):
+                try expect("NaN")
+                return NSNumber(value: Double.nan)
+            case UInt8(ascii: "0") where offset + 1 < bytes.count && bytes[offset + 1] | 0x20 == UInt8(ascii: "x"):
+                offset += 2
+                let digits = offset
+                while let byte = current, isxdigit(Int32(byte)) != 0 { offset += 1 }
+                guard let magnitude = UInt64(String(decoding: bytes[digits..<offset], as: UTF8.self), radix: 16) else {
+                    throw Error.invalidJSON("Invalid number", offset: start)
+                }
+                if isNegative {
+                    guard magnitude <= Int64.min.magnitude else { return NSNumber(value: -Double(magnitude)) }
+                    return NSNumber(value: Int64(truncatingIfNeeded: 0 &- magnitude))
+                }
+                return magnitude <= UInt64(Int64.max) ? NSNumber(value: Int64(magnitude)) : _JSONUnsignedNumber(magnitude)
+            default:
+                guard offset == start || current != UInt8(ascii: "-") else {
+                    throw Error.invalidJSON("Invalid number", offset: start)
+                }
+                if isNegative { offset = start }
+                return try parseNumber()
+            }
+        }
+
         mutating func parseNumber() throws -> NSObject {
             let start = offset
             var isInteger = true
             if current == UInt8(ascii: "-") { offset += 1 }
-            guard let first = current, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(first) else {
+            guard let first = current, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(first) || (json5 && first == UInt8(ascii: ".")) else {
                 throw Error.invalidJSON("Invalid number", offset: start)
             }
+            let integerDigits = offset
             if first == UInt8(ascii: "0") {
                 offset += 1
             } else {
@@ -429,10 +570,11 @@ internal enum _JSONSerialization {
             }
             if current == UInt8(ascii: ".") {
                 isInteger = false
+                let hasIntegerDigits = offset > integerDigits
                 offset += 1
                 let digits = offset
                 while let byte = current, (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) { offset += 1 }
-                guard offset > digits else { throw Error.invalidJSON("Invalid number", offset: start) }
+                guard offset > digits || (json5 && hasIntegerDigits) else { throw Error.invalidJSON("Invalid number", offset: start) }
             }
             if current == UInt8(ascii: "e") || current == UInt8(ascii: "E") {
                 isInteger = false

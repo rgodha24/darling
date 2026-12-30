@@ -144,7 +144,7 @@ public final class NWListener: CustomDebugStringConvertible {
 					newValue(newConnection)
 				}
 			} else {
-				nw_listener_set_state_changed_handler(self.nw, nil)
+				nw_listener_set_new_connection_handler(self.nw, nil)
 			}
 		}
 		get {
@@ -153,6 +153,19 @@ public final class NWListener: CustomDebugStringConvertible {
 	}
 
 	private var _state : State = .setup
+
+	/// Access the current state of the listener
+	public var state: NWListener.State {
+		return _state
+	}
+
+	private func updateState(_ handler: ((_ state: NWListener.State) -> Void)?) {
+		nw_listener_set_state_changed_handler(self.nw) { (state, error) in
+			self._state = NWListener.State(state, error)
+			handler?(self._state)
+		}
+	}
+
 	private let nw: nw_listener_t
 
 	private var _stateUpdateHandler: ((_ state: NWListener.State) -> Void)?
@@ -162,14 +175,7 @@ public final class NWListener: CustomDebugStringConvertible {
 	public var stateUpdateHandler: ((_ state: NWListener.State) -> Void)? {
 		set {
 			self._stateUpdateHandler = newValue
-			if let newValue = newValue {
-				nw_listener_set_state_changed_handler(self.nw) { (state, error) in
-					self._state = NWListener.State(state, error)
-					newValue(self._state)
-				}
-			} else {
-				nw_listener_set_state_changed_handler(self.nw, nil)
-			}
+			updateState(newValue)
 		}
 		get {
 			return self._stateUpdateHandler
@@ -242,6 +248,7 @@ public final class NWListener: CustomDebugStringConvertible {
 	internal init(_ listener: nw_listener_t, _ parameters: NWParameters) {
 		self.parameters = parameters;
 		self.nw = listener
+		updateState(nil)
 	}
 
 	/// Creates a networking listener. The listener will be assigned a random
@@ -267,6 +274,7 @@ public final class NWListener: CustomDebugStringConvertible {
 			self.parameters = using
 			self.nw = listener
 		}
+		updateState(nil)
 	}
 
 	///	Creates a networking listener based on an existing

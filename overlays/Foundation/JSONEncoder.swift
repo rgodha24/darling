@@ -1176,10 +1176,13 @@ open class JSONDecoder {
     /// Contextual user-provided information for use during decoding.
     open var userInfo: [CodingUserInfoKey : Any] = [:]
 
-    /// Whether the decoder is allowed to accept JSON5. Darling's parser is the strict 5.4 one: the flag is stored
-    /// so that clients can set it, and input that needs JSON5 still fails to parse.
+    /// Whether the decoder accepts the JSON5 syntax.
     @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
     open var allowsJSON5: Bool = false
+
+    /// Whether the braces around the whole data may be missing.
+    @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+    open var assumesTopLevelDictionary: Bool = false
 
     /// Options set on the top-level encoder to pass down the decoding hierarchy.
     fileprivate struct _Options {
@@ -1238,7 +1241,7 @@ open class JSONDecoder {
     private func makeDecoder(from data: Data) throws -> __JSONDecoder {
         let topLevel: Any
         do {
-            topLevel = try _JSONSerialization.object(with: data)
+            topLevel = try _JSONSerialization.object(with: data, options: .init(json5: allowsJSON5, assumesTopLevelDictionary: assumesTopLevelDictionary))
         } catch {
             // JSONSerialization reports NSCocoaErrorDomain code 3840 (NSPropertyListReadCorruptError) on macOS.
             let underlying = NSError(domain: "NSCocoaErrorDomain", code: 3840, userInfo: ["NSDebugDescription": "\(error)"]) as Error
