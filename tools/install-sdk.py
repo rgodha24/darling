@@ -150,15 +150,27 @@ def _install_tree(src_root, dst_root, excludes, stats):
                     _copy_file(src_child, dst_child)
 
 
+# The linker names of libSystem, from create_dylib_symlinks.sh in Apple's Libsystem project. Since macOS 11 they are in
+# the SDK but not in /usr/lib of the running system (dyld has them as aliases, SystemLibraryAliases.h).
+LIBSYSTEM = "libSystem.B.dylib"
+LIBSYSTEM_NAMES = ("System", "c", "dbm", "dl", "info", "m", "mx.A", "mx", "poll", "proc", "pthread")
+
+
 def _link_runtime(dst_root, runtime_root):
     """Give the linker the libraries: usr/lib and the binary of each framework are links into the runtime."""
 
-    def link(relative):
+    def link(relative, target=None):
         dst = os.path.join(dst_root, relative)
         if not os.path.lexists(dst):
-            os.symlink(os.path.relpath(os.path.join(runtime_root, relative), os.path.dirname(dst)), dst)
+            os.symlink(os.path.relpath(os.path.join(runtime_root, target or relative), os.path.dirname(dst)), dst)
 
-    link("usr/lib")
+    _ensure_dir(os.path.join(dst_root, "usr/lib"))
+    libraries = os.listdir(os.path.join(runtime_root, "usr/lib"))
+    for name in sorted(libraries):
+        link(f"usr/lib/{name}")
+    if LIBSYSTEM in libraries:
+        for name in LIBSYSTEM_NAMES:
+            link(f"usr/lib/lib{name}.dylib", f"usr/lib/{LIBSYSTEM}")
     frameworks = "System/Library/Frameworks"
     for name in sorted(os.listdir(os.path.join(dst_root, frameworks))):
         if name.endswith(".framework"):

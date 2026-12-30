@@ -177,13 +177,16 @@ InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX13.5.sdk")
         binary.parent.mkdir(parents=True)
         binary.write_text('foo')
         (runtime / 'usr/lib').mkdir(parents=True)
-        (runtime / 'usr/lib/libSystem.dylib').write_text('system')
+        (runtime / 'usr/lib/libSystem.B.dylib').write_text('system')
+        (runtime / 'usr/lib/libz.dylib').write_text('z')
         command = [sys.executable, str(SCRIPT), str(dst), str(self.src), '--exclude-prefix', 'usr/lib',
                    '--runtime-root', str(runtime)]
         for _ in range(2):  # installing again keeps them
             subprocess.run(command, check=True, stderr=subprocess.DEVNULL)
-            self.assertEqual(os.readlink(dst / 'usr/lib'), '../../../../usr/lib')
-            self.assertEqual((dst / 'usr/lib/libSystem.dylib').read_text(), 'system')
+            self.assertEqual(os.readlink(dst / 'usr/lib/libz.dylib'), '../../../../../usr/lib/libz.dylib')
+            for name in ('libSystem.B', 'libSystem', 'libc', 'libm', 'libpthread'):
+                self.assertEqual((dst / f'usr/lib/{name}.dylib').read_text(), 'system')
+            self.assertFalse((runtime / 'usr/lib/libSystem.dylib').exists())
             self.assertEqual((dst / 'System/Library/Frameworks/Foo.framework/Foo').read_text(), 'foo')
             self.assertTrue((dst / 'System/Library/Frameworks/Foo.framework/Headers/Foo.h').is_file())
 
