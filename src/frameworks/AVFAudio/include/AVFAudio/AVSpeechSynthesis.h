@@ -56,8 +56,12 @@ extern NSString *const AVSpeechSynthesisVoiceIdentifierAlex;
 extern NSString *const AVSpeechSynthesisIPANotationAttribute;
 extern NSNotificationName AVSpeechSynthesisAvailableVoicesDidChangeNotification;
 
-@protocol AVSpeechSynthesizerDelegate;
+@class AVAudioBuffer;
 
+typedef void (^AVSpeechSynthesizerBufferCallback)(AVAudioBuffer *buffer);
+typedef void (^AVSpeechSynthesizerMarkerCallback)(NSArray *markers);
+
+@protocol AVSpeechSynthesizerDelegate;
 // A voice. Darling has no speech engine, so the list of voices is empty and no voice object is
 // ever handed out.
 @interface AVSpeechSynthesisVoice : NSObject <NSSecureCoding> {
@@ -119,6 +123,9 @@ extern NSNotificationName AVSpeechSynthesisAvailableVoicesDidChangeNotification;
 @property (nonatomic, readonly, getter=isSpeaking) BOOL speaking;
 @property (nonatomic, readonly, getter=isPaused) BOOL paused;
 - (void)speakUtterance:(AVSpeechUtterance *)utterance;
+- (void)writeUtterance:(AVSpeechUtterance *)utterance toBufferCallback:(AVSpeechSynthesizerBufferCallback)bufferCallback;
+- (void)writeUtterance:(AVSpeechUtterance *)utterance toBufferCallback:(AVSpeechSynthesizerBufferCallback)bufferCallback
+	toMarkerCallback:(AVSpeechSynthesizerMarkerCallback)markerCallback;
 - (BOOL)stopSpeakingAtBoundary:(AVSpeechBoundary)boundary;
 - (BOOL)pauseSpeakingAtBoundary:(AVSpeechBoundary)boundary;
 - (BOOL)continueSpeaking;

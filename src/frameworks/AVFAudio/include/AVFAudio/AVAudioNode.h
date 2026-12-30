@@ -23,9 +23,11 @@
 #import <Foundation/Foundation.h>
 #import <AVFAudio/AVAudioTypes.h>
 
-@class AVAudioEngine, AVAudioFormat;
+@class AVAudioEngine, AVAudioFormat, AVAudioPCMBuffer, AVAudioTime;
 
 NS_ASSUME_NONNULL_BEGIN
+
+typedef void (^AVAudioNodeTapBlock)(AVAudioPCMBuffer *buffer, AVAudioTime *when);
 
 @interface AVAudioNode : NSObject
 {
@@ -40,6 +42,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (nullable AVAudioFormat *)outputFormatForBus:(AVAudioNodeBus)bus;
 - (nullable AVAudioFormat *)inputFormatForBus:(AVAudioNodeBus)bus;
+- (void)installTapOnBus:(AVAudioNodeBus)bus bufferSize:(AVAudioFrameCount)bufferSize
+	format:(nullable AVAudioFormat *)format block:(AVAudioNodeTapBlock)block;
+- (void)removeTapOnBus:(AVAudioNodeBus)bus;
 - (void)reset;
 
 @end

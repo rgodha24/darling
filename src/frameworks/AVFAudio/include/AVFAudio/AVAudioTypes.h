@@ -26,6 +26,7 @@
 typedef uint32_t AVAudioChannelCount;
 typedef uint32_t AVAudioFrameCount;
 typedef int64_t AVAudioFramePosition;
+typedef uint32_t AVAudioPacketCount;
 
 // Index of an input or output bus of an audio node.
 typedef NSUInteger AVAudioNodeBus;

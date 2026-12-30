@@ -68,6 +68,8 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 	atomic_init(&impl->volume, 1.0f);
 	impl->inputFormats = [[NSMutableDictionary alloc] init];
 	impl->outputFormats = [[NSMutableDictionary alloc] init];
+	impl->taps = [[NSMutableDictionary alloc] init];
+	impl->tapFormats = [[NSMutableDictionary alloc] init];
 	_impl = impl;
 	return self;
 }
@@ -99,6 +101,8 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 		[impl->blockFormat release];
 		[impl->inputFormats release];
 		[impl->outputFormats release];
+		[impl->taps release];
+		[impl->tapFormats release];
 		objc_destroyWeak(&impl->weakEngine);
 		pthread_mutex_destroy(&impl->lock);
 		free(impl);
@@ -184,6 +188,34 @@ void AVAudioNodeSetFormat(AVAudioNode *node, BOOL isInput, AVAudioNodeBus bus, A
 		return;
 	pthread_mutex_lock(&impl->lock);
 	impl->sampleTime = 0;
+	pthread_mutex_unlock(&impl->lock);
+}
+
+- (void)installTapOnBus:(AVAudioNodeBus)bus bufferSize:(AVAudioFrameCount)bufferSize
+	format:(AVAudioFormat *)format block:(AVAudioNodeTapBlock)block
+{
+	AVAudioNodeImpl *impl = (AVAudioNodeImpl *)_impl;
+	if (!impl || !block)
+		return;
+	AVAudioNodeTapBlock copied = [block copy];
+	pthread_mutex_lock(&impl->lock);
+	[impl->taps setObject:copied forKey:@(bus)];
+	if (format)
+		[impl->tapFormats setObject:format forKey:@(bus)];
+	else
+		[impl->tapFormats removeObjectForKey:@(bus)];
+	pthread_mutex_unlock(&impl->lock);
+	[copied release];
+}
+
+- (void)removeTapOnBus:(AVAudioNodeBus)bus
+{
+	AVAudioNodeImpl *impl = (AVAudioNodeImpl *)_impl;
+	if (!impl)
+		return;
+	pthread_mutex_lock(&impl->lock);
+	[impl->taps removeObjectForKey:@(bus)];
+	[impl->tapFormats removeObjectForKey:@(bus)];
 	pthread_mutex_unlock(&impl->lock);
 }
 

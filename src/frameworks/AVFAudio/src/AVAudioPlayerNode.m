@@ -57,6 +57,8 @@ typedef struct AEPlayerItem {
 	AVAudioPCMBuffer *buffer; // retained
 	AEPlayerStream *stream; // NULL for a buffer
 	AVAudioNodeCompletionHandler handler; // copied, may be nil
+	AVAudioPlayerNodeCompletionHandler typedHandler; // copied, may be nil
+	AVAudioPlayerNodeCompletionCallbackType callbackType;
 	float *const *data; // NULL for a buffer that is not float32
 	NSUInteger stride;
 	AVAudioChannelCount channels;
@@ -169,7 +171,12 @@ static void AEPlayerItemDone(void *context)
 			AE_LOG_ONCE(@"AVAudioPlayerNode: a buffer that is not float32 is not played");
 		else if (item->refused)
 			AE_LOG_ONCE(@"AVAudioPlayerNode: a buffer whose channel count differs from the player's output is not played");
-		if (item->handler)
+		if (item->typedHandler)
+		{
+			item->typedHandler(item->callbackType);
+			Block_release(item->typedHandler);
+		}
+		else if (item->handler)
 		{
 			item->handler();
 			Block_release(item->handler);
@@ -361,7 +368,8 @@ static float clampValue(float value, float low, float high)
 		AEPlayerRelease(core); // the dropped items keep it until their handlers have run
 }
 
-static AEPlayerItem *AEPlayerItemCreate(AEPlayerCore *core, AVAudioNodeCompletionHandler handler)
+static AEPlayerItem *AEPlayerItemCreate(AEPlayerCore *core, AVAudioNodeCompletionHandler handler,
+	AVAudioPlayerNodeCompletionCallbackType callbackType, AVAudioPlayerNodeCompletionHandler typedHandler)
 {
 	AEPlayerItem *item = calloc(1, sizeof(AEPlayerItem));
 	if (!item)
@@ -372,6 +380,8 @@ static AEPlayerItem *AEPlayerItemCreate(AEPlayerCore *core, AVAudioNodeCompletio
 	atomic_fetch_add(&core->references, 1);
 	item->core = core;
 	item->handler = handler ? Block_copy(handler) : nil;
+	item->typedHandler = typedHandler ? Block_copy(typedHandler) : nil;
+	item->callbackType = callbackType;
 	return item;
 }
 
@@ -390,6 +400,14 @@ static void AEPlayerAppend(AEPlayerCore *core, AEPlayerItem *item)
 	[self scheduleBuffer:buffer atTime:nil options:0 completionHandler:completionHandler];
 }
 
+- (void)scheduleBuffer:(AVAudioPCMBuffer *)buffer
+	completionCallbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioPlayerNodeCompletionHandler)completionHandler
+{
+	[self _scheduleBuffer:buffer atTime:nil options:0 callbackType:callbackType
+		completionHandler:nil typedHandler:completionHandler];
+}
+
 // QUIRK: a buffer is taken before the engine runs, and one behind a looping buffer waits until
 // stop. Black-box observation of macOS 26.7.3, offline rendering. Test: order() and loop() in
 // avfaudio_player_node_playback.m.
@@ -397,13 +415,32 @@ static void AEPlayerAppend(AEPlayerCore *core, AEPlayerItem *item)
 - (void)scheduleBuffer:(AVAudioPCMBuffer *)buffer atTime:(AVAudioTime *)when
 	options:(AVAudioPlayerNodeBufferOptions)options completionHandler:(AVAudioNodeCompletionHandler)completionHandler
 {
+	[self _scheduleBuffer:buffer atTime:when options:options
+		callbackType:AVAudioPlayerNodeCompletionDataConsumed completionHandler:completionHandler typedHandler:nil];
+}
+
+- (void)scheduleBuffer:(AVAudioPCMBuffer *)buffer atTime:(AVAudioTime *)when
+	options:(AVAudioPlayerNodeBufferOptions)options
+	completionCallbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioPlayerNodeCompletionHandler)completionHandler
+{
+	[self _scheduleBuffer:buffer atTime:when options:options callbackType:callbackType
+		completionHandler:nil typedHandler:completionHandler];
+}
+
+- (void)_scheduleBuffer:(AVAudioPCMBuffer *)buffer atTime:(AVAudioTime *)when
+	options:(AVAudioPlayerNodeBufferOptions)options
+	callbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioNodeCompletionHandler)completionHandler
+	typedHandler:(AVAudioPlayerNodeCompletionHandler)typedHandler
+{
 	if (!buffer)
 	{
 		AE_LOG_ONCE(@"AVAudioPlayerNode: scheduleBuffer: with a nil buffer does nothing");
 		return;
 	}
 	AEPlayerCore *core = _private;
-	AEPlayerItem *item = AEPlayerItemCreate(core, completionHandler);
+	AEPlayerItem *item = AEPlayerItemCreate(core, completionHandler, callbackType, typedHandler);
 	if (!item)
 		return;
 	item->buffer = [buffer retain];
@@ -435,21 +472,42 @@ static void AEPlayerAppend(AEPlayerCore *core, AEPlayerItem *item)
 - (void)scheduleFile:(AVAudioFile *)file atTime:(AVAudioTime *)when
 	completionHandler:(AVAudioNodeCompletionHandler)completionHandler
 {
-	[self _scheduleFile:file from:0 count:file.length atTime:when completionHandler:completionHandler];
+	[self _scheduleFile:file from:0 count:file.length atTime:when
+		callbackType:AVAudioPlayerNodeCompletionDataConsumed completionHandler:completionHandler typedHandler:nil];
+}
+
+- (void)scheduleFile:(AVAudioFile *)file atTime:(AVAudioTime *)when
+	completionCallbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioPlayerNodeCompletionHandler)completionHandler
+{
+	[self _scheduleFile:file from:0 count:file.length atTime:when callbackType:callbackType
+		completionHandler:nil typedHandler:completionHandler];
 }
 
 - (void)scheduleSegment:(AVAudioFile *)file startingFrame:(AVAudioFramePosition)startFrame
 	frameCount:(AVAudioFrameCount)numberFrames atTime:(AVAudioTime *)when
 	completionHandler:(AVAudioNodeCompletionHandler)completionHandler
 {
-	[self _scheduleFile:file from:startFrame count:numberFrames atTime:when completionHandler:completionHandler];
+	[self _scheduleFile:file from:startFrame count:numberFrames atTime:when
+		callbackType:AVAudioPlayerNodeCompletionDataConsumed completionHandler:completionHandler typedHandler:nil];
+}
+
+- (void)scheduleSegment:(AVAudioFile *)file startingFrame:(AVAudioFramePosition)startFrame
+	frameCount:(AVAudioFrameCount)numberFrames atTime:(AVAudioTime *)when
+	completionCallbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioPlayerNodeCompletionHandler)completionHandler
+{
+	[self _scheduleFile:file from:startFrame count:numberFrames atTime:when callbackType:callbackType
+		completionHandler:nil typedHandler:completionHandler];
 }
 
 // The file is opened again, so its framePosition stays and it can be scheduled more than once. It is read
 // in the format that the player's output has now, which converts the sample rate and the channels.
 // GUESS: a part that cannot be read plays nothing, and its handler is called at its turn.
 - (void)_scheduleFile:(AVAudioFile *)file from:(AVAudioFramePosition)start count:(SInt64)count
-	atTime:(AVAudioTime *)when completionHandler:(AVAudioNodeCompletionHandler)completionHandler
+	atTime:(AVAudioTime *)when callbackType:(AVAudioPlayerNodeCompletionCallbackType)callbackType
+	completionHandler:(AVAudioNodeCompletionHandler)completionHandler
+	typedHandler:(AVAudioPlayerNodeCompletionHandler)typedHandler
 {
 	if (!file)
 	{
@@ -460,7 +518,7 @@ static void AEPlayerAppend(AEPlayerCore *core, AEPlayerItem *item)
 		AE_LOG_ONCE(@"AVAudioPlayerNode: the time at which a file is scheduled is ignored");
 
 	AEPlayerCore *core = _private;
-	AEPlayerItem *item = AEPlayerItemCreate(core, completionHandler);
+	AEPlayerItem *item = AEPlayerItemCreate(core, completionHandler, callbackType, typedHandler);
 	if (!item)
 		return;
 

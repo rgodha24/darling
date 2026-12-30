@@ -292,6 +292,21 @@ NSNotificationName AVSpeechSynthesisAvailableVoicesDidChangeNotification = @"AVS
 	[self _scheduleDrain];
 }
 
+// No speech engine: there are no synthesized audio buffers to hand to the callback.
+- (void)writeUtterance:(AVSpeechUtterance *)utterance toBufferCallback:(AVSpeechSynthesizerBufferCallback)bufferCallback
+{
+	(void) utterance;
+	(void) bufferCallback;
+}
+
+- (void)writeUtterance:(AVSpeechUtterance *)utterance toBufferCallback:(AVSpeechSynthesizerBufferCallback)bufferCallback
+	toMarkerCallback:(AVSpeechSynthesizerMarkerCallback)markerCallback
+{
+	(void) utterance;
+	(void) bufferCallback;
+	(void) markerCallback;
+}
+
 - (BOOL)stopSpeakingAtBoundary:(AVSpeechBoundary)boundary
 {
 	NSArray *cancelled;

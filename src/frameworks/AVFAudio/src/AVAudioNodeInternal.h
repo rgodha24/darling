@@ -45,6 +45,8 @@ typedef struct AVAudioNodeImpl {
 	AVAudioFormat *blockFormat; // retained; nil if the block follows the connection's format
 	AVAudioSinkNodeReceiverBlock receiverBlock;
 	int64_t sampleTime;
+	NSMutableDictionary<NSNumber *, AVAudioNodeTapBlock> *taps;
+	NSMutableDictionary<NSNumber *, AVAudioFormat *> *tapFormats;
 } AVAudioNodeImpl;
 
 AVAudioNodeImpl *AVAudioNodeGetImpl(AVAudioNode *node);

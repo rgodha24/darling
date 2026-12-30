@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2025 Darling Developers
+ Copyright (C) 2025-2026 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,8 +17,41 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#ifndef AVFAUDIO_AVAUDIOCOMPRESSEDBUFFER_H
+#define AVFAUDIO_AVAUDIOCOMPRESSEDBUFFER_H
 
-@interface AVAudioCompressedBuffer : NSObject
+#import <AVFAudio/AVAudioBuffer.h>
+#import <AVFAudio/AVAudioTypes.h>
+
+@class AVAudioFormat;
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface AVAudioCompressedBuffer : AVAudioBuffer
+{
+@private
+	AVAudioPacketCount _packetCapacity;
+	NSInteger _maximumPacketSize;
+	UInt32 _byteLength;
+	AVAudioPacketCount _packetCount;
+	AudioStreamPacketDescription *_packetDescriptions;
+	void *_data;
+}
+
+- (instancetype)initWithFormat:(AVAudioFormat *)format packetCapacity:(AVAudioPacketCount)packetCapacity;
+- (instancetype)initWithFormat:(AVAudioFormat *)format packetCapacity:(AVAudioPacketCount)packetCapacity
+	maximumPacketSize:(NSInteger)maximumPacketSize;
+
+@property (nonatomic, readonly) uint32_t byteCapacity;
+@property (nonatomic) uint32_t byteLength;
+@property (nonatomic, readonly) void *data;
+@property (nonatomic, readonly) NSInteger maximumPacketSize;
+@property (nonatomic, readonly) AVAudioPacketCount packetCapacity;
+@property (nonatomic) AVAudioPacketCount packetCount;
+@property (nonatomic, readonly, nullable) AudioStreamPacketDescription *packetDescriptions;
 
 @end
+
+NS_ASSUME_NONNULL_END
+
+#endif
