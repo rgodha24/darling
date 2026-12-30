@@ -69,6 +69,53 @@ get_eof_offset(int fd)
     return (intptr_t) (sb.st_size - curpos);
 }
 
+/*
+ * NOTE_LOWAT and NOTE_OOB of a socket, which EVFILT_EXCEPT shares with
+ * EVFILT_READ (soexcept_filtops and filt_soread_common in xnu's
+ * bsd/kern/uipc_socket.c). epoll has no low water mark for one registration,
+ * so such a knote is edge-triggered, looks at the count on every arrival, and
+ * is armed again after each delivery while it has no EV_CLEAR.
+ */
+static int
+read_events(const struct knote *kn)
+{
+    int events = READ_EVENTS;
+
+    if (kn->kn_flags & KNFL_SOCKET) {
+        if (kn->kev.fflags & NOTE_OOB)
+            events |= EPOLLPRI;
+        if (kn->kev.fflags & NOTE_LOWAT)
+            events |= EPOLLET;
+    }
+    return (events);
+}
+
+/* Bounded by the receive buffer, as in xnu; Linux reports twice its size. */
+static int
+below_low_water_mark(const struct knote *kn, int avail)
+{
+    int size;
+    socklen_t length = sizeof(size);
+
+    if (getsockopt(kn->kev.ident, SOL_SOCKET, SO_RCVBUF, &size, &length) < 0)
+        size = 0;
+    return (avail < kn->kev.data && (size <= 0 || avail < size / 2));
+}
+
+static void
+rearm_edge(struct knote *kn)
+{
+    struct epoll_event ev;
+
+    if (kn->kev.flags & (EV_CLEAR | EV_ONESHOT | EV_DISPATCH))
+        return;
+    memset(&ev, 0, sizeof(ev));
+    ev.events = kn->data.events;
+    ev.data.ptr = kn;
+    if (epoll_ctl(kn->kn_epollfd, EPOLL_CTL_MOD, kn->kdata.kn_dupfd, &ev) < 0)
+        dbg_printf("epoll_ctl(2): %s", strerror(errno));
+}
+
 int
 evfilt_read_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
 {
@@ -121,7 +168,7 @@ evfilt_read_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
 
     dbg_printf("epoll: %s", epoll_event_dump(ev));
     kevent_int_to_64(&src->kev, dst);
-    if (linux_socket_held_back(src, ev, READ_EVENTS)) {
+    if (linux_socket_held_back(src, ev, read_events(src))) {
         dst->filter = EVFILT_DROP;
         return (0);
     }
@@ -132,7 +179,9 @@ evfilt_read_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
     if (ev->events & EPOLLHUP)
         dst->flags |= EV_EOF;
 #endif
-    if (ev->events & EPOLLERR)
+    /* XNU gives a socket's error with the end only: a refused datagram makes
+     * the socket readable and leaves fflags alone (filt_soread_common()). */
+    if ((ev->events & EPOLLERR) && (!(src->kn_flags & KNFL_SOCKET) || (dst->flags & EV_EOF)))
         dst->fflags = 1; /* FIXME: Return the actual socket error */
           
     if (src->kn_flags & KNFL_PASSIVE_SOCKET) {
@@ -154,6 +203,18 @@ evfilt_read_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
             dst->data = 0;
         } else {
             dst->data = avail;
+            if ((src->kn_flags & KNFL_SOCKET) && (src->kev.fflags & (NOTE_LOWAT | NOTE_OOB))) {
+                dst->fflags &= ~(NOTE_LOWAT | NOTE_OOB);
+                if (ev->events & EPOLLPRI)
+                    dst->fflags |= NOTE_OOB;
+                if ((src->kev.fflags & NOTE_LOWAT) && !(dst->flags & EV_EOF) &&
+                    !(ev->events & (EPOLLPRI | EPOLLERR)) && below_low_water_mark(src, avail)) {
+                    dst->filter = EVFILT_DROP;
+                    return (0);
+                }
+                if (src->kev.fflags & NOTE_LOWAT)
+                    rearm_edge(src);
+            }
             /* epoll reports the EOF of a socket. There, 0 can also mean an
                empty datagram, or data that another thread has read since. */
             if (avail == 0 && !(src->kn_flags & KNFL_SOCKET))
@@ -173,7 +234,7 @@ evfilt_read_knote_create(struct filter *filt, struct knote *kn)
         return (-1);
 
     /* Convert the kevent into an epoll_event */
-    kn->data.events = linux_socket_events(kn, READ_EVENTS);
+    kn->data.events = linux_socket_events(kn, read_events(kn));
 
     memset(&ev, 0, sizeof(ev));
     ev.events = kn->data.events;
@@ -223,8 +284,11 @@ evfilt_read_knote_modify(struct filter *filt, struct knote *kn,
 {
     struct epoll_event ev;
 
+    kn->kev.fflags = kev->fflags;
+    kn->kev.data = kev->data;
+
     /* Convert the kevent into an epoll_event */
-    kn->data.events = linux_socket_events(kn, READ_EVENTS);
+    kn->data.events = linux_socket_events(kn, read_events(kn));
 
     /* A disabled registration is absent from epoll. Its enable callback
      * will add it after the update has been applied. */
@@ -308,6 +372,31 @@ evfilt_read_knote_disable(struct filter *filt, struct knote *kn)
         return (0);
     }
 }
+
+/* EVFILT_EXCEPT is for descriptors that have exceptional conditions; of those, sockets are done here. */
+int
+evfilt_except_knote_create(struct filter *filt, struct knote *kn)
+{
+    if (linux_get_descriptor_type(kn) < 0)
+        return (-1);
+    if (!(kn->kn_flags & KNFL_SOCKET)) {
+        errno = EINVAL;
+        return (-1);
+    }
+    return (evfilt_read_knote_create(filt, kn));
+}
+
+const struct filter evfilt_except = {
+    EVFILT_EXCEPT,
+    NULL,
+    NULL,
+    evfilt_read_copyout,
+    evfilt_except_knote_create,
+    evfilt_read_knote_modify,
+    evfilt_read_knote_delete,
+    evfilt_read_knote_enable,
+    evfilt_read_knote_disable,
+};
 
 const struct filter evfilt_read = {
     EVFILT_READ,

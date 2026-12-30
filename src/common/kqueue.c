@@ -299,12 +299,10 @@ kqueue_closed_fd(int fd)
 
 		kqueue_lock(kq);
 		// drop every registration of the fd, including udata-specific ones
-		if (filter_lookup(&filt, kq, EVFILT_READ) == 0)
-			removed |= knote_delete_ident(filt, fd);
-		if (filter_lookup(&filt, kq, EVFILT_WRITE) == 0)
-			removed |= knote_delete_ident(filt, fd);
-		if (filter_lookup(&filt, kq, EVFILT_VNODE) == 0)
-			removed |= knote_delete_ident(filt, fd);
+		static const short filters[] = { EVFILT_READ, EVFILT_WRITE, EVFILT_VNODE, EVFILT_SOCK, EVFILT_EXCEPT };
+		for (size_t f = 0; f < sizeof(filters) / sizeof(*filters); ++f)
+			if (filter_lookup(&filt, kq, filters[f]) == 0)
+				removed |= knote_delete_ident(filt, fd);
 		kqueue_unlock(kq);
 
 #ifdef DARLING

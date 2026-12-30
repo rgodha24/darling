@@ -40,6 +40,7 @@ static int
 knote_udata_specific(const struct knote *kn)
 {
     return ((kn->kev.filter == EVFILT_READ || kn->kev.filter == EVFILT_WRITE
+            || kn->kev.filter == EVFILT_EXCEPT
             || kn->kev.filter == EVFILT_MACHPORT || kn->kev.filter == EVFILT_PROC
             || kn->kev.filter == EVFILT_MEMORYSTATUS)
             && (kn->kev.flags & EV_UDATA_SPECIFIC));
@@ -158,6 +159,8 @@ knote_free_all_atfork(struct filter *filt)
             }
         } else if (filt->kf_id == EVFILT_READ ||
                    filt->kf_id == EVFILT_WRITE ||
+                   filt->kf_id == EVFILT_SOCK ||
+                   filt->kf_id == EVFILT_EXCEPT ||
                    filt->kf_id == EVFILT_MACHPORT ||
                    filt->kf_id == EVFILT_PROC ||
                    filt->kf_id == EVFILT_USER ||
