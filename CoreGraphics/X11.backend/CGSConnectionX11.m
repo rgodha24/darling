@@ -532,6 +532,17 @@ static void doNothing(void* context)
 	}
 }
 
+-(BOOL) getKeyRepeatDelay:(double*)delay interval:(double*)interval
+{
+	unsigned int delayMilliseconds = 0, intervalMilliseconds = 0;
+
+	if (!XkbGetAutoRepeatRate(_display, XkbUseCoreKbd, &delayMilliseconds, &intervalMilliseconds))
+		return NO;
+	*delay = delayMilliseconds / 1000.0;
+	*interval = intervalMilliseconds / 1000.0;
+	return YES;
+}
+
 -(CGSKeyboardLayout*) createKeyboardLayout
 {
 	@synchronized (self)

@@ -75,6 +75,8 @@ struct wl_proxy;
 
 // The timestamp of the next input event, from input-timestamps-unstable-v1.
 - (void) setPendingTimestamp: (uint64_t) timestamp;
+// In seconds; NO if the compositor turned repeating off.
+- (BOOL) getKeyRepeatDelay: (double *) delaySeconds interval: (double *) intervalSeconds;
 // An event of the wl_keyboard.
 - (void) keyboardEvent: (uint32_t) opcode arguments: (union wl_argument *) args;
 // The wl_callback of the pending modifier key is done.

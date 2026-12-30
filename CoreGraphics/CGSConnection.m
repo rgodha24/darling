@@ -795,6 +795,11 @@ static void* g_nativeObserver;
 	return nil;
 }
 
+-(BOOL) getKeyRepeatDelay:(double*)delay interval:(double*)interval
+{
+	return NO;
+}
+
 -(void) activationRequested
 {
 	id<CGSNativeConnectionObserver> observer = [CGSConnection nativeObserver];

@@ -1816,6 +1816,11 @@ static const CFTimeInterval kInputSerialGrace = 1.0;
     [self updateInputTimestamps];
 }
 
+- (BOOL) getKeyRepeatDelay: (double *) delay interval: (double *) interval {
+    return _keyboard != NULL &&
+           [(CGSWaylandKeyboard *) _keyboardDecoder getKeyRepeatDelay: delay interval: interval];
+}
+
 - (void) releaseKeyboard {
     [(CGSWaylandKeyboard *) _keyboardDecoder stop];
     if (_keyboard == NULL)

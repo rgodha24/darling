@@ -249,6 +249,17 @@ static NSEvent *eventWithContext(NSEvent *event, NSGraphicsContext *context) {
     return _CGSDoubleClickInterval();
 }
 
+// 0 while keys do not repeat (the documentation does not say what macOS returns then).
++ (NSTimeInterval) keyRepeatDelay {
+    double delay, interval;
+    return _CGSKeyRepeat(&delay, &interval) ? delay : 0;
+}
+
++ (NSTimeInterval) keyRepeatInterval {
+    double delay, interval;
+    return _CGSKeyRepeat(&delay, &interval) ? interval : 0;
+}
+
 - (instancetype) initWithType: (NSEventType) type
                      location: (NSPoint) location
                 modifierFlags: (NSEventModifierFlags) modifierFlags

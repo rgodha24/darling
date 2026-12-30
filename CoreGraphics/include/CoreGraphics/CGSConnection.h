@@ -321,6 +321,9 @@ static inline void _CGSDrainScopedPool(NSAutoreleasePool **pool)
 -(void*) nativePointer;
 -(void) setPointerSurfacePointX:(double)x y:(double)y;
 -(int) keyboardLayoutGroup;
+// How long a key is held before its first repeat, and the time between repeats, in seconds. NO if keys do not repeat
+// or the window system does not say.
+-(BOOL) getKeyRepeatDelay:(double*)delay interval:(double*)interval;
 -(NSString*) keyboardLayoutName;
 // Reads what the window system has sent and handles it: this is what the run loop calls when the
 // connection's socket is readable. The default implementation does nothing.

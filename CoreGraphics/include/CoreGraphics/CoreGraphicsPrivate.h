@@ -876,6 +876,8 @@ enum {
 // The double-click interval of the user in seconds: the time within which a second press of a button
 // counts as a double click.
 extern double _CGSDoubleClickInterval(void);
+// How long a key is held before its first repeat, and the time between repeats, in seconds; false if keys do not repeat.
+extern bool _CGSKeyRepeat(double *delay, double *interval);
 // The time local mouse motion is dropped after CGWarpMouseCursorPosition() (CGSetLocalEventsSuppressionInterval()).
 extern double _CGSLocalEventsSuppressionInterval(void);
 

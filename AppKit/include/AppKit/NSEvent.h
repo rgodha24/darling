@@ -377,6 +377,8 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 @property (class, readonly) NSEventModifierFlags modifierFlags;
 @property(class, readonly) NSUInteger pressedMouseButtons;
 @property(class, readonly) NSTimeInterval doubleClickInterval;
+@property(class, readonly) NSTimeInterval keyRepeatDelay;
+@property(class, readonly) NSTimeInterval keyRepeatInterval;
 
 #if __BLOCKS__
 + (nullable id) addLocalMonitorForEventsMatchingMask: (NSEventMask) mask

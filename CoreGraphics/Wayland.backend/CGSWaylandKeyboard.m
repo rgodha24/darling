@@ -529,9 +529,9 @@ static double repeatPreferenceMilliseconds(CFStringRef key) {
     return milliseconds;
 }
 
-- (void) startKeyRepeat: (uint32_t) keycode {
-    [self stopKeyRepeat];
-    _repeatKeycode = keycode;
+- (BOOL) getKeyRepeatDelay: (double *) delaySeconds interval: (double *) intervalSeconds {
+    if (_repeatRate <= 0)
+        return NO;
 
     double delay = _repeatDelay, interval = 1000.0 / _repeatRate;
     double preferred = repeatPreferenceMilliseconds(CFSTR("InitialKeyRepeat"));
@@ -540,10 +540,22 @@ static double repeatPreferenceMilliseconds(CFStringRef key) {
     preferred = repeatPreferenceMilliseconds(CFSTR("KeyRepeat"));
     if (preferred > 0)
         interval = preferred;
+    *delaySeconds = delay / 1000.0;
+    *intervalSeconds = interval / 1000.0;
+    return YES;
+}
+
+- (void) startKeyRepeat: (uint32_t) keycode {
+    double delay, interval;
+
+    [self stopKeyRepeat];
+    if (![self getKeyRepeatDelay: &delay interval: &interval])
+        return;
+    _repeatKeycode = keycode;
 
     CFRunLoopTimerContext context = {.version = 0, .info = self};
-    _repeatTimer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + delay / 1000.0,
-                                        interval / 1000.0, 0, 0, repeatTimerCallback, &context);
+    _repeatTimer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + delay,
+                                        interval, 0, 0, repeatTimerCallback, &context);
     CFRunLoopAddTimer(CFRunLoopGetMain(), _repeatTimer, kCFRunLoopCommonModes);
 }
 

@@ -1352,6 +1352,11 @@ bool _CGSNativeConnectionIsDisplayOverlayWindow(void* nativeWindow)
 	return [nativeConnection() isDisplayOverlayNativeWindow: nativeWindow];
 }
 
+bool _CGSKeyRepeat(double* delay, double* interval)
+{
+	return [nativeConnection() getKeyRepeatDelay: delay interval: interval];
+}
+
 int _CGSNativeConnectionKeyboardLayoutGroup(CFStringRef* name)
 {
 	CGSConnection* connection = nativeConnection();
