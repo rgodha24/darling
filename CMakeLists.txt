@@ -183,14 +183,11 @@ add_darling_executable(whois
 #
 # pkill
 #
-# requires libsysmon
-#
-#add_darling_executable(pkill
-#	pkill/pkill.c
-#)
-#target_link_libraries(pkill
-#	libsysmon
-#)
+
+add_darling_executable(pkill
+	pkill/pkill.c
+)
+target_link_libraries(pkill xpc)
 
 #
 # install everything
@@ -206,6 +203,7 @@ install(
 		locale
 		lsvfs
 		mklocale
+		pkill
 		tabs
 		tty
 		whois
@@ -218,6 +216,9 @@ install(
 		stty
 	DESTINATION libexec/darling/bin
 )
+
+# pgrep and pkill are one program, which looks at its name
+InstallSymlink("pkill" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/bin/pgrep")
 
 set(man1
 	cap_mkdb/cap_mkdb.1

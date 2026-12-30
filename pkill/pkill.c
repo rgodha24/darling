@@ -66,7 +66,11 @@ __FBSDID("$FreeBSD: src/bin/pkill/pkill.c,v 1.12 2011/02/04 16:40:50 jilles Exp 
 #include <xpc/xpc.h>
 #include <sys/proc_info.h>
 #include <os/assumes.h>
+#ifdef DARLING
+#include "process_table.h"
+#else
 #include <sysmon.h>
+#endif
 #endif
 
 #define	STATUS_MATCH	0
@@ -155,7 +159,7 @@ static int	grepact(const struct kinfo_proc *);
 static void	makelist(struct listhead *, enum listtype, char *);
 static int	takepid(const char *, int);
 
-#ifdef __APPLE__
+#if defined(__APPLE__) && !defined(DARLING)
 static sysmon_table_t
 copy_process_info(void)
 {
