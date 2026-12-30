@@ -27,6 +27,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <sys/prctl.h>
+#include <linux/capability.h>
 #include <sys/utsname.h>
 #include <dirent.h>
 #include <sys/stat.h>
@@ -644,9 +645,50 @@ static struct rlimit guestCoreLimit(const struct rlimit& serverLimit) {
 	return limit;
 };
 
+#ifndef CAP_NET_ADMIN
+#define CAP_NET_ADMIN 12
+#endif
+#ifndef CAP_NET_RAW
+#define CAP_NET_RAW 13
+#endif
+
+// The network capabilities the administrator of the host gave to the user who started Darling, as a mask. The
+// inheritable set says so: it passes unchanged through the exec of the setuid launcher, and only root can put
+// something in it (setpriv --inh-caps, AmbientCapabilities= of systemd). The container's utun interfaces, their
+// addresses and routes need CAP_NET_ADMIN, its /dev/bpf devices CAP_NET_RAW.
+static uint32_t grantedNetworkCapabilities() {
+	struct __user_cap_header_struct header = { _LINUX_CAPABILITY_VERSION_3, 0 };
+	struct __user_cap_data_struct data[2] = {};
+	if (syscall(SYS_capget, &header, data) != 0) {
+		return 0;
+	}
+	return data[0].inheritable & ((1u << CAP_NET_ADMIN) | (1u << CAP_NET_RAW));
+};
+
+// Leaves the process with exactly these capabilities, and the programs it runs, too.
+static bool keepOnlyCapabilities(uint32_t capabilities) {
+	struct __user_cap_header_struct header = { _LINUX_CAPABILITY_VERSION_3, 0 };
+	struct __user_cap_data_struct data[2] = {};
+	data[0].effective = data[0].permitted = data[0].inheritable = capabilities;
+	if (syscall(SYS_capset, &header, data) != 0) {
+		return false;
+	}
+	for (int capability = 0; capability < 32; capability++) {
+		if ((capabilities & (1u << capability)) && prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_RAISE, capability, 0, 0) != 0) {
+			return false;
+		}
+	}
+	return true;
+};
+
 static void perma_drop_privileges(uid_t uid, gid_t gid) {
 	if (!runningAsRoot()) {
 		return;
+	}
+	const uint32_t capabilities = uid == 0 ? 0 : grantedNetworkCapabilities();
+	if (capabilities != 0 && prctl(PR_SET_KEEPCAPS, 1, 0, 0, 0) != 0) {
+		fprintf(stderr, "Failed to keep the network capabilities\n");
+		exit(1);
 	}
 	if (setresgid(gid, gid, gid) < 0) {
 		fprintf(stderr, "Failed to drop group privileges\n");
@@ -658,6 +700,10 @@ static void perma_drop_privileges(uid_t uid, gid_t gid) {
 	}
 	if (!dropTookEffect(uid, gid)) {
 		fprintf(stderr, "Privilege drop did not take effect\n");
+		exit(1);
+	}
+	if (capabilities != 0 && !keepOnlyCapabilities(capabilities)) {
+		fprintf(stderr, "Failed to give up the other capabilities\n");
 		exit(1);
 	}
 };
