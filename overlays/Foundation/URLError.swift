@@ -30,7 +30,7 @@ public struct URLError : _BridgedStoredNSError {
   }
 
   /// The error code itself.
-  public struct Code : RawRepresentable, Hashable, _ErrorCodeProtocol {
+  public struct Code : RawRepresentable, Hashable, _ErrorCodeProtocol, Sendable {
     public typealias _ErrorType = URLError
 
     public let rawValue: Int
