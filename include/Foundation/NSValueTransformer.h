@@ -5,17 +5,19 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSString;
 
-FOUNDATION_EXPORT NSString * const NSNegateBooleanTransformerName;
-FOUNDATION_EXPORT NSString * const NSIsNilTransformerName;
-FOUNDATION_EXPORT NSString * const NSIsNotNilTransformerName;
-FOUNDATION_EXPORT NSString * const NSUnarchiveFromDataTransformerName;
-FOUNDATION_EXPORT NSString * const NSKeyedUnarchiveFromDataTransformerName;
-FOUNDATION_EXPORT NSString * const NSSecureUnarchiveFromDataTransformerName;
+typedef NSString *NSValueTransformerName NS_TYPED_EXTENSIBLE_ENUM;
+
+FOUNDATION_EXPORT NSValueTransformerName const NSNegateBooleanTransformerName;
+FOUNDATION_EXPORT NSValueTransformerName const NSIsNilTransformerName;
+FOUNDATION_EXPORT NSValueTransformerName const NSIsNotNilTransformerName;
+FOUNDATION_EXPORT NSValueTransformerName const NSUnarchiveFromDataTransformerName;
+FOUNDATION_EXPORT NSValueTransformerName const NSKeyedUnarchiveFromDataTransformerName;
+FOUNDATION_EXPORT NSValueTransformerName const NSSecureUnarchiveFromDataTransformerName;
 
 @interface NSValueTransformer : NSObject
 
-+ (void)setValueTransformer:(nullable NSValueTransformer *)transformer forName:(NSString *)name;
-+ (nullable NSValueTransformer *)valueTransformerForName:(NSString *)name;
++ (void)setValueTransformer:(nullable NSValueTransformer *)transformer forName:(NSValueTransformerName)name;
++ (nullable NSValueTransformer *)valueTransformerForName:(NSValueTransformerName)name;
 + (NSArray *)valueTransformerNames;
 + (Class)transformedValueClass;
 + (BOOL)allowsReverseTransformation;
