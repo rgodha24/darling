@@ -97,6 +97,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/mman.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -713,7 +714,7 @@ static long ad_get_rsrc(int dfd, const char* path, void* value, unsigned long si
 	return r;
 }
 
-long appledouble_write_rsrc(int dfd, const char* path, const void* value, unsigned long size, unsigned long pos)
+static long ad_write_rsrc_once(int dfd, const char* path, const void* value, unsigned long size, unsigned long pos)
 {
 	char side[AD_PATH_MAX], tmp[AD_PATH_MAX], dir[AD_PATH_MAX];
 	struct ad_fork f;
@@ -765,7 +766,7 @@ out:
 	return r;
 }
 
-long appledouble_get(int dfd, const char* path, const char* name, void* value, unsigned long size, unsigned long pos)
+static long ad_get_once(int dfd, const char* path, const char* name, void* value, unsigned long size, unsigned long pos)
 {
 	struct ad_image im;
 	struct ad_view v;
@@ -823,7 +824,7 @@ long appledouble_get(int dfd, const char* path, const char* name, void* value, u
 	return ret;
 }
 
-long appledouble_list(int dfd, const char* path, char* buf, unsigned long bufsize)
+static long ad_list_once(int dfd, const char* path, char* buf, unsigned long bufsize)
 {
 	struct ad_image im;
 	struct ad_view v;
@@ -1219,15 +1220,15 @@ out:
 	return r;
 }
 
-long appledouble_set(int dfd, const char* path, const char* name, const void* value, unsigned long size, int options)
+static long ad_set_once(int dfd, const char* path, const char* name, const void* value, unsigned long size, int options)
 {
 	return ad_update(dfd, path, AD_OP_SET, name, (const u8*) value, size, options);
 }
 
-long appledouble_remove(int dfd, const char* path, const char* name)
+static long ad_remove_once(int dfd, const char* path, const char* name)
 {
 	// nothing to take the lock and rewrite for if the attribute is not there
-	long r = appledouble_get(dfd, path, name, NULL, 0, 0);
+	long r = ad_get_once(dfd, path, name, NULL, 0, 0);
 
 	if (r < 0)
 		return r;
@@ -1252,7 +1253,7 @@ int appledouble_unlink_begin(int dfd, const char* path)
 	return 1;
 }
 
-void appledouble_unlink_end(int dfd, const char* path)
+static void ad_unlink_end_once(int dfd, const char* path)
 {
 	char side[AD_PATH_MAX], tmp[AD_PATH_MAX], dir[AD_PATH_MAX];
 
@@ -1261,7 +1262,7 @@ void appledouble_unlink_end(int dfd, const char* path)
 	LINUX_SYSCALL(__NR_unlinkat, dfd, side, 0);
 }
 
-void appledouble_rename(int olddfd, const char* oldpath, int newdfd, const char* newpath)
+static void ad_rename_once(int olddfd, const char* oldpath, int newdfd, const char* newpath)
 {
 	char oside[AD_PATH_MAX], otmp[AD_PATH_MAX], odir[AD_PATH_MAX];
 	char nside[AD_PATH_MAX], ntmp[AD_PATH_MAX], ndir[AD_PATH_MAX];
@@ -1281,4 +1282,72 @@ void appledouble_rename(int olddfd, const char* oldpath, int newdfd, const char*
 	else if (ad_is_sidecar(newdfd, nside, 1))
 		// whatever the file that was replaced had is not of its replacement
 		LINUX_SYSCALL(__NR_unlinkat, newdfd, nside, 0);
+}
+
+/*
+ * The same with the rights that a caller other than the user of the container has (helper/misc/ownership.h)
+ */
+
+static __attribute__((noinline)) int ad_grant(struct ownership_grant* grant, int dfd, const char* path, int access)
+{
+	char side[AD_PATH_MAX], tmp[AD_PATH_MAX], dir[AD_PATH_MAX];
+
+	return ad_names(path, side, tmp, dir) < 0 ? 0 : ownership_grant_more(grant, dfd, side, access);
+}
+
+#define AD_WITH_GRANT(access, call) do { \
+		struct ownership_grant grant = { .count = 0 }; \
+		if (ownership_is_foreign()) \
+			ad_grant(&grant, dfd, path, access); \
+		const long ret_ = (call); \
+		ownership_grant_end(&grant); \
+		return ret_; \
+	} while (0)
+
+long appledouble_get(int dfd, const char* path, const char* name, void* value, unsigned long size, unsigned long pos)
+{
+	AD_WITH_GRANT(OWNERSHIP_READ, ad_get_once(dfd, path, name, value, size, pos));
+}
+
+long appledouble_list(int dfd, const char* path, char* buf, unsigned long bufsize)
+{
+	AD_WITH_GRANT(OWNERSHIP_READ, ad_list_once(dfd, path, buf, bufsize));
+}
+
+long appledouble_set(int dfd, const char* path, const char* name, const void* value, unsigned long size, int options)
+{
+	AD_WITH_GRANT(OWNERSHIP_READ | OWNERSHIP_PARENT, ad_set_once(dfd, path, name, value, size, options));
+}
+
+long appledouble_write_rsrc(int dfd, const char* path, const void* value, unsigned long size, unsigned long pos)
+{
+	AD_WITH_GRANT(OWNERSHIP_READ | OWNERSHIP_WRITE, ad_write_rsrc_once(dfd, path, value, size, pos));
+}
+
+long appledouble_remove(int dfd, const char* path, const char* name)
+{
+	AD_WITH_GRANT(OWNERSHIP_READ | OWNERSHIP_PARENT, ad_remove_once(dfd, path, name));
+}
+
+void appledouble_unlink_end(int dfd, const char* path)
+{
+	struct ownership_grant grant = { .count = 0 };
+
+	if (ownership_is_foreign())
+		ad_grant(&grant, dfd, path, OWNERSHIP_PARENT);
+	ad_unlink_end_once(dfd, path);
+	ownership_grant_end(&grant);
+}
+
+void appledouble_rename(int olddfd, const char* oldpath, int newdfd, const char* newpath)
+{
+	struct ownership_grant grant = { .count = 0 };
+
+	if (ownership_is_foreign())
+	{
+		ad_grant(&grant, olddfd, oldpath, OWNERSHIP_READ | OWNERSHIP_PARENT);
+		ad_grant(&grant, newdfd, newpath, OWNERSHIP_READ | OWNERSHIP_PARENT);
+	}
+	ad_rename_once(olddfd, oldpath, newdfd, newpath);
+	ownership_grant_end(&grant);
 }

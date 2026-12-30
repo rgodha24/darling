@@ -29,6 +29,7 @@ extern char *strncpy(char *dest, const char *src, __SIZE_TYPE__ n);
 // Must be included after strncpy
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 static long linux_bind(int fd, const void* addr, int len)
 {
@@ -181,7 +182,8 @@ static long bind_local(int fd, const struct sockaddr_fixup* bsd, int socklen)
 	// also keeps a handler from leaving the directory behind with longjmp()
 	linux_sigset_t all = ~(linux_sigset_t) 0, saved;
 	LINUX_SYSCALL(__NR_rt_sigprocmask, 0 /* SIG_BLOCK */, &all, &saved, sizeof(all));
-	ret = bind_through_link(fd, &addr, path_off + linux_length, link, host_slash == vc.path ? "/" : vc.path);
+	OWNERSHIP_CALL(ret, bind_through_link(fd, &addr, path_off + linux_length, link, host_slash == vc.path ? "/" : vc.path), LINUX_AT_FDCWD,
+		host_slash == vc.path ? "/" : vc.path, OWNERSHIP_WRITE);
 	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* SIG_SETMASK */, &saved, NULL, sizeof(saved));
 	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
 }

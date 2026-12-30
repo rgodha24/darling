@@ -13,6 +13,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/appledouble.h>
 #include "case_rename.h"
 #include <darling/emulation/xnu_syscall/bsd/helper/dot_name.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 extern __SIZE_TYPE__ strlen(const char* s);
@@ -163,17 +164,23 @@ long sys_renameatx_np(int fromfd, const char* from, int tofd, const char* to, un
 	if (darling_last_component_dots(to))
 		return darling_refuse_dot_name(vc2.dfd, vc2.path);
 
+	ret = ownership_check_sticky(vc.dfd, vc.path);
+	if (ret == 0)
+		ret = ownership_check_sticky(vc2.dfd, vc2.path);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	if (!(flags & DARWIN_RENAME_SWAP))
 		darling_respell_case_rename(vc.path, vc2.path, sizeof(vc2.path), to);
 
 	if (linux_flags == 0)
 	{
 		// Behave like renameat() on hosts without renameat2() support too.
-		ret = LINUX_SYSCALL(__NR_renameat, vc.dfd, vc.path, vc2.dfd, vc2.path);
+		OWNERSHIP_CALL2(ret, LINUX_SYSCALL(__NR_renameat, vc.dfd, vc.path, vc2.dfd, vc2.path), vc.dfd, vc.path, OWNERSHIP_PARENT | OWNERSHIP_WRITE, vc2.dfd, vc2.path, OWNERSHIP_PARENT);
 	}
 	else
 	{
-		ret = LINUX_SYSCALL(__NR_renameat2, vc.dfd, vc.path, vc2.dfd, vc2.path, linux_flags);
+		OWNERSHIP_CALL2(ret, LINUX_SYSCALL(__NR_renameat2, vc.dfd, vc.path, vc2.dfd, vc2.path, linux_flags), vc.dfd, vc.path, OWNERSHIP_PARENT | OWNERSHIP_WRITE, vc2.dfd, vc2.path, OWNERSHIP_PARENT);
 		if (ret == -LINUX_EOPNOTSUPP || ret == -LINUX_ENOSYS)
 			return -ENOTSUP;
 		// EINVAL is also a directory moved below itself: that one stays EINVAL, as on macOS

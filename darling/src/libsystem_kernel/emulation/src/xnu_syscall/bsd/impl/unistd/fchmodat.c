@@ -11,6 +11,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/conversion/stat/common.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 extern long close_internal(int fd);
@@ -33,6 +34,9 @@ extern long close_internal(int fd);
 #endif
 
 int do_linux_fchmodat(int fd, const char* path, int mode, int flag) {
+	const long recorded = ownership_chmod(-1, fd, path, (flag & LINUX_AT_SYMLINK_NOFOLLOW) != 0, mode);
+	if (recorded != 0)
+		return recorded < 0 ? recorded : 0;
 	if (flag == 0) {
 		return LINUX_SYSCALL(__NR_fchmodat, fd, path, mode);
 	} else {

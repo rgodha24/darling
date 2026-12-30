@@ -30,6 +30,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/mman.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #ifdef __NR_newfstatat
 #	define XS_STATAT __NR_newfstatat
@@ -147,7 +148,7 @@ static int xs_link_path(const struct xattr_target* t, long r, char* link)
 	return 1;
 }
 
-static long xs_nat_get(const struct xattr_target* t, const char* lname, void* value, unsigned long size)
+static long xs_nat_get_once(const struct xattr_target* t, const char* lname, void* value, unsigned long size)
 {
 	if (t->fd >= 0)
 	{
@@ -158,7 +159,24 @@ static long xs_nat_get(const struct xattr_target* t, const char* lname, void* va
 	return LINUX_SYSCALL(t->nofollow ? __NR_lgetxattr : __NR_getxattr, t->path, lname, value, size);
 }
 
-static long xs_nat_set(const struct xattr_target* t, const char* lname, const void* value, unsigned long size,
+// The path that ownership_grant_begin() takes for the file
+static const char* xs_grant_path(const struct xattr_target* t, char* link)
+{
+	if (t->fd < 0)
+		return t->path;
+	__simple_sprintf(link, "/proc/self/fd/%d", t->fd);
+	return link;
+}
+
+static long xs_nat_get(const struct xattr_target* t, const char* lname, void* value, unsigned long size)
+{
+	char link[48];
+	long ret;
+	OWNERSHIP_CALL(ret, xs_nat_get_once(t, lname, value, size), LINUX_AT_FDCWD, xs_grant_path(t, link), OWNERSHIP_READ);
+	return ret;
+}
+
+static long xs_nat_set_once(const struct xattr_target* t, const char* lname, const void* value, unsigned long size,
 		int flags)
 {
 	if (t->fd >= 0)
@@ -170,7 +188,16 @@ static long xs_nat_set(const struct xattr_target* t, const char* lname, const vo
 	return LINUX_SYSCALL(t->nofollow ? __NR_lsetxattr : __NR_setxattr, t->path, lname, value, size, flags);
 }
 
-static long xs_nat_remove(const struct xattr_target* t, const char* lname)
+static long xs_nat_set(const struct xattr_target* t, const char* lname, const void* value, unsigned long size,
+		int flags)
+{
+	char link[48];
+	long ret;
+	OWNERSHIP_CALL(ret, xs_nat_set_once(t, lname, value, size, flags), LINUX_AT_FDCWD, xs_grant_path(t, link), OWNERSHIP_WRITE);
+	return ret;
+}
+
+static long xs_nat_remove_once(const struct xattr_target* t, const char* lname)
 {
 	if (t->fd >= 0)
 	{
@@ -179,6 +206,14 @@ static long xs_nat_remove(const struct xattr_target* t, const char* lname)
 		return xs_link_path(t, r, link) ? LINUX_SYSCALL(__NR_removexattr, link, lname) : r;
 	}
 	return LINUX_SYSCALL(t->nofollow ? __NR_lremovexattr : __NR_removexattr, t->path, lname);
+}
+
+static long xs_nat_remove(const struct xattr_target* t, const char* lname)
+{
+	char link[48];
+	long ret;
+	OWNERSHIP_CALL(ret, xs_nat_remove_once(t, lname), LINUX_AT_FDCWD, xs_grant_path(t, link), OWNERSHIP_WRITE);
+	return ret;
 }
 
 static int xs_sidecar_has(int have_loc, int dfd, const char* path, const char* name)

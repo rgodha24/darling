@@ -211,6 +211,7 @@ static void attribute_pack_support(uint32_t* attributes)
 }
 
 #include <darling/emulation/xnu_syscall/bsd/helper/stat/birthtime.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #ifdef __LP64__
 #define ATTR_TIMESPEC_SIZE 16
@@ -920,7 +921,7 @@ int bulk)
 	}
 
 	// ATTR_CMN_FLAGS, and an ATTR_CMN_CRTIME that was set: kept in an extended attribute (a symlink has none)
-	if ((alist->commonattr & 0x00040200) && darling_bsdflags_applies(fileStat.st_mode)) {
+	if ((alist->commonattr & (0x00040200 | 0x00008000 | 0x00010000 | 0x00020000)) && darling_bsdflags_applies(fileStat.st_mode)) {
 		struct darling_file_attributes attributes;
 #if HAS_PATH
 		if (darling_file_attributes_get_at(vc.dfd, vc.path, (options & FSOPT_NOFOLLOW) ? 1 : 0, &attributes))
@@ -933,6 +934,7 @@ int bulk)
 			availableCommon |= alist->commonattr & 0x00000200U;
 		}
 		bsdFlags = attributes.flags;
+		OWNERSHIP_REPORT(&attributes, &fileStat);
 	}
 
 	// the access control list, a struct kauth_filesec

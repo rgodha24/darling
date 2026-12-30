@@ -10,17 +10,33 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 
 // The user ID of the guest is Darling's own (see getuid.c): its superuser is an ordinary user to the host, which refuses
-// to give files away. The guest's superuser may, so for it such a change is accepted; the file keeps the owner the
-// host has for it. For everybody else the host's refusal is what chown(2) documents: EPERM.
+// to give files away. The guest's superuser may: the file gets a record of its owner (helper/misc/ownership.h). For a file
+// that can have none (a link, a file of the host's root) the change is accepted; the file keeps the owner the host has for
+// it. For everybody else the host's refusal is what chown(2) documents: EPERM.
 long chown_result(long ret)
 {
 	if (ret == -LINUX_EPERM && sys_geteuid() == 0)
 		return 0;
 	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
+}
+
+long sys_chown_expanded(int fd, int dfd, const char* path, unsigned int uid, unsigned int gid, int linux_flags)
+{
+	long ret = ownership_chown(fd, dfd, path, (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0, uid, gid);
+	if (ret != 0)
+		return ret < 0 ? errno_linux_to_bsd(ret) : 0;
+	if (fd < 0)
+		return chown_result(LINUX_SYSCALL(__NR_fchownat, dfd, path, uid, gid, linux_flags));
+#ifdef __NR_fchown32
+	return chown_result(LINUX_SYSCALL3(__NR_fchown32, fd, uid, gid));
+#else
+	return chown_result(LINUX_SYSCALL3(__NR_fchown, fd, uid, gid));
+#endif
 }
 
 long sys_fchownat(int fd, const char* path, int uid, int gid, int flag)
@@ -45,5 +61,5 @@ long sys_fchownat(int fd, const char* path, int uid, int gid, int flag)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	return chown_result(LINUX_SYSCALL(__NR_fchownat, vc.dfd, vc.path, uid, gid, linux_flags));
+	return sys_chown_expanded(-1, vc.dfd, vc.path, uid, gid, linux_flags);
 }

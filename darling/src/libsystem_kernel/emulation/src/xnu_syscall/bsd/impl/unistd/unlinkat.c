@@ -11,6 +11,7 @@
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/appledouble.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/dot_name.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 
 extern char* strcpy(char* dst, const char* src);
@@ -39,10 +40,14 @@ long sys_unlinkat(int fd, const char* path, int flag)
 	if ((linux_flags & LINUX_AT_REMOVEDIR) && darling_last_component_dots(path) == 1)
 		return darling_refuse_dot_name(vc.dfd, vc.path);
 
+	ret = ownership_check_sticky(vc.dfd, vc.path);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	// the AppleDouble file with the extended attributes of the file goes with it
 	int sidecar = appledouble_unlink_begin(vc.dfd, vc.path);
 
-	ret = LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, linux_flags);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, linux_flags), vc.dfd, vc.path, OWNERSHIP_PARENT);
 	if (ret >= 0 && sidecar)
 		appledouble_unlink_end(vc.dfd, vc.path);
 	// Linux refuses unlink() of a directory with EISDIR; macOS reports EPERM (POSIX allows either), also on

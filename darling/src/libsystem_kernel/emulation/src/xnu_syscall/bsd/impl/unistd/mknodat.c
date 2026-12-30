@@ -9,6 +9,7 @@
 #include <darling/emulation/conversion/stat/dev.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/other/mach/lkm.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 
@@ -29,7 +30,7 @@ long sys_mknodat(int fd, const char* path, int mode, int dev)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	ret = LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode, dev_bsd_to_linux(dev));
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode, dev_bsd_to_linux(dev)), vc.dfd, vc.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

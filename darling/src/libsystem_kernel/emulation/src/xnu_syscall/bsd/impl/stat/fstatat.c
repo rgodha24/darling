@@ -1,6 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/fstatat.h>
 
 #include <sys/errno.h>
+#include <sys/stat.h>
 #include <string.h>
 
 #include <darling/emulation/conversion/stat/common.h>
@@ -13,6 +14,7 @@
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/other/mach/lkm.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 
 long sys_fstatat(int fd, const char* path, struct stat* stat, int flag)
@@ -70,6 +72,7 @@ long sys_fstatat(int fd, const char* path, struct stat* stat, int flag)
 		(void) has_birth;
 #endif
 		stat_set_flags(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;
@@ -122,6 +125,7 @@ long sys_fstatat64(int fd, const char* path, darling_stat64_t* stat, int flag)
 		if (darling_file_attributes_get_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, &attributes))
 			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
 		stat_set_flags64(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;

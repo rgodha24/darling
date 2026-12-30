@@ -10,6 +10,8 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec)
 {
@@ -21,6 +23,10 @@ long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec
 
 	vchroot_copy_path(&vc.path, path);
 	ret = vchroot_expand(&vc);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
+	ret = ownership_check_owner(-1, LINUX_AT_FDCWD, vc.path, 0);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
@@ -47,12 +53,15 @@ long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec
 			gid = -1;
 
 		// not chown(): on 32-bit architectures that is the 16-bit ID call
-		ret = LINUX_SYSCALL(__NR_fchownat, LINUX_AT_FDCWD, vc.path, uid, gid, 0);
+		ret = sys_chown_expanded(-1, LINUX_AT_FDCWD, vc.path, uid, gid, 0);
 		if (ret < 0)
-			return errno_linux_to_bsd(ret);
+			return ret;
 	}
 
 	if (mode != -1) {
+		ret = ownership_chmod(-1, LINUX_AT_FDCWD, vc.path, 0, mode);
+		if (ret != 0)
+			return ret < 0 ? errno_linux_to_bsd(ret) : 0;
 	#if defined(__NR_chmod)
 		ret = LINUX_SYSCALL(__NR_chmod, vc.path, mode);
 	#else

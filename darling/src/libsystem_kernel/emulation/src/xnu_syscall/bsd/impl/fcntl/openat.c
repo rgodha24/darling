@@ -17,6 +17,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/bsdthread/cancelable.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bpf/bpf_device.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #include <darlingserver/rpc.h>
 
@@ -172,15 +173,26 @@ static long lock_opened(int fd, int flags, bool cancelable)
 }
 
 // The open of the host, strict for a strict lookup
-static long open_expanded(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode)
+static long open_once(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode)
 {
 	if (vc->flags & VCHROOT_STRICT)
 		return open_resolved(cancelable, vc->dfd, vc->path, linux_flags, mode, vc->flags & VCHROOT_RESOLVE_BENEATH);
 	return LINUX_SYSCALL_C(cancelable, __NR_openat, vc->dfd, vc->path, linux_flags, mode);
 }
 
+static long open_expanded(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode)
+{
+	const int access = (linux_flags & 3) == LINUX_O_WRONLY ? OWNERSHIP_WRITE :
+		(linux_flags & 3) == LINUX_O_RDWR ? OWNERSHIP_READ | OWNERSHIP_WRITE : OWNERSHIP_READ;
+	long ret;
+	OWNERSHIP_CALL(ret, open_once(cancelable, vc, linux_flags, mode), vc->dfd, vc->path,
+		access | (linux_flags & LINUX_O_TRUNC ? OWNERSHIP_WRITE : 0) | (linux_flags & LINUX_O_CREAT ? OWNERSHIP_PARENT : 0));
+	return ret;
+}
+
 // O_CREAT where the file, if this call is the one that makes it, gets an access control list: the one asked for
-// (`xsec`, may be NULL) with what it inherits from its directory. *error is the BSD errno if the list cannot be set.
+// (`xsec`, may be NULL) with what it inherits from its directory; and its owner, if that is not the container's user.
+// *error is the BSD errno if one of them cannot be set.
 static long create_with_acl(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode,
 	const void* xsec, long* error)
 {
@@ -192,6 +204,8 @@ static long create_with_acl(bool cancelable, const struct vchroot_expand_args* v
 
 	const struct xattr_target target = { .fd = ret, .dfd = -1, .path = NULL, .nofollow = 0 };
 	*error = filesec_inherit(&target, vc->dfd, vc->path, 0, xsec);
+	if (*error >= 0)
+		*error = errno_linux_to_bsd(ownership_created(ret, vc->dfd, vc->path));
 	if (*error < 0)
 	{
 		LINUX_SYSCALL(__NR_unlinkat, vc->dfd, vc->path, 0);
@@ -336,7 +350,8 @@ lookup:
 	// that for other syscalls, we either have to check for this and use an
 	// `l` variant (e.g. `llistxattr` instead of `listxatrr`) or we're screwed
 
-	const bool with_acl = (flags & BSD_O_CREAT) && (xsec != NULL || filesec_parent_has_acl(vc.dfd, vc.path));
+	const bool with_acl = (flags & BSD_O_CREAT) && (xsec != NULL || ownership_is_foreign() ||
+		filesec_parent_has_acl(vc.dfd, vc.path));
 	long acl_error = 0;
 	if (vc.flags & VCHROOT_STRICT)
 		vchroot_rebase_beneath(&vc);

@@ -13,6 +13,7 @@
 #include <darling/emulation/conversion/stat/common.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #define FILESEC_LINUX_XATTR XATTR_LINUX_NAMESPACE KAUTH_FILESEC_XATTR
 _Static_assert(FILESEC_SIZE_MAX == KAUTH_FILESEC_SIZE(KAUTH_ACL_MAX_ENTRIES), "FILESEC_SIZE_MAX");
@@ -58,11 +59,20 @@ static void fs_swap_all(struct kauth_filesec* fsec, unsigned int entries)
 	}
 }
 
-static long fs_getxattr(const struct xattr_target* t, void* value, unsigned long size)
+static long fs_getxattr_once(const struct xattr_target* t, void* value, unsigned long size)
 {
 	if (t->fd >= 0)
 		return LINUX_SYSCALL(__NR_fgetxattr, t->fd, FILESEC_LINUX_XATTR, value, size);
 	return LINUX_SYSCALL(t->nofollow ? __NR_lgetxattr : __NR_getxattr, t->path, FILESEC_LINUX_XATTR, value, size);
+}
+
+static long fs_getxattr(const struct xattr_target* t, void* value, unsigned long size)
+{
+	char link[32];
+	long ret;
+	OWNERSHIP_CALL(ret, fs_getxattr_once(t, value, size), LINUX_AT_FDCWD,
+		t->fd >= 0 ? darling_bsdflags_fd_path(t->fd, link) : t->path, OWNERSHIP_READ);
+	return ret;
 }
 
 static int xs_descriptor_is_open(int fd)

@@ -10,6 +10,7 @@
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/bpf/bpf_device.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 // An open /dev/bpfN is a packet socket underneath; report the character
 // device it stands for.
@@ -78,6 +79,7 @@ long sys_fstat(int fd, struct stat* stat)
 		(void) has_birth;
 #endif
 		stat_set_flags(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;
@@ -109,6 +111,7 @@ long sys_fstat64(int fd, darling_stat64_t* stat)
 		if (darling_file_attributes_get_fd(fd, &attributes))
 			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
 		stat_set_flags64(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;

@@ -9,6 +9,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 long sys_symlinkat(const char* path, int fd, const char* link)
 {
@@ -24,7 +25,7 @@ long sys_symlinkat(const char* path, int fd, const char* link)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	ret = LINUX_SYSCALL(__NR_symlinkat, path, vc.dfd, vc.path);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_symlinkat, path, vc.dfd, vc.path), vc.dfd, vc.path, OWNERSHIP_PARENT);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
 

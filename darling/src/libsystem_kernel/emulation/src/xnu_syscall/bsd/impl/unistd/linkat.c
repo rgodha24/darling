@@ -13,6 +13,7 @@
 #include <stdbool.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/host_platform.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/link_copy.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 #include <stddef.h>
 
 extern char* strcpy(char* dst, const char* src);
@@ -83,7 +84,7 @@ long sys_linkat(int fd, const char* path, int fdlink, const char* link, int flag
 	if (linux_flags == LINUX_AT_INVALID)
 		return -EINVAL;
 
-	ret = LINUX_SYSCALL(__NR_linkat, vc.dfd, vc.path, vc2.dfd, vc2.path, linux_flags);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_linkat, vc.dfd, vc.path, vc2.dfd, vc2.path, linux_flags), vc2.dfd, vc2.path, OWNERSHIP_PARENT);
 	/* QUIRK: on Android a hard link the host's SELinux policy refuses
 	 * (EACCES/EPERM, for an application's own data) becomes a copy of the
 	 * regular file: both names then have the same contents, which is what

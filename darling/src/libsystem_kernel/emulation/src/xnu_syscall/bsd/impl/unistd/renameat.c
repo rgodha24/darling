@@ -12,6 +12,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/appledouble.h>
 #include "case_rename.h"
 #include <darling/emulation/xnu_syscall/bsd/helper/dot_name.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 
@@ -42,8 +43,14 @@ long sys_renameat(int oldfd, const char* oldpath, int newfd, const char* newpath
 	if (darling_last_component_dots(newpath))
 		return darling_refuse_dot_name(vc2.dfd, vc2.path);
 
+	ret = ownership_check_sticky(vc.dfd, vc.path);
+	if (ret == 0)
+		ret = ownership_check_sticky(vc2.dfd, vc2.path);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	darling_respell_case_rename(vc.path, vc2.path, sizeof(vc2.path), newpath);
-	ret = LINUX_SYSCALL(__NR_renameat, vc.dfd, vc.path, vc2.dfd, vc2.path);
+	OWNERSHIP_CALL2(ret, LINUX_SYSCALL(__NR_renameat, vc.dfd, vc.path, vc2.dfd, vc2.path), vc.dfd, vc.path, OWNERSHIP_PARENT | OWNERSHIP_WRITE, vc2.dfd, vc2.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

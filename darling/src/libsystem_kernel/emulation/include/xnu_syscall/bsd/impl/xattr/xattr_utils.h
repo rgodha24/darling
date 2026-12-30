@@ -164,9 +164,10 @@ static inline long xattr_list_to_darwin(int call_nr, long target, char* namebuf,
 		len -= XATTR_LINUX_NAMESPACE_LEN;
 
 		// chflags stores its flags in a private xattr rather than a Darwin
-		// attribute; keep it out of the guest-visible xattr list.
+		// attribute; keep it, and the second one of helper/misc/ownership.c
+		// that starts like it, out of the guest-visible xattr list.
 		static const char hidden[] = "darling.bsdflags";
-		if (len == sizeof(hidden) - 1 && __builtin_memcmp(name, hidden, len) == 0)
+		if (len >= sizeof(hidden) - 1 && __builtin_memcmp(name, hidden, sizeof(hidden) - 1) == 0)
 			continue;
 		if (xattr_is_protected(name))
 			continue;

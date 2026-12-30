@@ -26,6 +26,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/xattr/xattr_utils.h>
 #include <darling/emulation/conversion/stat/common.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 // clonefile(2) promises a copy that is independent of its source, that appears whole or not at all, and that has the
 // data, attributes and extended attributes of the source. Sharing the blocks is how APFS does it, not something a
@@ -253,10 +254,13 @@ static long copy_attributes(struct clone* c, int from, int to)
 	for (const char* name = c->attributes; name < c->attributes + length; name += __builtin_strlen(name) + 1)
 	{
 		// the flags and the access control list have their own rules
-		if (!has_prefix(name, XATTR_LINUX_NAMESPACE) || __builtin_strcmp(name, DARLING_BSDFLAGS_XATTR) == 0 ||
+		if (!has_prefix(name, XATTR_LINUX_NAMESPACE) || has_prefix(name, DARLING_BSDFLAGS_XATTR) ||
 				__builtin_strcmp(name, XATTR_LINUX_NAMESPACE "com.apple.system.Security") == 0)
 			continue;
-		long size = LINUX_SYSCALL(__NR_fgetxattr, from, name, value, ATTRIBUTE_BUFFER);
+		char link[32];
+		long size;
+		OWNERSHIP_CALL(size, LINUX_SYSCALL(__NR_fgetxattr, from, name, value, ATTRIBUTE_BUFFER), LINUX_AT_FDCWD,
+			darling_bsdflags_fd_path(from, link), OWNERSHIP_READ);
 		if (size == -LINUX_ENODATA)
 			continue;
 		if (size >= 0)
@@ -298,7 +302,7 @@ static long set_times(int fd, const char* path, const struct linux_stat* st)
 }
 
 // Everything but the data and the access control list. The times come last.
-static long copy_metadata(struct clone* c, int from, int to, const struct linux_stat* st)
+static long copy_metadata(struct clone* c, int from, int to, const struct linux_stat* st, int dfd, const char* name)
 {
 	const int is_directory = (st->st_mode & S_IFMT) == S_IFDIR;
 	struct darling_file_attributes own;
@@ -310,17 +314,20 @@ static long copy_metadata(struct clone* c, int from, int to, const struct linux_
 		return errno_linux_to_bsd(ret);
 
 	int has_birth = darling_file_attributes_get_fd(from, &own);
+	const int has_owner = own.known & DARLING_ATTRIBUTES_OWNER;
+	const unsigned int uid = own.uid, gid = own.gid, mode = has_owner ? own.mode : st->st_mode;
+	own.known &= ~DARLING_ATTRIBUTES_OWNER;
 	own.flags &= ~FLAGS_NOT_CLONED;
 	if (!has_birth && darling_birthtime_at(from, "", LINUX_AT_EMPTY, &birth))
 	{
 		own.birth_seconds = birth.seconds;
 		own.birth_nanoseconds = birth.nanoseconds;
-		has_birth = 1;
+		own.known |= DARLING_ATTRIBUTES_BIRTH;
 	}
-	if (has_birth || own.flags)
+	if (own.known || own.flags)
 	{
-		ret = LINUX_SYSCALL(__NR_fsetxattr, to, DARLING_BSDFLAGS_XATTR, &own,
-			has_birth ? sizeof(own) : sizeof(own.flags), 0);
+		char link[32];
+		ret = darling_file_attributes_store(darling_bsdflags_fd_path(to, link), &own);
 		// as chflags() on a file system that keeps no attributes: only a flag that is lost is an error
 		if (ret < 0 && (ret != -LINUX_EOPNOTSUPP || own.flags))
 			return errno_linux_to_bsd(ret);
@@ -333,7 +340,11 @@ static long copy_metadata(struct clone* c, int from, int to, const struct linux_
 			return ret;
 	}
 	// "setuid and setgid bits are turned off in the mode bits for regular files", clonefile(2)
-	ret = LINUX_SYSCALL(__NR_fchmod, to, st->st_mode & (is_directory ? 07777 : 01777));
+	ret = LINUX_SYSCALL(__NR_fchmod, to, mode & (is_directory ? 07777 : 01777));
+	if (ret >= 0 && c->copy_owner && has_owner)
+		ret = ownership_set(to, -1, NULL, uid, gid, mode & (is_directory ? 07777 : 01777));
+	else if (ret >= 0)
+		ret = ownership_created(to, dfd, name);
 	if (ret >= 0)
 		ret = set_times(to, NULL, st);
 	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
@@ -348,7 +359,7 @@ static __attribute__((noinline)) long clone_link(const struct clone* c, int sfd,
 	if (ret >= 0)
 	{
 		target[ret] = '\0';
-		ret = LINUX_SYSCALL(__NR_symlinkat, target, dfd, name);
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_symlinkat, target, dfd, name), dfd, name, OWNERSHIP_PARENT);
 	}
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
@@ -379,7 +390,7 @@ static long fill_file(struct clone* c, int from, int to, const struct linux_stat
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 	ret = wants_acl(c) ? copy_acl(c, from, to, dfd, name, 0) : 0;
-	return ret < 0 ? ret : copy_metadata(c, from, to, st);
+	return ret < 0 ? ret : copy_metadata(c, from, to, st, dfd, name);
 }
 
 static long clone_tree(struct clone* c, int from, int to);
@@ -390,7 +401,7 @@ static long fill_directory(struct clone* c, int from, int to, const struct linux
 	long ret = wants_acl(c) ? copy_acl(c, from, to, dfd, name, 1) : 0;
 	if (ret >= 0)
 		ret = clone_tree(c, from, to);
-	return ret < 0 ? ret : copy_metadata(c, from, to, st);
+	return ret < 0 ? ret : copy_metadata(c, from, to, st, dfd, name);
 }
 
 static long clone_entry(struct clone* c, int sfd, int dfd, const char* name)
@@ -406,7 +417,8 @@ static long clone_entry(struct clone* c, int sfd, int dfd, const char* name)
 		case S_IFLNK:
 			return clone_link(c, sfd, name, dfd, name, &st);
 		case S_IFREG:
-			from = ret = host_open(sfd, name, LINUX_O_NOFOLLOW | LINUX_O_NONBLOCK);
+			OWNERSHIP_CALL(ret, host_open(sfd, name, LINUX_O_NOFOLLOW | LINUX_O_NONBLOCK), sfd, name, OWNERSHIP_READ);
+			from = ret;
 			if (ret >= 0)
 				to = ret = host_open(dfd, name, LINUX_O_WRONLY | LINUX_O_CREAT | LINUX_O_EXCL);
 			ret = ret < 0 ? errno_linux_to_bsd(ret) : fill_file(c, from, to, &st, 1, dfd, name);
@@ -470,7 +482,9 @@ static long clone_tree(struct clone* c, int from, int to)
 static long remove_entry(struct clone* c, int dfd, int unused, const char* name)
 {
 	(void) unused;
-	if (LINUX_SYSCALL(__NR_unlinkat, dfd, name, 0) >= 0)
+	long ret;
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_unlinkat, dfd, name, 0), dfd, name, OWNERSHIP_PARENT);
+	if (ret >= 0)
 		return 0;
 	int fd = host_open(dfd, name, LINUX_O_DIRECTORY | LINUX_O_NOFOLLOW);
 	if (fd >= 0)
@@ -479,7 +493,7 @@ static long remove_entry(struct clone* c, int dfd, int unused, const char* name)
 		each_entry(c, fd, -1, remove_entry);
 		host_close(fd);
 	}
-	LINUX_SYSCALL(__NR_unlinkat, dfd, name, LINUX_AT_RMDIR);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_unlinkat, dfd, name, LINUX_AT_RMDIR), dfd, name, OWNERSHIP_PARENT);
 	return 0;
 }
 
@@ -497,7 +511,7 @@ static long clone_directory(struct clone* c, int from, const struct linux_stat* 
 		if (ret < 0)
 			return errno_linux_to_bsd(ret);
 		__simple_sprintf(temporary, ".clone-%x%x", random[0], random[1]);
-		ret = host_mkdir(dfd, temporary);
+		OWNERSHIP_CALL(ret, host_mkdir(dfd, temporary), dfd, name, OWNERSHIP_PARENT);
 	}
 	while (ret == -LINUX_EEXIST);
 	if (ret < 0)
@@ -518,7 +532,8 @@ static long clone_directory(struct clone* c, int from, const struct linux_stat* 
 	host_close(to);
 	if (ret >= 0)
 	{
-		ret = LINUX_SYSCALL(__NR_renameat2, dfd, temporary, dfd, name, LINUX_NOREPLACE);
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_renameat2, dfd, temporary, dfd, name, LINUX_NOREPLACE), dfd, temporary,
+			OWNERSHIP_PARENT | OWNERSHIP_WRITE);
 		if (ret < 0)
 			ret = errno_linux_to_bsd(ret);
 	}
@@ -532,12 +547,14 @@ static long clone_file(struct clone* c, int from, const struct linux_stat* st, i
 {
 	char link[32];
 	int named = 0;
-	long ret = host_open(dfd, ".", LINUX_O_WRONLY | LINUX_O_TMPFILE);
+	long ret;
+
+	OWNERSHIP_CALL(ret, host_open(dfd, ".", LINUX_O_WRONLY | LINUX_O_TMPFILE), dfd, name, OWNERSHIP_PARENT);
 
 	if (ret == -LINUX_EOPNOTSUPP || ret == -LINUX_EISDIR || ret == -LINUX_EINVAL)
 	{
 		named = 1;
-		ret = host_open(dfd, name, LINUX_O_WRONLY | LINUX_O_CREAT | LINUX_O_EXCL);
+		OWNERSHIP_CALL(ret, host_open(dfd, name, LINUX_O_WRONLY | LINUX_O_CREAT | LINUX_O_EXCL), dfd, name, OWNERSHIP_PARENT);
 	}
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
@@ -547,13 +564,13 @@ static long clone_file(struct clone* c, int from, const struct linux_stat* st, i
 	if (ret >= 0 && !named)
 	{
 		__simple_sprintf(link, "/proc/self/fd/%d", to);
-		ret = LINUX_SYSCALL(__NR_linkat, LINUX_AT_FDCWD, link, dfd, name, LINUX_AT_FOLLOW);
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_linkat, LINUX_AT_FDCWD, link, dfd, name, LINUX_AT_FOLLOW), dfd, name, OWNERSHIP_PARENT);
 		if (ret < 0)
 			ret = errno_linux_to_bsd(ret);
 	}
 	host_close(to);
 	if (ret < 0 && named)
-		LINUX_SYSCALL(__NR_unlinkat, dfd, name, 0);
+		remove_entry(c, dfd, -1, name);
 	return ret;
 }
 
@@ -683,12 +700,13 @@ static long clone_source(int source, int opened, int dfd, const char* name, uint
 
 	__getuidgid(&uid, NULL);
 	c.copy_owner = uid == 0 && !(flags & XNU_CLONE_NOOWNERCOPY);
+	__simple_sprintf(link, "/proc/self/fd/%d", source);
 	if (type == S_IFLNK)
 		ret = clone_link(&c, source, "", dfd, name, &st);
 	else
 	{
-		__simple_sprintf(link, "/proc/self/fd/%d", source);
-		from = host_open(LINUX_AT_FDCWD, link, LINUX_O_NONBLOCK);
+		OWNERSHIP_CALL(ret, host_open(LINUX_AT_FDCWD, link, LINUX_O_NONBLOCK), LINUX_AT_FDCWD, link, OWNERSHIP_READ);
+		from = ret;
 		if (from < 0 && opened < 0)
 			ret = errno_linux_to_bsd(from);
 		else if (type == S_IFDIR)

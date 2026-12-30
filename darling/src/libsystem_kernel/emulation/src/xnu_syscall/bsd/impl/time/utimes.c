@@ -7,6 +7,7 @@
 #include <darling/emulation/other/mach/lkm.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 long sys_utimes(const char* path, struct bsd_timeval* tv)
 {
@@ -29,7 +30,10 @@ long sys_utimes(const char* path, struct bsd_timeval* tv)
 	if (tv)
 		utimes_timeval_to_timespec(tv, times);
 
-	ret = LINUX_SYSCALL(__NR_utimensat, LINUX_AT_FDCWD, vc.path, tv ? times : 0, 0);
+	ret = ownership_check_times(-1, LINUX_AT_FDCWD, vc.path, tv == NULL);
+	if (ret == 0)
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_utimensat, LINUX_AT_FDCWD, vc.path, tv ? times : 0, 0), LINUX_AT_FDCWD, vc.path,
+			OWNERSHIP_WRITE);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
 

@@ -8,6 +8,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 
@@ -44,9 +45,9 @@ long sys_faccessat(int fd, const char* filename, int amode, int flag)
 
 	// The original Linux faccessat accepts three arguments and ignores flags.
 	if (linux_flags)
-		ret = LINUX_SYSCALL(__NR_faccessat2, vc.dfd, vc.path, amode, linux_flags);
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_faccessat2, vc.dfd, vc.path, amode, linux_flags), vc.dfd, vc.path, amode & (OWNERSHIP_READ | OWNERSHIP_WRITE));
 	else
-		ret = LINUX_SYSCALL(__NR_faccessat, vc.dfd, vc.path, amode);
+		OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_faccessat, vc.dfd, vc.path, amode), vc.dfd, vc.path, amode & (OWNERSHIP_READ | OWNERSHIP_WRITE));
 
 	// Without faccessat2 (Linux before 5.8, or a seccomp filter) NOFOLLOW_ANY still works: the lookup has refused
 	// every link but a final one, which grants any access itself.

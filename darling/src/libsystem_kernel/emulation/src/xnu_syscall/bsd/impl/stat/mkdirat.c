@@ -11,6 +11,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/other/mach/lkm.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 extern char* strcpy(char* dst, const char* src);
 
@@ -36,7 +37,7 @@ long sys_mkdirat_filesec(int fd, const char* path, unsigned int mode, const void
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	ret = LINUX_SYSCALL(__NR_mkdirat, vc.dfd, vc.path, mode);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_mkdirat, vc.dfd, vc.path, mode), vc.dfd, vc.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
@@ -50,6 +51,13 @@ long sys_mkdirat_filesec(int fd, const char* path, unsigned int mode, const void
 			LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, LINUX_AT_REMOVEDIR);
 			return ret;
 		}
+	}
+
+	ret = ownership_created(-1, vc.dfd, vc.path);
+	if (ret < 0)
+	{
+		LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, LINUX_AT_REMOVEDIR);
+		return errno_linux_to_bsd(ret);
 	}
 
 	return 0;

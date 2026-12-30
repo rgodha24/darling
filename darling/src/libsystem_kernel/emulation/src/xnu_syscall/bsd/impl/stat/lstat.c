@@ -12,6 +12,9 @@
 #include <darling/emulation/other/mach/lkm.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+
+#include <sys/stat.h>
 
 long sys_lstat(const char* path, struct stat* stat)
 {
@@ -64,6 +67,7 @@ long sys_lstat(const char* path, struct stat* stat)
 		(void) has_birth;
 #endif
 		stat_set_flags(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;
@@ -113,6 +117,7 @@ long sys_lstat64(const char* path, darling_stat64_t* stat)
 		if (darling_file_attributes_get_at(vc.dfd, vc.path, 1, &attributes))
 			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
 		stat_set_flags64(stat, attributes.flags);
+		OWNERSHIP_REPORT(&attributes, stat);
 	}
 
 	return 0;

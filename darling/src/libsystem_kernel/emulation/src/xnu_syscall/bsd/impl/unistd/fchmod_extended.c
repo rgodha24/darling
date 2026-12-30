@@ -8,10 +8,16 @@
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
 {
 	int ret;
+
+	ret = ownership_check_owner(fd, -1, NULL, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
 
 	// unlike chmod_extended(), xnu takes NULL for a request to remove the list and -1 for one to leave it
 	if (xsec != (void*) -1)
@@ -30,18 +36,15 @@ long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
 		if (gid == KAUTH_GID_NONE)
 			gid = -1;
 
-		// fchown() on 32-bit architectures is the 16-bit ID call
-	#if defined(__NR_fchown32)
-		ret = LINUX_SYSCALL(__NR_fchown32, fd, uid, gid);
-	#else
-		ret = LINUX_SYSCALL(__NR_fchown, fd, uid, gid);
-	#endif
+		ret = sys_chown_expanded(fd, -1, NULL, uid, gid, 0);
 		if (ret < 0)
-			return errno_linux_to_bsd(ret);
+			return ret;
 	}
 
 	if (mode != -1) {
-		ret = LINUX_SYSCALL2(__NR_fchmod, fd, mode);
+		ret = ownership_chmod(fd, -1, NULL, 0, mode);
+		if (ret == 0)
+			ret = LINUX_SYSCALL2(__NR_fchmod, fd, mode);
 		if (ret < 0)
 			return errno_linux_to_bsd(ret);
 	} else if (uid == KAUTH_UID_NONE && gid == KAUTH_GID_NONE) {

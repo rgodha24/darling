@@ -1,3 +1,5 @@
+#include <stddef.h>
+
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchown.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
@@ -7,9 +9,5 @@
 
 long sys_fchown(int fd, int uid, int gid)
 {
-#ifdef __NR_fchown32
-	return chown_result(LINUX_SYSCALL3(__NR_fchown32, fd, uid, gid));
-#else
-	return chown_result(LINUX_SYSCALL3(__NR_fchown, fd, uid, gid));
-#endif
+	return sys_chown_expanded(fd, -1, NULL, uid, gid, 0);
 }

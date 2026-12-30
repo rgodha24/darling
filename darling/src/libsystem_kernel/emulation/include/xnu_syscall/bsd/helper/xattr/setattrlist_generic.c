@@ -13,6 +13,8 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/xattr/xattr_utils.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 extern char *strcpy(char *dest, const char *src);
 extern void *memcpy(void *dest, const void *src, __SIZE_TYPE__ n);
@@ -252,6 +254,13 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 			return errno_linux_to_bsd(rv);
 		next += sizeof(struct timespec);
 	}
+#if HAS_PATH
+	rv = ownership_check_owner(-1, LINUX_AT_FDCWD, vc.path, (options & FSOPT_NOFOLLOW) != 0);
+#else
+	rv = ownership_check_owner(fd, -1, NULL, 0);
+#endif
+	if (rv < 0)
+		return errno_linux_to_bsd(rv);
     if (alist->commonattr & ATTR_CMN_MODTIME)
 	{
 		struct timespec* ts = (struct timespec*) next;
@@ -322,12 +331,28 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 	}
 	if (alist->commonattr & ATTR_CMN_OWNERID)
 	{
-		// chown(2) here leaves the owner alone and succeeds (the prefix belongs to the user running it)
+		unsigned int owner;
+		memcpy(&owner, next, 4);
+#if HAS_PATH
+		rv = sys_chown_expanded(-1, LINUX_AT_FDCWD, vc.path, owner, -1, linux_at_flag);
+#else
+		rv = sys_chown_expanded(fd, -1, NULL, owner, -1, 0);
+#endif
+		if (rv < 0)
+			return rv;
 		next += 4;
 	}
 	if (alist->commonattr & ATTR_CMN_GRPID)
 	{
-		// as for the owner
+		unsigned int group;
+		memcpy(&group, next, 4);
+#if HAS_PATH
+		rv = sys_chown_expanded(-1, LINUX_AT_FDCWD, vc.path, -1, group, linux_at_flag);
+#else
+		rv = sys_chown_expanded(fd, -1, NULL, -1, group, 0);
+#endif
+		if (rv < 0)
+			return rv;
 		next += 4;
 	}
     if (alist->commonattr & ATTR_CMN_ACCESSMASK)
@@ -336,7 +361,9 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 #if HAS_PATH
 		rv = do_linux_fchmodat(LINUX_AT_FDCWD, vc.path, perms, linux_at_flag);
 #else
-		rv = LINUX_SYSCALL(__NR_fchmod, fd, perms);
+		rv = ownership_chmod(fd, -1, NULL, 0, perms);
+		if (rv == 0)
+			rv = LINUX_SYSCALL(__NR_fchmod, fd, perms);
 #endif
 		if (rv < 0)
 			return errno_linux_to_bsd(rv);

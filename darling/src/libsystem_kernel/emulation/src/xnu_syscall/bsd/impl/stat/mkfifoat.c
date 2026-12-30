@@ -9,6 +9,7 @@
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/other/mach/lkm.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 
 #define LINUX_S_IFIFO 0010000
 
@@ -31,7 +32,7 @@ long sys_mkfifoat(int fd, const char* path, unsigned int mode)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	ret = LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode | LINUX_S_IFIFO, 0);
+	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode | LINUX_S_IFIFO, 0), vc.dfd, vc.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
