@@ -14,6 +14,7 @@ set(FRAMEWORK_VERSION "A")
 generate_sdk_framework(UserNotifications
     VERSION ${FRAMEWORK_VERSION}
     HEADER "include/UserNotifications"
+    MODULE_MAP "module.modulemap"
 )
 
 add_framework(UserNotifications

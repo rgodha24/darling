@@ -1,0 +1,5 @@
+framework module UserNotifications [extern_c] [system] {
+  umbrella header "UserNotifications.h"
+  export *
+  module * { export * }
+}
