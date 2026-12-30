@@ -109,6 +109,10 @@ static long bind_through_link(int fd, const struct sockaddr_fixup* addr, int len
 	}
 	if (ret < 0)
 		return ret;
+	// mkdirat obeys the host umask, which is the guest's: the mode the socket itself gets must keep it, not this directory
+	ret = LINUX_SYSCALL(__NR_fchmodat, LINUX_AT_FDCWD, path, 0700, 0);
+	if (ret < 0)
+		return ret;
 
 	directory = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, path, LINUX_O_PATH | LINUX_O_DIRECTORY | LINUX_O_CLOEXEC, 0);
 	ret = directory;
