@@ -3149,7 +3149,6 @@ void setupPrefix()
 		"/private/etc",
 		"/var",
 		"/var/run",
-		"/var/tmp",
 		"/var/log"
 	};
 
@@ -3175,14 +3174,6 @@ void setupPrefix()
 		path[plen] = '\0';
 		strcat(path, dirs[i]);
 		createDir(path);
-	}
-
-	// the shared temporary directories are world-writable with the sticky bit, as on macOS
-	strcpy(path + plen, "/var/tmp");
-	if (chmod(path, 01777) != 0)
-	{
-		fprintf(stderr, "Cannot set the permissions of %s: %s\n", path, strerror(errno));
-		exit(1);
 	}
 
 	// NonRoot copies the lower directories only after the launcher's
