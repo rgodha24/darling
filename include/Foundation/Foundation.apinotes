@@ -1519,6 +1519,14 @@ Globals:
 - Name: NSXMLParserErrorDomain
   SwiftName: XMLParser.errorDomain
 Enumerators:
+- Name: NSMinXEdge
+  Availability: nonswift
+- Name: NSMinYEdge
+  Availability: nonswift
+- Name: NSMaxXEdge
+  Availability: nonswift
+- Name: NSMaxYEdge
+  Availability: nonswift
 - Name: NSNumberFormatterNoStyle
   SwiftName: none
 - Name: NSNumberFormatterDecimalStyle
