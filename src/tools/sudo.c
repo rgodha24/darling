@@ -39,6 +39,9 @@ struct sudo_request
 	char **env_assignments;
 };
 
+/* libsystem_kernel: setuid() alone can't do this, as there is no set-user-ID bit for this program. */
+extern int __darling_assume_ids(uid_t uid, gid_t gid);
+
 static int parse_arguments(int argc, char **argv, char **env_assignments,
 	struct sudo_request *request);
 static int print_usage(void);
@@ -221,8 +224,11 @@ static int execute_sudo_request(const char *program_name,
 	if (!request->list_mode && apply_env_assignments(request->env_assignments))
 		return EXIT_FAILURE;
 
-	setuid(request->target_uid);
-	setgid(request->target_gid);
+	if (__darling_assume_ids(request->target_uid, request->target_gid) != 0)
+	{
+		perror(program_name);
+		return EXIT_FAILURE;
+	}
 
 	if (request->list_mode)
 		return print_command_listing(program_name, request->command_argv, lookup_path);

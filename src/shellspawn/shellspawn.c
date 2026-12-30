@@ -359,8 +359,8 @@ void spawnShell(int fd)
 					break;
 				}
 
-				setuid(ids[0]);
 				setgid(ids[1]);
+				setuid(ids[0]);
 				free(param);
 
 				break;
