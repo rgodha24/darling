@@ -103,4 +103,9 @@ void restart_if_in_restartable_range(struct linux_ucontext* ctxt);
 void sigexc_thread_setup(void);
 void sigexc_thread_exit(void);
 
+// The application's SIGILL block bit. Linux never keeps SIGILL blocked because Darling emulates trapped
+// Darwin instructions (tsd_trap.h) from the SIGILL handler, which a blocked signal cannot reach.
+bool sigexc_sigill_blocked(void);
+void sigexc_set_sigill_blocked(bool blocked);
+
 #endif // _SIGEXC_H

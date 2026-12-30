@@ -82,7 +82,10 @@ struct sigexc_thread_state
 #define SIGEXC_STATE_SIZE 64
 _Static_assert(sizeof(struct sigexc_thread_state) <= SIGEXC_STATE_SIZE, "state must fit its reserve");
 // the low bits of the slot hold the guard's signal number (1-31), the rest the state's address
-#define SIGEXC_SLOT_SIGNAL_MASK ((uintptr_t) (SIGEXC_STATE_SIZE - 1))
+#define SIGEXC_SLOT_SIGNAL_MASK ((uintptr_t) 31)
+// bit 5 of the slot: the application has SIGILL blocked. The kernel mask keeps it unblocked so a trapped
+// Darwin instruction (tsd_trap.h) can still be emulated; sys_sigprocmask() reports and updates this bit.
+#define SIGEXC_SLOT_SIGILL_BLOCKED ((uintptr_t) 32)
 
 size_t default_sigaltstack_size = SIGEXC_STACK_SIZE;
 
@@ -114,7 +117,21 @@ static struct sigexc_thread_state* recorded_state(void)
 
 static void record_state(struct sigexc_thread_state* state)
 {
-	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL, (void*) ((uintptr_t) state | guard_signal()));
+	uintptr_t slot = sigexc_slot();
+	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL,
+		(void*) ((uintptr_t) state | (slot & (SIGEXC_SLOT_SIGILL_BLOCKED | SIGEXC_SLOT_SIGNAL_MASK))));
+}
+
+bool sigexc_sigill_blocked(void)
+{
+	return (sigexc_slot() & SIGEXC_SLOT_SIGILL_BLOCKED) != 0;
+}
+
+void sigexc_set_sigill_blocked(bool blocked)
+{
+	uintptr_t slot = sigexc_slot();
+	slot = blocked ? (slot | SIGEXC_SLOT_SIGILL_BLOCKED) : (slot & ~SIGEXC_SLOT_SIGILL_BLOCKED);
+	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL, (void*) slot);
 }
 
 // The thread's state, recorded the first time Darling's alternate stack is about to change (the
@@ -1963,6 +1980,6 @@ void sigexc_thread_exit(void)
 
 	size_t size = state->darling.ss_size;
 	char* mapping = (char*) state->darling.ss_sp - SIGEXC_STATE_SIZE - SIGEXC_THREAD_GUARD;
-	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL, (void*) (uintptr_t) guard_signal());
+	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL, (void*) (sigexc_slot() & SIGEXC_SLOT_SIGILL_BLOCKED));
 	sys_munmap(mapping, SIGEXC_THREAD_GUARD + SIGEXC_STATE_SIZE + size);
 }
