@@ -17,6 +17,8 @@ add_cctools_misc(strip)
 add_cctools_misc(segedit)
 add_cctools_misc(install_name_tool)
 add_cctools_misc(codesign_allocate)
+# Security.framework runs this one from here to sign Mach-O files, also without the developer tools
+install(TARGETS codesign_allocate_cctools_misc DESTINATION libexec/darling/usr/bin)
 add_cctools_misc(ctf_insert)
 add_cctools_misc(bitcode_strip)
 add_cctools_misc(nm)
