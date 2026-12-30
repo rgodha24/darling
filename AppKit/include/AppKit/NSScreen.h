@@ -28,8 +28,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 extern NSNotificationName const NSScreenColorSpaceDidChangeNotification;
 
-typedef NSString *NSDeviceDescriptionKey;
-
 @interface NSScreen : NSObject {
     NS_LEGACY_IVAR_PAD(_NSScreenReserved, 24)
     NS_EXTRA_IVARS_BEGIN(NSScreen)

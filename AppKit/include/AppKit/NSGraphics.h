@@ -157,12 +157,13 @@ APPKIT_EXPORT NSColorSpaceName const NSNamedColorSpace;
 APPKIT_EXPORT NSColorSpaceName const NSPatternColorSpace;
 APPKIT_EXPORT NSColorSpaceName const NSCustomColorSpace;
 
-APPKIT_EXPORT NSString *const NSDeviceIsScreen;
-APPKIT_EXPORT NSString *const NSDeviceIsPrinter;
-APPKIT_EXPORT NSString *const NSDeviceSize;
-APPKIT_EXPORT NSString *const NSDeviceResolution;
-APPKIT_EXPORT NSString *const NSDeviceColorSpaceName;
-APPKIT_EXPORT NSString *const NSDeviceBitsPerSample;
+typedef NSString *NSDeviceDescriptionKey NS_TYPED_EXTENSIBLE_ENUM;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceIsScreen;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceIsPrinter;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceSize;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceResolution;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceColorSpaceName;
+APPKIT_EXPORT NSDeviceDescriptionKey const NSDeviceBitsPerSample;
 
 APPKIT_EXPORT void NSRectClipList(const NSRect *rects, NSInteger count);
 APPKIT_EXPORT void NSRectClip(NSRect rect);
