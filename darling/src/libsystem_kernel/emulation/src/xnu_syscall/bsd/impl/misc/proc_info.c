@@ -248,7 +248,7 @@ static long _proc_pidinfo_pathinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidinfo_regionpath(int32_t pid, uint64_t arg, void* buffer, int32_t buffer_size);
 static long _proc_pidinfo_taskinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidinfo_taskallinfo(int32_t pid, void* buffer, int32_t bufsize);
-static long _proc_pidinfo_listthreads(int32_t pid, void* buffer, int32_t bufsize);
+static long _proc_pidinfo_listthreads(int32_t pid, bool by_id, void* buffer, int32_t bufsize);
 
 long _proc_pidinfo(int32_t pid, uint32_t flavor, uint64_t arg, void* buffer, int32_t bufsize)
 {
@@ -332,7 +332,11 @@ long _proc_pidinfo(int32_t pid, uint32_t flavor, uint64_t arg, void* buffer, int
 		}
 		case PROC_PIDLISTTHREADS:
 		{
-			return _proc_pidinfo_listthreads(pid, buffer, bufsize);
+			return _proc_pidinfo_listthreads(pid, false, buffer, bufsize);
+		}
+		case PROC_PIDLISTTHREADIDS:
+		{
+			return _proc_pidinfo_listthreads(pid, true, buffer, bufsize);
 		}
 		case PROC_PIDVNODEPATHINFO:
 		{
@@ -1778,54 +1782,19 @@ static long _proc_pidinfo_taskallinfo(int32_t pid, void* buffer, int32_t bufsize
 #	define DT_DIR	4
 #endif
 
-static long _proc_pidinfo_listthreads(int32_t pid, void* buffer, int32_t bufsize)
+// The handles of the threads, which PROC_PIDTHREADINFO takes, or their IDs for PROC_PIDTHREADID64INFO
+static long _proc_pidinfo_listthreads(int32_t pid, bool by_id, void* buffer, int32_t bufsize)
 {
+	uint32_t count = 0;
+
+	if (bufsize < (int32_t) sizeof(uint64_t))
+		return -ENOMEM;
 	if (!buffer)
 		return -EFAULT;
-	
-	uint64_t* threads = (uint64_t*)buffer;
-	int32_t maxCount = bufsize / sizeof(uint64_t);
-	int32_t count = 0;
-	int fd, ret;
-	long basep = 0;
-	char dents[256];
-	char path[64];
 
-	__simple_sprintf(path, "/proc/%d/task", pid);
-
-	fd = sys_open_nocancel(path, BSD_O_RDONLY | BSD_O_DIRECTORY, 0);
-	if (fd < 0)
-		return -ESRCH;
-
-	while ((ret = sys_getdirentries(fd, (char*) dents, sizeof(dents), &basep)) > 0)
-	{
-		int pos = 0;
-		
-		while (pos < ret)
-		{
-			struct bsd_dirent* dent = (struct bsd_dirent*) &dents[pos];
-
-			if (dent->d_type != DT_DIR || !isdigit(dent->d_name[0]))
-			{
-				pos += dent->d_reclen;
-				continue;
-			}
-
-			threads[count] = __simple_atoi(dent->d_name, NULL);
-			++count;
-
-			if (count >= maxCount)
-			{
-				goto bail;
-				return -ENOSPC;
-			}
-
-			pos += dent->d_reclen;
-		}
-	}
-
-bail:
-	close_internal(fd);
+	int ret = dserver_rpc_proc_list_threads(pid, by_id, buffer, bufsize / sizeof(uint64_t), &count);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
 	return count * sizeof(uint64_t);
 }
 
