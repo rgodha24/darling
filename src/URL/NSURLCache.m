@@ -284,7 +284,7 @@ static BOOL cachedUserInfoHasOnlySecureClasses(id object)
 @end
 
 // GUESS: "the data task's request" is the one in effect, so the current request (after a redirect, the redirected
-// one), or the original request of a task that has no current one. NSURLSession here does not use the cache itself.
+// one), or the original request of a task that has no current one.
 static NSURLRequest* requestOfDataTask(NSURLSessionDataTask* dataTask)
 {
     NSURLRequest* request = [dataTask currentRequest];

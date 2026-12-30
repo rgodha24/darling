@@ -5,7 +5,7 @@
 #import "NSURLSessionTLS.h"
 #import "NSURLSessionUploadStream.h"
 
-@class _NSHSTSStorage, NSURLCredential, NSHTTPCookieStorage, NSURLSessionTaskMetrics, NSOperationQueue, NSString, NSData, NSSet, NSDictionary, NSMutableSet, NSMutableData, NSMutableArray, NSLock, NSHTTPURLResponse, NSURLProtocol, NSURLAuthenticationChallenge, _NSURLSessionProtocolClient;
+@class _NSHSTSStorage, NSURLCredential, NSHTTPCookieStorage, NSURLSessionTaskMetrics, NSOperationQueue, NSString, NSData, NSSet, NSDictionary, NSMutableSet, NSMutableData, NSMutableArray, NSLock, NSHTTPURLResponse, NSURLProtocol, NSURLAuthenticationChallenge, NSCachedURLResponse, _NSURLSessionProtocolClient;
 
 // Concrete classes behind the abstract NSURLSession API. Instance variables
 // live in these @interfaces so that the i386 (fragile ABI) build can lay them out.
@@ -209,7 +209,18 @@ __attribute__((visibility("hidden")))
     BOOL _writePaused;
     BOOL _transferDoneWhileAwaiting;
     int _doneCode;
-    void (^_bodyObserver)(int64_t received, int64_t expected);
+    void (^_bodyObserver)(int64_t length, int64_t received, int64_t expected);
+    BOOL _isUploadTask;
+    // The stored response the server is asked about, and its answer that it still holds.
+    NSCachedURLResponse *_staleResponse;
+    NSHTTPURLResponse *_notModifiedResponse;
+    // The body of a response that goes to the cache, while it is not larger than a response there may be.
+    NSMutableData *_cacheBody;
+    NSUInteger _cacheBodyLimit;
+    // What a download goes on from, the resume data it was read from, and the bytes of it that were used.
+    NSDictionary *_resumeState;
+    NSData *_resumeData;
+    int64_t _resumeOffset;
     _NSURLSessionTaskSettings *_settings;
     // The NSURLProtocol subclass that loads the request, if there is one. _protocolRequest is what it is given.
     NSURLProtocol *_protocol;
@@ -235,6 +246,11 @@ __attribute__((visibility("hidden")))
 // The task's body comes from the delegate, not from the request.
 - (void)_setStreamedUploadTask;
 - (void)_setTaskBody:(NSData *)body error:(NSError *)error;
+- (BOOL)_isUploadTask;
+
+// For the download task that this one loads for. The handler gets nil if the download cannot be resumed.
+- (void)_setResumeState:(NSDictionary *)state data:(NSData *)data;
+- (void)_cancelProducingResumeData:(void (^)(NSData *resumeData))handler;
 
 // What the client of the task's protocol passes on; transport thread only.
 - (void)_protocolEvent:(void (^)(void))event;
@@ -268,6 +284,7 @@ __attribute__((visibility("hidden")))
 }
 
 - (id)_initWithSession:(__NSCFURLSession *)session request:(NSURLRequest *)request identifier:(NSUInteger)identifier completionHandler:(DownloadTaskCompletionHandler)completionHandler;
+- (void)_setResumeState:(NSDictionary *)state data:(NSData *)data;
 
 @end
 
@@ -315,6 +332,8 @@ __attribute__((visibility("hidden")))
     NSMutableData *_fragments;
     int _fragmentOpcode;
     BOOL _closeSent;
+    // The payload of a close frame that came after messages nobody has received yet.
+    NSData *_waitingClose;
     BOOL _metricsDelivered;
     NSError *_terminalError;
 }

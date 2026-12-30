@@ -21,6 +21,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 
+COUNTS = {}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -159,6 +162,50 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b"0\r\n\r\n")
         elif url.path == "/duplicate-headers":
             self.reply(200, b"dup", headers=[("X-Dup", "a"), ("X-Dup", "b")])
+        elif url.path == "/cache":  # says how often it was asked for the same URL
+            count = COUNTS[self.path] = COUNTS.get(self.path, 0) + 1
+            headers = [(name, query[name]) for name in ("Cache-Control", "ETag", "Last-Modified", "Vary", "Expires") if name in query]
+            headers.append(("X-Count", str(count)))
+            if "ETag" in query and self.headers.get("If-None-Match") == query["ETag"] or \
+                    "Last-Modified" in query and self.headers.get("If-Modified-Since") == query["Last-Modified"]:
+                self.send_response(304)
+                for name, value in headers:
+                    self.send_header(name, value)
+                self.end_headers()
+            else:
+                self.reply(int(query.get("status", "200")), b"%d" % count + b"." * int(query.get("pad", "0")), headers=headers)
+        elif url.path == "/range":  # slow, or cut after "cut" bytes; the resource changes with every request to /range-change
+            size = int(query["size"])
+            data = bytes((i * 7 + i // 251) % 256 for i in range(size))
+            tag = '"v%d"' % COUNTS.get("/range-change", 0)
+            start = 0
+            requested = self.headers.get("Range")
+            if requested and self.headers.get("If-Range") == tag:
+                start = int(requested[len("bytes="):-1])
+            self.send_response(206 if start else 200)
+            self.send_header("Content-Length", str(size - start))
+            self.send_header("ETag", tag)
+            if "plain" not in query:
+                self.send_header("Accept-Ranges", "bytes")
+            if start:
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, size - 1, size))
+            self.end_headers()
+            cut = int(query.get("cut", "0"))
+            step = 4096 if start == 0 else size
+            try:
+                for at in range(start, size, step):
+                    if cut and not start and at >= cut:
+                        self.close_connection = True
+                        return
+                    self.wfile.write(data[at:at + step])
+                    self.wfile.flush()
+                    if not start:
+                        time.sleep(0.02)
+            except OSError:
+                self.close_connection = True
+        elif url.path == "/range-change":
+            COUNTS[url.path] = COUNTS.get(url.path, 0) + 1
+            self.reply(200, b"changed")
         else:
             self.reply(404, b"not found")
 

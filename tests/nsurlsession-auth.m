@@ -90,6 +90,24 @@ static NSString *bodyOf(Delegate *delegate)
     return [[[NSString alloc] initWithData:delegate->_body encoding:NSUTF8StringEncoding] autorelease];
 }
 
+static NSInteger statusWithStored(NSString *path, NSString *password, id delegate)
+{
+    NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+    for (NSString *method in @[ NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest ])
+    {
+        NSURLProtectionSpace *space = [[[NSURLProtectionSpace alloc] initWithHost:@"127.0.0.1" port:port protocol:NSURLProtectionSpaceHTTP realm:@"test" authenticationMethod:method] autorelease];
+        [configuration.URLCredentialStorage setDefaultCredential:[NSURLCredential credentialWithUser:@"user" password:password persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:space];
+    }
+    __block NSInteger status = 0;
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    [[[NSURLSession sessionWithConfiguration:configuration delegate:delegate delegateQueue:nil] dataTaskWithURL:urlFor(port, path) completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        status = [(NSHTTPURLResponse *)response statusCode];
+        dispatch_semaphore_signal(done);
+    }] resume];
+    dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 20 * NSEC_PER_SEC));
+    return status;
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 3)
@@ -121,6 +139,19 @@ int main(int argc, char **argv)
                 answer(NSURLSessionAuthChallengeUseCredential, credential(@"secret"));
             });
             expect(result->_status == 200 && [bodyOf(result) isEqualToString:@"authenticated streamed"], [scheme stringByAppendingString:@": a streamed body is sent again"]);
+        }
+
+        // Without an answer from a delegate the stored credential is tried, once.
+        for (NSString *path in @[ @"/auth", @"/auth?scheme=digest" ])
+        {
+            expect(statusWithStored(path, @"secret", nil) == 200, [path stringByAppendingString:@": the stored credential"]);
+            expect(statusWithStored(path, @"wrong", nil) == 401, [path stringByAppendingString:@": a wrong stored credential"]);
+            Delegate *standard = [[[Delegate alloc] init] autorelease];
+            standard->_challenge = [^(id d, NSURLAuthenticationChallenge *challenge, Answer answer) {
+                expect([challenge.proposedCredential.password isEqual:@"secret"], @"the stored credential is proposed");
+                answer(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+            } copy];
+            expect(statusWithStored(path, @"secret", standard) == 200 && standard->_asked == 1, [path stringByAppendingString:@": default handling uses it"]);
         }
 
         NSURLRequest *request = [NSURLRequest requestWithURL:urlFor(port, @"/auth")];

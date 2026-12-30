@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -300,6 +301,13 @@ static void serveConnection(int fd)
         unsigned char close[] = { 4001 >> 8, 4001 & 0xff, 'b', 'y', 'e' };
         sendFrame(fd, YES, 0x8, close, sizeof(close));
     }
+    else if ([scenario isEqualToString:@"messagesclose"])
+    {
+        unsigned char close[] = { 4001 >> 8, 4001 & 0xff, 'b', 'y', 'e' };
+        sendFrame(fd, YES, 0x1, "one", 3);
+        sendFrame(fd, YES, 0x1, "two", 3);
+        sendFrame(fd, YES, 0x8, close, sizeof(close));
+    }
     else if ([scenario isEqualToString:@"nocode"])
     {
         sendFrame(fd, YES, 0x8, NULL, 0);
@@ -387,6 +395,7 @@ static void *serve(void *unused)
 
 static void startServer(void)
 {
+    signal(SIGPIPE, SIG_IGN); // the client may close first
     listener = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in address;
     memset(&address, 0, sizeof(address));
@@ -592,6 +601,18 @@ static void testServerClose(void)
     expect(hasEvent(@"close 1005 ''"), @"counts as 1005 with an empty reason");
     expect([task closeCode] == 1005 && [task closeReason] != nil && [[task closeReason] length] == 0, @"1005 and an empty reason");
     dumpEvents(@"nocode");
+
+    // The close comes after messages that nobody has received yet.
+    task = taskFor(@"messagesclose");
+    [task resume];
+    usleep(500000);
+    expect(!hasEvent(@"close 4001 'bye'"), @"no close before the messages are received");
+    receive(task, @"first");
+    expect(waitFor(@"first: text 'one'") && !hasEvent(@"close 4001 'bye'"), @"nor with one of them left");
+    receive(task, @"second");
+    expect(waitFor(@"complete nil, state 3"), @"the last message lets the close through");
+    expect(inOrder(@[@"first: text 'one'", @"second: text 'two'", @"close 4001 'bye'", @"complete nil, state 3"]), @"messages, then close, then complete");
+    dumpEvents(@"messagesclose");
 }
 
 static void testFailures(void)

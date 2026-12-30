@@ -314,6 +314,7 @@ static BOOL containsTokenIgnoringCase(NSArray *tokens, NSString *token)
     [_waitingSends release];
     [_receiveHandlers release];
     [_messages release];
+    [_waitingClose release];
     [_pongHandlers release];
     [_fragments release];
     [_terminalError release];
@@ -558,6 +559,8 @@ LOCKED_GETTER(NSURLSessionWebSocketCloseCode, closeCode, _closeCode)
             NSURLSessionWebSocketMessage *message = [[[_messages objectAtIndex:0] retain] autorelease];
             [_messages removeObjectAtIndex:0];
             [self _deliver:^{ handler(message, nil); }];
+            if ([_messages count] == 0 && _waitingClose != nil)
+                [self _closeReceived:_waitingClose];
         }
         else if (_terminalError != nil)
         {
@@ -1209,6 +1212,12 @@ LOCKED_GETTER(NSURLSessionWebSocketCloseCode, closeCode, _closeCode)
         [self _failWithCloseCode:NSURLSessionWebSocketCloseCodeProtocolError error:posixError(EPROTO)];
         return NO;
     }
+    if (!_closeSent && [_messages count] != 0 && _waitingClose == nil)
+    {
+        // The delegate hears of the close after the messages that came before it.
+        _waitingClose = [payload retain];
+        return NO;
+    }
     if (_closeSent)
     {
         // The answer to the close the client started.
@@ -1321,7 +1330,9 @@ LOCKED_GETTER(NSURLSessionWebSocketCloseCode, closeCode, _closeCode)
 
 - (void)_connectionLost
 {
-    if (_phase == kPhaseClosing)
+    if (_waitingClose != nil)
+        [self _closeReceived:_waitingClose];
+    else if (_phase == kPhaseClosing)
         [self _finishWithError:nil];
     else if (_phase == kPhaseHandshake)
         [self _finishWithError:[self _URLErrorWithCode:NSURLErrorNetworkConnectionLost description:@"The network connection was lost."]];

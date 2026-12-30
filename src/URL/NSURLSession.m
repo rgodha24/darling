@@ -338,6 +338,9 @@ static const NSInteger kDefaultMaximumConnectionsPerHost = 6;
 @implementation NSURLSessionUploadTask
 @end
 
+// Apple does not document the size.
+static const NSUInteger kEphemeralCacheCapacity = 512 * 1024;
+
 @implementation NSURLSessionConfiguration
 
 @dynamic identifier, requestCachePolicy, timeoutIntervalForRequest, timeoutIntervalForResource;
@@ -359,13 +362,15 @@ static const NSInteger kDefaultMaximumConnectionsPerHost = 6;
     return [configuration autorelease];
 }
 
-// No persistent cookie, credential or cache store. Sessions do not use these
-// stores yet, so the in-memory ones Apple provides are left out as well.
+// As documented, the configuration's cookies, credentials and cache are its own and only in memory.
 + (NSURLSessionConfiguration *)ephemeralSessionConfiguration
 {
     __NSCFURLSessionConfiguration *configuration = [[__NSCFURLSessionConfiguration alloc] init];
     configuration->_ephemeral = YES;
     configuration->_hstsStorage = [[_NSHSTSStorage alloc] initInMemoryStore];
+    [configuration setURLCredentialStorage:[[[NSURLCredentialStorage alloc] init] autorelease]];
+    [configuration setHTTPCookieStorage:[[[NSHTTPCookieStorage alloc] _initWithIdentifier:nil private:YES] autorelease]];
+    [configuration setURLCache:[[[NSURLCache alloc] initWithMemoryCapacity:kEphemeralCacheCapacity diskCapacity:0 diskPath:nil] autorelease]];
     return [configuration autorelease];
 }
 

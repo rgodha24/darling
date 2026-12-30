@@ -71,7 +71,10 @@ static void testConfiguration(void)
     expect([NSURLSessionConfiguration defaultSessionConfiguration] != configuration, @"defaultSessionConfiguration returns a new object");
 
     NSURLSessionConfiguration *ephemeral = [NSURLSessionConfiguration ephemeralSessionConfiguration];
-    expect([ephemeral HTTPCookieStorage] == nil && [ephemeral URLCache] == nil, @"ephemeral has no persistent stores");
+    expect([ephemeral HTTPCookieStorage] != nil && [ephemeral HTTPCookieStorage] != [NSHTTPCookieStorage sharedHTTPCookieStorage] &&
+        [ephemeral URLCache] != nil && [ephemeral URLCache] != [NSURLCache sharedURLCache] && [[ephemeral URLCache] diskCapacity] == 0 &&
+        [ephemeral URLCredentialStorage] != nil && [ephemeral URLCredentialStorage] != [NSURLCredentialStorage sharedCredentialStorage] &&
+        [ephemeral HTTPCookieStorage] != [[NSURLSessionConfiguration ephemeralSessionConfiguration] HTTPCookieStorage], @"ephemeral has stores of its own, not on disk");
 
     [configuration setHTTPAdditionalHeaders:@{ @"X-Session": @"s" }];
     [configuration setTimeoutIntervalForRequest:5];
