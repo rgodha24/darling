@@ -110,6 +110,7 @@ set(linux_premigration_sources
 	src/linux_premigration/resources/dserver-rpc-defs.c
 	src/linux_premigration/resources/dserver-rpc-ring.c
 	src/linux_premigration/signal/arm64_insn_emu.c
+	src/linux_premigration/signal/svc_trap.c
 	src/linux_premigration/signal/arm64_insn_table.c
 	src/linux_premigration/signal/arm64_insn_table_crypto.c
 	src/linux_premigration/signal/arm64_insn_table_fp.c
@@ -478,6 +479,7 @@ set_source_files_properties(${CMAKE_BINARY_DIR}/src/external/darlingserver/src/r
 # stack protector's guard and failure handler, is initialized: keep it independent of them.
 set_source_files_properties(
 	src/linux_premigration/signal/arm64_insn_emu.c
+	src/linux_premigration/signal/svc_trap.c
 	src/linux_premigration/signal/arm64_insn_table.c
 	src/linux_premigration/signal/arm64_insn_table_crypto.c
 	src/linux_premigration/signal/arm64_insn_table_fp.c

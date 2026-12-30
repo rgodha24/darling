@@ -25,6 +25,7 @@
 #include <darling/emulation/common/tsd.h>
 #include <darling/emulation/other/restartable.h>
 #include <darling/emulation/xnu_syscall/machdep/impl/tls.h>
+#include <darling/emulation/linux_premigration/signal/svc_trap.h>
 #include <darling/emulation/linux_premigration/signal/tsd_trap.h>
 #include <darling/emulation/linux_premigration/signal/arm64_insn_emu.h>
 
@@ -1115,6 +1116,7 @@ bool sigexc_only_unseen_since(uintptr_t interruptions)
 // Emulates trapped ARM64 EL0 register reads before RPC and Mach exception delivery:
 // - Darling-private TSD read trap (see tsd_trap.h) that dyld leaves in place of
 //   a Darwin TPIDRRO_EL0 read; Linux owns TPIDR_EL0.
+// - the word that stands for a program's own `svc #0x80` (svc_trap.h).
 // - Darwin `mrs Xt, CNTPCT_EL0` where the host kernel traps it (seen on Asahi
 //   aarch64, where CNTVCT_EL0 and CNTFRQ_EL0 are readable). CNTVCT_EL0 equals
 //   CNTPCT_EL0 only when CNTVOFF_EL2 is zero, which EL0 cannot read.
@@ -1133,6 +1135,11 @@ static bool emulate_arm64_sigill(const struct linux_siginfo* info, struct linux_
 	uint32_t destination;
 	uint64_t value;
 
+	if (insn == DARLING_SVC_TRAP)
+	{
+		darling_svc_trap(ctxt);
+		return true;
+	}
 	if (darling_tsd_trap_decode(insn, &destination))
 	{
 		value = (uintptr_t)sys_thread_get_tsd_base();
