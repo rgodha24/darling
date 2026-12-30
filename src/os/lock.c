@@ -455,6 +455,8 @@ _Static_assert(sizeof(struct os_unfair_lock_s) ==
 OS_ATOMIC_EXPORT void os_unfair_lock_lock(os_unfair_lock_t lock);
 OS_ATOMIC_EXPORT void os_unfair_lock_lock_with_options(os_unfair_lock_t lock,
 		os_unfair_lock_options_t options);
+OS_ATOMIC_EXPORT void os_unfair_lock_lock_with_flags(os_unfair_lock_t lock,
+		os_unfair_lock_flags_t flags);
 OS_ATOMIC_EXPORT bool os_unfair_lock_trylock(os_unfair_lock_t lock);
 OS_ATOMIC_EXPORT void os_unfair_lock_unlock(os_unfair_lock_t lock);
 
@@ -618,6 +620,15 @@ os_unfair_lock_lock_with_options(os_unfair_lock_t lock,
 	bool r = os_atomic_cmpxchg(&l->oul_value, OS_LOCK_NO_OWNER, self, acquire);
 	if (likely(r)) return;
 	return _os_unfair_lock_lock_slow(l, options, self);
+}
+
+// The flags have the values of the options of os_unfair_lock_lock_with_options (OS_UNFAIR_LOCK_FLAG_ADAPTIVE_SPIN is
+// OS_UNFAIR_LOCK_ADAPTIVE_SPIN).
+void
+os_unfair_lock_lock_with_flags(os_unfair_lock_t lock,
+		os_unfair_lock_flags_t flags)
+{
+	os_unfair_lock_lock_with_options(lock, (os_unfair_lock_options_t)flags);
 }
 
 bool
