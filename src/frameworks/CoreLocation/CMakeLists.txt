@@ -35,6 +35,7 @@ add_framework(CoreLocation
         src/CLBeaconRegion.m
         src/CLBeaconInternal.m
         src/CLBeacon.m
+        src/CLVisit.m
         src/CLSimulationManager.m
         src/CLGeocoderInternal.m
         src/CLGeocoder.m

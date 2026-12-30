@@ -37,6 +37,7 @@
 #import <CoreLocation/CLLocationManager.h>
 #import <CoreLocation/CLHeadingInternal.h>
 #import <CoreLocation/CLHeading.h>
+#import <CoreLocation/CLVisit.h>
 #import <CoreLocation/CLRegionInternal.h>
 #import <CoreLocation/CLRegion.h>
 #import <CoreLocation/CLCircularRegion.h>
