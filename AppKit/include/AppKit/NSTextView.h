@@ -251,7 +251,7 @@ typedef NS_ENUM(NSUInteger, NSFindPanelSubstringMatchType) {
 @property(nonatomic, readonly) NSPoint textContainerOrigin;
 
 @property(nonatomic, readonly) NSLayoutManager *layoutManager;
-@property(nonatomic, readonly) NSTextStorage *textStorage;
+@property(nonatomic, assign, readonly, nullable) NSTextStorage *textStorage;
 
 - (void) insertText: (id) string;
 - (void) insertText: (id) string replacementRange: (NSRange) replacementRange;

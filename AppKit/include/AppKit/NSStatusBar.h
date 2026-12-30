@@ -22,8 +22,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSObject.h>
 NS_ASSUME_NONNULL_BEGIN
 
-#define NSVariableStatusItemLength (-1)
-#define NSSquareStatusItemLength (-2)
+static const CGFloat NSVariableStatusItemLength = -1;
+static const CGFloat NSSquareStatusItemLength = -2;
 
 @class NSStatusItem;
 
@@ -31,12 +31,12 @@ NS_ASSUME_NONNULL_BEGIN
     NSMutableArray *_statusItems;
     NS_LEGACY_IVAR_PAD(_NSStatusBarReserved, 12)
 }
-+ (NSStatusBar *) systemStatusBar;
+@property (class, readonly, strong, nonnull) NSStatusBar *systemStatusBar;
 
 @property (readonly, getter=isVertical) BOOL vertical;
 - (void) removeStatusItem: (NSStatusItem *) item;
 - (NSStatusItem *) statusItemWithLength: (CGFloat) length;
-- (CGFloat) thickness;
+@property (readonly) CGFloat thickness;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -28,6 +28,8 @@ typedef NSString *NSStoryboardSceneIdentifier NS_SWIFT_BRIDGED_TYPEDEF;
 typedef id (^NSStoryboardControllerCreator)(NSCoder *coder);
 #endif /* __BLOCKS__ */
 
+NS_ASSUME_NONNULL_BEGIN
+
 @interface NSStoryboard : NSObject {
     NS_EXTRA_IVARS_BEGIN(NSStoryboard)
     NSString *_path;
@@ -38,18 +40,20 @@ typedef id (^NSStoryboardControllerCreator)(NSCoder *coder);
 @property(class, readonly, strong) NSStoryboard *mainStoryboard;
 
 + (instancetype) storyboardWithName: (NSStoryboardName) name
-                             bundle: (NSBundle *) storyboardBundleOrNil;
+                             bundle: (nullable NSBundle *) storyboardBundleOrNil;
 
-- (id) instantiateInitialController;
-- (id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier;
+- (nullable id) instantiateInitialController;
+- (nullable id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier;
 // A nil creator is the plain method. A creator raises NSInvalidArgumentException: the nib decoder here has no hook
 // that hands a scene's coder to a block.
 #if __BLOCKS__
-- (id) instantiateInitialControllerWithCreator: (NSStoryboardControllerCreator) block;
+- (nullable id) instantiateInitialControllerWithCreator: (NSStoryboardControllerCreator) block;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier
+- (nullable id) instantiateControllerWithIdentifier: (NSStoryboardSceneIdentifier) identifier
                                    creator: (NSStoryboardControllerCreator) block;
 #endif /* __BLOCKS__ */
 
 @end
+
+NS_ASSUME_NONNULL_END

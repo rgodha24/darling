@@ -118,9 +118,9 @@ const NSNotificationName
         NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification =
                 @"NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification";
 
-NSNotificationName NSWorkspaceDidMountNotification = @"NSWorkspaceDidMountNotification";
-NSNotificationName NSWorkspaceDidUnmountNotification = @"NSWorkspaceDidUnmountNotification";
-NSNotificationName NSWorkspaceWillUnmountNotification = @"NSWorkspaceWillUnmountNotification";
+NSNotificationName const NSWorkspaceDidMountNotification = @"NSWorkspaceDidMountNotification";
+NSNotificationName const NSWorkspaceDidUnmountNotification = @"NSWorkspaceDidUnmountNotification";
+NSNotificationName const NSWorkspaceWillUnmountNotification = @"NSWorkspaceWillUnmountNotification";
 
 @implementation NSWorkspace
 

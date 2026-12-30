@@ -134,11 +134,11 @@ typedef NS_ENUM(NSInteger, NSScrollViewFindBarPosition) {
 + (void) setRulerViewClass: (nullable Class) aClass;
 + (Class) rulerViewClass;
 
-- (NSSize) contentSize;
+@property (readonly) NSSize contentSize;
 
-- (null_unspecified id) documentView;
+@property (nullable, weak) __kindof NSView *documentView;
 @property(nonatomic, retain) NSClipView *contentView;
-- (NSRect) documentVisibleRect;
+@property (readonly) NSRect documentVisibleRect;
 
 @property(nonatomic) BOOL drawsBackground;
 @property(nonatomic, retain) NSColor *backgroundColor;

@@ -287,7 +287,7 @@ static NSMutableDictionary *cellClassDictionary = nil;
     [super dealloc];
 }
 
-- cell {
+- (NSCell *) cell {
     return _cell;
 }
 

@@ -87,7 +87,7 @@ typedef NS_OPTIONS(NSUInteger, NSControlEvents) {
 + (nullable Class) cellClass;
 + (void) setCellClass: (nullable Class) aClass;
 
-@property(null_unspecified, nonatomic, retain) id cell;
+@property(nullable, nonatomic, strong) NSCell *cell;
 
 @property (assign, nullable) id target;
 @property(nonatomic) SEL action;

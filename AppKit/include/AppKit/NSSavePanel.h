@@ -21,6 +21,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <AppKit/NSPanel.h>
 #import <Foundation/NSURL.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 @class NSView, NSOutlineView, NSTextField;
 
@@ -84,7 +85,7 @@ enum {
 
 + (NSSavePanel *) savePanel;
 
-- (nullable NSURL *) URL;
+@property (nullable, readonly, copy) NSURL *URL;
 - (NSString *) filename;
 
 #if __BLOCKS__
@@ -116,7 +117,7 @@ enum {
 @property BOOL canCreateDirectories;
 // UTType objects (macOS 11). Setting them also sets allowedFileTypes to their
 // preferred filename extensions, or nil (any file) when none has one.
-@property(nonatomic, copy) NSArray *allowedContentTypes;
+@property(nonatomic, copy) NSArray<UTType *> *allowedContentTypes;
 - (void) setAllowsOtherFileTypes: (BOOL) value;
 
 @property(null_resettable, nonatomic, copy) NSString *message;

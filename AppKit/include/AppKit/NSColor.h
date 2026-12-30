@@ -23,6 +23,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <ApplicationServices/ApplicationServices.h>
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @class NSColorSpace;
 
 APPKIT_EXPORT NSNotificationName const NSSystemColorsDidChangeNotification;
@@ -70,7 +72,7 @@ typedef NS_ENUM(NSInteger, NSColorSystemEffect) {
 #endif
 }
 
-+ (NSColor *) colorWithCGColor: (CGColorRef) color;
++ (nullable NSColor *) colorWithCGColor: (CGColorRef) color;
 + (NSColor *) colorWithColorSpace: (NSColorSpace *) space
                        components: (const CGFloat *) components
                             count: (NSInteger) count;
@@ -317,15 +319,13 @@ typedef NS_ENUM(NSInteger, NSColorSystemEffect) {
 + (NSColor *) colorWithCatalogName: (NSString *) catalogName
                          colorName: (NSString *) colorName;
 
-+ (NSColor *) colorNamed: (NSColorName) name;
-+ (NSColor *) colorNamed: (NSColorName) name bundle: (NSBundle *) bundle;
++ (nullable NSColor *) colorNamed: (NSColorName) name;
++ (nullable NSColor *) colorNamed: (NSColorName) name bundle: (nullable NSBundle *) bundle;
 
-NS_ASSUME_NONNULL_BEGIN
 #if __BLOCKS__
 + (NSColor *) colorWithName: (nullable NSColorName) colorName
                dynamicProvider: (NSColor * (^)(NSAppearance *appearance)) dynamicProvider;
 #endif /* __BLOCKS__ */
-NS_ASSUME_NONNULL_END
 
 + (NSColor *) colorFromPasteboard: (NSPasteboard *) pasteboard;
 
@@ -400,3 +400,5 @@ NS_ASSUME_NONNULL_END
 - (void) writeToPasteboard: (NSPasteboard *) pasteboard;
 
 @end
+
+NS_ASSUME_NONNULL_END

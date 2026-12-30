@@ -48,7 +48,7 @@ NSString *const NSUserActivityDocumentURLKey = @"NSUserActivityDocumentURL";
     }
 }
 
-- initWithCoder: (NSCoder *) coder {
+- (nullable instancetype) initWithCoder: (NSCoder *) coder {
     if ([coder allowsKeyedCoding]) {
         NSKeyedUnarchiver *keyed = (NSKeyedUnarchiver *) coder;
 

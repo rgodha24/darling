@@ -64,6 +64,8 @@ typedef NS_ENUM(NSUInteger, NSTabViewBorderType) {
 // Legacy ObjC ABI (i386): instance size must stay 0x94, Apple's; an
 // application's subclass is laid out right after it. New state goes to a
 // side structure, never to a larger ivar block.
+@protocol NSTabViewDelegate;
+
 @interface NSTabView : NSView {
     NSMutableArray *_items;
     NSTabViewItem *_selectedItem;
@@ -82,10 +84,10 @@ typedef NS_ENUM(NSUInteger, NSTabViewBorderType) {
     NS_SIDE_IVARS_END(NSTabView)
 }
 
-- (null_unspecified id) delegate;
+@property(nullable, weak) id<NSTabViewDelegate> delegate;
 
-- (NSSize) minimumSize;
-- (NSRect) contentRect;
+@property(readonly) NSSize minimumSize;
+@property(readonly) NSRect contentRect;
 
 @property(nonatomic, retain) NSFont *font;
 @property(nonatomic) NSControlSize controlSize;
@@ -95,10 +97,9 @@ typedef NS_ENUM(NSUInteger, NSTabViewBorderType) {
 @property(nonatomic) BOOL drawsBackground;
 @property(nonatomic) BOOL allowsTruncatedLabels;
 
-- (void) setDelegate: (null_unspecified id) delegate;
 
-- (NSInteger) numberOfTabViewItems;
-- (NSArray<__kindof NSTabViewItem *> *) tabViewItems;
+@property(readonly) NSInteger numberOfTabViewItems;
+@property(readonly, copy) NSArray<__kindof NSTabViewItem *> *tabViewItems;
 - (NSTabViewItem *) tabViewItemAtIndex: (NSInteger) index;
 - (nullable NSTabViewItem *) tabViewItemAtPoint: (NSPoint) point;
 - (NSInteger) indexOfTabViewItem: (NSTabViewItem *) item;
@@ -108,7 +109,7 @@ typedef NS_ENUM(NSUInteger, NSTabViewBorderType) {
 - (void) removeTabViewItem: (NSTabViewItem *) item;
 - (void) insertTabViewItem: (NSTabViewItem *) item atIndex: (NSInteger) index;
 
-- (nullable NSTabViewItem *) selectedTabViewItem;
+@property(nullable, readonly, strong) NSTabViewItem *selectedTabViewItem;
 - (void) selectTabViewItem: (nullable NSTabViewItem *) item;
 - (void) selectTabViewItemAtIndex: (NSInteger) index;
 - (void) selectTabViewItemWithIdentifier: (id) identifier;

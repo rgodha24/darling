@@ -25,6 +25,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 @class NSMenu, NSImage, NSAttributedString, NSView, NSMenuItemBadge;
 
+typedef NS_ENUM(NSInteger, NSMenuItemImageVisibility) {
+    NSMenuItemImageVisibilityAutomatic = 0,
+    NSMenuItemImageVisibilityVisible = 1,
+    NSMenuItemImageVisibilityHidden = 2,
+};
+
 // Legacy ObjC ABI (i386): instance size must stay 0x40, Apple's; the ivars
 // before the extras sit at Apple's offsets. Add new state to the extra
 // struct, never as an ivar.
@@ -63,6 +69,7 @@ NS_ASSUME_NONNULL_BEGIN
         NSImage *_actionImage;
         NSString *_keyEquivalentDisplayOverride;
         NSImage *_highlightedImage;
+        NSMenuItemImageVisibility _preferredImageVisibility;
     NS_EXTRA_IVARS_END(NSMenuItem)
 }
 
@@ -97,14 +104,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) NSInteger tag;
 @property(nonatomic) NSControlStateValue state;
 @property(nonatomic, copy) NSString *keyEquivalent;
-@property(nonatomic) unsigned keyEquivalentModifierMask;
+@property(nonatomic) NSEventModifierFlags keyEquivalentModifierMask;
 @property(nullable, nonatomic, retain) NSImage *image;
 @property(null_resettable, nonatomic, retain) NSImage *onStateImage;
 @property(nullable, nonatomic, retain) NSImage *offStateImage;
 @property(null_resettable, nonatomic, retain) NSImage *mixedStateImage;
 
-- (nullable id) representedObject;
+@property(nullable, strong) id representedObject;
 
+@property NSMenuItemImageVisibility preferredImageVisibility API_AVAILABLE(macos(27.0));
 @property(nonatomic, readonly) BOOL hasSubmenu;
 @property(nullable, nonatomic, retain) NSMenu *submenu;
 
@@ -114,7 +122,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, getter=isHidden) BOOL hidden;
 
 - (void) setTitleWithMnemonic: (NSString *) mnemonic;
-- (void) setRepresentedObject: (nullable id) object;
 
 - (null_unspecified NSString *) _keyEquivalentDescription;
 

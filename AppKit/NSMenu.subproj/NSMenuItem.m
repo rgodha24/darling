@@ -55,6 +55,7 @@ NS_EXTRA_SYNTHESIZE_ASSIGN(NSMenuItem, allowsKeyEquivalentWhenHidden, _allowsKey
 NS_EXTRA_SYNTHESIZE_COPY(NSMenuItem, identifier, _identifier, NSUserInterfaceItemIdentifier, identifier, setIdentifier:)
 NS_EXTRA_SYNTHESIZE_RETAIN(NSMenuItem, view, _view, NSView *, view, setView:)
 NS_EXTRA_SYNTHESIZE_RETAIN(NSMenuItem, badge, _badge, NSMenuItemBadge *, badge, setBadge:)
+NS_EXTRA_SYNTHESIZE_ASSIGN(NSMenuItem, preferredImageVisibility, _preferredImageVisibility, NSMenuItemImageVisibility, preferredImageVisibility, setPreferredImageVisibility:)
 
 // QUIRK: the private class method +_systemImageNameForAction:tag: exists and answers nil instead of
 // raising for an unrecognized selector. Not documented. Evidence: black-box observation (tier 2) on
@@ -385,7 +386,7 @@ static void setMenuItemDefaults(NSMenuItem *self, NSString *title, SEL action, N
     return NS_EXTRA(NSMenuItem, self)->_keyEquivalent;
 }
 
-- (unsigned) keyEquivalentModifierMask {
+- (NSEventModifierFlags) keyEquivalentModifierMask {
     return NS_EXTRA(NSMenuItem, self)->_keyEquivalentModifierMask;
 }
 
@@ -494,7 +495,7 @@ static void setMenuItemDefaults(NSMenuItem *self, NSString *title, SEL action, N
     [_menu itemChanged: self];
 }
 
-- (void) setKeyEquivalentModifierMask: (unsigned) mask {
+- (void) setKeyEquivalentModifierMask: (NSEventModifierFlags) mask {
     NS_EXTRA(NSMenuItem, self)->_keyEquivalentModifierMask = mask;
     [_menu itemChanged: self];
 }

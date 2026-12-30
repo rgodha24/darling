@@ -488,6 +488,8 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
                        forStyleMask: (NSWindowStyleMask) styleMask;
 + (void) menuChanged: (NSMenu *) menu;
 
+- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_SWIFT_UNAVAILABLE("Use init(contentRect:styleMask:backing:defer:)");
+
 - (instancetype) initWithContentRect: (NSRect) contentRect
                            styleMask: (NSWindowStyleMask) styleMask
                              backing: (NSBackingStoreType) backing
@@ -572,7 +574,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 @property(nonatomic) NSSize contentResizeIncrements;
 @property(nonatomic) BOOL preservesContentDuringLiveResize;
 @property(nullable, nonatomic, retain) NSToolbar *toolbar;
-- (nullable NSView *) initialFirstResponder;
+@property (nullable, weak) NSView *initialFirstResponder;
 
 - (void) setFrame: (NSRect) frame display: (BOOL) display;
 - (void) setFrame: (NSRect) frame display: (BOOL) display animate: (BOOL) flag;
@@ -587,7 +589,6 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
                                            forEdge: (NSRectEdge) edge;
 - (void) setTitleWithRepresentedFilename: (NSString *) filename;
 
-- (void) setInitialFirstResponder: (nullable NSView *) view;
 
 - (BOOL) setFrameUsingName: (null_unspecified NSString *) name;
 - (BOOL) setFrameUsingName: (null_unspecified NSString *) name force: (BOOL) force;
@@ -598,7 +599,7 @@ typedef NS_ENUM(NSInteger, NSWindowUserTabbingPreference) {
 
 - (NSEventModifierFlags) resizeFlags;
 @property(nonatomic, readonly) CGFloat userSpaceScaleFactor;
-@property(nonatomic, readonly) NSResponder *firstResponder;
+@property(nullable, weak, readonly) NSResponder *firstResponder;
 
 - (nullable NSButton *) standardWindowButton: (NSWindowButton) value;
 @property(nullable, nonatomic, retain) NSButtonCell *defaultButtonCell;

@@ -44,7 +44,7 @@ typedef NS_OPTIONS(NSUInteger, NSApplicationActivationOptions) {
 
 + (NSArray<NSRunningApplication *> *) runningApplicationsWithBundleIdentifier: (NSString *) bundleIdentifier;
 + (nullable instancetype) runningApplicationWithProcessIdentifier: (pid_t) pid;
-+ (__kindof NSRunningApplication *) currentApplication;
+@property (class, readonly, strong, nonnull) NSRunningApplication *currentApplication;
 
 @property(readonly) pid_t processIdentifier;
 @property(nullable, readonly, copy) NSString *bundleIdentifier;

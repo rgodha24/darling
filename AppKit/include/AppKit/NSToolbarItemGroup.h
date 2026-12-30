@@ -76,8 +76,7 @@ NS_ASSUME_NONNULL_BEGIN
 // and sends the group's action to its target. The control is the toolbar's own: the group's -view stays nil, and its
 // image, tag and enabled state are the item's own (a factory group's tag is always -1; disabling it dims the
 // control, not the subitems).
-- (NSArray *) subitems;
-- (void) setSubitems: (NSArray *) subitems;
+@property(copy) NSArray<__kindof NSToolbarItem *> *subitems;
 
 @end
 

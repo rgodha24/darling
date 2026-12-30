@@ -20,6 +20,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKitIvarLayout.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 @class NSView, NSColor, NSImage, NSTabView, NSViewController;
 
 typedef NS_ENUM(NSUInteger, NSTabState) {
@@ -49,29 +51,25 @@ typedef NS_ENUM(NSUInteger, NSTabState) {
 }
 
 + (instancetype) tabViewItemWithViewController: (NSViewController *) viewController;
-- (NSViewController *) viewController;
-- (void) setViewController: (NSViewController *) viewController;
 
-- initWithIdentifier: identifier;
+- (instancetype)initWithIdentifier:(nullable id)identifier;
 
-- identifier;
-- (void) setIdentifier: (id) identifier;
-- (NSString *) label;
-- view;
-- (NSColor *) color;
-- (NSTabView *) tabView;
-- (NSTabState) tabState;
-- initialFirstResponder;
-
-- (void) setLabel: (NSString *) label;
+@property(nullable, strong) id identifier;
+@property(nullable, strong) NSViewController *viewController;
+@property(copy) NSString *label;
+@property(copy) NSColor *color;
+@property(nullable, readonly, strong) NSTabView *tabView;
+@property(readonly) NSTabState tabState;
+@property(nullable, weak) NSView *initialFirstResponder;
 // Shown by the toolbar of an NSTabViewController. The tab view does not draw the image or show the tool tip of a tab yet.
-@property(nullable, retain) NSImage *image;
+@property(nullable, strong) NSImage *image;
 @property(nullable, copy) NSString *toolTip;
-- (void) setView: (NSView *) view;
-- (void) setColor: (NSColor *) color;
-- (void) setInitialFirstResponder: responder;
+
+@property(nullable, strong) NSView *view;
 
 - (void) drawLabel: (BOOL) truncateLabel inRect: (NSRect) rect;
 - (NSSize) sizeOfLabel: (BOOL) truncateLabel;
 
 @end
+
+NS_ASSUME_NONNULL_END

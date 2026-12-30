@@ -35,8 +35,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 }
 
 - (NSInteger) segmentCount;
-- (NSSegmentStyle) segmentStyle;
-- (NSSegmentSwitchTracking) trackingMode;
+@property(nonatomic) NSSegmentStyle segmentStyle;
+@property(nonatomic) NSSegmentSwitchTracking trackingMode;
 
 - (NSInteger) tagForSegment: (NSInteger) segment;
 - (NSImage *) imageForSegment: (NSInteger) segment;
@@ -49,12 +49,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 - (CGFloat) widthForSegment: (NSInteger) segment;
 - (NSImageScaling) imageScalingForSegment: (NSInteger) segment;
 
-- (NSInteger) selectedSegment;
+@property(nonatomic) NSInteger selectedSegment;
 - (BOOL) isSelectedForSegment: (NSInteger) segment;
 
 - (void) setSegmentCount: (NSInteger) count;
-- (void) setSegmentStyle: (NSSegmentStyle) value;
-- (void) setTrackingMode: (NSSegmentSwitchTracking) trackingMode;
 
 - (void) setTag: (NSInteger) tag forSegment: (NSInteger) segment;
 - (void) setImage: (NSImage *) image forSegment: (NSInteger) segment;

@@ -91,9 +91,9 @@ typedef enum {
 
 // Monospaced system fonts (10.15 / 10.11).
 + (NSFont *) monospacedSystemFontOfSize: (CGFloat) size
-                                  weight: (CGFloat) weight;
+                                  weight: (NSFontWeight) weight;
 + (NSFont *) monospacedDigitSystemFontOfSize: (CGFloat) size
-                                       weight: (CGFloat) weight;
+                                       weight: (NSFontWeight) weight;
 
 + (NSFont *) labelFontOfSize: (CGFloat) size;
 + (NSFont *) menuFontOfSize: (CGFloat) size;
@@ -102,7 +102,7 @@ typedef enum {
 + (NSFont *) messageFontOfSize: (CGFloat) size;
 + (NSFont *) paletteFontOfSize: (CGFloat) size;
 + (NSFont *) systemFontOfSize: (CGFloat) size;
-+ (NSFont *) systemFontOfSize: (CGFloat) size weight: (CGFloat) weight;
++ (NSFont *) systemFontOfSize: (CGFloat) size weight: (NSFontWeight) weight;
 + (NSFont *) preferredFontForTextStyle: (NSFontTextStyle) style
                                options: (NSDictionary<NSFontTextStyleOptionKey, id> *) options;
 // Private; the signature is a GUESS.

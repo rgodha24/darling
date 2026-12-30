@@ -4,7 +4,7 @@ typedef NSString *NSUserInterfaceItemIdentifier NS_TYPED_EXTENSIBLE_ENUM;
 
 @protocol NSUserInterfaceItemIdentification
 
-@property(copy) NSUserInterfaceItemIdentifier identifier;
+@property(nullable, copy) NSUserInterfaceItemIdentifier identifier;
 
 @end
 

@@ -9,9 +9,6 @@
 #import <CoreFoundation/CFBase.h>
 #import <Foundation/NSObject.h>
 
-#define NSVariableStatusItemLength (-1)
-#define NSSquareStatusItemLength (-2)
-
 #import <AppKit/NSStatusBar.h>
 
 @interface NSStatusBar (Private)

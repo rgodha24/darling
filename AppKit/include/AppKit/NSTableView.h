@@ -227,7 +227,7 @@ typedef NS_ENUM(NSInteger, NSTableRowActionEdge) {
     NS_EXTRA_IVARS_END(NSTableView)
 }
 
-- (nullable __kindof NSView *) makeViewWithIdentifier: (null_unspecified NSString *) identifier owner: (nullable id) owner;
+- (nullable __kindof NSView *) makeViewWithIdentifier: (NSUserInterfaceItemIdentifier) identifier owner: (nullable id) owner;
 - (void) registerNib: (nullable NSNib *) nib forIdentifier: (null_unspecified NSString *) identifier;
 - (void) setIndicatorImage: (nullable NSImage *) image inTableColumn: (NSTableColumn *) tableColumn;
 - (nullable NSImage *) indicatorImageInTableColumn: (NSTableColumn *) tableColumn;

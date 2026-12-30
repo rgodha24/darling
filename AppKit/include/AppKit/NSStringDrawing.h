@@ -38,23 +38,23 @@ typedef NS_OPTIONS(NSInteger, NSStringDrawingOptions) {
 
 @interface NSString (NSStringDrawing)
 - (void) drawAtPoint: (NSPoint) point
-        withAttributes: (NSDictionary *) attributes;
-- (void) drawInRect: (NSRect) rect withAttributes: (NSDictionary *) attributes;
+        withAttributes: (NSDictionary<NSAttributedStringKey, id> *) attributes;
+- (void) drawInRect: (NSRect) rect withAttributes: (NSDictionary<NSAttributedStringKey, id> *) attributes;
 
-- (NSSize) sizeWithAttributes: (NSDictionary *) attributes;
+- (NSSize) sizeWithAttributes: (NSDictionary<NSAttributedStringKey, id> *) attributes;
 - (NSRect) boundingRectWithSize: (NSSize) size
                         options: (NSStringDrawingOptions) options
-                     attributes: (NSDictionary *) attributes;
+                     attributes: (NSDictionary<NSAttributedStringKey, id> *) attributes;
 - (NSRect) boundingRectWithSize: (NSSize) size
                         options: (NSStringDrawingOptions) options
-                     attributes: (NSDictionary *) attributes
+                     attributes: (NSDictionary<NSAttributedStringKey, id> *) attributes
                         context: (NSStringDrawingContext *) context;
 - (void) drawWithRect: (NSRect) rect
               options: (NSStringDrawingOptions) options
-           attributes: (NSDictionary *) attributes;
+           attributes: (NSDictionary<NSAttributedStringKey, id> *) attributes;
 - (void) drawWithRect: (NSRect) rect
               options: (NSStringDrawingOptions) options
-           attributes: (NSDictionary *) attributes
+           attributes: (NSDictionary<NSAttributedStringKey, id> *) attributes
               context: (NSStringDrawingContext *) context;
 
 @end

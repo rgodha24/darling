@@ -712,7 +712,7 @@ static NSTimer *_periodicTimer = nil;
     _periodicTimer = nil;
 }
 
-- (short) subtype {
+- (NSEventSubtype) subtype {
     [NSException raise: NSInternalInconsistencyException
                 format: @"No event subtype in %@", [self class]];
     return 0;

@@ -26,6 +26,8 @@
 @class NSDictionary;
 #import <Foundation/NSString.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 typedef float NSLayoutPriority NS_TYPED_EXTENSIBLE_ENUM NS_SWIFT_NAME(NSLayoutConstraint.Priority);
 
 static const NSLayoutPriority NSLayoutPriorityRequired NS_SWIFT_NAME(required) = 1000;
@@ -114,7 +116,7 @@ typedef NS_OPTIONS(NSUInteger, NSLayoutFormatOptions) {
 + (instancetype) constraintWithItem: (id) view1
                           attribute: (NSLayoutAttribute) attr1
                           relatedBy: (NSLayoutRelation) relation
-                             toItem: (id) view2
+                             toItem: (nullable id) view2
                           attribute: (NSLayoutAttribute) attr2
                          multiplier: (CGFloat) multiplier
                            constant: (CGFloat) c;
@@ -172,3 +174,5 @@ NS_INLINE NSDirectionalEdgeInsets NSDirectionalEdgeInsetsMake(CGFloat top, CGFlo
 	NSDirectionalEdgeInsets insets = {top, leading, bottom, trailing};
 	return insets;
 }
+
+NS_ASSUME_NONNULL_END

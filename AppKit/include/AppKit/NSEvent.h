@@ -22,6 +22,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/AppKitIvarLayout.h>
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CGEventTypes.h>
+#import <IOKit/hidsystem/ev_keymap.h>
 
 @class NSEvent, NSWindow, NSGraphicsContext, NSTrackingArea, NSView, NSSet;
 
@@ -508,7 +509,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
 @property(nonatomic, getter=isDirectionInvertedFromDevice, readonly) BOOL directionInvertedFromDevice;
 @property (class, readonly, getter=isSwipeTrackingFromScrollEventsEnabled) BOOL swipeTrackingFromScrollEventsEnabled;
 
-- (nullable CGEventRef) CGEvent;
+@property (nonatomic, readonly, nullable) CGEventRef CGEvent;
 + (nullable NSEvent *) eventWithCGEvent: (CGEventRef) cgEvent;
 @property(readonly) const void *_Nullable eventRef;
 + (nullable NSEvent *) eventWithEventRef: (const void *) eventRef;
@@ -522,7 +523,7 @@ typedef NS_OPTIONS(NSUInteger, NSEventSwipeTrackingOptions) {
                             withPeriod: (NSTimeInterval) period;
 + (void) stopPeriodicEvents;
 
-@property(nonatomic, readonly) short subtype;
+@property(nonatomic, readonly) NSEventSubtype subtype;
 @property(nonatomic, readonly) NSInteger data1;
 @property(nonatomic, readonly) NSInteger data2;
 @property(nonatomic, readonly) NSInteger trackingNumber;

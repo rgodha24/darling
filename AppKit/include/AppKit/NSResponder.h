@@ -32,12 +32,15 @@ NS_ASSUME_NONNULL_BEGIN
 // Legacy ObjC ABI (i386): instance size must stay 0x8, Apple's (only
 // _nextResponder, at 0x4). Add new state to the extra struct, never as an ivar.
 @interface NSResponder : NSObject <NSCoding, NSUserActivityRestoring> {
+
     id _nextResponder;
     NS_EXTRA_IVARS_BEGIN(NSResponder)
         NSTouchBar *_touchBar;
         NSUserActivity *_userActivity;
     NS_SIDE_IVARS_END(NSResponder)
 }
+
+- (nullable instancetype)initWithCoder:(NSCoder *)coder;
 
 @property (nullable, weak) NSResponder *nextResponder;
 
