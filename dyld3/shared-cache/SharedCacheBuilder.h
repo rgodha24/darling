@@ -151,6 +151,7 @@ private:
     uint8_t*                                    _objcReadOnlyBuffer                     = nullptr;
     uint64_t                                    _objcReadOnlyBufferSizeUsed             = 0;
     uint64_t                                    _objcReadOnlyBufferSizeAllocated        = 0;
+    uint64_t                                    _fixedLayoutInstallNamePoolOffset       = 0;
     uint8_t*                                    _objcReadWriteBuffer                    = nullptr;
     uint64_t                                    _objcReadWriteBufferSizeAllocated       = 0;
     uint64_t                                    _objcReadWriteFileOffset                = 0;

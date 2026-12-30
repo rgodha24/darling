@@ -1507,6 +1507,7 @@ void SharedCacheBuilder::writeCacheHeader()
 
     // fill in image table
     dyld_cache_image_info* images = (dyld_cache_image_info*)(_readExecuteRegion.buffer + dyldCacheHeader->imagesOffset);
+    uint32_t fixedLayoutNameOffset = (uint32_t)_fixedLayoutInstallNamePoolOffset;
     for (const DylibInfo& dylib : _sortedDylibs) {
         const char* installName = dylib.input->mappedFile.mh->installName();
         images->address = dylib.cacheLocation[0].dstCacheUnslidAddress;
@@ -1518,8 +1519,18 @@ void SharedCacheBuilder::writeCacheHeader()
             images->modTime = dylib.input->mappedFile.modTime;
             images->inode   = dylib.input->mappedFile.inode;
         }
-        uint32_t installNameOffsetInTEXT =  (uint32_t)(installName - (char*)dylib.input->mappedFile.mh);
-        images->pathFileOffset = (uint32_t)dylib.cacheLocation[0].dstCacheFileOffset + installNameOffsetInTEXT;
+        if ( dylib.input->mappedFile.mh->hasSplitSeg() ) {
+            uint32_t installNameOffsetInTEXT =  (uint32_t)(installName - (char*)dylib.input->mappedFile.mh);
+            images->pathFileOffset = (uint32_t)dylib.cacheLocation[0].dstCacheFileOffset + installNameOffsetInTEXT;
+        }
+        else {
+            // the __TEXT of a library without split seg info is in a data region, whose file offset is not its address offset
+            const uint32_t entryOffset = fixedLayoutNameOffset;
+            const uint32_t installNameLength = (uint32_t)strlen(installName) + 1;
+            ::memcpy(_readExecuteRegion.buffer + entryOffset, installName, installNameLength);
+            images->pathFileOffset = entryOffset;
+            fixedLayoutNameOffset += installNameLength;
+        }
         ++images;
     }
     // append aliases image records and strings
@@ -2244,6 +2255,13 @@ void SharedCacheBuilder::assignSegmentAddresses()
     addr += alignedImpCachesSize;
 
     _objcReadOnlyBufferSizeAllocated = addr - objcReadOnlyBufferVMAddr;
+
+    // Names of libraries without split seg info live here, in the text region where file offset is address offset.
+    _fixedLayoutInstallNamePoolOffset = addr - _readExecuteRegion.unslidLoadAddress;
+    for (const DylibInfo& dylib : _sortedDylibs) {
+        if ( !dylib.input->mappedFile.mh->hasSplitSeg() )
+            addr += strlen(dylib.input->mappedFile.mh->installName()) + 1;
+    }
 
     // align TEXT region end
     uint64_t endTextAddress = align(addr, _archLayout->sharedRegionAlignP2);
