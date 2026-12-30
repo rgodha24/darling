@@ -3,7 +3,6 @@
 #include <stdint.h>
 #if defined(__FreeBSD__) || defined(DARLING)
 #include <sys/endian.h>
-#include "compat_endian.h"
 #elif defined(_WIN32)
 	static uint16_t htobe16(uint16_t x) {
 		union { uint16_t u16; uint8_t v[2]; } ret;
