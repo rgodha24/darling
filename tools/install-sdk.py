@@ -171,8 +171,8 @@ def _link_runtime(dst_root, runtime_root):
         if not os.path.isdir(os.path.join(runtime_root, directory)):
             return
         for name in sorted(os.listdir(os.path.join(runtime_root, directory))):
-            # The SDK has Swift interfaces of its own in this directory.
-            if name == "swift":
+            # The SDK has Swift interfaces and linker stubs of its own in these directories.
+            if name in ("swift", "system"):
                 link_libraries(f"{directory}/{name}")
             else:
                 link(f"{directory}/{name}")
@@ -298,7 +298,6 @@ def _hide_framework_internals(dst_root):
                     output.write(public)
 
 
-
 def _find_readtapi():
     override = os.environ.get("LLVM_READTAPI")
     names = [override] if override else []
@@ -314,8 +313,11 @@ def _find_readtapi():
     return None
 
 
-def _install_tbd(dst_root, runtime_root):
-    """Make linker stub files from the runtime's dylibs. Zig reads only .tbd files in the SDK."""
+def _install_tbd(dst_root):
+    """Replace the links to libraries in usr/lib by text stubs, as in Apple's SDK.
+
+    Zig reads only .tbd files, and ld64 warns about each library that has both.
+    """
 
     readtapi = _find_readtapi()
     if readtapi is None:
@@ -324,30 +326,22 @@ def _install_tbd(dst_root, runtime_root):
 
     count = 0
     for relative in ("usr/lib", "usr/lib/system"):
-        source_dir = os.path.join(runtime_root, relative)
-        if not os.path.isdir(source_dir):
-            continue
-        target_dir = os.path.join(dst_root, relative)
-        _ensure_dir(target_dir)
-        for name in sorted(os.listdir(source_dir)):
-            if not name.endswith(".dylib"):
+        directory = os.path.join(dst_root, relative)
+        for name in sorted(os.listdir(directory)) if os.path.isdir(directory) else ():
+            library = os.path.join(directory, name)
+            if not name.endswith(".dylib") or not os.path.islink(library) or not os.path.isfile(library):
                 continue
-            source = os.path.join(source_dir, name)
-            if not os.path.isfile(source):
-                continue
-            target = os.path.join(target_dir, name[:-len(".dylib")] + ".tbd")
-            temporary = target + ".tmp"
-            result = subprocess.run([readtapi, "-stubify", source, "--filetype=tbd-v4", "-o", temporary],
+            stub = library[: -len(".dylib")] + ".tbd"
+            result = subprocess.run([readtapi, "-stubify", os.path.realpath(library), "--filetype=tbd-v4", "-o", stub],
                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
             if result.returncode != 0:
-                if os.path.exists(temporary):
-                    os.unlink(temporary)
-                print(f"install-sdk: llvm-readtapi failed for {source}: {result.stderr.strip()}", file=sys.stderr)
+                print(f"install-sdk: llvm-readtapi failed for {library}: {result.stderr.strip()}", file=sys.stderr)
                 return False
-            os.replace(temporary, target)
+            os.unlink(library)
             count += 1
     print(f"install-sdk: wrote {count} .tbd files", file=sys.stderr)
     return True
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -393,9 +387,8 @@ def main(argv=None):
 
     if args.runtime_root:
         dst_root = os.path.abspath(args.dst)
-        runtime_root = os.path.abspath(args.runtime_root)
-        _link_runtime(dst_root, runtime_root)
-        if args.tbd and not _install_tbd(dst_root, runtime_root):
+        _link_runtime(dst_root, os.path.abspath(args.runtime_root))
+        if args.tbd and not _install_tbd(dst_root):
             return 1
 
     if stats["dangling"] > 0:

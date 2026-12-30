@@ -190,6 +190,25 @@ InstallSymlink("MacOSX.sdk" "{sdks}/MacOSX13.5.sdk")
             self.assertEqual((dst / 'System/Library/Frameworks/Foo.framework/Foo').read_text(), 'foo')
             self.assertTrue((dst / 'System/Library/Frameworks/Foo.framework/Headers/Foo.h').is_file())
 
+    def test_tbd_replaces_the_links(self):
+        runtime = Path(self.tmp.name) / 'runtime'
+        (runtime / 'usr/lib/system').mkdir(parents=True)
+        (runtime / 'usr/lib/libz.1.dylib').write_text('z')
+        (runtime / 'usr/lib/libz.dylib').symlink_to('libz.1.dylib')
+        (runtime / 'usr/lib/libSystem.B.dylib').write_text('system')
+        (runtime / 'usr/lib/system/libsystem_c.dylib').write_text('c')
+        tool = Path(self.tmp.name) / 'readtapi'
+        tool.write_text('#!/bin/sh\ncp "$2" "$5"\n')
+        tool.chmod(0o755)
+        os.environ['LLVM_READTAPI'] = str(tool)
+        self.addCleanup(os.environ.pop, 'LLVM_READTAPI')
+        result = self.run_script(str(self.dst), str(self.src), '--exclude-prefix', 'usr/lib', '--runtime-root', str(runtime), '--tbd')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lib = self.dst / 'usr/lib'
+        self.assertEqual({name: (lib / name).read_text() for name in ('libz.tbd', 'libz.1.tbd', 'libSystem.tbd', 'libc.tbd', 'system/libsystem_c.tbd')},
+                         {'libz.tbd': 'z', 'libz.1.tbd': 'z', 'libSystem.tbd': 'system', 'libc.tbd': 'system', 'system/libsystem_c.tbd': 'c'})
+        self.assertEqual(list(lib.rglob('*.dylib')), [])
+
     def test_module_maps_for_frameworks_without_one(self):
         frameworks = self.src / 'System/Library/Frameworks'
         inner = frameworks / 'Foo.framework/Frameworks/Inner.framework/Headers'
