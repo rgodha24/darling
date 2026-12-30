@@ -18,6 +18,7 @@
 #include <darling/emulation/conversion/network/ifreq.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/simple.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 
@@ -321,6 +322,93 @@ static int neighbour_discovery_info(int fd, struct in6_ondireq* request)
 	return 0;
 }
 
+static int hex_digit(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	return -1;
+}
+
+// The flags of an IPv6 address of an interface (xnu bsd/netinet6/in6.c, in6ioctl_getifaflag and in6_control: ENXIO
+// for an unknown interface, EADDRNOTAVAIL for an address it does not have). A line of the host's /proc/net/if_inet6 is
+// the address in 32 hex digits, then the interface index, prefix length, scope and flags in hex, then the name.
+// Test: darling/tests/in6-address-flags.c
+static int ipv6_address_flags(int fd, struct in6_ifreq* request)
+{
+	// include/uapi/linux/if_addr.h
+	enum { HOST_TEMPORARY = 0x01, HOST_NODAD = 0x02, HOST_OPTIMISTIC = 0x04, HOST_DADFAILED = 0x08,
+		HOST_DEPRECATED = 0x20, HOST_TENTATIVE = 0x40, HOST_PERMANENT = 0x80 };
+	struct linux_ifreq host_request = {0};
+	__builtin_memcpy(host_request.lifr_name, request->ifr_name, LINUX_IFNAMSIZ);
+	host_request.lifr_name[LINUX_IFNAMSIZ - 1] = '\0';
+	int status = __real_ioctl(fd, LINUX_SIOCGIFFLAGS, &host_request);
+	if (status < 0)
+		return status == -ENODEV ? -ENXIO : status;
+
+	uint8_t wanted[16];
+	__builtin_memcpy(wanted, &request->ifr_ifru.ifru_addr.sin6_addr, sizeof(wanted));
+	// KAME keeps the interface index in the second 16 bits of a link-local address and accepts it here.
+	if (wanted[0] == 0xfe && (wanted[1] & 0xc0) == 0x80)
+		wanted[2] = wanted[3] = 0;
+
+	int file = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD_PATH, "/proc/net/if_inet6", LINUX_O_RDONLY | LINUX_O_CLOEXEC, 0);
+	if (file < 0)
+		return -EADDRNOTAVAIL;
+
+	char line[128];
+	struct simple_readline_buf buffer;
+	int result = -EADDRNOTAVAIL;
+	__simple_readline_init(&buffer);
+	while (result == -EADDRNOTAVAIL && __simple_readline(file, &buffer, line, sizeof(line))) {
+		const char* cursor = line;
+		int matches = 1;
+		for (int i = 0; i < 16 && matches; i++, cursor += 2) {
+			int high = hex_digit(cursor[0]);
+			int low = high < 0 ? -1 : hex_digit(cursor[1]);
+			matches = low >= 0 && ((high << 4) | low) == wanted[i];
+		}
+		if (!matches)
+			continue;
+		unsigned int field = 0;
+		for (int i = 0; i < 4; i++) {
+			while (*cursor == ' ')
+				cursor++;
+			field = 0;
+			for (int digit; (digit = hex_digit(*cursor)) >= 0; cursor++)
+				field = (field << 4) | digit;
+		}
+		while (*cursor == ' ')
+			cursor++;
+		size_t length = 0;
+		while (cursor[length] != '\0' && cursor[length] != '\n')
+			length++;
+		if (length >= LINUX_IFNAMSIZ || host_request.lifr_name[length] != '\0' ||
+			__builtin_memcmp(cursor, host_request.lifr_name, length) != 0)
+			continue;
+
+		int flags = 0;
+		if (field & HOST_TENTATIVE)
+			flags |= field & HOST_OPTIMISTIC ? IN6_IFF_OPTIMISTIC : IN6_IFF_TENTATIVE;
+		if (field & HOST_DADFAILED)
+			flags |= IN6_IFF_DUPLICATED;
+		if (field & HOST_DEPRECATED)
+			flags |= IN6_IFF_DEPRECATED;
+		if (field & HOST_NODAD)
+			flags |= IN6_IFF_NODAD;
+		if (field & HOST_TEMPORARY)
+			flags |= IN6_IFF_TEMPORARY;
+		if (!(field & HOST_PERMANENT))
+			flags |= IN6_IFF_AUTOCONF; // it has a lifetime, from a router's advertisement
+		memset(&request->ifr_ifru, 0, sizeof(request->ifr_ifru));
+		request->ifr_ifru.ifru_flags6 = flags;
+		result = 0;
+	}
+	LINUX_SYSCALL(__NR_close, file);
+	return result;
+}
+
 int handle_socket(int fd, unsigned int cmd, void* arg, int* retval)
 {
 	switch (cmd)
@@ -357,6 +445,9 @@ int handle_socket(int fd, unsigned int cmd, void* arg, int* retval)
             return IOCTL_HANDLED;
         case SIOCGIFINFO_IN6:
             *retval = arg ? neighbour_discovery_info(fd, arg) : -EFAULT;
+            return IOCTL_HANDLED;
+        case SIOCGIFAFLAG_IN6:
+            *retval = arg ? ipv6_address_flags(fd, arg) : -EFAULT;
             return IOCTL_HANDLED;
         case SIOCGIFMEDIA:
         case SIOCGIFXMEDIA: {
