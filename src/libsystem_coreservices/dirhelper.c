@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <pthread.h>
-#include <pwd.h>
 #include <unistd.h>
 #include "dirhelper_priv.h"
 
@@ -42,21 +41,28 @@ void _libcoreservices_fork_child(void)
 	//dir_suffix = NULL;
 }
 
-// The per-user directories belong to the effective user as recorded in the
-// user database. HOME is only a fallback: a daemon that changed its uid may
-// have inherited it from another user.
-static const char* user_home(char* buf, size_t size)
+// The directory of a user below /var/folders, as in Apple's published _dirhelper.c (Libc-997.90.3, encode_uuid_uid()):
+// the user's UUID and uid, five bits a character, with a slash after the second. The UUID is the one macOS gives a uid
+// without a directory record (mbr_uid_to_uuid(3) returns it for every system account), so root's directory is the one
+// it has on a Mac, zz/zyxvpxvq6csfxvn_n0000000000000, and no lookup is needed: opendirectoryd itself comes here.
+static void user_folder(uid_t uid, char out[34])
 {
-	struct passwd pwd;
-	struct passwd* result = NULL;
+	static const char encode[] = "0123456789_bcdfghjklmnpqrstvwxyz";
+	unsigned char bytes[20] = { 0xff, 0xff, 0xee, 0xee, 0xdd, 0xdd, 0xcc, 0xcc, 0xbb, 0xbb, 0xaa, 0xaa };
 
-	if (getpwuid_r(geteuid(), &pwd, buf, size, &result) == 0 && result != NULL
-		&& result->pw_dir != NULL && result->pw_dir[0] != '\0')
+	for (int i = 0; i < 4; i++)
+		bytes[12 + i] = bytes[16 + i] = (unsigned char) (uid >> (24 - 8 * i));
+
+	for (int i = 0; i < 32; i++)
 	{
-		return result->pw_dir;
-	}
+		const int bit = i * 5;
+		const unsigned pair = bytes[bit / 8] << 8 | (bit / 8 + 1 < 20 ? bytes[bit / 8 + 1] : 0);
 
-	return getenv("HOME");
+		if (i == 2)
+			*out++ = '/';
+		*out++ = encode[(pair >> (11 - bit % 8)) & 31];
+	}
+	*out = '\0';
 }
 
 // Creates the directories of the path that do not exist yet, each with the mode given. The mode
@@ -118,15 +124,17 @@ static const char* current_suffix(void)
 // _set_user_dir_suffix() or DIRHELPER_USER_DIR_SUFFIX, names a subdirectory of each.
 char* _dirhelper(int which, char* p, size_t limit)
 {
-	char pwbuf[4096];
-	const char* home = NULL;
+	static const char* const names[] = { DIRHELPER_TOP_STR, DIRHELPER_TEMP_STR, DIRHELPER_CACHE_STR };
+	char folder[34];
 	const char* suffix;
-	mode_t mode = 0700;
 	int length;
 
-	// Look the user up before taking the lock, the lookup may be remote
-	if (which == DIRHELPER_USER_LOCAL || which == DIRHELPER_USER_LOCAL_CACHE)
-		home = user_home(pwbuf, sizeof(pwbuf));
+	if (which < DIRHELPER_USER_LOCAL || which > DIRHELPER_USER_LOCAL_LAST)
+	{
+		errno = EINVAL;
+		return NULL;
+	}
+	user_folder(geteuid(), folder);
 
 	pthread_mutex_lock(&dir_suffix_lock);
 	suffix = current_suffix();
@@ -142,34 +150,7 @@ char* _dirhelper(int which, char* p, size_t limit)
 		return NULL;
 	}
 
-	switch (which)
-	{
-		case DIRHELPER_USER_LOCAL:
-		{
-			mode = 0755;
-			length = snprintf(p, limit, "%s/%s%s", home ? home : "", suffix ? suffix : "", suffix ? "/" : "");
-		} break;
-		case DIRHELPER_USER_LOCAL_TEMP:
-		{
-			const char* tmp;
-
-			tmp = getenv("TMPDIR");
-			if (tmp == NULL)
-				tmp = "/tmp";
-
-			length = snprintf(p, limit, "%s/%s%s", tmp, suffix ? suffix : "", suffix ? "/" : "");
-		} break;
-		case DIRHELPER_USER_LOCAL_CACHE:
-		{
-			if (home != NULL)
-				length = snprintf(p, limit, "%s/.cache/%s%s", home, suffix ? suffix : "", suffix ? "/" : "");
-			else
-				length = snprintf(p, limit, "/tmp/%s%s", suffix ? suffix : "", suffix ? "/" : "");
-		} break;
-		default:
-			pthread_mutex_unlock(&dir_suffix_lock);
-			return NULL;
-	}
+	length = snprintf(p, limit, "%s%s/%s%s%s", VAR_FOLDERS_PATH, folder, names[which], suffix ? suffix : "", suffix ? "/" : "");
 	pthread_mutex_unlock(&dir_suffix_lock);
 
 	if (length < 0 || (size_t)length >= limit)
@@ -177,7 +158,11 @@ char* _dirhelper(int which, char* p, size_t limit)
 		errno = ENAMETOOLONG;
 		return NULL;
 	}
-	if (!create_directories(p, mode))
+
+	// the ones above it are open to everybody
+	char parent[sizeof(VAR_FOLDERS_PATH) + sizeof(folder)];
+	snprintf(parent, sizeof(parent), "%s%s", VAR_FOLDERS_PATH, folder);
+	if (!create_directories(parent, 0755) || !create_directories(p, which == DIRHELPER_USER_LOCAL ? 0755 : 0700))
 	{
 		errno = EIO;
 		return NULL;
