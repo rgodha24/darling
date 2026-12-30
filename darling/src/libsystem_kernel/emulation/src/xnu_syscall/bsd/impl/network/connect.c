@@ -4,7 +4,9 @@
 #include <sys/errno.h>
 
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/conversion/stat/common.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/kernel_control.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
@@ -84,6 +86,21 @@ static long sys_connect_common(int fd, const void* name, int socklen, bool cance
 #else
 	ret = LINUX_SYSCALL_C(cancelable, __NR_connect, fd, fixed, socklen);
 #endif
+	if (ret == -LINUX_ECONNREFUSED && socklen >= (int)sizeof(struct sockaddr) &&
+			((const struct sockaddr*)name)->sa_family == AF_UNIX)
+	{
+		// XNU unp_connect (bsd/kern/uipc_usrreq.c) looks the path up and returns ENOTSOCK
+		// when it is not a socket; Linux instead reports ECONNREFUSED for any existing
+		// path. Keep ECONNREFUSED only for a socket that is not listening.
+		struct linux_stat st;
+#ifdef __NR_newfstatat
+		long st_ret = LINUX_SYSCALL(__NR_newfstatat, LINUX_AT_FDCWD, fixed->sun_path, &st, 0);
+#else
+		long st_ret = LINUX_SYSCALL(__NR_fstatat64, LINUX_AT_FDCWD, fixed->sun_path, &st, 0);
+#endif
+		if (st_ret == 0 && (st.st_mode & 0170000) != 0140000 /* S_IFSOCK */)
+			ret = -LINUX_ENOTSOCK;
+	}
 	sockaddr_fixup_release(dir_fd);
 
 	if (ret < 0)
