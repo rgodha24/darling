@@ -238,6 +238,7 @@ static bool parse_smaps_firstline(
 	const char** name
 );
 static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer, int32_t bufsize, bool only_vnodes);
+static void _proc_fill_mapped_file(struct vnode_info* vi, const char* host_path);
 static long _proc_pidinfo_shortbsdinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidonfo_uniqinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidinfo_tbsdinfo(int32_t pid, void* buffer, int32_t bufsize);
@@ -603,8 +604,7 @@ static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer
 	if (fd < 0)
 		return fd;
 
-	// there may be no mapping at all
-	my_rpi.prp_vip.vip_path[0] = '\0';
+	memset(&my_rpi, 0, sizeof(my_rpi));
 
 	while ((line = _readline(fd, &buf)) != NULL)
 	{
@@ -622,19 +622,14 @@ static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer
 			&name
 		))
 		{
-			if (only_vnodes)
-			{
-				// PROC_PIDREGIONPATHINFO2 answers the first region backed by a vnode (one that has
-				// a path) that ends above the address: the one containing it, or else the next one.
-				if (arg < (my_rpi.prp_prinfo.pri_address + my_rpi.prp_prinfo.pri_size) && name[0] == '/')
-					foundRegion = true;
-			}
-			else if (arg >= my_rpi.prp_prinfo.pri_address && arg < (my_rpi.prp_prinfo.pri_address + my_rpi.prp_prinfo.pri_size))
+			// The first region that ends above the address: the one containing it, or else the next one
+			// (fill_procregioninfo() in xnu's osfmk/vm/bsd_vm.c). PROC_PIDREGIONPATHINFO2 passes over
+			// those not backed by a vnode (without a path).
+			if (arg < (my_rpi.prp_prinfo.pri_address + my_rpi.prp_prinfo.pri_size) && (!only_vnodes || name[0] == '/'))
 			{
 				foundRegion = true;
-			}
-			if (foundRegion)
-			{
+				if (name[0] == '/')
+					_proc_fill_mapped_file(&my_rpi.prp_vip.vip_vi, name);
 				path_rv = _proc_region_path(line, name, my_rpi.prp_vip.vip_path, sizeof(my_rpi.prp_vip.vip_path));
 				break;
 			}
@@ -642,24 +637,16 @@ static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer
 	}
 	close_internal(fd);
 
-	if (my_rpi.prp_vip.vip_path[0])
-	{
-		// TODO: Provide information in struct vinfo_stat
-	}
-
-	if (!foundRegion && only_vnodes)
-	{
-		// Darwin answers EINVAL when no vnode-backed region ends above the address
-		// (observed on macOS 26.7.3 and 10.14.4); PROC_PIDREGIONPATHINFO keeps ESRCH.
+	// Darwin answers EINVAL when no such region ends above the address
+	if (!foundRegion)
 		return -EINVAL;
-	}
 
 	if (path_rv != 0)
 		return path_rv;
 
 	memcpy(buffer, &my_rpi, sizeof(my_rpi));
 	// proc_pidinfo returns the number of bytes it filled in
-	return foundRegion ? (long) sizeof(my_rpi) : -ESRCH;
+	return sizeof(my_rpi);
 }
 
 static long _proc_pidinfo_regionpath(int32_t pid, uint64_t arg, void* buffer, int32_t buffer_size) {
@@ -817,6 +804,8 @@ enum { VNON, VREG, VDIR, VBLK, VCHR, VLNK, VSOCK, VFIFO };
 // fi_type values (DTYPE_* in <sys/file_internal.h>)
 #define DTYPE_VNODE 1
 
+static void _proc_fill_vinfo_stat(struct vinfo_stat* vst, const struct linux_stat* st);
+
 static int vnode_type_from_mode(unsigned int mode)
 {
 	switch (mode & S_IFMT)
@@ -882,16 +871,7 @@ static long _proc_pidfdinfo_vnodepath(int32_t pid, int fd, void* buffer, int32_t
 	memset(info, 0, sizeof(*info));
 	info->pfi.fi_type = DTYPE_VNODE;
 	info->pvip.vip_vi.vi_type = vnode_type_from_mode(st.st_mode);
-	info->pvip.vip_vi.vi_stat.vst_dev = st.st_dev;
-	info->pvip.vip_vi.vi_stat.vst_ino = st.st_ino;
-	info->pvip.vip_vi.vi_stat.vst_mode = st.st_mode;
-	info->pvip.vip_vi.vi_stat.vst_nlink = st.st_nlink;
-	info->pvip.vip_vi.vi_stat.vst_uid = st.st_uid;
-	info->pvip.vip_vi.vi_stat.vst_gid = st.st_gid;
-	info->pvip.vip_vi.vi_stat.vst_size = st.st_size;
-	info->pvip.vip_vi.vi_stat.vst_blocks = st.st_blocks;
-	info->pvip.vip_vi.vi_stat.vst_blksize = st.st_blksize;
-	info->pvip.vip_vi.vi_stat.vst_rdev = st.st_rdev;
+	_proc_fill_vinfo_stat(&info->pvip.vip_vi.vi_stat, &st);
 	strncpy(info->pvip.vip_path, uargs.path, sizeof(info->pvip.vip_path) - 1);
 
 	return sizeof(*info);
@@ -1457,6 +1437,28 @@ static void _proc_fill_vinfo_stat(struct vinfo_stat* vst, const struct linux_sta
 	vst->vst_blocks = st->st_blocks;
 	vst->vst_blksize = st->st_blksize;
 	vst->vst_rdev = st->st_rdev;
+	vst->vst_atime = st->st_atime;
+	vst->vst_atimensec = st->st_atime_nsec;
+	vst->vst_mtime = st->st_mtime;
+	vst->vst_mtimensec = st->st_mtime_nsec;
+	vst->vst_ctime = st->st_ctime;
+	vst->vst_ctimensec = st->st_ctime_nsec;
+}
+
+// Completes the device and inode that maps gave for a mapped file. They stay alone when the path now leads to another file.
+static void _proc_fill_mapped_file(struct vnode_info* vi, const char* host_path)
+{
+	struct linux_stat st;
+
+#ifdef __NR_newfstatat
+	int ret = LINUX_SYSCALL(__NR_newfstatat, LINUX_AT_FDCWD, host_path, &st, LINUX_AT_SYMLINK_NOFOLLOW);
+#else
+	int ret = LINUX_SYSCALL(__NR_fstatat64, LINUX_AT_FDCWD, host_path, &st, LINUX_AT_SYMLINK_NOFOLLOW);
+#endif
+	if (ret < 0 || st.st_ino != vi->vi_stat.vst_ino)
+		return;
+	vi->vi_type = vnode_type_from_mode(st.st_mode);
+	_proc_fill_vinfo_stat(&vi->vi_stat, &st);
 }
 
 static long _proc_pidfdinfo_pipe(int32_t pid, int fd, void* buffer, int32_t bufsize)

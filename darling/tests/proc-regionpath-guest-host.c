@@ -47,7 +47,7 @@ extern int __darling_vchroot(int dfd);
 // the members of <sys/proc_info.h> the functions under test use
 struct proc_regionwithpathinfo {
 	struct { uint32_t pri_protection, pri_share_mode; uint64_t pri_offset, pri_address, pri_size; } prp_prinfo;
-	struct { struct { struct { uint32_t vst_dev; uint64_t vst_ino; } vi_stat; } vip_vi; char vip_path[MAXPATHLEN]; } prp_vip;
+	struct { struct vnode_info { struct { uint32_t vst_dev; uint64_t vst_ino; } vi_stat; } vip_vi; char vip_path[MAXPATHLEN]; } prp_vip;
 };
 struct proc_regionpath { uint64_t prpo_addr, prpo_regionlength; char prpo_path[MAXPATHLEN]; };
 
@@ -74,6 +74,8 @@ static unsigned long long __simple_atoi16(const char* s, const char** end) { ret
 
 static bool parse_smaps_firstline(const char* line, uint64_t* pri_address, uint64_t* pri_size, uint32_t* pri_protection,
 	uint32_t* pri_share_mode, uint64_t* pri_offset, uint32_t* vst_dev, uint64_t* vst_ino, const char** name);
+
+static void _proc_fill_mapped_file(struct vnode_info* vi, const char* host_path) { (void)vi; (void)host_path; }
 
 #include REGION_INC
 
@@ -165,6 +167,19 @@ static void check_anonymous(const char* prefix)
 	{
 		failures++;
 		printf("FAIL anonymous regionpathinfo2: rv=%ld, wanted EINVAL\n", rv);
+	}
+	// between the two regions the second is the next one; above it there is none
+	rv = _proc_pidinfo_regionpathinfo(1, 0x2800, &ri, sizeof(ri), false);
+	if (rv != (long)sizeof(ri) || ri.prp_prinfo.pri_address != 0x3000)
+	{
+		failures++;
+		printf("FAIL regionpathinfo between regions: rv=%ld\n", rv);
+	}
+	rv = _proc_pidinfo_regionpathinfo(1, 0x4000, &ri, sizeof(ri), false);
+	if (rv != -EINVAL)
+	{
+		failures++;
+		printf("FAIL regionpathinfo above the last region: rv=%ld, wanted EINVAL\n", rv);
 	}
 	struct proc_regionpath rp;
 	rv = _proc_pidinfo_regionpath(1, 0x3000, &rp, sizeof(rp));
