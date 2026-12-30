@@ -420,6 +420,13 @@ long sys_execve_with_spawn_options(const char* fname, const char** argvp, const 
 		if (ret < 0)
 			return ret;
 
+		// A script's interpreter is checked as the interpreter, or as a program when the profile names it there.
+		long interp_denied = __darling_sandbox_require_path("process-exec-interpreter", vc.path);
+		if (interp_denied == -EPERM && __darling_sandbox_require_path("process-exec", vc.path) == 0)
+			interp_denied = 0;
+		if (interp_denied < 0)
+			return interp_denied;
+
 		// mldr runs the path after a '!' in its argv[0]
 		char* followed = __builtin_alloca(strlen(mldr_path) + 2 + strlen(vc.path));
 		strcpy(followed, mldr_path);
