@@ -2110,6 +2110,24 @@ void DarlingServer::Call::TidForThread::processCall() {
 	_sendReply(code, tid);
 };
 
+void DarlingServer::Call::PtraceSetSingleStep::processCall() {
+	int code = 0;
+
+	if (auto maybeProcess = processRegistry().lookupEntryByNSID(_body.target)) {
+		auto process = *maybeProcess;
+
+		code = _mediateTracing(process);
+		if (code == 0 && !dtape_task_set_single_step(process->_dtapeTask, _body.enabled)) {
+			code = ENOTSUP;
+		}
+	} else {
+		// not negated because this isn't an internal error
+		code = ESRCH;
+	}
+
+	_sendReply(code);
+};
+
 void DarlingServer::Call::PtraceSigexc::processCall() {
 	int code = 0;
 

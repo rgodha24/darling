@@ -950,6 +950,51 @@ static kern_return_t dtape_thread_set_arm_debug_state64(dtape_thread_t* thread, 
 #endif
 };
 
+// XNU's thread_setsinglestep() (osfmk/arm64/bsd_arm64.c, osfmk/i386/bsd_i386.c)
+static kern_return_t dtape_thread_set_single_step(dtape_thread_t* thread, bool enabled) {
+	const dserver_rpc_architecture_t architecture = dtape_task_for_thread(thread)->architecture;
+
+	if (architecture == dserver_rpc_architecture_arm64) {
+		dtape_arm64_debug_state_t state;
+		thread_lock(&thread->xnu_thread);
+		state = thread->arm_debug_state;
+		thread_unlock(&thread->xnu_thread);
+		if (((state.mdscr_el1 & DTAPE_ARM_MDSCR_SS) != 0) == enabled) {
+			return KERN_SUCCESS;
+		}
+		state.mdscr_el1 ^= DTAPE_ARM_MDSCR_SS;
+		return dtape_thread_set_arm_debug_state64(thread, &state);
+	}
+#if __x86_64__ || __i386__
+	const uint32_t trap_flag = 0x100;
+	if (architecture == dserver_rpc_architecture_x86_64 || architecture == dserver_rpc_architecture_i386) {
+		x86_thread_state_t* state = &LIST_FIRST(&thread->user_states)->thread_state;
+		if (architecture == dserver_rpc_architecture_x86_64) {
+			state->uts.ts64.rflags = enabled ? state->uts.ts64.rflags | trap_flag : state->uts.ts64.rflags & ~(uint64_t) trap_flag;
+		} else {
+			state->uts.ts32.eflags = enabled ? state->uts.ts32.eflags | trap_flag : state->uts.ts32.eflags & ~trap_flag;
+		}
+		return KERN_SUCCESS;
+	}
+#endif
+	return enabled ? KERN_FAILURE : KERN_SUCCESS;
+};
+
+bool dtape_task_set_single_step(dtape_task_t* task, bool enabled) {
+	task_lock(&task->xnu_task);
+	thread_t xthread = queue_empty(&task->xnu_task.threads) ? THREAD_NULL : (thread_t) queue_first(&task->xnu_task.threads);
+	if (xthread) {
+		thread_reference(xthread);
+	}
+	task_unlock(&task->xnu_task);
+	if (!xthread) {
+		return false;
+	}
+	kern_return_t kr = dtape_thread_set_single_step(dtape_thread_for_xnu_thread(xthread), enabled);
+	thread_deallocate(xthread);
+	return kr == KERN_SUCCESS;
+};
+
 // A hardware breakpoint or watchpoint of the thread triggered: sets the codes of the Mach exception for it as XNU's
 // sleh.c handle_breakpoint() and handle_watchpoint() do. An arm64 host reports the address of the slot, for a watchpoint
 // its first watched byte and not the exact address of the access; the translation on an x86 host reports the first
@@ -1380,6 +1425,15 @@ void dtape_thread_process_signal(dtape_thread_t* thread, int bsd_signal_number, 
 
 	dtape_log_debug("exception_triage_thread returned");
 
+	// no handler took the exception, so it is a signal now, which a tracer sees like any other signal before the process
+	// gets it (issignal_locked() in bsd/kern/kern_sig.c)
+	if (thread->ux_signal != 0) {
+		codes[0] = EXC_SOFT_SIGNAL;
+		codes[1] = thread->ux_signal;
+		thread->ux_signal = 0;
+		signal_exception(thread, task, codes);
+	}
+
 out:
 	dtape_mutex_lock(&thread->suspension_mutex);
 	thread->processing_signal = false;
@@ -1394,7 +1448,9 @@ kern_return_t handle_ux_exception(thread_t xthread, int exception, mach_exceptio
 	// translate exception and code to signal type
 	int ux_signal = ux_exception(exception, code, subcode);
 
-	if (thread->processing_signal) {
+	if (thread->processing_signal && xthread == current_thread() && dtape_task_for_thread(thread)->has_sigexc) {
+		thread->ux_signal = ux_signal;
+	} else if (thread->processing_signal) {
 		dtape_hooks->thread_set_pending_signal(thread->context, ux_signal);
 	} else {
 		// an exception message sent to the kernel's (ux) handler for a thread that is

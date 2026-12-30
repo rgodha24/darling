@@ -1396,6 +1396,11 @@ calls = [
 		('caught', 'uint32_t'),
 		('ignored', 'uint32_t'),
 	]),
+	# PT_STEP and PT_CONTINUE: whether the first thread of a traced process stops after one instruction
+	('ptrace_set_single_step', [
+		('target', 'int32_t'),
+		('enabled', 'bool'),
+	], []),
 ]
 
 ALLOWED_PRIVATE_TYPES = [

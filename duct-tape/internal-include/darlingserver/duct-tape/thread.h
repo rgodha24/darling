@@ -118,6 +118,7 @@ struct dtape_thread {
 	dtape_thread_user_state_head_t user_states;
 	dtape_thread_user_state_t default_state;
 	bool processing_signal;
+	int ux_signal; // of the exception that no handler took, for dtape_thread_process_signal() to report to a tracer
 	bool bank_cpu_sample_valid;
 
 	// a mach_msg send to a kernel object that fails only because a server-to-client call it needed was interrupted
