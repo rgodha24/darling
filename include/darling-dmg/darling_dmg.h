@@ -116,6 +116,45 @@ const struct darling_dmg_license* darling_dmg_license_at(darling_dmg_image* imag
 const struct darling_dmg_license* darling_dmg_license_for_languages(darling_dmg_image* image,
 	const char* const* preferred, size_t count);
 
+/* The formats that images are written in, by the names that hdiutil(1) has for them. */
+enum darling_dmg_format {
+	DARLING_DMG_FORMAT_UDRW, /* the sectors of the disk and nothing else */
+	DARLING_DMG_FORMAT_UDRO, /* UDIF, not compressed */
+	DARLING_DMG_FORMAT_UDZO, /* UDIF, compressed with zlib */
+	DARLING_DMG_FORMAT_UDBZ, /* UDIF, compressed with bzip2 */
+	DARLING_DMG_FORMAT_ULFO, /* UDIF, compressed with LZFSE */
+	DARLING_DMG_FORMAT_ULMO, /* UDIF, compressed with LZMA */
+};
+
+struct darling_dmg_create_options {
+	const char* volume_name;      /* UTF-8 */
+	const char* const* sources;   /* what is copied into the volume */
+	size_t source_count;
+	int copy_contents;            /* the sources are directories, and what is in them is copied to the root of the volume, not they themselves */
+	uint64_t size;                /* of the whole disk in bytes; 0 makes it as large as the sources need */
+	enum darling_dmg_format format;
+	int compression_level;        /* of the compressor of the format, or -1 */
+	int partition_map;            /* a GUID partition map with the volume as its only partition */
+	int case_sensitive;           /* an HFSX volume, whose names are case-sensitive, instead of an HFS+ one */
+	int journaled;
+	int overwrite;                /* a file that is at path */
+};
+
+/* Makes a disk image with a new HFS+ volume at path. Returns 0, or -1 with the reason in darling_dmg_write_error_message; then the
+ * file at path is as it was. */
+int darling_dmg_create(const char* path, const struct darling_dmg_create_options* options);
+
+/* Writes the disk in the image at source, which can have any format that darling_dmg_open reads partitions from, to a new image.
+ * Returns like darling_dmg_create. */
+int darling_dmg_convert(const char* source, const char* path, enum darling_dmg_format format, int compression_level, int overwrite);
+
+/* Compares a UDIF image with its checksums. report gets each of them: the name of the part of the disk, or "" for the ones of the image itself.
+ * Returns 1 if all are right, 0 if not, and -1 with a message if the image has none or cannot be read. */
+int darling_dmg_verify(const char* path, void (*report)(const char* part, uint32_t crc, int valid, void* context), void* context);
+
+/* Why the last function above failed in this thread, or null. */
+const char* darling_dmg_write_error_message(void);
+
 #ifdef __cplusplus
 }
 #endif

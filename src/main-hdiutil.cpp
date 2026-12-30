@@ -15,9 +15,10 @@
 #include <DiskArbitration/DiskArbitration.h>
 #include <darling-dmg/darling_dmg.h>
 
+#include "hdiutil.h"
+
 static void printMount(const std::string& scheme, const std::string& kind);
 
-static void printHelp();
 static int doAttach(int argc, char** argv);
 static int doDetach(int argc, char** argv);
 
@@ -30,19 +31,31 @@ int main(int argc, char** argv)
 		return doAttach(argc, argv);
 	else if (strcmp(argv[1], "detach") == 0)
 		return doDetach(argc, argv);
+	else if (strcmp(argv[1], "create") == 0)
+		return doCreate(argc - 1, argv + 1);
+	else if (strcmp(argv[1], "convert") == 0)
+		return doConvert(argc - 1, argv + 1);
+	else if (strcmp(argv[1], "verify") == 0)
+		return doVerify(argc - 1, argv + 1);
 
 	printHelp();
 	return 1;
 }
 
-static void printHelp()
+void printHelp()
 {
 	std::cerr << "Usage: hdiutil <action>\n\n";
 	std::cerr << "Possible actions:\n"
 		"\tattach [options] <file>\n"
 		"\t\tMounts a .dmg file <file> and prints the mount locaton\n"
 		"\tdetach [options] <mount-path>\n"
-		"\t\tUnmounts a .dmg file mounted at <mount-path>\n";
+		"\t\tUnmounts a .dmg file mounted at <mount-path>\n"
+		"\tcreate [-srcfolder <source>]... [-size <size>] [-volname <name>] [-fs <filesystem>] [-format <format>] [-ov] <file>\n"
+		"\t\tMakes a disk image with a copy of the sources, or an empty one\n"
+		"\tconvert <file> -format <format> -o <file> [-ov]\n"
+		"\t\tWrites the disk in a disk image to another one\n"
+		"\tverify <file>\n"
+		"\t\tCompares a disk image with its checksums\n";
 
 	exit(1);
 }
@@ -50,7 +63,7 @@ static void printHelp()
 static std::string g_mountDir;
 
 // Text as the content of an XML element.
-static std::string xmlEscaped(const std::string& text)
+std::string xmlEscaped(const std::string& text)
 {
 	std::string escaped;
 	for (char c : text)
@@ -169,11 +182,12 @@ static int doAttach(int argc, char** argv)
 		{ "noautofsck", no_argument, NULL, 11 },
 		{ "autofsck", no_argument, NULL, 11 },
 		{ "private", no_argument, NULL, 12 },
+		{ "owners", required_argument, NULL, 13 },
 		{ NULL, 0, NULL, 0 }
 	};
 
 	std::string mount, dmg, mountroot;
-	bool quiet = false;
+	bool quiet = false, ownersOff = false;
 
 	mountroot = "/Volumes";
 
@@ -237,10 +251,14 @@ static int doAttach(int argc, char** argv)
 				// -private keeps the volume out of Finder and the like on macOS; there is
 				// no such thing here, so the option is accepted and ignored.
 				break;
+			case 13:
+				if (strcmp(optarg, "on") != 0 && strcmp(optarg, "off") != 0)
+					printHelp();
+				ownersOff = strcmp(optarg, "off") == 0;
+				break;
 			case 0:
 				break;
 			default:
-				std::cerr << "Got ch " << ch << std::endl;
 				printHelp();
 		}
 	}
@@ -288,7 +306,10 @@ static int doAttach(int argc, char** argv)
 
 	struct darling_dmg_attach_options options = { mountroot.c_str(), mount.empty() ? nullptr : mount.c_str() };
 	char mountPoint[PATH_MAX];
-	err = darling_dmg_attach(image, &options, mountPoint, sizeof(mountPoint));
+	// without owners, all files are those of the user who looks at them
+	struct darling_dmg_mount_options mountOptions = { 0, ownersOff ? getuid() : UINT32_MAX, ownersOff ? getgid() : UINT32_MAX, nullptr };
+	err = ownersOff ? darling_dmg_attach_with_mount_options(image, &options, &mountOptions, mountPoint, sizeof(mountPoint))
+		: darling_dmg_attach(image, &options, mountPoint, sizeof(mountPoint));
 	if (err != 0)
 	{
 		if (!quiet)

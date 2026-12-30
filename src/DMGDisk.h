@@ -25,6 +25,16 @@ public:
 	// image without a partition map, such as one converted from an ISO 9660 image, keeps its volume there.
 	std::shared_ptr<Reader> readerForDiskStart();
 
+	// The parts of the disk that the image describes, in the order of the disk or in that of the image.
+	struct BlockTable
+	{
+		std::string name;      // as in the image, "<name> (<type> : <number>)"
+		uint64_t offset, size; // in bytes
+		UDIFChecksum checksum;
+		std::shared_ptr<Reader> reader;
+	};
+	std::vector<BlockTable> blockTables(bool sorted = true);
+
 	// The data of the resource of the given type and ID in the image's resource fork (UDIF plist "resource-fork"
 	// dictionary); false if the image has no such resource.
 	bool resource(const std::string& type, int id, std::vector<uint8_t>& data);

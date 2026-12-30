@@ -443,6 +443,38 @@ std::shared_ptr<Reader> DMGDisk::readerForDiskStart()
 	return std::make_shared<DMGPartition>(data, table);
 }
 
+std::vector<DMGDisk::BlockTable> DMGDisk::blockTables(bool sorted)
+{
+	std::vector<BlockTable> tables;
+	std::shared_ptr<Reader> data = m_reader;
+	const uint64_t dataOffset = be(m_udif.fUDIFDataForkOffset);
+	if (dataOffset)
+		data.reset(new SubReader(m_reader, dataOffset, m_reader->length() - dataOffset));
+
+	std::unique_ptr<xmlXPathContext, decltype(&xmlXPathFreeContext)> context(xmlXPathNewContext(m_kolyXML), xmlXPathFreeContext);
+	auto evaluate = [&context](const char* expression) {
+		return std::unique_ptr<xmlXPathObject, decltype(&xmlXPathFreeObject)>(xmlXPathEvalExpression((const xmlChar*) expression, context.get()), xmlXPathFreeObject);
+	};
+	auto list = evaluate("/plist/dict/key[text()='resource-fork']/following-sibling::dict[1]/key[text()='blkx']/following-sibling::array[1]/dict");
+	for (int i = 0; list && list->nodesetval && i < list->nodesetval->nodeNr; i++)
+	{
+		context->node = list->nodesetval->nodeTab[i];
+		auto id = evaluate("string(key[text()='ID']/following-sibling::string[1])");
+		auto name = evaluate("string(key[text()='CFName']/following-sibling::string[1])");
+		if (!name || !name->stringval || !*name->stringval)
+			name = evaluate("string(key[text()='Name']/following-sibling::string[1])");
+		BLKXTable* table = id && id->stringval ? loadBLKXTableForPartition(atoi((const char*) id->stringval)) : nullptr;
+		if (!table)
+			throw io_error("Invalid block table in the image");
+		BlockTable result = { name && name->stringval ? (const char*) name->stringval : "", be(table->firstSectorNumber) * 512, be(table->sectorCount) * 512, table->checksum,
+			std::make_shared<DMGPartition>(data, table) };
+		tables.push_back(result);
+	}
+	if (sorted)
+		std::stable_sort(tables.begin(), tables.end(), [](const BlockTable& a, const BlockTable& b) { return a.offset < b.offset; });
+	return tables;
+}
+
 std::shared_ptr<Reader> DMGDisk::readerForKolyBlock(int index)
 {
 	BLKXTable* table = loadBLKXTableForPartition(index);

@@ -29,7 +29,10 @@ Pascal-area entries as contiguous plain files.
 
 This means, darling-dmg can mount DMG files or unpacked DMG files or a single partition carved out of the latter.
 
-Writing, DOS 3.3 file systems, Pascal file systems, and 2IMG nibble data are not supported. Access is read-only.
+Darling's hdiutil also makes images: a new HFS+ or HFSX volume with a copy of given files, in a GUID partition map or on its own, as a raw disk or
+as UDIF with zlib, bzip2, LZFSE or LZMA compression. It converts between these formats and checks the checksums of UDIF images.
+
+Changing a volume that exists, DOS 3.3 file systems, Pascal file systems, and 2IMG nibble data are not supported. Access is read-only.
 MOOF Twiggy and 720 KB disks are unsupported. Reads of missing or damaged sectors return I/O errors.
 Files on copy-protected disks are readable where their sectors decode, provided the volume metadata can be read.
 
