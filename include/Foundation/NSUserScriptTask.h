@@ -1,5 +1,7 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSArray.h>
+
 @class NSArray, NSError, NSFileHandle, NSURL;
 
 #if __BLOCKS__
@@ -12,8 +14,8 @@ typedef void (^NSUserUnixTaskCompletionHandler)(NSError *error);
     struct _NSUserScriptTaskState *_state;
 }
 
-- (instancetype)initWithURL:(NSURL *)url error:(NSError **)error;
-@property (readonly, copy) NSURL *scriptURL;
+- (instancetype)initWithURL:(nonnull NSURL *)url error:(NSError **)error;
+@property (readonly, copy, nonnull) NSURL *scriptURL;
 #if __BLOCKS__
 - (void)executeWithCompletionHandler:(NSUserScriptTaskCompletionHandler)handler;
 #endif /* __BLOCKS__ */
@@ -25,11 +27,11 @@ typedef void (^NSUserUnixTaskCompletionHandler)(NSError *error);
 
 @interface NSUserUnixTask : NSUserScriptTask {}
 
-@property (retain) NSFileHandle *standardInput;
-@property (retain) NSFileHandle *standardOutput;
-@property (retain) NSFileHandle *standardError;
+@property (retain, nullable) NSFileHandle *standardInput;
+@property (retain, nullable) NSFileHandle *standardOutput;
+@property (retain, nullable) NSFileHandle *standardError;
 #if __BLOCKS__
-- (void)executeWithArguments:(NSArray *)arguments completionHandler:(NSUserUnixTaskCompletionHandler)handler;
+- (void)executeWithArguments:(nullable NSArray<NSString *> *)arguments completionHandler:(NSUserUnixTaskCompletionHandler)handler;
 #endif /* __BLOCKS__ */
 
 @end

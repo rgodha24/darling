@@ -192,7 +192,7 @@ typedef struct {
 - (instancetype)initWithBytesNoCopy:(void *)bytes length:(NSUInteger)length deallocator:(void (^ _Nullable)(void *bytes, NSUInteger length))deallocator;
 #endif /* __BLOCKS__ */
 - (NSString *)base64Encoding;
-- (instancetype)initWithBase64Encoding:(NSString *)base64String;
+- (nullable instancetype)initWithBase64Encoding:(NSString *)base64String;
 @end
 
 @interface NSMutableData (NSMutableDataCompression)

@@ -75,7 +75,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)initWithObjects:(NSArray<ObjectType> *)objects forKeys:(NSArray<KeyType> *)keys;
 - (nullable instancetype)initWithContentsOfFile:(NSString *)path;
 - (nullable instancetype)initWithContentsOfURL:(NSURL *)url;
-- (nullable instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
+- (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
 
 @end
 

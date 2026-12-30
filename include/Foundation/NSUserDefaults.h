@@ -66,7 +66,7 @@ NS_SWIFT_SENDABLE
 
 @interface NSUserDefaults (NSUserDefaults)
 
-@property (class, readonly, retain) NSUserDefaults * _Nonnull standardUserDefaults;
+@property (class, readonly, retain) NSUserDefaults *standardUserDefaults;
 + (void)resetStandardUserDefaults;
 
 - (id)init;

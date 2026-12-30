@@ -42,10 +42,10 @@ NS_SWIFT_SENDABLE
 - (instancetype)initWithDomain:(NSString *)domain code:(NSInteger)code userInfo:(nullable NSDictionary<NSErrorUserInfoKey, id> *)dict;
 // Attributes as documented (https://developer.apple.com/documentation/foundation/nserror);
 // domain, userInfo and localizedDescription are nonnull after their Swift types there.
-@property (readonly, copy, nonnull) NSErrorDomain domain;
+@property (readonly, copy) NSErrorDomain domain;
 @property (readonly) NSInteger code;
-@property (readonly, copy, nonnull) NSDictionary<NSErrorUserInfoKey, id> *userInfo;
-@property (readonly, copy, nonnull) NSString *localizedDescription;
+@property (readonly, copy) NSDictionary<NSErrorUserInfoKey, id> *userInfo;
+@property (readonly, copy) NSString *localizedDescription;
 @property (readonly, copy, nullable) NSString *localizedFailureReason;
 @property (readonly, copy, nullable) NSString *localizedRecoverySuggestion;
 @property (readonly, copy, nullable) NSArray<NSString *> *localizedRecoveryOptions;
@@ -70,7 +70,7 @@ NS_SWIFT_SENDABLE
 
 @interface NSObject(NSErrorRecoveryAttempting)
 
-- (void)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex delegate:(id)delegate didRecoverSelector:(SEL)didRecoverSelector contextInfo:(void *)contextInfo;
+- (void)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex delegate:(nullable id)delegate didRecoverSelector:(nullable SEL)didRecoverSelector contextInfo:(void *)contextInfo;
 - (BOOL)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex;
 
 @end

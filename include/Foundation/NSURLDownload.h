@@ -31,6 +31,8 @@
 extern "C" {
 #endif
 
+@protocol NSURLDownloadDelegate;
+
 @class NSData;
 @class NSError;
 @class NSString;
@@ -50,7 +52,7 @@ extern "C" {
  * Returns a flag saying whether the class can resume a download
  * which was decoded with MIMEType.<br />
  */
-+ (BOOL) canResumeDownloadDecodedWithEncodingMIMEType: (NSString *)MIMEType;
++ (BOOL) canResumeDownloadDecodedWithEncodingMIMEType: (nonnull NSString *)MIMEType;
 
 /**
  * Cancels the download and deletes any downloaded file.
@@ -61,25 +63,25 @@ extern "C" {
  * Returns a flag saying whether a partially downloaded file should be
  * deleted on failure ... YES by default.
  */
-- (BOOL) deletesFileUponFailure;
+@property (nonatomic) BOOL deletesFileUponFailure;
 
 /**
  * Initialises the receiver and start the download process.
  */
-- (id) initWithRequest: (NSURLRequest *)request delegate: (id)delegate;
+- (nonnull id) initWithRequest: (nonnull NSURLRequest *)request delegate: (nullable id<NSURLDownloadDelegate>)delegate;
 
 /** <init />
  * Initialises the receiver with data from a previous partial
  * download and resumes (or restarts) the downloading process.
  */
-- (id) initWithResumeData: (NSData *)resumeData
-		 delegate: (id)delegate
-		     path: (NSString *)path;
+- (nonnull id) initWithResumeData: (nonnull NSData *)resumeData
+		 delegate: (nullable id<NSURLDownloadDelegate>)delegate
+		     path: (nonnull NSString *)path;
 
 /**
  * Returns the receiver's request.
  */
-- (NSURLRequest *) request;
+@property (nonatomic, readonly, retain, nonnull) NSURLRequest *request;
 
 /**
  * Returns state data of an incomplete download ... this data should be
@@ -89,14 +91,13 @@ extern "C" {
  * NB. You need to call -setDeletesFileUponFailure: to turn off deletion
  * if you wish to be able to resume an incomplete download.
  */
-- (NSData *) resumeData;
+@property (nonatomic, readonly, copy, nullable) NSData *resumeData;
 
 /**
  * Sets a flag to determine if downloaded file is be deleted upon failure.
  * This is YES by default and needs to be set to NO if you want to be able
  * to attempt to resume a failed download.
  */
-- (void) setDeletesFileUponFailure: (BOOL)deletesFileUponFailure;
 
 /**
  * Sets the path to which the file is downloaded.<br />
@@ -107,7 +108,7 @@ extern "C" {
  * already exists at path.<br />
  * See -download:didCreateDestination: also.
  */
-- (void) setDestination: (NSString *)path allowOverwrite: (BOOL)allowOverwrite;
+- (void) setDestination: (nonnull NSString *)path allowOverwrite: (BOOL)allowOverwrite;
 
 @end
 
@@ -119,12 +120,12 @@ extern "C" {
 /**
  * Called immediately once the download has started.
  */
-- (void) downloadDidBegin: (NSURLDownload *)download;
+- (void) downloadDidBegin: (nonnull NSURLDownload *)download;
 
 /**
  * Called when the download completes after having received all data.
  */
-- (void) downloadDidFinish: (NSURLDownload *)download;
+- (void) downloadDidFinish: (nonnull NSURLDownload *)download;
 
 /**
  * Called when it's time to establish a name for the downloaded file ...
@@ -132,25 +133,25 @@ extern "C" {
  * The delegate should call -setDestination:allowOverwrite: to set the
  * filename to be used.
  */
-- (void) download: (NSURLDownload *)download
- decideDestinationWithSuggestedFilename: (NSString *)filename;
+- (void) download: (nonnull NSURLDownload *)download
+ decideDestinationWithSuggestedFilename: (nonnull NSString *)filename;
 
 /**
  * Called when authentication of a request is cancelled.
  */
-- (void) download: (NSURLDownload *)download
-  didCancelAuthenticationChallenge: (NSURLAuthenticationChallenge *)challenge;
+- (void) download: (nonnull NSURLDownload *)download
+  didCancelAuthenticationChallenge: (nonnull NSURLAuthenticationChallenge *)challenge;
 
 /**
  * Called when the download has created the downloaded file.
  */
-- (void) download: (NSURLDownload *)download
-  didCreateDestination: (NSString *)path;
+- (void) download: (nonnull NSURLDownload *)download
+  didCreateDestination: (nonnull NSString *)path;
 
 /**
  * Called when the download fails.
  */
-- (void) download: (NSURLDownload *)download didFailWithError: (NSError *)error;
+- (void) download: (nonnull NSURLDownload *)download didFailWithError: (nonnull NSError *)error;
 
 /**
  * Called when an authentication challenge is received.<br />
@@ -158,13 +159,13 @@ extern "C" {
  * -continueWithoutCredentialForAuthenticationChallenge: or -cancel to
  * the connection sender when done.
  */
-- (void) download: (NSURLDownload *)download
-  didReceiveAuthenticationChallenge: (NSURLAuthenticationChallenge *)challenge;
+- (void) download: (nonnull NSURLDownload *)download
+  didReceiveAuthenticationChallenge: (nonnull NSURLAuthenticationChallenge *)challenge;
 
 /**
  * Called when some data has been received.
  */
-- (void) download: (NSURLDownload *)download
+- (void) download: (nonnull NSURLDownload *)download
   didReceiveDataOfLength: (NSUInteger)length;
 
 /**
@@ -172,15 +173,15 @@ extern "C" {
  * Multiple responses may be received on the same download (eg with server push)
  * and the delegate should be prepared to treat each separately.
  */
-- (void) download: (NSURLDownload *)download
-  didReceiveResponse: (NSURLResponse *)response;
+- (void) download: (nonnull NSURLDownload *)download
+  didReceiveResponse: (nonnull NSURLResponse *)response;
 
 /**
  * Called if the download file is encoded ... the delegate should return
  * YES if the downloaded data is to be decoded, NO otherwise.
  */
-- (BOOL) download: (NSURLDownload *)download
-  shouldDecodeSourceDataOfMIMEType: (NSString *)encodingType;
+- (BOOL) download: (nonnull NSURLDownload *)download
+  shouldDecodeSourceDataOfMIMEType: (nonnull NSString *)encodingType;
 
 /**
  * Called when a download is resuming from previously stored data and
@@ -189,8 +190,8 @@ extern "C" {
  * will actually commence ... and may be zero if the entire download
  * must be redone.
  */
-- (void) download: (NSURLDownload *)download
-  willResumeWithResponse: (NSURLResponse *)response
+- (void) download: (nonnull NSURLDownload *)download
+  willResumeWithResponse: (nonnull NSURLResponse *)response
   fromByte: (long long)startingByte;
 
 /**
@@ -198,9 +199,9 @@ extern "C" {
  * Must return the request argument (or a modified copy of it)
  * to have the process continue.
  */
-- (NSURLRequest *) download: (NSURLDownload *)download
-	    willSendRequest: (NSURLRequest *)request
-	   redirectResponse: (NSURLResponse *)redirectResponse;
+- (nullable NSURLRequest *) download: (nonnull NSURLDownload *)download
+	    willSendRequest: (nonnull NSURLRequest *)request
+	   redirectResponse: (nullable NSURLResponse *)redirectResponse;
 
 @end
 

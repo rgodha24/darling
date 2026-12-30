@@ -20,6 +20,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <Foundation/NSXMLNode.h>
 #import <Foundation/NSXMLNodeOptions.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+@class NSXMLNode;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSString, NSXMLDTD, NSXMLElement;
@@ -43,13 +47,13 @@ typedef NS_ENUM(NSUInteger, NSXMLDocumentContentKind) {
 
 - (instancetype) initWithRootElement: (nullable NSXMLElement *) element;
 - (nullable instancetype) initWithXMLString: (NSString *) string
-                           options: (NSUInteger) options
+                           options: (NSXMLNodeOptions) options
                              error: (NSError **) error;
 - (nullable instancetype) initWithData: (NSData *) data
-                      options: (NSUInteger) options
+                      options: (NSXMLNodeOptions) options
                         error: (NSError **) error;
 - (nullable instancetype) initWithContentsOfURL: (NSURL *) url
-                               options: (NSUInteger) options
+                               options: (NSXMLNodeOptions) options
                                  error: (NSError **) error;
 
 @property () NSXMLDocumentContentKind documentContentKind;
@@ -69,26 +73,26 @@ typedef NS_ENUM(NSUInteger, NSXMLDocumentContentKind) {
 - (void) setDTD: (nullable NSXMLDTD *) dtd;
 - (void) setURI: (nullable NSString *) uri;
 
-- (void) setChildren: (nullable NSArray *) children;
+- (void) setChildren: (nullable NSArray<NSXMLNode *> *) children;
 - (void) addChild: (NSXMLNode *) child;
 - (void) insertChild: (NSXMLNode *) child atIndex: (NSUInteger) index;
-- (void) insertChildren: (NSArray *) children atIndex: (NSUInteger) index;
+- (void) insertChildren: (NSArray<NSXMLNode *> *) children atIndex: (NSUInteger) index;
 - (void) removeChildAtIndex: (NSUInteger) index;
 - (void) replaceChildAtIndex: (NSUInteger) index withNode: (NSXMLNode *) node;
 
 - (BOOL) validateAndReturnError: (NSError **) error;
 
 @property (readonly, copy) NSData *XMLData;
-- (NSData *) XMLDataWithOptions: (NSUInteger) options;
+- (NSData *) XMLDataWithOptions: (NSXMLNodeOptions) options;
 
 - (nullable id) objectByApplyingXSLT: (NSData *) xslt
-                  arguments: (nullable NSDictionary *) arguments
+                  arguments: (nullable NSDictionary<NSString *, NSString *> *) arguments
                       error: (NSError **) error;
 - (nullable id) objectByApplyingXSLTAtURL: (NSURL *) url
-                       arguments: (nullable NSDictionary *) arguments
+                       arguments: (nullable NSDictionary<NSString *, NSString *> *) arguments
                            error: (NSError **) error;
 - (nullable id) objectByApplyingXSLTString: (NSString *) string
-                        arguments: (nullable NSDictionary *) arguments
+                        arguments: (nullable NSDictionary<NSString *, NSString *> *) arguments
                             error: (NSError **) error;
 
 @end

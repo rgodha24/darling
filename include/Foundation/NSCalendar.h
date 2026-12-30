@@ -4,6 +4,8 @@
 #import <Foundation/NSDate.h>
 #import <CoreFoundation/CFCalendar.h>
 
+#import <Foundation/NSArray.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSDate, NSString;
@@ -73,7 +75,7 @@ enum {
     NSUndefinedDateComponent __attribute__((deprecated("use NSDateComponentUndefined"))) = NSDateComponentUndefined
 };
 
-typedef NSString *NSCalendarIdentifier;
+typedef NSString *NSCalendarIdentifier NS_TYPED_EXTENSIBLE_ENUM;
 
 FOUNDATION_EXPORT NSNotificationName const NSCalendarDayChangedNotification;
 
@@ -133,23 +135,23 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 - (nullable NSDate *)dateWithEra:(NSInteger)era year:(NSInteger)year month:(NSInteger)month day:(NSInteger)day hour:(NSInteger)hour minute:(NSInteger)minute second:(NSInteger)second nanosecond:(NSInteger)nanosecond API_AVAILABLE(macos(10.9), ios(8.0), watchos(2.0), tvos(9.0));
 
 @property (readonly, copy) NSArray<NSString *> *eraSymbols;
-@property (readonly, copy) NSArray *longEraSymbols;
-@property (readonly, copy) NSArray *monthSymbols;
-@property (readonly, copy) NSArray *shortMonthSymbols;
-@property (readonly, copy) NSArray *veryShortMonthSymbols;
-@property (readonly, copy) NSArray *standaloneMonthSymbols;
-@property (readonly, copy) NSArray *shortStandaloneMonthSymbols;
-@property (readonly, copy) NSArray *veryShortStandaloneMonthSymbols;
-@property (readonly, copy) NSArray *weekdaySymbols;
-@property (readonly, copy) NSArray *shortWeekdaySymbols;
-@property (readonly, copy) NSArray *veryShortWeekdaySymbols;
-@property (readonly, copy) NSArray *standaloneWeekdaySymbols;
-@property (readonly, copy) NSArray *shortStandaloneWeekdaySymbols;
-@property (readonly, copy) NSArray *veryShortStandaloneWeekdaySymbols;
-@property (readonly, copy) NSArray *quarterSymbols;
-@property (readonly, copy) NSArray *shortQuarterSymbols;
-@property (readonly, copy) NSArray *standaloneQuarterSymbols;
-@property (readonly, copy) NSArray *shortStandaloneQuarterSymbols;
+@property (readonly, copy) NSArray<NSString *> *longEraSymbols;
+@property (readonly, copy) NSArray<NSString *> *monthSymbols;
+@property (readonly, copy) NSArray<NSString *> *shortMonthSymbols;
+@property (readonly, copy) NSArray<NSString *> *veryShortMonthSymbols;
+@property (readonly, copy) NSArray<NSString *> *standaloneMonthSymbols;
+@property (readonly, copy) NSArray<NSString *> *shortStandaloneMonthSymbols;
+@property (readonly, copy) NSArray<NSString *> *veryShortStandaloneMonthSymbols;
+@property (readonly, copy) NSArray<NSString *> *weekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *shortWeekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *veryShortWeekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *standaloneWeekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *shortStandaloneWeekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *veryShortStandaloneWeekdaySymbols;
+@property (readonly, copy) NSArray<NSString *> *quarterSymbols;
+@property (readonly, copy) NSArray<NSString *> *shortQuarterSymbols;
+@property (readonly, copy) NSArray<NSString *> *standaloneQuarterSymbols;
+@property (readonly, copy) NSArray<NSString *> *shortStandaloneQuarterSymbols;
 @property (readonly, copy) NSString *AMSymbol;
 @property (readonly, copy) NSString *PMSymbol;
 - (void)getEra:(nullable NSInteger *)eraValuePointer year:(nullable NSInteger *)yearValuePointer month:(nullable NSInteger *)monthValuePointer day:(nullable NSInteger *)dayValuePointer fromDate:(NSDate *)date;

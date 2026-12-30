@@ -60,11 +60,11 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
 
 - (instancetype) init;
 
-- (instancetype) initWithTCPPort: (unsigned short) port;
-- (instancetype) initRemoteWithTCPPort: (unsigned short) port
-                                  host: (NSString *) hostName;
+- (nullable instancetype) initWithTCPPort: (unsigned short) port;
+- (nullable instancetype) initRemoteWithTCPPort: (unsigned short) port
+                                  host: (nullable NSString *) hostName;
 
-- (instancetype) initWithProtocolFamily: (int) protocolFamily
+- (nullable instancetype) initWithProtocolFamily: (int) protocolFamily
                              socketType: (int) socketType
                                protocol: (int) protocol
                                 address: (NSData *) address;
@@ -74,7 +74,7 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
                                      protocol: (int) protocol
                                       address: (NSData *) address;
 
-- (instancetype) initWithProtocolFamily: (int) protocolFamily
+- (nullable instancetype) initWithProtocolFamily: (int) protocolFamily
                              socketType: (int) socketType
                                protocol: (int) protocol
                                  socket: (NSSocketNativeHandle) socket;

@@ -28,17 +28,13 @@ typedef int NSXMLDTDNodeKind;
     NSString *_systemID;
 }
 
-- (instancetype) initWithXMLString: (NSString *) string;
+- (nullable instancetype) initWithXMLString: (nonnull NSString *) string;
 
-- (NSXMLDTDNodeKind) DTDKind;
+@property (nonatomic) NSXMLDTDNodeKind DTDKind;
 @property (readonly, getter=isExternal) BOOL external;
-- (NSString *) notationName;
-- (NSString *) publicID;
-- (NSString *) systemID;
+@property (nonatomic, copy, nullable) NSString *notationName;
+@property (nonatomic, copy, nullable) NSString *publicID;
+@property (nonatomic, copy, nullable) NSString *systemID;
 
-- (void) setDTDKind: (NSXMLDTDNodeKind) kind;
-- (void) setNotationName: (NSString *) name;
-- (void) setPublicID: (NSString *) publicID;
-- (void) setSystemID: (NSString *) systemID;
 
 @end

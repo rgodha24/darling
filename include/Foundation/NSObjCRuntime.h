@@ -494,5 +494,10 @@ typedef NS_ENUM(NSInteger, NSQualityOfService) {
     NSQualityOfServiceDefault = -1
 };
 
+#if __has_attribute(swift_error)
+#define NS_SWIFT_NOTHROW __attribute__((swift_error(none)))
+#else
+#define NS_SWIFT_NOTHROW
+#endif
 #define NS_SWIFT_NAME(_name) CF_SWIFT_NAME(_name)
 #define NS_REFINED_FOR_SWIFT CF_REFINED_FOR_SWIFT

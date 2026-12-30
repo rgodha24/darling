@@ -35,12 +35,12 @@ FOUNDATION_EXPORT NSString *const NSAppleScriptErrorRange;
     unsigned long _scriptID;
 }
 
-- (instancetype)initWithSource:(NSString *)source;
-- (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSDictionary **)errorInfo;
-- (NSString *)source;
+- (nullable instancetype)initWithSource:(nonnull NSString *)source;
+- (nullable instancetype)initWithContentsOfURL:(nonnull NSURL *)url error:(NSDictionary **)errorInfo;
+@property (nonatomic, readonly, copy, nullable) NSString *source;
 @property (readonly, getter=isCompiled) BOOL compiled;
 - (BOOL)compileAndReturnError:(NSDictionary **)errorInfo;
-- (NSAppleEventDescriptor *)executeAndReturnError:(NSDictionary **)errorInfo;
-- (NSAppleEventDescriptor *)executeAppleEvent:(NSAppleEventDescriptor *)event error:(NSDictionary **)errorInfo;
+- (nonnull NSAppleEventDescriptor *)executeAndReturnError:(NSDictionary **)errorInfo;
+- (nonnull NSAppleEventDescriptor *)executeAppleEvent:(nonnull NSAppleEventDescriptor *)event error:(NSDictionary **)errorInfo;
 
 @end

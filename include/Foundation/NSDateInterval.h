@@ -40,7 +40,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype)init;
 - (instancetype)initWithStartDate:(NSDate *)startDate duration:(NSTimeInterval)duration;
 - (instancetype)initWithStartDate:(NSDate *)startDate endDate:(NSDate *)endDate;
-- (nullable instancetype)initWithCoder:(NSCoder *)coder;
+- (instancetype)initWithCoder:(NSCoder *)coder;
 
 - (NSComparisonResult)compare:(NSDateInterval *)dateInterval;
 - (BOOL)isEqualToDateInterval:(NSDateInterval *)dateInterval;

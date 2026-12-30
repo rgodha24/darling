@@ -31,10 +31,10 @@ typedef NS_ENUM(NSInteger, NSCollectionChangeType) {
 @property (readonly) NSUInteger associatedIndex;
 
 - (id)init NS_UNAVAILABLE;
-- (instancetype)initWithObject:(nullable ObjectType)anObject
+- (nonnull instancetype)initWithObject:(nullable ObjectType)anObject
                           type:(NSCollectionChangeType)type
                          index:(NSUInteger)index;
-- (instancetype)initWithObject:(nullable ObjectType)anObject
+- (nonnull instancetype)initWithObject:(nullable ObjectType)anObject
                           type:(NSCollectionChangeType)type
                          index:(NSUInteger)index
                associatedIndex:(NSUInteger)associatedIndex NS_DESIGNATED_INITIALIZER;

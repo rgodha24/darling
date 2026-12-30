@@ -26,10 +26,10 @@
     id _rangeContainerObject;
 }
 
-+ (NSScriptExecutionContext *)sharedScriptExecutionContext;
++ (nonnull NSScriptExecutionContext *)sharedScriptExecutionContext;
 
-@property (retain) id topLevelObject;
-@property (retain) id objectBeingTested;
-@property (retain) id rangeContainerObject;
+@property (retain, nullable) id topLevelObject;
+@property (retain, nullable) id objectBeingTested;
+@property (retain, nullable) id rangeContainerObject;
 
 @end

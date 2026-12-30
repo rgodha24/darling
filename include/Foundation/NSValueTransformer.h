@@ -1,5 +1,7 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSArray.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 
@@ -18,7 +20,7 @@ FOUNDATION_EXPORT NSValueTransformerName const NSSecureUnarchiveFromDataTransfor
 
 + (void)setValueTransformer:(nullable NSValueTransformer *)transformer forName:(NSValueTransformerName)name;
 + (nullable NSValueTransformer *)valueTransformerForName:(NSValueTransformerName)name;
-+ (NSArray *)valueTransformerNames;
++ (NSArray<NSValueTransformerName> *)valueTransformerNames;
 + (Class)transformedValueClass;
 + (BOOL)allowsReverseTransformation;
 - (nullable id)transformedValue:(nullable id)value;
@@ -32,7 +34,7 @@ FOUNDATION_EXPORT NSValueTransformerName const NSSecureUnarchiveFromDataTransfor
 // that are archived with a class name. Plain strings and numbers are read whatever the list says, also at the top.
 @interface NSSecureUnarchiveFromDataTransformer : NSValueTransformer
 
-+ (NSArray *)allowedTopLevelClasses;
+@property (class, nonatomic, readonly, copy) NSArray<Class> *allowedTopLevelClasses;
 
 @end
 

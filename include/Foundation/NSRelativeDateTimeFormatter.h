@@ -34,9 +34,9 @@ typedef NS_ENUM(NSInteger, NSRelativeDateTimeFormatterUnitsStyle) {
 @property (null_resettable, copy) NSLocale *locale;
 
 // Supports year, month, week of month, day, hour, minute and second; other components are ignored.
-- (NSString *)localizedStringFromDateComponents:(NSDateComponents *)dateComponents;
-- (NSString *)localizedStringFromTimeInterval:(NSTimeInterval)timeInterval;
-- (NSString *)localizedStringForDate:(NSDate *)date relativeToDate:(NSDate *)referenceDate;
+- (nonnull NSString *)localizedStringFromDateComponents:(nonnull NSDateComponents *)dateComponents;
+- (nonnull NSString *)localizedStringFromTimeInterval:(NSTimeInterval)timeInterval;
+- (nonnull NSString *)localizedStringForDate:(nonnull NSDate *)date relativeToDate:(nonnull NSDate *)referenceDate;
 - (nullable NSString *)stringForObjectValue:(nullable id)obj;
 
 @end

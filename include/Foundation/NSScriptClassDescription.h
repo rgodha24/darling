@@ -27,28 +27,28 @@
     struct _NSScriptClassDescriptionState *_state;
 }
 
-- (instancetype)initWithSuiteName:(NSString *)suiteName className:(NSString *)className dictionary:(NSDictionary *)classDeclaration;
-+ (NSScriptClassDescription *)classDescriptionForClass:(Class)aClass;
+- (nullable instancetype)initWithSuiteName:(nonnull NSString *)suiteName className:(nonnull NSString *)className dictionary:(nullable NSDictionary *)classDeclaration;
++ (nullable NSScriptClassDescription *)classDescriptionForClass:(nonnull Class)aClass;
 - (BOOL)matchesAppleEventCode:(FourCharCode)appleEventCode;
-- (NSString *)typeForKey:(NSString *)key;
-- (NSScriptClassDescription *)classDescriptionForKey:(NSString *)key;
-- (FourCharCode)appleEventCodeForKey:(NSString *)key;
-- (NSString *)keyWithAppleEventCode:(FourCharCode)appleEventCode;
-- (BOOL)hasPropertyForKey:(NSString *)key;
-- (BOOL)hasReadablePropertyForKey:(NSString *)key;
-- (BOOL)hasWritablePropertyForKey:(NSString *)key;
-- (BOOL)hasOrderedToManyRelationshipForKey:(NSString *)key;
+- (nullable NSString *)typeForKey:(nonnull NSString *)key;
+- (nullable NSScriptClassDescription *)classDescriptionForKey:(nonnull NSString *)key;
+- (FourCharCode)appleEventCodeForKey:(nonnull NSString *)key;
+- (nullable NSString *)keyWithAppleEventCode:(FourCharCode)appleEventCode;
+- (BOOL)hasPropertyForKey:(nonnull NSString *)key;
+- (BOOL)hasReadablePropertyForKey:(nonnull NSString *)key;
+- (BOOL)hasWritablePropertyForKey:(nonnull NSString *)key;
+- (BOOL)hasOrderedToManyRelationshipForKey:(nonnull NSString *)key;
 - (BOOL)isReadOnlyKey:(NSString *)key;
-- (BOOL)isLocationRequiredToCreateForKey:(NSString *)toManyRelationshipKey;
-- (BOOL)supportsCommand:(NSScriptCommandDescription *)commandDescription;
-- (SEL)selectorForCommand:(NSScriptCommandDescription *)commandDescription;
+- (BOOL)isLocationRequiredToCreateForKey:(nonnull NSString *)toManyRelationshipKey;
+- (BOOL)supportsCommand:(nonnull NSScriptCommandDescription *)commandDescription;
+- (nullable SEL)selectorForCommand:(nonnull NSScriptCommandDescription *)commandDescription;
 
-@property (copy, readonly) NSString *suiteName;
-@property (copy, readonly) NSString *className;
-@property (copy, readonly) NSString *implementationClassName;
+@property (copy, readonly, nullable) NSString *suiteName;
+@property (copy, readonly, nullable) NSString *className;
+@property (copy, readonly, nullable) NSString *implementationClassName;
 @property (readonly) FourCharCode appleEventCode;
-@property (retain, readonly) NSScriptClassDescription *superclassDescription;
-@property (copy, readonly) NSString *defaultSubcontainerAttributeKey;
+@property (retain, readonly, nullable) NSScriptClassDescription *superclassDescription;
+@property (copy, readonly, nullable) NSString *defaultSubcontainerAttributeKey;
 
 @end
 

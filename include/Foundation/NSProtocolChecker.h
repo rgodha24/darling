@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NSProtocolChecker: NSProxy
 
-@property (readonly, retain) NSObject *target;
+@property (readonly, retain, nullable) NSObject *target;
 @property (readonly) Protocol *protocol;
 
 + (instancetype) protocolCheckerWithTarget: (NSObject *) target

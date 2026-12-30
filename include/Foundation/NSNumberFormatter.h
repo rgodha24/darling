@@ -63,7 +63,7 @@ NS_SWIFT_SENDABLE
 @property (null_resettable, retain) NSLocale *locale;
 @property BOOL generatesDecimalNumbers;
 @property NSNumberFormatterBehavior formatterBehavior;
-@property (nonnull, copy) NSString *format;
+@property (copy) NSString *format;
 @property (null_resettable, copy) NSString *negativeFormat;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForNegativeValues;
 @property (null_resettable, copy) NSString *positiveFormat;
@@ -79,13 +79,13 @@ NS_SWIFT_SENDABLE
 @property BOOL localizesFormat;
 @property (nullable, copy) NSString *zeroSymbol;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForZero;
-@property (nonnull, copy) NSString *nilSymbol;
+@property (copy) NSString *nilSymbol;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForNil;
 @property (null_resettable, copy) NSString *notANumberSymbol;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForNotANumber;
-@property (nonnull, copy) NSString *positiveInfinitySymbol;
+@property (copy) NSString *positiveInfinitySymbol;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForPositiveInfinity;
-@property (nonnull, copy) NSString *negativeInfinitySymbol;
+@property (copy) NSString *negativeInfinitySymbol;
 @property (nullable, copy) NSDictionary<NSString *, id> *textAttributesForNegativeInfinity;
 @property (null_resettable, copy) NSString *positivePrefix;
 @property (null_resettable, copy) NSString *positiveSuffix;
@@ -119,12 +119,12 @@ NS_SWIFT_SENDABLE
 @property NSUInteger minimumSignificantDigits;
 @property NSUInteger maximumSignificantDigits;
 @property (getter=isPartialStringValidationEnabled) BOOL partialStringValidationEnabled;
-@property (nullable, copy) NSAttributedString *attributedStringForZero;
-@property (nullable, copy) NSAttributedString *attributedStringForNil;
-@property (nullable, copy) NSAttributedString *attributedStringForNotANumber;
+@property (copy) NSAttributedString *attributedStringForZero;
+@property (copy) NSAttributedString *attributedStringForNil;
+@property (copy) NSAttributedString *attributedStringForNotANumber;
 @property NSFormattingContext formattingContext;
 @property NSUInteger minimumGroupingDigits;
-@property (nullable, strong) id<NSDecimalNumberBehaviors> roundingBehavior;
+@property (strong) id<NSDecimalNumberBehaviors> roundingBehavior;
 
 @end
 

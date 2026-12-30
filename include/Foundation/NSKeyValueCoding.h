@@ -48,38 +48,38 @@ FOUNDATION_EXPORT NSKeyValueOperator const NSUnionOfSetsKeyValueOperator;
 
 @interface NSArray<ObjectType> (NSKeyValueCoding)
 
-- (nullable id)valueForKey:(id)key;
+- (id)valueForKey:(NSString *)key;
 - (nullable id)valueForKeyPath:(id)keyPath;
-- (void)setValue:(nullable id)value forKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
 
 @end
 
 @interface NSDictionary<KeyType, ObjectType> (NSKeyValueCoding)
 
-- (nullable id)valueForKey:(id)key;
+- (nullable id)valueForKey:(NSString *)key;
 - (nullable id)valueForKeyPath:(id)keyPath;
 
 @end
 
 @interface NSMutableDictionary<KeyType, ObjectType> (NSKeyValueCoding)
 
-- (void)setValue:(nullable id)value forKey:(id)key;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
 
 @end
 
 @interface NSOrderedSet<ObjectType> (NSKeyValueCoding)
 
 - (nullable id)valueForKeyPath:(id)keyPath;
-- (nullable id)valueForKey:(id)key;
-- (void)setValue:(nullable id)value forKey:(id)key;
+- (id)valueForKey:(NSString *)key;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
 
 @end
 
 @interface NSSet<ObjectType> (NSKeyValueCoding)
 
 - (nullable id)valueForKeyPath:(id)keyPath;
-- (nullable id)valueForKey:(id)key;
-- (void)setValue:(nullable id)value forKey:(id)key;
+- (id)valueForKey:(NSString *)key;
+- (void)setValue:(nullable id)value forKey:(NSString *)key;
 
 @end
 

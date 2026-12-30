@@ -19,6 +19,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSXMLNode.h>
 
+#import <Foundation/NSArray.h>
+@class NSXMLNode;
+
 @class NSXMLDTDNode, NSURL, NSData, NSMutableArray;
 
 @interface NSXMLDTD : NSXMLNode {
@@ -27,33 +30,31 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     NSMutableArray *_dtdChildren;
 }
 
-+ (NSXMLDTDNode *) predefinedEntityDeclarationForName: (NSString *) name;
++ (nullable NSXMLDTDNode *) predefinedEntityDeclarationForName: (nonnull NSString *) name;
 
-- (instancetype) initWithData: (NSData *) data
-                      options: (NSUInteger) options
+- (instancetype) initWithData: (nonnull NSData *) data
+                      options: (NSXMLNodeOptions) options
                         error: (NSError **) error;
-- (instancetype) initWithContentsOfURL: (NSURL *) url
-                               options: (NSUInteger) options
+- (instancetype) initWithContentsOfURL: (nonnull NSURL *) url
+                               options: (NSXMLNodeOptions) options
                                  error: (NSError **) error;
 
-- (NSString *) publicID;
-- (NSString *) systemID;
+@property (nonatomic, copy, nullable) NSString *publicID;
+@property (nonatomic, copy, nullable) NSString *systemID;
 
-- (NSXMLDTDNode *) attributeDeclarationForName: (NSString *) attributeName
-                                   elementName: (NSString *) elementName;
-- (NSXMLDTDNode *) elementDeclarationForName: (NSString *) name;
-- (NSXMLDTDNode *) entityDeclarationForName: (NSString *) name;
-- (NSXMLDTDNode *) notationDeclarationForName: (NSString *) name;
+- (nullable NSXMLDTDNode *) attributeDeclarationForName: (nonnull NSString *) attributeName
+                                   elementName: (nonnull NSString *) elementName;
+- (nullable NSXMLDTDNode *) elementDeclarationForName: (nonnull NSString *) name;
+- (nullable NSXMLDTDNode *) entityDeclarationForName: (nonnull NSString *) name;
+- (nullable NSXMLDTDNode *) notationDeclarationForName: (nonnull NSString *) name;
 
-- (void) setPublicID: (NSString *) publicID;
-- (void) setSystemID: (NSString *) systemID;
 
-- (void) setChildren: (NSArray *) children;
+- (void) setChildren: (nullable NSArray<NSXMLNode *> *) children;
 
-- (void) addChild: (NSXMLNode *) node;
-- (void) insertChild: (NSXMLNode *) child atIndex: (NSUInteger) index;
-- (void) insertChildren: (NSArray *) children atIndex: (NSUInteger) index;
+- (void) addChild: (nonnull NSXMLNode *) node;
+- (void) insertChild: (nonnull NSXMLNode *) child atIndex: (NSUInteger) index;
+- (void) insertChildren: (nonnull NSArray<NSXMLNode *> *) children atIndex: (NSUInteger) index;
 - (void) removeChildAtIndex: (NSUInteger) index;
-- (void) replaceChildAtIndex: (NSUInteger) index withNode: (NSXMLNode *) node;
+- (void) replaceChildAtIndex: (NSUInteger) index withNode: (nonnull NSXMLNode *) node;
 
 @end

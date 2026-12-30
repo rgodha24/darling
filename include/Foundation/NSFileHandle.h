@@ -93,8 +93,8 @@ NS_SWIFT_SENDABLE
 
 + (NSPipe * _Nonnull)pipe;
 - (instancetype _Nonnull)init;
-@property (readonly, retain) NSFileHandle * _Nonnull fileHandleForReading;
-@property (readonly, retain) NSFileHandle * _Nonnull fileHandleForWriting;
+@property (readonly, retain) NSFileHandle *fileHandleForReading;
+@property (readonly, retain) NSFileHandle *fileHandleForWriting;
 
 @end
 

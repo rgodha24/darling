@@ -83,7 +83,7 @@ typedef NS_ENUM(NSUInteger, NSXMLNodeKind) {
 
 - (instancetype) initWithKind: (NSXMLNodeKind) kind;
 - (instancetype) initWithKind: (NSXMLNodeKind) kind
-                      options: (NSUInteger) options;
+                      options: (NSXMLNodeOptions) options;
 
 @property (readonly) NSUInteger index;
 @property (readonly) NSXMLNodeKind kind;
@@ -118,7 +118,7 @@ typedef NS_ENUM(NSUInteger, NSXMLNodeKind) {
                          error: (NSError **) error;
 - (nullable NSArray *) objectsForXQuery: (NSString *) xquery error: (NSError **) error;
 @property (readonly, copy) NSString *XMLString;
-- (NSString *) XMLStringWithOptions: (NSUInteger) options;
+- (NSString *) XMLStringWithOptions: (NSXMLNodeOptions) options;
 @property (readonly, nullable, copy) NSString *XPath;
 - (NSString *) canonicalXMLStringPreservingComments: (BOOL) comments;
 

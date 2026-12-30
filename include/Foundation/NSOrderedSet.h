@@ -94,9 +94,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<ObjectType> *)sortedArrayWithOptions:(NSSortOptions)opts usingComparator:(NSComparator)comparator;
 #endif /* __BLOCKS__ */
 #endif
-- (NSString *)description;
-- (NSString *)descriptionWithLocale:(nullable NSLocale *)locale;
-- (NSString *)descriptionWithLocale:(nullable NSLocale *)locale indent:(NSUInteger)level;
+@property (nonatomic, readonly, copy) NSString *description;
+- (NSString *)descriptionWithLocale:(nullable id)locale;
+- (NSString *)descriptionWithLocale:(nullable id)locale indent:(NSUInteger)level;
 
 @end
 

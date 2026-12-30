@@ -1,5 +1,8 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSArray.h>
+@class NSExpression, NSPredicate;
+
 @class NSString, NSMutableDictionary<KeyType, ObjectType>, NSPredicate;
 @class NSArray<ObjectType>;
 
@@ -43,15 +46,15 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSExpression *)expressionForKeyPath:(NSString *)keyPath;
 + (NSExpression *)expressionForFunction:(NSString *)name arguments:(NSArray *)parameters;
 + (NSExpression *)expressionForConditional:(NSPredicate *)predicate trueExpression:(NSExpression *)trueExpression falseExpression:(NSExpression *)falseExpression;
-+ (NSExpression *)expressionForAggregate:(NSArray *)subexpressions;
++ (NSExpression *)expressionForAggregate:(NSArray<NSExpression *> *)subexpressions;
 + (NSExpression *)expressionForUnionSet:(NSExpression *)left with:(NSExpression *)right;
 + (NSExpression *)expressionForIntersectSet:(NSExpression *)left with:(NSExpression *)right;
 + (NSExpression *)expressionForMinusSet:(NSExpression *)left with:(NSExpression *)right;
-+ (NSExpression *)expressionForSubquery:(NSExpression *)expression usingIteratorVariable:(NSString *)variable predicate:(id)predicate;
++ (NSExpression *)expressionForSubquery:(NSExpression *)expression usingIteratorVariable:(NSString *)variable predicate:(NSPredicate *)predicate;
 + (NSExpression *)expressionForFunction:(NSExpression *)target selectorName:(NSString *)name arguments:(nullable NSArray *)parameters;
 #if NS_BLOCKS_AVAILABLE
 #if __BLOCKS__
-+ (NSExpression *)expressionForBlock:(id (^)(id _Nullable evaluatedObject, NSArray *expressions, NSMutableDictionary * _Nullable context))block arguments:(nullable NSArray *)arguments;
++ (NSExpression *)expressionForBlock:(id (^)(id _Nullable evaluatedObject, NSArray *expressions, NSMutableDictionary * _Nullable context))block arguments:(nullable NSArray<NSExpression *> *)arguments;
 #endif /* __BLOCKS__ */
 #endif
 - (instancetype)initWithExpressionType:(NSExpressionType)type;

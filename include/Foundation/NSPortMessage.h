@@ -71,9 +71,9 @@ extern "C" {
  * byte order) over aPort.  If/when a reply to the message is sent, it will
  * arrive on anotherPort.
  */
-- (id) initWithSendPort: (NSPort*)aPort
-	    receivePort: (NSPort*)anotherPort
-	     components: (NSArray*)items;
+- (nonnull id) initWithSendPort: (nullable NSPort*)aPort
+	    receivePort: (nullable NSPort*)anotherPort
+	     components: (nullable NSArray *)items;
 
 /**
  * Request that the message be sent before when.  Will block until either
@@ -81,40 +81,39 @@ extern "C" {
  * if many messages are queued up (by multiple threads) faster than they can
  * be sent over the network.
  */
-- (BOOL) sendBeforeDate: (NSDate*)when;
+- (BOOL) sendBeforeDate: (nonnull NSDate*)when;
 
 /**
  * Returns the message components originally used to constitute this message.
  */
-- (NSArray*) components;
+@property (nonatomic, readonly, copy, nullable) NSArray*components;
 
 /**
  * For an outgoing message, returns the port the receiver will send itself
  * through.  For an incoming message, returns the port replies to the receiver
  * should be sent through.
  */
-- (NSPort*) sendPort;
+@property (nonatomic, readonly, retain, nullable) NSPort*sendPort;
 
 /**
  * For an outgoing message, returns the port on which a reply to this message
  * will arrive.  For an incoming message, returns the port this message
  * arrived on.
  */
-- (NSPort*) receivePort;
+@property (nonatomic, readonly, retain, nullable) NSPort*receivePort;
 
 /**
  * Sets ID for message.  This is not used by the distributed objects system,
  * but may be used in custom ways by cooperating applications to sort or
  * otherwise organize messages.
  */
-- (void) setMsgid: (unsigned)anId;
 
 /**
  * Returns ID for message.  This is not used by the distributed objects
  * system, but may be used in custom ways by cooperating applications to sort
  * or otherwise organize messages.  Set to 0 initially.
  */
-- (unsigned) msgid;
+@property (nonatomic) unsigned msgid;
 @end
 
 #if	defined(__cplusplus)

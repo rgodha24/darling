@@ -12,22 +12,22 @@ typedef const struct __NSAppleEventManagerSuspension *NSAppleEventManagerSuspens
 
 @interface NSAppleEventManager : NSObject
 
-+ (NSAppleEventManager *)sharedAppleEventManager;
++ (nonnull NSAppleEventManager *)sharedAppleEventManager;
 
-- (NSAppleEventDescriptor *)appleEventForSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
-- (NSAppleEventDescriptor *)currentAppleEvent;
-- (NSAppleEventDescriptor *)currentReplyAppleEvent;
+- (nonnull NSAppleEventDescriptor *)appleEventForSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
+@property (nonatomic, readonly, retain, nullable) NSAppleEventDescriptor *currentAppleEvent;
+@property (nonatomic, readonly, retain, nullable) NSAppleEventDescriptor *currentReplyAppleEvent;
 
 - (OSErr)dispatchRawAppleEvent:(const AppleEvent *)theAppleEvent
                   withRawReply:(AppleEvent *)theReply
                  handlerRefCon:(UInt32)handlerRefcon;
 - (void)removeEventHandlerForEventClass:(AEEventClass)eventClass
                              andEventID:(AEEventID)eventID;
-- (NSAppleEventDescriptor *)replyAppleEventForSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
+- (nonnull NSAppleEventDescriptor *)replyAppleEventForSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
 - (void)resumeWithSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
 - (void)setCurrentAppleEventAndReplyEventWithSuspensionID:(NSAppleEventManagerSuspensionID)suspensionID;
-- (void)setEventHandler:(id)handler
-            andSelector:(SEL)handleEventSelector
+- (void)setEventHandler:(nonnull id)handler
+            andSelector:(nonnull SEL)handleEventSelector
           forEventClass:(AEEventClass)eventClass
              andEventID:(AEEventID)eventID;
 - (NSAppleEventManagerSuspensionID)suspendCurrentAppleEvent;

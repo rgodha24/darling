@@ -71,7 +71,7 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 
 @property(readonly) pid_t processIdentifier;
 @property(nullable, readonly, copy) NSString *serviceName;
-@property(readonly, retain) NSXPCListenerEndpoint *endpoint;
+@property (readonly, retain, nonnull) NSXPCListenerEndpoint *endpoint;
 
 #if __BLOCKS__
 @property(nullable, copy) void (^invalidationHandler)(void);
@@ -83,7 +83,7 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 @property(nullable, retain) NSXPCInterface *exportedInterface;
 @property(nullable, retain) id exportedObject;
 @property(nullable, retain) NSXPCInterface *remoteObjectInterface;
-@property(readonly, retain) id remoteObjectProxy;
+@property (readonly, retain, nonnull) id remoteObjectProxy;
 
 @property(readonly) uid_t effectiveUserIdentifier;
 @property(readonly) gid_t effectiveGroupIdentifier;
@@ -91,13 +91,13 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 
 + (nullable NSXPCConnection *)currentConnection;
 
-- (instancetype) initWithListenerEndpoint: (NSXPCListenerEndpoint *) endpoint;
+- (nonnull instancetype) initWithListenerEndpoint: (nonnull NSXPCListenerEndpoint *) endpoint;
 
-- (instancetype) initWithServiceName: (NSString *) serviceName;
+- (nonnull instancetype) initWithServiceName: (nonnull NSString *) serviceName;
 - (instancetype) initWithServiceName: (NSString *) serviceName
                              options: (NSXPCConnectionOptions) options;
 - (instancetype) initWithMachServiceName: (NSString *) serviceName;
-- (instancetype) initWithMachServiceName: (NSString *) serviceName
+- (nonnull instancetype) initWithMachServiceName: (nonnull NSString *) serviceName
                                  options: (NSXPCConnectionOptions) options;
 
 - (void)_setTargetUserIdentifier:(uid_t)client;
@@ -107,17 +107,17 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 - (void) suspend;
 
 #if __BLOCKS__
-- (id) remoteObjectProxyWithErrorHandler: (void (^)(NSError *error)) handler;
+- (nonnull id) remoteObjectProxyWithErrorHandler: (void (^)(NSError *error)) handler;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (id) synchronousRemoteObjectProxyWithErrorHandler: (void (^)(NSError *error)) handler;
+- (nonnull id) synchronousRemoteObjectProxyWithErrorHandler: (void (^)(NSError *error)) handler;
 #endif /* __BLOCKS__ */
 
 @end
 
 @protocol NSXPCListenerDelegate <NSObject>
 
-- (BOOL) listener: (NSXPCListener *) listener shouldAcceptNewConnection: (NSXPCConnection *) newConnection;
+- (BOOL) listener: (nonnull NSXPCListener *) listener shouldAcceptNewConnection: (nonnull NSXPCConnection *) newConnection;
 
 @end
 
@@ -130,10 +130,10 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
     NSString* _serviceName;
 }
 
-+ (instancetype)anonymousListener;
-+ (NSXPCListener *)serviceListener;
++ (nonnull instancetype)anonymousListener;
++ (nonnull NSXPCListener *)serviceListener;
 
-- (instancetype)initWithMachServiceName:(NSString*)serviceName;
+- (nonnull instancetype)initWithMachServiceName:(nonnull NSString*)serviceName;
 
 
 - (void)invalidate;
@@ -141,7 +141,7 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 - (void)suspend;
 
 @property (nullable, assign /* actually weak */) id<NSXPCListenerDelegate> delegate;
-@property (readonly, retain) NSXPCListenerEndpoint* endpoint;
+@property (readonly, retain, nonnull) NSXPCListenerEndpoint*endpoint;
 
 @end
 
@@ -153,11 +153,11 @@ typedef NS_OPTIONS(NSUInteger, NSXPCConnectionOptions) {
 
 /* A string that is not a code requirement raises NSInvalidArgumentException. */
 @interface NSXPCConnection (NSXPCConnectionCodeSigning)
-- (void)setCodeSigningRequirement:(NSString *)requirement;
+- (void)setCodeSigningRequirement:(nonnull NSString *)requirement;
 @end
 
 @interface NSXPCListener (NSXPCListenerCodeSigning)
-- (void)setConnectionCodeSigningRequirement:(NSString *)requirement;
+- (void)setConnectionCodeSigningRequirement:(nonnull NSString *)requirement;
 @end
 
 @interface NSXPCConnection (NSXPCConnectionActivation)

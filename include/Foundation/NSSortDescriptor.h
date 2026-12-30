@@ -2,6 +2,8 @@
 #import <Foundation/NSOrderedSet.h>
 #import <Foundation/NSSet.h>
 
+@class NSSortDescriptor;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSString;
@@ -65,7 +67,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NSMutableOrderedSet<ObjectType> (NSSortDescriptorSorting)
 
-- (void)sortUsingDescriptors:(NSArray *)sortDescriptors;
+- (void)sortUsingDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors;
 
 @end
 

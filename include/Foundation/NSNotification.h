@@ -10,9 +10,9 @@ typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 
 @interface NSNotification : NSObject <NSCopying, NSCoding>
 
-@property (readonly, copy) NSNotificationName _Nonnull name;
-@property (readonly, retain) id _Nullable object;
-@property (readonly, copy) NSDictionary * _Nullable userInfo;
+@property (readonly, copy) NSNotificationName name;
+@property (readonly, retain, nullable) id object;
+@property (readonly, copy, nullable) NSDictionary *userInfo;
 
 @end
 
@@ -36,7 +36,7 @@ NS_SWIFT_SENDABLE
     pthread_mutex_t _observersLock;
 }
 
-@property (class, readonly, retain) NSNotificationCenter * _Nonnull defaultCenter;
+@property (class, readonly, retain) NSNotificationCenter *defaultCenter;
 - (void)addObserver:(id _Nonnull)observer selector:(SEL _Nonnull)aSelector name:(NSNotificationName _Nullable)aName object:(id _Nullable)anObject;
 - (void)postNotification:(NSNotification * _Nonnull)notification;
 - (void)postNotificationName:(NSNotificationName _Nonnull)aName object:(id _Nullable)anObject;

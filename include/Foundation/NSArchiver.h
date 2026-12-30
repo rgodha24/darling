@@ -9,6 +9,8 @@
 #import <CoreFoundation/CFDictionary.h>
 #import <CoreFoundation/CFSet.h>
 
+@class NSMutableData;
+
 NS_ASSUME_NONNULL_BEGIN
 
 
@@ -31,9 +33,9 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 }
 
 + (BOOL)archiveRootObject:(id)object toFile:(NSString *)path;
-+ (id)archivedDataWithRootObject:(id)object;
++ (NSData *)archivedDataWithRootObject:(id)object;
 + (void)initialize;
-- (NSString *)classNameEncodedForTrueClassName:(NSString *)name;
+- (nullable NSString *)classNameEncodedForTrueClassName:(NSString *)name;
 - (void)encodeClassName:(NSString *)name intoClassName:(NSString *)encoded;
 - (void)encodeConditionalObject:(nullable id)object;
 - (void)encodeRootObject:(id)object;
@@ -45,9 +47,9 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 - (void)replaceObject:(id)object withObject:(id)replacement;
 - (void)dealloc;
 - (id)data;
-- (id)archiverData;
+@property (nonatomic, readonly, retain) NSMutableData *archiverData;
 - (id)initForWritingWithMutableData:(NSMutableData *)data;
-- (NSString *)classNameEncodedForTrueClassName:(NSString *)trueName;
+- (nullable NSString *)classNameEncodedForTrueClassName:(NSString *)trueName;
 
 @end
 

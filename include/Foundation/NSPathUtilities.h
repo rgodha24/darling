@@ -29,7 +29,7 @@ NS_ASSUME_NONNULL_END
 
 @interface NSArray<ObjectType> (NSArrayPathExtensions)
 
-- (NSArray *)pathsMatchingExtensions:(NSArray *)filterTypes;
+- (nonnull NSArray<NSString *> *)pathsMatchingExtensions:(nonnull NSArray<NSString *> *)filterTypes;
 
 @end
 

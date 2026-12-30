@@ -2,6 +2,8 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSPointerFunctions.h>
 
+@class NSPointerArray;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSPointerFunctions;
@@ -73,8 +75,8 @@ struct NSSlice {
 
 @interface NSPointerArray (NSPointerArrayConveniences)
 
-+ (id)strongObjectsPointerArray;
-+ (id)weakObjectsPointerArray;
++ (NSPointerArray *)strongObjectsPointerArray;
++ (NSPointerArray *)weakObjectsPointerArray;
 @property (readonly, copy) NSArray *allObjects;
 
 @end

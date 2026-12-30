@@ -62,12 +62,12 @@ NS_SWIFT_SENDABLE
 
 @interface NSTimeZone (NSTimeZoneCreation)
 
-+ (nullable id)timeZoneWithName:(NSString *)tzName;
-+ (nullable id)timeZoneWithName:(NSString *)tzName data:(nullable NSData *)aData;
-+ (id)timeZoneForSecondsFromGMT:(NSInteger)seconds;
-+ (nullable id)timeZoneWithAbbreviation:(NSString *)abbreviation;
-- (nullable id)initWithName:(NSString *)tzName;
-- (nullable id)initWithName:(NSString *)tzName data:(nullable NSData *)aData;
++ (nullable instancetype)timeZoneWithName:(NSString *)tzName;
++ (nullable instancetype)timeZoneWithName:(NSString *)tzName data:(nullable NSData *)aData;
++ (instancetype)timeZoneForSecondsFromGMT:(NSInteger)seconds;
++ (nullable instancetype)timeZoneWithAbbreviation:(NSString *)abbreviation;
+- (nullable instancetype)initWithName:(NSString *)tzName;
+- (nullable instancetype)initWithName:(NSString *)tzName data:(nullable NSData *)aData;
 
 @end
 

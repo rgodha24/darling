@@ -93,7 +93,7 @@ NS_SWIFT_NONSENDABLE
 
 @interface NSMutableURLRequest (NSMutableHTTPURLRequest)
 
-@property (nullable, copy) NSString *HTTPMethod;
+@property (copy) NSString *HTTPMethod;
 @property (nullable, copy) NSDictionary<NSString *, NSString *> *allHTTPHeaderFields;
 - (void)setValue:(nullable NSString *)value forHTTPHeaderField:(NSString *)field;
 - (void)addValue:(NSString *)value forHTTPHeaderField:(NSString *)field;

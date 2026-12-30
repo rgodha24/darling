@@ -54,8 +54,8 @@ FOUNDATION_EXPORT NSString * const NSISO8601Calendar;
 NS_SWIFT_SENDABLE
 @interface NSLocale : NSObject <NSCopying, NSSecureCoding>
 
-- (nullable id)objectForKey:(id)key;
-- (nullable NSString *)displayNameForKey:(id)key value:(id)value;
+- (nullable id)objectForKey:(NSLocaleKey)key;
+- (nullable NSString *)displayNameForKey:(NSLocaleKey)key value:(id)value;
 
 @end
 

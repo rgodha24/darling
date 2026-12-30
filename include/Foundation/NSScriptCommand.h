@@ -19,6 +19,8 @@
 
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSDictionary.h>
+
 @class NSAppleEventDescriptor, NSDictionary, NSScriptCommandDescription, NSScriptObjectSpecifier, NSString;
 
 // The numbers follow the declaration in Apple's archived class reference.
@@ -41,26 +43,26 @@ CF_ENUM(NSInteger) {
     struct _NSScriptCommandState *_state;
 }
 
-- (instancetype)initWithCommandDescription:(NSScriptCommandDescription *)commandDescription;
+- (nonnull instancetype)initWithCommandDescription:(nonnull NSScriptCommandDescription *)commandDescription;
 
 // Documented as returning nil when no command is being executed; not marked nullable because this header has no nullability annotations at all.
-+ (NSScriptCommand *)currentCommand;
-- (id)performDefaultImplementation;
-- (id)executeCommand;
++ (nullable NSScriptCommand *)currentCommand;
+- (nullable id)performDefaultImplementation;
+- (nullable id)executeCommand;
 - (void)suspendExecution;
-- (void)resumeExecutionWithResult:(id)result;
+- (void)resumeExecutionWithResult:(nullable id)result;
 
-@property (retain, readonly) NSScriptCommandDescription *commandDescription;
-@property (retain) id directParameter;
-@property (retain) NSScriptObjectSpecifier *receiversSpecifier;
-@property (copy) NSDictionary *arguments;
-@property (copy, readonly) NSDictionary *evaluatedArguments;
-@property (retain, readonly) id evaluatedReceivers;
+@property (retain, readonly, nonnull) NSScriptCommandDescription *commandDescription;
+@property (retain, nullable) id directParameter;
+@property (retain, nullable) NSScriptObjectSpecifier *receiversSpecifier;
+@property (copy, nullable) NSDictionary<NSString *, id> *arguments;
+@property (copy, readonly, nullable) NSDictionary<NSString *, id> *evaluatedArguments;
+@property (retain, readonly, nullable) id evaluatedReceivers;
 @property (readonly, getter=isWellFormed) BOOL wellFormed;
 @property NSInteger scriptErrorNumber;
-@property (copy) NSString *scriptErrorString;
-@property (retain) NSAppleEventDescriptor *scriptErrorOffendingObjectDescriptor;
-@property (retain) NSAppleEventDescriptor *scriptErrorExpectedTypeDescriptor;
-@property (copy, readonly) NSAppleEventDescriptor *appleEvent;
+@property (copy, nullable) NSString *scriptErrorString;
+@property (retain, nullable) NSAppleEventDescriptor *scriptErrorOffendingObjectDescriptor;
+@property (retain, nullable) NSAppleEventDescriptor *scriptErrorExpectedTypeDescriptor;
+@property (copy, readonly, nullable) NSAppleEventDescriptor *appleEvent;
 
 @end

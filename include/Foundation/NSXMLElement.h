@@ -19,6 +19,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <Foundation/NSXMLNode.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+@class NSXMLNode;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSString, NSXMLNode;
@@ -44,13 +48,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) setAttributes: (nullable NSArray<NSXMLNode *> *) attributes;
 - (void) setAttributesAsDictionary: (NSDictionary *) attributes;
-- (void) setAttributesWithDictionary: (NSDictionary *) attributes;
-- (void) setChildren: (nullable NSArray *) children;
+- (void) setAttributesWithDictionary: (NSDictionary<NSString *, NSString *> *) attributes;
+- (void) setChildren: (nullable NSArray<NSXMLNode *> *) children;
 - (void) setNamespaces: (nullable NSArray<NSXMLNode *> *) namespaces;
 
 - (void) addChild: (NSXMLNode *) child;
 - (void) insertChild: (NSXMLNode *) child atIndex: (NSUInteger) index;
-- (void) insertChildren: (NSArray *) children atIndex: (NSUInteger) index;
+- (void) insertChildren: (NSArray<NSXMLNode *> *) children atIndex: (NSUInteger) index;
 - (void) removeChildAtIndex: (NSUInteger) index;
 - (void) replaceChildAtIndex: (NSUInteger) index withNode: (NSXMLNode *) node;
 

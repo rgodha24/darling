@@ -1,5 +1,8 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSString;
@@ -10,7 +13,7 @@ NS_SWIFT_SENDABLE
 @interface NSOrthography : NSObject <NSCopying, NSSecureCoding>
 
 @property (readonly) NSString *dominantScript;
-@property (readonly) NSDictionary *languageMap;
+@property (readonly) NSDictionary<NSString *, NSArray<NSString *> *> *languageMap;
 
 @end
 
@@ -20,15 +23,15 @@ NS_SWIFT_SENDABLE
 - (nullable NSString *)dominantLanguageForScript:(NSString *)script;
 
 @property (readonly) NSString *dominantLanguage;
-@property (readonly) NSArray *allScripts;
-@property (readonly) NSArray *allLanguages;
+@property (readonly) NSArray<NSString *> *allScripts;
+@property (readonly) NSArray<NSString *> *allLanguages;
 
 @end
 
 @interface NSOrthography (NSOrthographyCreation)
 
 + (id)orthographyWithDominantScript:(NSString *)script languageMap:(NSDictionary *)map;
-- (id)initWithDominantScript:(NSString *)script languageMap:(NSDictionary *)map;
+- (id)initWithDominantScript:(NSString *)script languageMap:(NSDictionary<NSString *, NSArray<NSString *> *> *)map;
 
 @end
 

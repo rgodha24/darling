@@ -36,7 +36,7 @@ FOUNDATION_EXPORT NSRange NSRangeFromString(NSString *aString);
 
 @interface NSValue (NSValueRangeExtensions)
 
-+ (NSValue *)valueWithRange:(NSRange)range;
-- (NSRange)rangeValue;
++ (nonnull NSValue *)valueWithRange:(NSRange)range;
+@property (nonatomic, readonly) NSRange rangeValue;
 
 @end

@@ -5,6 +5,8 @@
 
 #include <Security/SecureTransport.h>
 
+#import <Foundation/NSArray.h>
+
 typedef NS_ENUM(NSInteger, NSURLSessionTaskState) {
     NSURLSessionTaskStateRunning = 0,
     NSURLSessionTaskStateSuspended = 1,
@@ -146,7 +148,7 @@ NS_SWIFT_SENDABLE
 - (NSURLSessionUploadTask *)uploadTaskWithRequest:(NSURLRequest *)request fromFile:(NSURL *)fileURL completionHandler:(void (^)(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error))completionHandler;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
-- (NSURLSessionUploadTask *)uploadTaskWithRequest:(NSURLRequest *)request fromData:(NSData *)bodyData completionHandler:(void (^)(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error))completionHandler;
+- (NSURLSessionUploadTask *)uploadTaskWithRequest:(NSURLRequest *)request fromData:(nullable NSData *)bodyData completionHandler:(void (^)(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error))completionHandler;
 #endif /* __BLOCKS__ */
 #if __BLOCKS__
 - (NSURLSessionDownloadTask *)downloadTaskWithRequest:(NSURLRequest *)request completionHandler:(void (^)(NSURL * _Nullable location, NSURLResponse * _Nullable response, NSError * _Nullable error))completionHandler;
@@ -235,14 +237,14 @@ NS_SWIFT_SENDABLE
 @property (nullable, retain) NSHTTPCookieStorage *HTTPCookieStorage;
 @property (nullable, retain) NSURLCredentialStorage *URLCredentialStorage;
 @property (nullable, retain) NSURLCache *URLCache;
-@property (nullable, copy) NSArray *protocolClasses;
+@property (copy, nullable) NSArray<Class> *protocolClasses;
 @property BOOL waitsForConnectivity;
 @property BOOL allowsExpensiveNetworkAccess;
 @property BOOL allowsConstrainedNetworkAccess;
 @property BOOL requiresDNSSECValidation;
 @property NSURLSessionMultipathServiceType multipathServiceType;
 @property BOOL shouldUseExtendedBackgroundIdleMode;
-@property (copy) NSString *sharedContainerIdentifier;
+@property (copy, nullable) NSString *sharedContainerIdentifier;
 /* tls_protocol_version_t values (TLS 1.2 is 0x0303). */
 @property uint16_t TLSMinimumSupportedProtocolVersion;
 @property uint16_t TLSMaximumSupportedProtocolVersion;

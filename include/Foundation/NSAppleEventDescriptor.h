@@ -32,13 +32,13 @@ struct AEDesc;
     AEDesc _desc;
 }
 
-+ (NSAppleEventDescriptor *)appleEventWithEventClass:(AEEventClass)eventClass
++ (nonnull NSAppleEventDescriptor *)appleEventWithEventClass:(AEEventClass)eventClass
                                              eventID:(AEEventID)eventID
-                                    targetDescriptor:(NSAppleEventDescriptor *)addressDescriptor
+                                    targetDescriptor:(nullable NSAppleEventDescriptor *)addressDescriptor
                                             returnID:(AEReturnID)returnID
                                        transactionID:(AETransactionID)transactionID;
 
-+ (NSAppleEventDescriptor *)descriptorWithBoolean:(Boolean)boolean;
++ (nonnull NSAppleEventDescriptor *)descriptorWithBoolean:(Boolean)boolean;
 + (NSAppleEventDescriptor *)descriptorWithDescriptorType:(DescType)descriptorType
                                                    bytes:(const void *)bytes
                                                   length:(NSUInteger)byteCount;
@@ -46,63 +46,63 @@ struct AEDesc;
 + (NSAppleEventDescriptor *)descriptorWithDescriptorType:(DescType)descriptorType
                                                     data:(NSData *)data;
 
-+ (NSAppleEventDescriptor *)descriptorWithEnumCode:(OSType)enumerator;
-+ (NSAppleEventDescriptor *)descriptorWithInt32:(SInt32)signedInt;
-+ (NSAppleEventDescriptor *)descriptorWithString:(NSString *)string;
-+ (NSAppleEventDescriptor *)descriptorWithTypeCode:(OSType)typeCode;
-+ (NSAppleEventDescriptor *)listDescriptor;
-+ (NSAppleEventDescriptor *)nullDescriptor;
-+ (NSAppleEventDescriptor *)recordDescriptor;
++ (nonnull NSAppleEventDescriptor *)descriptorWithEnumCode:(OSType)enumerator;
++ (nonnull NSAppleEventDescriptor *)descriptorWithInt32:(SInt32)signedInt;
++ (nonnull NSAppleEventDescriptor *)descriptorWithString:(nonnull NSString *)string;
++ (nonnull NSAppleEventDescriptor *)descriptorWithTypeCode:(OSType)typeCode;
++ (nonnull NSAppleEventDescriptor *)listDescriptor;
++ (nonnull NSAppleEventDescriptor *)nullDescriptor;
++ (nonnull NSAppleEventDescriptor *)recordDescriptor;
 
 - (id)initListDescriptor;
 - (id)initRecordDescriptor;
-- (id)initWithAEDescNoCopy:(const struct AEDesc *)aeDesc;
-- (id)initWithDescriptorType:(DescType)descriptorType
+- (nonnull id)initWithAEDescNoCopy:(const struct AEDesc *)aeDesc;
+- (nullable id)initWithDescriptorType:(DescType)descriptorType
                        bytes:(const void *)bytes
                       length:(NSUInteger)byteCount;
-- (id)initWithDescriptorType:(DescType)descriptorType
-                        data:(NSData *)data;
-- (id)initWithEventClass:(AEEventClass)eventClass
+- (nullable id)initWithDescriptorType:(DescType)descriptorType
+                        data:(nullable NSData *)data;
+- (nonnull id)initWithEventClass:(AEEventClass)eventClass
                  eventID:(AEEventID)eventID
-        targetDescriptor:(NSAppleEventDescriptor *)addressDescriptor
+        targetDescriptor:(nullable NSAppleEventDescriptor *)addressDescriptor
                 returnID:(AEReturnID)returnID
            transactionID:(AETransactionID)transactionID;
 
-- (const struct AEDesc *)aeDesc;
-- (NSAppleEventDescriptor *)attributeDescriptorForKeyword:(AEKeyword)keyword;
+@property (nonatomic, readonly) const struct AEDesc *aeDesc;
+- (nullable NSAppleEventDescriptor *)attributeDescriptorForKeyword:(AEKeyword)keyword;
 
-- (Boolean)booleanValue;
-- (SInt32)int32Value;
-- (NSString *)stringValue;
+@property (nonatomic, readonly) Boolean booleanValue;
+@property (nonatomic, readonly) SInt32 int32Value;
+@property (nonatomic, readonly, copy, nullable) NSString *stringValue;
 
-- (DescType)descriptorType;
-- (OSType)enumCodeValue;
-- (AEEventClass)eventClass;
-- (AEEventID)eventID;
-- (AETransactionID)transactionID;
-- (OSType)typeCodeValue;
+@property (nonatomic, readonly) DescType descriptorType;
+@property (nonatomic, readonly) OSType enumCodeValue;
+@property (nonatomic, readonly) AEEventClass eventClass;
+@property (nonatomic, readonly) AEEventID eventID;
+@property (nonatomic, readonly) AETransactionID transactionID;
+@property (nonatomic, readonly) OSType typeCodeValue;
 
-- (NSAppleEventDescriptor *)coerceToDescriptorType:(DescType)descriptorType;
-- (NSData *)data;
-- (NSAppleEventDescriptor *)descriptorAtIndex:(NSInteger)anIndex;
-- (NSAppleEventDescriptor *)descriptorForKeyword:(AEKeyword)keyword;
+- (nullable NSAppleEventDescriptor *)coerceToDescriptorType:(DescType)descriptorType;
+@property (nonatomic, readonly, copy, nonnull) NSData *data;
+- (nullable NSAppleEventDescriptor *)descriptorAtIndex:(NSInteger)anIndex;
+- (nullable NSAppleEventDescriptor *)descriptorForKeyword:(AEKeyword)keyword;
 
-- (void)insertDescriptor:(NSAppleEventDescriptor *)descriptor
+- (void)insertDescriptor:(nonnull NSAppleEventDescriptor *)descriptor
                  atIndex:(NSInteger)anIndex;
 - (void)removeDescriptorAtIndex:(NSInteger)anIndex;
 - (void)removeDescriptorWithKeyword:(AEKeyword)keyword;
 - (void)removeParamDescriptorWithKeyword:(AEKeyword)keyword;
 
 - (AEKeyword)keywordForDescriptorAtIndex:(NSInteger)anIndex;
-- (NSInteger)numberOfItems;
-- (NSAppleEventDescriptor *)paramDescriptorForKeyword:(AEKeyword)keyword;
-- (AEReturnID)returnID;
+@property (nonatomic, readonly) NSInteger numberOfItems;
+- (nullable NSAppleEventDescriptor *)paramDescriptorForKeyword:(AEKeyword)keyword;
+@property (nonatomic, readonly) AEReturnID returnID;
 
-- (void)setAttributeDescriptor:(NSAppleEventDescriptor *)descriptor
+- (void)setAttributeDescriptor:(nonnull NSAppleEventDescriptor *)descriptor
                     forKeyword:(AEKeyword)keyword;
-- (void)setDescriptor:(NSAppleEventDescriptor *)descriptor
+- (void)setDescriptor:(nonnull NSAppleEventDescriptor *)descriptor
            forKeyword:(AEKeyword)keyword;
-- (void)setParamDescriptor:(NSAppleEventDescriptor *)descriptor
+- (void)setParamDescriptor:(nonnull NSAppleEventDescriptor *)descriptor
                 forKeyword:(AEKeyword)keyword;
 
 @end
@@ -122,18 +122,18 @@ typedef NS_OPTIONS(NSUInteger, NSAppleEventSendOptions) {
 };
 
 @interface NSAppleEventDescriptor (NSAppleEventDescriptorValues)
-+ (NSAppleEventDescriptor *)descriptorWithDouble:(double)doubleValue;
-+ (NSAppleEventDescriptor *)descriptorWithDate:(NSDate *)date;
-+ (NSAppleEventDescriptor *)descriptorWithFileURL:(NSURL *)fileURL;
-+ (NSAppleEventDescriptor *)descriptorWithApplicationURL:(NSURL *)applicationURL;
-+ (NSAppleEventDescriptor *)descriptorWithBundleIdentifier:(NSString *)bundleIdentifier;
-+ (NSAppleEventDescriptor *)descriptorWithProcessIdentifier:(pid_t)processIdentifier;
-+ (NSAppleEventDescriptor *)currentProcessDescriptor;
-- (double)doubleValue;
-- (NSDate *)dateValue;
-- (NSURL *)fileURLValue;
-- (BOOL)isRecordDescriptor;
-- (NSAppleEventDescriptor *)sendEventWithOptions:(NSAppleEventSendOptions)sendOptions timeout:(NSTimeInterval)timeoutInSeconds error:(NSError **)error;
++ (nonnull NSAppleEventDescriptor *)descriptorWithDouble:(double)doubleValue;
++ (nonnull NSAppleEventDescriptor *)descriptorWithDate:(nonnull NSDate *)date;
++ (nonnull NSAppleEventDescriptor *)descriptorWithFileURL:(nonnull NSURL *)fileURL;
++ (nonnull NSAppleEventDescriptor *)descriptorWithApplicationURL:(nonnull NSURL *)applicationURL;
++ (nonnull NSAppleEventDescriptor *)descriptorWithBundleIdentifier:(nonnull NSString *)bundleIdentifier;
++ (nonnull NSAppleEventDescriptor *)descriptorWithProcessIdentifier:(pid_t)processIdentifier;
++ (nonnull NSAppleEventDescriptor *)currentProcessDescriptor;
+@property (nonatomic, readonly) double doubleValue;
+@property (nonatomic, readonly, copy, nullable) NSDate *dateValue;
+@property (nonatomic, readonly, copy, nullable) NSURL *fileURLValue;
+@property (nonatomic, readonly) BOOL isRecordDescriptor;
+- (nullable NSAppleEventDescriptor *)sendEventWithOptions:(NSAppleEventSendOptions)sendOptions timeout:(NSTimeInterval)timeoutInSeconds error:(NSError **)error;
 @end
 
 #endif /* TARGET_OS_OSX */

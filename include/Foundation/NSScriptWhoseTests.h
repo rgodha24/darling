@@ -46,9 +46,9 @@ typedef NS_ENUM(NSUInteger, NSTestComparisonOperation) {
     NSArray *_subTests;
 }
 
-- (id)initAndTestWithTests:(NSArray<NSSpecifierTest *> *)subTests;
-- (id)initOrTestWithTests:(NSArray<NSSpecifierTest *> *)subTests;
-- (id)initNotTestWithTest:(NSScriptWhoseTest *)subTest;
+- (nonnull id)initAndTestWithTests:(NSArray<NSSpecifierTest *> *)subTests;
+- (nonnull id)initOrTestWithTests:(NSArray<NSSpecifierTest *> *)subTests;
+- (nonnull id)initNotTestWithTest:(nonnull NSScriptWhoseTest *)subTest;
 
 @end
 
@@ -59,9 +59,9 @@ typedef NS_ENUM(NSUInteger, NSTestComparisonOperation) {
     id _object2;
 }
 
-- (id)initWithObjectSpecifier:(NSScriptObjectSpecifier *)obj1
+- (nonnull id)initWithObjectSpecifier:(nullable NSScriptObjectSpecifier *)obj1
            comparisonOperator:(NSTestComparisonOperation)compOp
-                   testObject:(id)obj2;
+                   testObject:(nullable id)obj2;
 
 @end
 

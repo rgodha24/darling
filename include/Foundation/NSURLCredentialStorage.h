@@ -1,6 +1,8 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSNotification.h>
 
+#import <Foundation/NSDictionary.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSDictionary<KeyType, ObjectType>, NSString, NSURLCredential, NSURLProtectionSpace;
@@ -29,7 +31,7 @@ NS_SWIFT_SENDABLE
 - (void)getDefaultCredentialForProtectionSpace:(NSURLProtectionSpace *)space task:(NSURLSessionTask *)task completionHandler:(void (^)(NSURLCredential *credential))completionHandler;
 #endif /* __BLOCKS__ */
 - (void)setCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace task:(NSURLSessionTask *)task;
-- (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace options:(NSDictionary *)options task:(NSURLSessionTask *)task;
+- (void)removeCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace options:(nullable NSDictionary<NSString *, id> *)options task:(NSURLSessionTask *)task;
 - (void)setDefaultCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)protectionSpace task:(NSURLSessionTask *)task;
 @end
 

@@ -29,10 +29,10 @@ FOUNDATION_EXPORT const NSRunLoopMode NSRunLoopCommonModes;
 
 @interface NSRunLoop (NSRunLoop)
 
-@property (class, readonly, retain) NSRunLoop * _Nonnull currentRunLoop;
-@property (class, readonly, retain) NSRunLoop * _Nonnull mainRunLoop;
+@property (class, readonly, retain) NSRunLoop *currentRunLoop;
+@property (class, readonly, retain) NSRunLoop *mainRunLoop;
 
-@property (readonly, copy) NSRunLoopMode _Nullable currentMode;
+@property (readonly, copy, nullable) NSRunLoopMode currentMode;
 // NSRunLoop owns this run loop; callers receive a borrowed reference.
 - (CFRunLoopRef) getCFRunLoop CF_RETURNS_NOT_RETAINED;
 

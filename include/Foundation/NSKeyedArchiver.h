@@ -6,6 +6,8 @@
 #import <CoreFoundation/CFNumber.h>
 #import <CoreFoundation/CFSet.h>
 
+#import <Foundation/NSArray.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSData, NSDictionary<KeyType, ObjectType>, NSSet<ObjectType>, NSString;
@@ -26,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol NSKeyedUnarchiverDelegate <NSObject>
 @optional
 
-- (nullable Class)unarchiver:(NSKeyedUnarchiver *)unarchiver cannotDecodeObjectOfClassName:(NSString *)name originalClasses:(NSArray *)classNames;
+- (nullable Class)unarchiver:(NSKeyedUnarchiver *)unarchiver cannotDecodeObjectOfClassName:(NSString *)name originalClasses:(NSArray<NSString *> *)classNames;
 - (nullable id)unarchiver:(NSKeyedUnarchiver *)unarchiver didDecodeObject:(nullable id) NS_RELEASES_ARGUMENT object NS_RETURNS_RETAINED;
 - (void)unarchiver:(NSKeyedUnarchiver *)unarchiver willReplaceObject:(id)object withObject:(id)newObject;
 - (void)unarchiverWillFinish:(NSKeyedUnarchiver *)unarchiver;

@@ -16,10 +16,10 @@ NS_HEADER_AUDIT_BEGIN(nullability, sendability)
 @property (null_resettable, copy) NSLocale *locale;
 @property (nullable, copy) NSFormatter *itemFormatter;
 
-+ (NSString *)localizedStringByJoiningStrings:(NSArray<NSString *> *)strings;
++ (nonnull NSString *)localizedStringByJoiningStrings:(NSArray<NSString *> *)strings;
 
 // Returns nil if `items` is nil or if the list formatter cannot generate a string for every item.
-- (nullable NSString *)stringFromItems:(NSArray *)items;
+- (nullable NSString *)stringFromItems:(nonnull NSArray *)items;
 - (nullable NSString *)stringForObjectValue:(nullable id)obj;
 
 @end

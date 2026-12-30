@@ -1,5 +1,7 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSRunLoop.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 
@@ -65,10 +67,10 @@ typedef NS_OPTIONS(NSUInteger, NSStreamEvent) {
 - (void)open;
 - (void)close;
 @property (nullable, assign) id <NSStreamDelegate> delegate;
-- (nullable id)propertyForKey:(NSString *)key;
-- (BOOL)setProperty:(nullable id)property forKey:(NSString *)key;
-- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
+- (nullable id)propertyForKey:(NSStreamPropertyKey)key;
+- (BOOL)setProperty:(nullable id)property forKey:(NSStreamPropertyKey)key;
+- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
+- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
 @property (readonly) NSStreamStatus streamStatus;
 @property (nullable, readonly, copy) NSError *streamError;
 

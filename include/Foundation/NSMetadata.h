@@ -2,6 +2,10 @@
 #import <Foundation/NSNotification.h>
 #import <Foundation/NSDate.h>
 
+#import <Foundation/NSArray.h>
+#import <Foundation/NSDictionary.h>
+@class NSSortDescriptor;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSDictionary<KeyType, ObjectType>;
@@ -207,9 +211,9 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 - (id)init;
 @property (nullable, assign) id <NSMetadataQueryDelegate> delegate;
 @property (nullable, copy) NSPredicate *predicate;
-@property (copy) NSArray *sortDescriptors;
-@property (copy) NSArray *valueListAttributes;
-@property (nullable, copy) NSArray *groupingAttributes;
+@property (copy) NSArray<NSSortDescriptor *> *sortDescriptors;
+@property (copy) NSArray<NSString *> *valueListAttributes;
+@property (copy, nullable) NSArray<NSString *> *groupingAttributes;
 @property NSTimeInterval notificationBatchingInterval;
 @property (copy) NSArray *searchScopes;
 - (BOOL)startQuery;
@@ -223,8 +227,8 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 - (id)resultAtIndex:(NSUInteger)idx;
 @property (readonly, copy) NSArray *results;
 - (NSUInteger)indexOfResult:(id)result;
-@property (readonly, copy) NSDictionary *valueLists;
-@property (readonly, copy) NSArray *groupedResults;
+@property (readonly, copy) NSDictionary<NSString *, NSArray<NSMetadataQueryAttributeValueTuple *> *> *valueLists;
+@property (readonly, copy) NSArray<NSMetadataQueryResultGroup *> *groupedResults;
 - (nullable id)valueOfAttribute:(NSString *)attrName forResultAtIndex:(NSUInteger)idx;
 
 @end
@@ -232,27 +236,27 @@ FOUNDATION_EXPORT NSString * const NSMetadataQueryUpdateRemovedItemsKey;
 @interface NSMetadataItem : NSObject
 
 - (nullable id)valueForAttribute:(NSString *)key;
-- (nullable NSDictionary *)valuesForAttributes:(NSArray *)keys;
-@property (readonly, copy) NSArray *attributes;
+- (nullable NSDictionary<NSString *, id> *)valuesForAttributes:(NSArray<NSString *> *)keys;
+@property (readonly, copy) NSArray<NSString *> *attributes;
 
 @end
 
 @interface NSMetadataQueryAttributeValueTuple : NSObject
 
-- (NSString *)attribute;
-- (id)value;
-- (NSUInteger)count;
+@property (nonatomic, readonly, copy) NSString *attribute;
+@property (nonatomic, readonly, retain, nullable) id value;
+@property (nonatomic, readonly) NSUInteger count;
 
 @end
 
 @interface NSMetadataQueryResultGroup : NSObject
 
-- (NSString *)attribute;
-- (id)value;
-- (NSArray *)subgroups;
-- (NSUInteger)resultCount;
+@property (nonatomic, readonly, copy) NSString *attribute;
+@property (nonatomic, readonly, retain) id value;
+@property (nonatomic, readonly, copy, nullable) NSArray<NSMetadataQueryResultGroup *> *subgroups;
+@property (nonatomic, readonly) NSUInteger resultCount;
 - (id)resultAtIndex:(NSUInteger)idx;
-- (NSArray *)results;
+@property (nonatomic, readonly, copy) NSArray *results;
 
 @end
 

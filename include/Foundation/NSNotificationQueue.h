@@ -31,7 +31,7 @@ typedef NS_ENUM(NSUInteger, NSNotificationCoalescing) {
 @property (class, readonly, strong) NSNotificationQueue *defaultQueue;
 - (id)initWithNotificationCenter:(NSNotificationCenter *)notificationCenter;
 - (void)enqueueNotification:(NSNotification *)notification postingStyle:(NSPostingStyle)postingStyle;
-- (void)enqueueNotification:(NSNotification *)notification postingStyle:(NSPostingStyle)postingStyle coalesceMask:(NSUInteger)coalesceMask forModes:(nullable NSArray<NSRunLoopMode> *)modes;
+- (void)enqueueNotification:(NSNotification *)notification postingStyle:(NSPostingStyle)postingStyle coalesceMask:(NSNotificationCoalescing)coalesceMask forModes:(nullable NSArray<NSRunLoopMode> *)modes;
 - (void)dequeueNotificationsMatching:(NSNotification *)notification coalesceMask:(NSUInteger)coalesceMask;
 
 @end

@@ -29,7 +29,7 @@ NS_SWIFT_SENDABLE
     Class _principalClass;
 }
 
-@property (class, readonly, retain) NSBundle * _Nonnull mainBundle;
+@property (class, readonly, retain) NSBundle *mainBundle;
 + (nullable instancetype)bundleWithPath:(NSString *)path;
 + (nullable instancetype)bundleWithURL:(NSURL *)url;
 + (NSBundle *)bundleForClass:(Class)aClass;
@@ -80,7 +80,7 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly, copy) NSDictionary<NSString *, id> *localizedInfoDictionary;
 - (nullable id)objectForInfoDictionaryKey:(NSString *)key;
 - (nullable Class)classNamed:(NSString *)className;
-@property (readonly) Class principalClass;
+@property (readonly, nullable) Class principalClass;
 @property (readonly, copy) NSArray<NSString *> *localizations;
 @property (readonly, copy) NSArray<NSString *> *preferredLocalizations;
 @property (nullable, readonly, copy) NSString *developmentLocalization;

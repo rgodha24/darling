@@ -247,18 +247,18 @@ NS_SWIFT_SENDABLE
 @property (readonly, getter=isFileURL) BOOL fileURL;
 @property (readonly) BOOL hasDirectoryPath;
 @property (nullable, readonly, copy) NSURL *standardizedURL;
-- (BOOL)checkResourceIsReachableAndReturnError:(NSError **)error;
+- (BOOL)checkResourceIsReachableAndReturnError:(NSError **)error NS_SWIFT_NOTHROW;
 - (BOOL)isFileReferenceURL;
 - (nullable NSURL *)fileReferenceURL;
 @property (nullable, readonly, copy) NSURL *filePathURL;
-- (BOOL)getResourceValue:(out id _Nullable * _Nonnull)value forKey:(NSString *)key error:(out NSError **)error;
+- (BOOL)getResourceValue:(out id _Nullable * _Nonnull)value forKey:(NSURLResourceKey)key error:(out NSError **)error;
 - (nullable NSDictionary<NSURLResourceKey, id> *)resourceValuesForKeys:(NSArray<NSURLResourceKey> *)keys error:(NSError **)error;
 - (BOOL)setResourceValue:(nullable id)value forKey:(NSURLResourceKey)key error:(NSError **)error;
 - (BOOL)setResourceValues:(NSDictionary<NSURLResourceKey, id> *)keyedValues error:(NSError **)error;
 - (void)removeCachedResourceValueForKey:(NSURLResourceKey)key;
 - (void)removeAllCachedResourceValues;
 - (void)setTemporaryResourceValue:(nullable id)value forKey:(NSURLResourceKey)key;
-- (BOOL)checkPromisedItemIsReachableAndReturnError:(NSError **)error;
+- (BOOL)checkPromisedItemIsReachableAndReturnError:(NSError **)error NS_SWIFT_NOTHROW;
 - (BOOL)getPromisedItemResourceValue:(out id _Nullable * _Nonnull)value forKey:(NSURLResourceKey)key error:(out NSError **)error;
 - (nullable NSDictionary<NSURLResourceKey, id> *)promisedItemResourceValuesForKeys:(NSArray<NSURLResourceKey> *)keys error:(NSError **)error;
 - (nullable NSData *)bookmarkDataWithOptions:(NSURLBookmarkCreationOptions)options includingResourceValuesForKeys:(nullable NSArray<NSURLResourceKey> *)keys relativeToURL:(nullable NSURL *)relativeURL error:(NSError **)error;
@@ -321,8 +321,8 @@ NS_SWIFT_SENDABLE
     NSString *_value;
 }
 
-@property (readonly, copy) NSString * _Nonnull name;
-@property (readonly, copy) NSString * _Nullable value;
+@property (readonly, copy) NSString *name;
+@property (readonly, copy, nullable) NSString *value;
 + (instancetype)queryItemWithName:(NSString * _Nonnull)name value:(NSString * _Nullable)value;
 - (instancetype)initWithName:(NSString * _Nonnull)name value:(NSString * _Nullable)value;
 

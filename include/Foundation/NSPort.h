@@ -47,14 +47,14 @@ FOUNDATION_EXPORT const NSNotificationName NSPortDidBecomeInvalidNotification;
 @property (readonly) NSUInteger reservedSpaceLength;
 
 - (BOOL) sendBeforeDate: (NSDate *) limitDate
-             components: (NSMutableArray *) components
-                   from: (NSPort *) receivePort
+             components: (nullable NSMutableArray *) components
+                   from: (nullable NSPort *) receivePort
                reserved: (NSUInteger) headerSpaceReserved;
 
 - (BOOL) sendBeforeDate: (NSDate *) limitDate
                   msgid: (NSUInteger) msgID
-             components: (NSMutableArray *) components
-                   from: (NSPort *) receivePort
+             components: (nullable NSMutableArray *) components
+                   from: (nullable NSPort *) receivePort
                reserved: (NSUInteger) headerSpaceReserved;
 
 - (void) addConnection: (NSConnection *) connection
@@ -81,12 +81,12 @@ NS_AUTOMATED_REFCOUNT_WEAK_UNAVAILABLE
 + (NSPort *)portWithMachPort: (uint32_t) machPort options:(NSMachPortOptions) options;
 - (id) initWithMachPort: (uint32_t) machPort NS_DESIGNATED_INITIALIZER;
 - (id) initWithMachPort: (uint32_t) machPort options: (NSMachPortOptions) options;
-- (uint32_t) machPort;
+@property (nonatomic, readonly) uint32_t machPort;
 
 - (void) setDelegate: (nullable id<NSMachPortDelegate>) anObject;
 - (nullable id <NSMachPortDelegate>)delegate;
-- (void)scheduleInRunLoop:(NSRunLoop *)runLoop forMode:(NSString *)mode;
-- (void)removeFromRunLoop:(NSRunLoop *)runLoop forMode:(NSString *)mode;
+- (void)scheduleInRunLoop:(NSRunLoop *)runLoop forMode:(NSRunLoopMode)mode;
+- (void)removeFromRunLoop:(NSRunLoop *)runLoop forMode:(NSRunLoopMode)mode;
 
 @end
 

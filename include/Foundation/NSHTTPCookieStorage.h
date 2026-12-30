@@ -1,6 +1,9 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSNotification.h>
 
+#import <Foundation/NSArray.h>
+@class NSHTTPCookie;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSHTTPCookie, NSSortDescriptor, NSURL;
@@ -43,7 +46,7 @@ NS_SWIFT_SENDABLE
 // The cookies of a task's requests and responses; NSURLSession goes through
 // these, so a subclass can see and change them.
 @interface NSHTTPCookieStorage (NSURLSessionTaskAdditions)
-- (void)storeCookies:(NSArray *)cookies forTask:(NSURLSessionTask *)task;
+- (void)storeCookies:(NSArray<NSHTTPCookie *> *)cookies forTask:(NSURLSessionTask *)task;
 #if __BLOCKS__
 - (void)getCookiesForTask:(NSURLSessionTask *)task completionHandler:(void (^)(NSArray *cookies))completionHandler;
 #endif /* __BLOCKS__ */

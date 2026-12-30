@@ -20,6 +20,8 @@
 #import <Foundation/NSObject.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+#import <Foundation/NSArray.h>
+
 @class NSArray, NSScriptClassDescription, NSScriptWhoseTest, NSString;
 
 CF_ENUM(NSInteger) {
@@ -61,37 +63,37 @@ typedef NS_ENUM(NSUInteger, NSWhoseSubelementIdentifier) {
     struct _NSScriptObjectSpecifierState *_state;
 }
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property;
-- (instancetype)initWithContainerSpecifier:(NSScriptObjectSpecifier *)container key:(NSString *)property;
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property;
+- (nonnull instancetype)initWithContainerSpecifier:(nonnull NSScriptObjectSpecifier *)container key:(nonnull NSString *)property;
 
-- (id)objectsByEvaluatingWithContainers:(id)containers;
-- (NSInteger *)indicesOfObjectsByEvaluatingWithContainer:(id)container count:(NSInteger *)count;
+- (nullable id)objectsByEvaluatingWithContainers:(nonnull id)containers;
+- (NSInteger *)indicesOfObjectsByEvaluatingWithContainer:(nonnull id)container count:(NSInteger *)count;
 
-@property (assign) NSScriptObjectSpecifier *childSpecifier;
-@property (retain) NSScriptObjectSpecifier *containerSpecifier;
-@property (retain) NSScriptClassDescription *containerClassDescription;
-@property (copy) NSString *key;
-@property (retain, readonly) NSScriptClassDescription *keyClassDescription;
+@property (assign, nullable) NSScriptObjectSpecifier *childSpecifier;
+@property (retain, nullable) NSScriptObjectSpecifier *containerSpecifier;
+@property (retain, nullable) NSScriptClassDescription *containerClassDescription;
+@property (copy, nonnull) NSString *key;
+@property (retain, readonly, nullable) NSScriptClassDescription *keyClassDescription;
 @property BOOL containerIsObjectBeingTested;
 @property BOOL containerIsRangeContainerObject;
-@property (retain, readonly) id objectsByEvaluatingSpecifier;
+@property (retain, readonly, nullable) id objectsByEvaluatingSpecifier;
 @property NSInteger evaluationErrorNumber;
-@property (retain, readonly) NSScriptObjectSpecifier *evaluationErrorSpecifier;
+@property (retain, readonly, nullable) NSScriptObjectSpecifier *evaluationErrorSpecifier;
 
 @end
 
 @interface NSObject (NSScriptObjectSpecifiers)
-- (NSScriptObjectSpecifier *)objectSpecifier;
-- (NSArray *)indicesOfObjectsByEvaluatingObjectSpecifier:(NSScriptObjectSpecifier *)specifier;
+@property (nonatomic, readonly, retain, nullable) NSScriptObjectSpecifier *objectSpecifier;
+- (nullable NSArray<NSNumber *> *)indicesOfObjectsByEvaluatingObjectSpecifier:(nonnull NSScriptObjectSpecifier *)specifier;
 @end
 
 @interface NSIndexSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
                                             index:(NSInteger)index;
 
 @property NSInteger index;
@@ -103,12 +105,12 @@ typedef NS_ENUM(NSUInteger, NSWhoseSubelementIdentifier) {
 
 @interface NSNameSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
-                                             name:(NSString *)name;
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
+                                             name:(nonnull NSString *)name;
 
-@property (copy) NSString *name;
+@property (copy, nonnull) NSString *name;
 
 @end
 
@@ -127,15 +129,15 @@ typedef NS_ENUM(NSUInteger, NSWhoseSubelementIdentifier) {
     NS_LEGACY_IVAR_PAD(_NSPositionalSpecifierReserved, 16)
 }
 
-- (instancetype)initWithPosition:(NSInsertionPosition)position objectSpecifier:(NSScriptObjectSpecifier *)specifier;
+- (nonnull instancetype)initWithPosition:(NSInsertionPosition)position objectSpecifier:(nonnull NSScriptObjectSpecifier *)specifier;
 
 - (void)evaluate;
-- (void)setInsertionClassDescription:(NSScriptClassDescription *)classDescription;
+- (void)setInsertionClassDescription:(nonnull NSScriptClassDescription *)classDescription;
 
 @property (readonly) NSInsertionPosition position;
-@property (retain, readonly) NSScriptObjectSpecifier *objectSpecifier;
-@property (retain, readonly) id insertionContainer;
-@property (copy, readonly) NSString *insertionKey;
+@property (retain, readonly, nonnull) NSScriptObjectSpecifier *objectSpecifier;
+@property (retain, readonly, nullable) id insertionContainer;
+@property (copy, readonly, nullable) NSString *insertionKey;
 @property (readonly) NSInteger insertionIndex;
 @property (readonly) BOOL insertionReplaces;
 
@@ -149,49 +151,49 @@ typedef NS_ENUM(NSUInteger, NSWhoseSubelementIdentifier) {
 
 @interface NSRangeSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
-                                   startSpecifier:(NSScriptObjectSpecifier *)startSpec
-                                     endSpecifier:(NSScriptObjectSpecifier *)endSpec;
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
+                                   startSpecifier:(nullable NSScriptObjectSpecifier *)startSpec
+                                     endSpecifier:(nullable NSScriptObjectSpecifier *)endSpec;
 
-@property (retain) NSScriptObjectSpecifier *startSpecifier;
-@property (retain) NSScriptObjectSpecifier *endSpecifier;
+@property (retain, nullable) NSScriptObjectSpecifier *startSpecifier;
+@property (retain, nullable) NSScriptObjectSpecifier *endSpecifier;
 
 @end
 
 @interface NSRelativeSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
                                  relativePosition:(NSRelativePosition)relPos
-                                    baseSpecifier:(NSScriptObjectSpecifier *)baseSpecifier;
+                                    baseSpecifier:(nullable NSScriptObjectSpecifier *)baseSpecifier;
 
 @property NSRelativePosition relativePosition;
-@property (retain) NSScriptObjectSpecifier *baseSpecifier;
+@property (retain, nullable) NSScriptObjectSpecifier *baseSpecifier;
 
 @end
 
 @interface NSUniqueIDSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
-                                             uniqueID:(id)uniqueID;
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
+                                             uniqueID:(nonnull id)uniqueID;
 
-@property (copy) id uniqueID;
+@property (copy, nonnull) id uniqueID;
 
 @end
 
 @interface NSWhoseSpecifier : NSScriptObjectSpecifier
 
-- (instancetype)initWithContainerClassDescription:(NSScriptClassDescription *)classDesc
-                               containerSpecifier:(NSScriptObjectSpecifier *)container
-                                              key:(NSString *)property
-                                             test:(NSScriptWhoseTest *)test;
+- (nonnull instancetype)initWithContainerClassDescription:(nonnull NSScriptClassDescription *)classDesc
+                               containerSpecifier:(nullable NSScriptObjectSpecifier *)container
+                                              key:(nonnull NSString *)property
+                                             test:(nonnull NSScriptWhoseTest *)test;
 
-@property (retain) NSScriptWhoseTest *test;
+@property (retain, nonnull) NSScriptWhoseTest *test;
 @property NSWhoseSubelementIdentifier startSubelementIdentifier;
 @property NSInteger startSubelementIndex;
 @property NSWhoseSubelementIdentifier endSubelementIdentifier;

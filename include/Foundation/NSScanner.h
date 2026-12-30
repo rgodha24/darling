@@ -21,7 +21,7 @@ NS_ASSUME_NONNULL_END
 @interface NSScanner (NSExtendedScanner)
 
 + (id)scannerWithString:(NSString *)string;
-+ (id)localizedScannerWithString:(NSString *)string;
++ (nonnull id)localizedScannerWithString:(nonnull NSString *)string;
 - (BOOL)scanInt:(int *)value;
 - (BOOL)scanInteger:(NSInteger *)value;
 - (BOOL)scanHexLongLong:(unsigned long long *)result;
@@ -32,10 +32,10 @@ NS_ASSUME_NONNULL_END
 - (BOOL)scanUnsignedLongLong:(unsigned long long *)result;
 - (BOOL)scanFloat:(float *)value;
 - (BOOL)scanDouble:(double *)value;
-- (BOOL)scanString:(NSString *)string intoString:(NSString **)value;
-- (BOOL)scanCharactersFromSet:(NSCharacterSet *)set intoString:(NSString **)value;
-- (BOOL)scanUpToString:(NSString *)string intoString:(NSString **)value;
-- (BOOL)scanUpToCharactersFromSet:(NSCharacterSet *)set intoString:(NSString **)value;
+- (BOOL)scanString:(nonnull NSString *)string intoString:(NSString **)value;
+- (BOOL)scanCharactersFromSet:(nonnull NSCharacterSet *)set intoString:(NSString **)value;
+- (BOOL)scanUpToString:(nonnull NSString *)string intoString:(NSString **)value;
+- (BOOL)scanUpToCharactersFromSet:(nonnull NSCharacterSet *)set intoString:(NSString **)value;
 @property (getter=isAtEnd, readonly) BOOL atEnd;
 
 @end

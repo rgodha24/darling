@@ -31,7 +31,7 @@ typedef NS_OPTIONS(NSUInteger, NSAttributedStringFormattingOptions) {
 // cluster primitive, and a primary-interface property would auto-synthesize an _string ivar.
 @interface NSAttributedString (NSAttributedString)
 
-@property (readonly, copy) NSString * _Nonnull string;
+@property (readonly, copy) NSString *string;
 
 @end
 

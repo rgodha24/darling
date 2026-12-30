@@ -7,6 +7,8 @@
 #import <CoreFoundation/CFBase.h>
 
 #import <Foundation/NSURL.h>
+@protocol NSFileManagerDelegate;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSData, NSDate, NSError, NSNumber, NSString, NSURL;
@@ -129,12 +131,12 @@ NS_SWIFT_SENDABLE
     NS_SIDE_IVARS_END(NSFileManager)
 }
 
-@property (class, readonly, retain) NSFileManager * _Nonnull defaultManager;
-@property (copy, readonly) NSURL * _Nonnull homeDirectoryForCurrentUser;
+@property (class, readonly, retain) NSFileManager *defaultManager;
+@property (copy, readonly) NSURL *homeDirectoryForCurrentUser;
 - (nullable NSURL *)homeDirectoryForUser:(NSString *)userName;
 - (BOOL)getRelationship:(NSURLRelationship *)outRelationship ofDirectoryAtURL:(NSURL *)directoryURL toItemAtURL:(NSURL *)otherURL error:(NSError **)error;
 - (BOOL)getRelationship:(NSURLRelationship *)outRelationship ofDirectory:(NSSearchPathDirectory)directory inDomain:(NSSearchPathDomainMask)domainMask toItemAtURL:(NSURL *)url error:(NSError **)error;
-@property (readonly, copy) NSURL * _Nonnull temporaryDirectory;
+@property (readonly, copy) NSURL *temporaryDirectory;
 - (nullable NSArray<NSURL *> *)mountedVolumeURLsIncludingResourceValuesForKeys:(nullable NSArray<NSURLResourceKey> *)propertyKeys options:(NSVolumeEnumerationOptions)options;
 - (nullable NSArray<NSURL *> *)contentsOfDirectoryAtURL:(NSURL *)url includingPropertiesForKeys:(nullable NSArray<NSURLResourceKey> *)keys options:(NSDirectoryEnumerationOptions)mask error:(NSError **)error;
 - (NSArray<NSURL *> *)URLsForDirectory:(NSSearchPathDirectory)directory inDomains:(NSSearchPathDomainMask)domainMask;
@@ -142,7 +144,7 @@ NS_SWIFT_SENDABLE
 - (nullable NSURL *)containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier;
 - (BOOL)createDirectoryAtURL:(NSURL *)url withIntermediateDirectories:(BOOL)createIntermediates attributes:(nullable NSDictionary<NSFileAttributeKey, id> *)attributes error:(NSError **)error;
 - (BOOL)createSymbolicLinkAtURL:(NSURL *)url withDestinationURL:(NSURL *)destURL error:(NSError **)error;
-@property (nullable, weak) id delegate;
+@property (weak, nullable) id<NSFileManagerDelegate> delegate;
 - (BOOL)setAttributes:(NSDictionary<NSFileAttributeKey, id> *)attributes ofItemAtPath:(NSString *)path error:(NSError **)error;
 - (BOOL)createDirectoryAtPath:(NSString *)path withIntermediateDirectories:(BOOL)createIntermediates attributes:(nullable NSDictionary<NSFileAttributeKey, id> *)attributes error:(NSError **)error;
 - (nullable NSArray<NSString *> *)contentsOfDirectoryAtPath:(NSString *)path error:(NSError **)error;

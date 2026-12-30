@@ -1,5 +1,7 @@
 #import <Foundation/NSObject.h>
 
+#import <Foundation/NSRunLoop.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSCachedURLResponse, NSData, NSError, NSInputStream, NSOperationQueue, NSURLRequest, NSURLResponse;
@@ -25,8 +27,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly, strong) NSURLRequest *currentRequest;
 - (void)start;
 - (void)cancel;
-- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (void)unscheduleFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
+- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
+- (void)unscheduleFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
 - (void)setDelegateQueue:(nullable NSOperationQueue*)queue;
 
 @end

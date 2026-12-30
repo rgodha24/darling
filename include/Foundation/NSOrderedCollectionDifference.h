@@ -21,15 +21,15 @@ typedef NS_OPTIONS(NSUInteger, NSOrderedCollectionDifferenceCalculationOptions) 
     NSArray *_insertions;
 }
 
-- (instancetype)initWithChanges:(NSArray<NSOrderedCollectionChange<ObjectType> *> *)changes;
-- (instancetype)initWithInsertIndexes:(NSIndexSet *)inserts
+- (nonnull instancetype)initWithChanges:(NSArray<NSOrderedCollectionChange<ObjectType> *> *)changes;
+- (nonnull instancetype)initWithInsertIndexes:(nonnull NSIndexSet *)inserts
                       insertedObjects:(nullable NSArray<ObjectType> *)insertedObjects
-                        removeIndexes:(NSIndexSet *)removes
+                        removeIndexes:(nonnull NSIndexSet *)removes
                        removedObjects:(nullable NSArray<ObjectType> *)removedObjects
                     additionalChanges:(NSArray<NSOrderedCollectionChange<ObjectType> *> *)changes NS_DESIGNATED_INITIALIZER;
-- (instancetype)initWithInsertIndexes:(NSIndexSet *)inserts
+- (nonnull instancetype)initWithInsertIndexes:(nonnull NSIndexSet *)inserts
                       insertedObjects:(nullable NSArray<ObjectType> *)insertedObjects
-                        removeIndexes:(NSIndexSet *)removes
+                        removeIndexes:(nonnull NSIndexSet *)removes
                        removedObjects:(nullable NSArray<ObjectType> *)removedObjects;
 
 @property (strong, readonly) NSArray<NSOrderedCollectionChange<ObjectType> *> *insertions;
@@ -37,9 +37,9 @@ typedef NS_OPTIONS(NSUInteger, NSOrderedCollectionDifferenceCalculationOptions) 
 @property (assign, readonly) BOOL hasChanges;
 
 #if __BLOCKS__
-- (NSOrderedCollectionDifference<id> *)differenceByTransformingChangesWithBlock:(NSOrderedCollectionChange<id> *(NS_NOESCAPE ^)(NSOrderedCollectionChange<ObjectType> *))block;
+- (nonnull NSOrderedCollectionDifference<id> *)differenceByTransformingChangesWithBlock:(NSOrderedCollectionChange<id> *(NS_NOESCAPE ^)(NSOrderedCollectionChange<ObjectType> *))block;
 #endif /* __BLOCKS__ */
-- (instancetype)inverseDifference;
+- (nonnull instancetype)inverseDifference;
 
 @end
 

@@ -21,6 +21,9 @@
 
 @class NSArray<ObjectType>, NSAttributedString, NSDictionary<KeyType, ObjectType>, NSString;
 
+#import <Foundation/NSArray.h>
+@class NSItemProvider;
+
 NS_ASSUME_NONNULL_BEGIN
 
 // An item that an app and an extension exchange: some content and its
@@ -33,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 }
 @property (nullable, copy) NSAttributedString *attributedTitle;
 @property (nullable, copy) NSAttributedString *attributedContentText;
-@property (nullable, copy) NSArray *attachments;
+@property (copy, nullable) NSArray<NSItemProvider *> *attachments;
 @property (nullable, copy) NSDictionary *userInfo;
 @end
 

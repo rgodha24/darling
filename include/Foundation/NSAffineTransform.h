@@ -64,10 +64,9 @@ typedef	struct {
 - (void) rotateByRadians: (CGFloat)angleRad;
 - (void) scaleBy: (CGFloat)scale;
 - (void) scaleXBy: (CGFloat)scaleX yBy: (CGFloat)scaleY;
-- (void) setTransformStruct: (NSAffineTransformStruct)val;
 - (NSPoint) transformPoint: (NSPoint)aPoint;
 - (NSSize) transformSize: (NSSize)aSize;
-- (NSAffineTransformStruct) transformStruct;
+@property (nonatomic) NSAffineTransformStruct transformStruct;
 - (void) translateXBy: (CGFloat)tranX yBy: (CGFloat)tranY;
 @end
 

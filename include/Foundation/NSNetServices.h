@@ -2,6 +2,9 @@
 #import <Foundation/NSDate.h>
 #import <Foundation/NSLegacyIvarLayout.h>
 
+#import <Foundation/NSDictionary.h>
+#import <Foundation/NSRunLoop.h>
+
 NS_ASSUME_NONNULL_BEGIN
 
 @class NSArray<ObjectType>, NSData, NSString;
@@ -33,10 +36,10 @@ FOUNDATION_EXPORT NSString * const NSNetServicesErrorDomain;
 
 - (void)netServiceWillPublish:(NSNetService *)sender;
 - (void)netServiceDidPublish:(NSNetService *)sender;
-- (void)netService:(NSNetService *)sender didNotPublish:(NSDictionary *)errorDict;
+- (void)netService:(NSNetService *)sender didNotPublish:(NSDictionary<NSString *, NSNumber *> *)errorDict;
 - (void)netServiceWillResolve:(NSNetService *)sender;
 - (void)netServiceDidResolveAddress:(NSNetService *)sender;
-- (void)netService:(NSNetService *)sender didNotResolve:(NSDictionary *)errorDict;
+- (void)netService:(NSNetService *)sender didNotResolve:(NSDictionary<NSString *, NSNumber *> *)errorDict;
 - (void)netServiceDidStop:(NSNetService *)sender;
 - (void)netService:(NSNetService *)sender didUpdateTXTRecordData:(NSData *)data;
 
@@ -47,7 +50,7 @@ FOUNDATION_EXPORT NSString * const NSNetServicesErrorDomain;
 
 - (void)netServiceBrowserWillSearch:(NSNetServiceBrowser *)aNetServiceBrowser;
 - (void)netServiceBrowserDidStopSearch:(NSNetServiceBrowser *)aNetServiceBrowser;
-- (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser didNotSearch:(NSDictionary *)errorDict;
+- (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser didNotSearch:(NSDictionary<NSString *, NSNumber *> *)errorDict;
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser didFindDomain:(NSString *)domainString moreComing:(BOOL)moreComing;
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser didFindService:(NSNetService *)aNetService moreComing:(BOOL)moreComing;
 - (void)netServiceBrowser:(NSNetServiceBrowser *)aNetServiceBrowser didRemoveDomain:(NSString *)domainString moreComing:(BOOL)moreComing;
@@ -64,14 +67,14 @@ typedef struct __CFNetService* CFNetServiceRef;
     NSNetServicesInternal *_reserved;
 }
 
-+ (NSDictionary *)dictionaryFromTXTRecordData:(NSData *)txtData;
-+ (NSData *)dataFromTXTRecordDictionary:(NSDictionary *)txtDictionary;
++ (NSDictionary<NSString *, NSData *> *)dictionaryFromTXTRecordData:(NSData *)txtData;
++ (NSData *)dataFromTXTRecordDictionary:(NSDictionary<NSString *, NSData *> *)txtDictionary;
 - (id)initWithDomain:(NSString *)domain type:(NSString *)type name:(NSString *)name port:(int)port;
 - (id)initWithDomain:(NSString *)domain type:(NSString *)type name:(NSString *)name;
 @property (nullable, strong) id <NSNetServiceDelegate> delegate;
 - (void)setDelegate:(nullable id <NSNetServiceDelegate>)delegate;
-- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
+- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
+- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
 @property (readonly, copy) NSString *domain;
 @property (readonly, copy) NSString *type;
 @property (readonly, copy) NSString *name;
@@ -106,8 +109,8 @@ typedef struct __CFNetServiceBrowser* CFNetServiceBrowserRef;
 - (id)init;
 @property (nullable, strong) id <NSNetServiceBrowserDelegate> delegate;
 - (void)setDelegate:(nullable id <NSNetServiceBrowserDelegate>)delegate;
-- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
-- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSString *)mode;
+- (void)scheduleInRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
+- (void)removeFromRunLoop:(NSRunLoop *)aRunLoop forMode:(NSRunLoopMode)mode;
 - (void)searchForBrowsableDomains;
 - (void)searchForRegistrationDomains;
 - (void)searchForServicesOfType:(NSString *)type inDomain:(NSString *)domainString;

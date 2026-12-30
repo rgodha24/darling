@@ -54,8 +54,8 @@ NS_CLASS_AVAILABLE(10_10, 8_0)
 - (instancetype)init NS_DESIGNATED_INITIALIZER;
 
 #if __BLOCKS__
-- (void)registerDataRepresentationForTypeIdentifier:(NSString *)typeIdentifier visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^)(void (^completionHandler)(NSData * _Nullable data, NSError * _Nullable error)))loadHandler;
-- (void)registerFileRepresentationForTypeIdentifier:(NSString *)typeIdentifier fileOptions:(NSItemProviderFileOptions)fileOptions visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^)(void (^completionHandler)(NSURL * _Nullable url, BOOL coordinated, NSError * _Nullable error)))loadHandler;
+- (void)registerDataRepresentationForTypeIdentifier:(NSString *)typeIdentifier visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^ _Nullable)(void (^completionHandler)(NSData * _Nullable data, NSError * _Nullable error)))loadHandler;
+- (void)registerFileRepresentationForTypeIdentifier:(NSString *)typeIdentifier fileOptions:(NSItemProviderFileOptions)fileOptions visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^ _Nullable)(void (^completionHandler)(NSURL * _Nullable url, BOOL coordinated, NSError * _Nullable error)))loadHandler;
 #endif /* __BLOCKS__ */
 
 - (NSArray<NSString *> *)registeredTypeIdentifiersWithFileOptions:(NSItemProviderFileOptions)fileOptions;
@@ -72,7 +72,7 @@ NS_CLASS_AVAILABLE(10_10, 8_0)
 - (instancetype)initWithObject:(id<NSItemProviderWriting>)object;
 - (void)registerObject:(id<NSItemProviderWriting>)object visibility:(NSItemProviderRepresentationVisibility)visibility;
 #if __BLOCKS__
-- (void)registerObjectOfClass:(Class<NSItemProviderWriting>)aClass visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^)(void (^completionHandler)(__kindof id<NSItemProviderWriting> _Nullable object, NSError * _Nullable error)))loadHandler;
+- (void)registerObjectOfClass:(Class<NSItemProviderWriting>)aClass visibility:(NSItemProviderRepresentationVisibility)visibility loadHandler:(NSProgress * _Nullable (^ _Nullable)(void (^completionHandler)(__kindof id<NSItemProviderWriting> _Nullable object, NSError * _Nullable error)))loadHandler;
 #endif /* __BLOCKS__ */
 - (BOOL)canLoadObjectOfClass:(Class<NSItemProviderReading>)aClass;
 #if __BLOCKS__
@@ -81,13 +81,13 @@ NS_CLASS_AVAILABLE(10_10, 8_0)
 
 - (instancetype)initWithItem:(nullable id <NSSecureCoding>)item typeIdentifier:(nullable NSString *)typeIdentifier NS_DESIGNATED_INITIALIZER;
 
-- (nullable instancetype)initWithContentsOfURL:(null_unspecified NSURL *)fileURL;
+- (nullable instancetype)initWithContentsOfURL:(NSURL *)fileURL;
 
 #if __BLOCKS__
 - (void)registerItemForTypeIdentifier:(NSString *)typeIdentifier loadHandler:(NSItemProviderLoadHandler)loadHandler;
 #endif /* __BLOCKS__ */
 
-@property(copy, readonly, NS_NONATOMIC_IOSONLY) NSArray *registeredTypeIdentifiers;
+@property (copy, readonly, NS_NONATOMIC_IOSONLY) NSArray<NSString *> *registeredTypeIdentifiers;
 
 - (BOOL)hasItemConformingToTypeIdentifier:(NSString *)typeIdentifier;
 
@@ -106,7 +106,7 @@ FOUNDATION_EXTERN NSString * __null_unspecified const NSItemProviderPreferredIma
 #endif /* __BLOCKS__ */
 
 #if __BLOCKS__
-- (void)loadPreviewImageWithOptions:(null_unspecified NSDictionary *)options completionHandler:(null_unspecified NSItemProviderCompletionHandler)completionHandler NS_AVAILABLE(10_10, 8_0);
+- (void)loadPreviewImageWithOptions:(NSDictionary *)options completionHandler:(null_unspecified NSItemProviderCompletionHandler)completionHandler NS_AVAILABLE(10_10, 8_0);
 #endif /* __BLOCKS__ */
 
 @end

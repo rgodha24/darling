@@ -20,6 +20,8 @@
 #import <Foundation/NSObject.h>
 #include <MacTypes.h>
 
+#import <Foundation/NSArray.h>
+
 @class NSArray, NSDictionary, NSScriptCommand, NSString;
 
 @interface NSScriptCommandDescription : NSObject <NSCoding>
@@ -27,20 +29,20 @@
     struct _NSScriptCommandDescriptionState *_state;
 }
 
-- (instancetype)initWithSuiteName:(NSString *)suiteName commandName:(NSString *)commandName dictionary:(NSDictionary *)commandDeclaration;
-- (NSString *)typeForArgumentWithName:(NSString *)argumentName;
-- (FourCharCode)appleEventCodeForArgumentWithName:(NSString *)argumentName;
-- (BOOL)isOptionalArgumentWithName:(NSString *)argumentName;
-- (NSScriptCommand *)createCommandInstance;
-- (NSScriptCommand *)createCommandInstanceWithZone:(NSZone *)zone;
+- (nullable instancetype)initWithSuiteName:(nonnull NSString *)suiteName commandName:(nonnull NSString *)commandName dictionary:(nullable NSDictionary *)commandDeclaration;
+- (nullable NSString *)typeForArgumentWithName:(nonnull NSString *)argumentName;
+- (FourCharCode)appleEventCodeForArgumentWithName:(nonnull NSString *)argumentName;
+- (BOOL)isOptionalArgumentWithName:(nonnull NSString *)argumentName;
+- (nonnull NSScriptCommand *)createCommandInstance;
+- (nonnull NSScriptCommand *)createCommandInstanceWithZone:(NSZone *)zone;
 
-@property (copy, readonly) NSString *suiteName;
-@property (copy, readonly) NSString *commandName;
-@property (copy, readonly) NSString *commandClassName;
+@property (copy, readonly, nonnull) NSString *suiteName;
+@property (copy, readonly, nonnull) NSString *commandName;
+@property (copy, readonly, nonnull) NSString *commandClassName;
 @property (readonly) FourCharCode appleEventClassCode;
 @property (readonly) FourCharCode appleEventCode;
-@property (copy, readonly) NSString *returnType;
+@property (copy, readonly, nullable) NSString *returnType;
 @property (readonly) FourCharCode appleEventCodeForReturnType;
-@property (copy, readonly) NSArray *argumentNames;
+@property (copy, readonly, nonnull) NSArray<NSString *> *argumentNames;
 
 @end

@@ -64,7 +64,7 @@ NS_SWIFT_SENDABLE
 @property (nullable, readonly, copy) NSURL *commentURL;
 @property (nullable, readonly, copy) NSArray<NSNumber *> *portList;
 // NSHTTPCookieSameSiteLax, NSHTTPCookieSameSiteStrict or nil (macOS 10.15)
-@property (readonly, copy) NSHTTPCookieStringPolicy sameSitePolicy;
+@property (readonly, copy, nullable) NSHTTPCookieStringPolicy sameSitePolicy;
 
 @end
 

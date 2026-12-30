@@ -59,10 +59,10 @@ NS_SWIFT_SENDABLE
 @class NSCalendarDate, NSTimeZone;
 @interface NSDate (NSDateDeprecatedStrings)
 + (instancetype)dateWithString:(NSString *)description;
-- (instancetype)initWithString:(NSString *)description;
-+ (instancetype)dateWithNaturalLanguageString:(NSString *)string;
+- (nullable instancetype)initWithString:(NSString *)description;
++ (nullable instancetype)dateWithNaturalLanguageString:(NSString *)string;
 + (nullable instancetype)dateWithNaturalLanguageString:(NSString *)string locale:(nullable id)locale;
-- (NSCalendarDate *)dateWithCalendarFormat:(NSString *)format timeZone:(NSTimeZone *)aTimeZone;
+- (NSCalendarDate *)dateWithCalendarFormat:(nullable NSString *)format timeZone:(nullable NSTimeZone *)aTimeZone;
 - (nullable NSString *)descriptionWithCalendarFormat:(nullable NSString *)format timeZone:(nullable NSTimeZone *)aTimeZone locale:(nullable id)locale;
 @end
 

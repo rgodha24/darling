@@ -29,7 +29,7 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 - (NSArray<ObjectType> *)arrayByAddingObjectsFromArray:(NSArray<ObjectType> *)other;
 - (NSString *)componentsJoinedByString:(NSString *)sep;
 - (BOOL)containsObject:(ObjectType)obj;
-- (NSString *)description;
+@property (nonatomic, readonly, copy) NSString *description;
 - (NSString *)descriptionWithLocale:(nullable id)locale;
 - (NSString *)descriptionWithLocale:(nullable id)locale indent:(NSUInteger)level;
 - (nullable id)firstObjectCommonWithArray:(NSArray<ObjectType> *)other;
@@ -43,7 +43,7 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 @property (readonly, nullable) ObjectType lastObject;
 - (NSEnumerator<ObjectType> *)objectEnumerator;
 - (NSEnumerator<ObjectType> *)reverseObjectEnumerator;
-- (NSData *)sortedArrayHint;
+@property (nonatomic, readonly, copy) NSData *sortedArrayHint;
 - (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(nullable void *)context;
 - (NSArray<ObjectType> *)sortedArrayUsingFunction:(NSInteger (*)(ObjectType, ObjectType, void *))comparator context:(nullable void *)context hint:(nullable NSData *)hint;
 - (NSArray<ObjectType> *)sortedArrayUsingSelector:(SEL)comparator;
@@ -178,7 +178,7 @@ typedef NS_OPTIONS(NSUInteger, NSBinarySearchingOptions) {
 @end
 
 @interface NSArray<ObjectType> (NSArrayURLInitialiser)
-- (nullable instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
+- (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)error;
 @end
 
 NS_SWIFT_UNAVAILABLE("NSArray diffing methods are not available in Swift, use Collection.difference(from:) instead")
