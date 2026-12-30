@@ -38,7 +38,7 @@ FOUNDATION_EXPORT NSString *const NSAppleScriptErrorRange;
 - (instancetype)initWithSource:(NSString *)source;
 - (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSDictionary **)errorInfo;
 - (NSString *)source;
-- (BOOL)isCompiled;
+@property (readonly, getter=isCompiled) BOOL compiled;
 - (BOOL)compileAndReturnError:(NSDictionary **)errorInfo;
 - (NSAppleEventDescriptor *)executeAndReturnError:(NSDictionary **)errorInfo;
 - (NSAppleEventDescriptor *)executeAppleEvent:(NSAppleEventDescriptor *)event error:(NSDictionary **)errorInfo;

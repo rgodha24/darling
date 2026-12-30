@@ -80,7 +80,7 @@ FOUNDATION_EXPORT const NSExceptionName NSInconsistentArchiveException;
 - (void *)decodeBytesWithReturnedLength:(NSUInteger *)len;
 - (void)decodeValueOfObjCType:(const char *)type at:(void *)data;
 - (NSInteger)versionForClassName:(NSString *)className;
-- (BOOL)isAtEnd;
+@property (readonly, getter=isAtEnd) BOOL atEnd;
 - (NSZone *)objectZone;
 - (void)setObjectZone:(NSZone *)zone;
 - (void)replaceObject:(id)obj withObject:(id)replacement;

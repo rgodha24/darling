@@ -27,6 +27,12 @@ FOUNDATION_EXPORT NSNotificationName const NSSystemTimeZoneDidChangeNotification
 
 @end
 
+@interface NSTimeZone (NSTimeZoneDocumented)
+
+@property (readonly, getter=isDaylightSavingTime) BOOL daylightSavingTime;
+
+@end
+
 @interface NSTimeZone (NSExtendedTimeZone)
 
 + (NSTimeZone *)systemTimeZone;

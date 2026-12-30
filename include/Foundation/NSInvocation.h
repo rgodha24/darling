@@ -28,3 +28,9 @@
 - (void)invokeWithTarget:(id)target;
 
 @end
+
+@interface NSInvocation (NSInvocationDocumented)
+
+- (void) invokeUsingIMP:(IMP)imp;
+
+@end

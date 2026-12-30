@@ -62,6 +62,12 @@ typedef NS_ENUM(NSInteger, NSProcessInfoThermalState) {
 
 @end
 
+@interface NSProcessInfo (NSProcessInfoDocumented)
+
+@property (readonly, getter=isiOSAppOnVision) BOOL iOSAppOnVision;
+
+@end
+
 @interface NSProcessInfo (NSSuddenTermination)
 - (void)enableSuddenTermination;
 - (void)disableSuddenTermination;

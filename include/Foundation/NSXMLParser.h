@@ -248,6 +248,12 @@ typedef NS_ENUM(NSInteger, NSXMLParserError) {
 
 @end
 
+@interface NSXMLParser (NSXMLParserDocumented)
+
+- (instancetype) initWithContentsOfURL:(NSURL *)url;
+
+@end
+
 @class NSInputStream, NSSet;
 typedef NS_ENUM(NSUInteger, NSXMLParserExternalEntityResolvingPolicy) {
     NSXMLParserResolveExternalEntitiesNever = 0,

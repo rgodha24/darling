@@ -40,6 +40,17 @@ enum {
 
 @end
 
+@interface NSCharacterSet (NSCharacterSetDocumented)
+
+@property (class, copy, readonly) NSCharacterSet *URLHostAllowedCharacterSet;
+@property (class, copy, readonly) NSCharacterSet *URLPathAllowedCharacterSet;
+@property (class, copy, readonly) NSCharacterSet *URLFragmentAllowedCharacterSet;
+@property (class, copy, readonly) NSCharacterSet *URLPasswordAllowedCharacterSet;
+@property (class, copy, readonly) NSCharacterSet *URLQueryAllowedCharacterSet;
+@property (class, copy, readonly) NSCharacterSet *URLUserAllowedCharacterSet;
+
+@end
+
 @interface NSMutableCharacterSet : NSCharacterSet <NSCopying, NSMutableCopying>
 
 - (void)addCharactersInRange:(NSRange)range;

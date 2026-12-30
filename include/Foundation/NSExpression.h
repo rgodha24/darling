@@ -77,4 +77,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+@interface NSExpression (NSExpressionDocumented)
+
++ (NSExpression *)expressionForAnyKey;
+- (void) allowEvaluation;
+
+@end
+
 NS_ASSUME_NONNULL_END

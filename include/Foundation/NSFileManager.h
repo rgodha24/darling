@@ -201,7 +201,7 @@ FOUNDATION_EXPORT NSFileAttributeKey const NSFileSystemFreeNodes;
 - (void)fileManager:(NSFileManager *)fm willProcessPath:(NSString *)path;
 @end
 
-@interface NSDirectoryEnumerator : NSEnumerator
+@interface NSDirectoryEnumerator<ObjectType> : NSEnumerator<ObjectType>
 
 @property (readonly, copy) NSDictionary *fileAttributes;
 @property (readonly, copy) NSDictionary *directoryAttributes;

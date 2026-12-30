@@ -13,6 +13,12 @@ typedef NSString *NSNotificationName NS_EXTENSIBLE_STRING_ENUM;
 
 @end
 
+@interface NSNotification (NSNotificationDocumented)
+
+- (instancetype) initWithName:(NSNotificationName)name object:(id)object userInfo:(NSDictionary *)userInfo;
+
+@end
+
 @interface NSNotification (NSNotificationCreation)
 
 + (instancetype _Nonnull)notificationWithName:(NSNotificationName _Nonnull)aName object:(id _Nullable)anObject;

@@ -110,3 +110,9 @@ typedef struct __CFNetServiceBrowser* CFNetServiceBrowserRef;
 - (void)stop;
 
 @end
+
+@interface NSNetServiceBrowser (NSNetServiceBrowserDocumented)
+
+@property BOOL includesPeerToPeer;
+
+@end

@@ -31,7 +31,7 @@ typedef int NSXMLDTDNodeKind;
 - (instancetype) initWithXMLString: (NSString *) string;
 
 - (NSXMLDTDNodeKind) DTDKind;
-- (BOOL) isExternal;
+@property (readonly, getter=isExternal) BOOL external;
 - (NSString *) notationName;
 - (NSString *) publicID;
 - (NSString *) systemID;

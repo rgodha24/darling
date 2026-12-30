@@ -85,6 +85,17 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierIslamic;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierIslamicCivil;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierIslamicTabular;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierIslamicUmmAlQura;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierBangla;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierDangi;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierGujarati;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierKannada;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierMalayalam;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierMarathi;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierOdia;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierTamil;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierTelugu;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierVietnamese;
+FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierVikram;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierJapanese;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierPersian;
 FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina;
@@ -188,5 +199,14 @@ FOUNDATION_EXPORT const NSCalendarIdentifier NSCalendarIdentifierRepublicOfChina
 @property (getter=isLeapMonth) BOOL leapMonth;
 - (void)setWeek:(NSInteger)week;
 @property (readonly, copy) NSDate *date;
+
+@end
+
+@interface NSDateComponents (NSDateComponentsDocumented)
+
+@property (readonly, getter=isValidDate) BOOL validDate;
+- (BOOL) isValidDateInCalendar:(NSCalendar *)calendar;
+@property NSInteger dayOfYear;
+@property (getter=isRepeatedDay) BOOL repeatedDay;
 
 @end

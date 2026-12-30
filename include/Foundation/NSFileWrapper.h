@@ -46,3 +46,13 @@ typedef NS_OPTIONS(NSUInteger, NSFileWrapperWritingOptions) {
 @property (nullable, readonly, copy) NSURL *symbolicLinkDestinationURL;
 
 @end
+
+@interface NSFileWrapper (NSFileWrapperDocumented)
+
+- (id) initWithPath:(NSString *)path;
+- (id) initSymbolicLinkWithDestination:(NSString *)path;
+- (NSString *)symbolicLinkDestination;
+- (BOOL) needsToBeUpdatedFromPath:(NSString *)path;
+- (BOOL) updateFromPath:(NSString *)path;
+
+@end

@@ -5,7 +5,7 @@ typedef unsigned short unichar;
 #import <Foundation/NSRange.h>
 #import <stdarg.h>
 
-@class NSData, NSArray, NSDictionary, NSCharacterSet, NSURL, NSError, NSLocale;
+@class UTType, NSData, NSArray, NSDictionary, NSCharacterSet, NSURL, NSError, NSLocale;
 
 FOUNDATION_EXPORT NSString * const NSParseErrorException;
 
@@ -81,6 +81,13 @@ FOUNDATION_EXPORT NSString * const NSCharacterConversionException;
 @property (readonly) NSUInteger length;
 
 - (unichar)characterAtIndex:(NSUInteger)index;
+
+@end
+
+@interface NSString (NSStringDocumented)
+
+- (NSString *)stringByAppendingPathComponent:(NSString *)partialName conformingToType:(UTType *)contentType;
+- (NSString *)stringByAppendingPathExtensionForType:(UTType *)contentType;
 
 @end
 

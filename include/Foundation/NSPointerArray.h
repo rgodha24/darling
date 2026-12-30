@@ -60,6 +60,13 @@ struct NSSlice {
 
 @end
 
+@interface NSPointerArray (NSPointerArrayDocumented)
+
++ (id) pointerArrayWithStrongObjects;
++ (id) pointerArrayWithWeakObjects;
+
+@end
+
 @interface NSPointerArray (NSPointerArrayConveniences)
 
 + (id)strongObjectsPointerArray;

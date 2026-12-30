@@ -150,3 +150,13 @@ typedef NSArray<NSNumber *> *NSConnectionReleasedProxyRecord;
 - (void) enableMultipleThreads;
 
 @end
+
+@interface NSConnection (NSConnectionDocumented)
+
+- (void) addRunLoop:(NSRunLoop *)runloop;
+- (void) removeRunLoop:(NSRunLoop *)runloop;
+- (void) addRequestMode:(NSString *)rmode;
+- (void) removeRequestMode:(NSString *)rmode;
+- (void) dispatchWithComponents:(NSArray *)components;
+
+@end

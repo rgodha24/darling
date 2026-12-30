@@ -30,3 +30,12 @@
 - (void) replyWithException: (NSException *) exception;
 
 @end
+
+@interface NSDistantObjectRequest (NSDistantObjectRequestDocumented)
+
+@property (retain, readonly) NSConnection *connection;
+@property (retain, readonly) id conversation;
+@property (retain, readonly) NSInvocation *invocation;
+- (void) replyWithException:(NSException *)exception;
+
+@end

@@ -4,7 +4,7 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSOrderedCollectionDifference.h>
 
-@class NSArray, NSIndexSet, NSLocale, NSSet, NSString;
+@class NSArray, NSPredicate, NSIndexSet, NSLocale, NSSet, NSString;
 
 @interface NSOrderedSet<__covariant ObjectType> : NSObject <NSCopying, NSMutableCopying, NSSecureCoding, NSFastEnumeration>
 
@@ -134,6 +134,12 @@
 + (instancetype)orderedSetWithCapacity:(NSUInteger)capacity;
 - (instancetype)initWithCapacity:(NSUInteger)capacity;
 - (instancetype)init;
+
+@end
+
+@interface NSMutableOrderedSet (NSMutableOrderedSetDocumented)
+
+- (void) filterUsingPredicate:(NSPredicate *)p;
 
 @end
 

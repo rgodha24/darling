@@ -3,7 +3,7 @@
 
 #import <Foundation/NSCharacterSet.h>
 
-@class NSNumber, NSData, NSDictionary;
+@class UTType, NSNumber, NSData, NSDictionary;
 
 typedef NSString * NSURLResourceKey;
 
@@ -259,6 +259,14 @@ typedef NSUInteger NSURLBookmarkFileCreationOptions;
 - (instancetype)initByResolvingBookmarkData:(NSData *)bookmarkData options:(NSURLBookmarkResolutionOptions)options relativeToURL:(NSURL *)relativeURL bookmarkDataIsStale:(BOOL *)isStale error:(NSError **)error;
 - (BOOL)startAccessingSecurityScopedResource;
 - (void)stopAccessingSecurityScopedResource;
+
+@end
+
+@interface NSURL (NSURLDocumented)
+
+- (instancetype) initFileURLWithFileSystemRepresentation:(const char *)path isDirectory:(BOOL)isDir relativeToURL:(NSURL *)baseURL;
+- (NSURL *)URLByAppendingPathComponent:(NSString *)partialName conformingToType:(UTType *)contentType;
+- (NSURL *)URLByAppendingPathExtensionForType:(UTType *)contentType;
 
 @end
 
