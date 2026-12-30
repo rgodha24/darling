@@ -86,7 +86,7 @@ typedef NS_ENUM(NSInteger, NSCorrectionResponse) {
 #pragma mark -
 #pragma mark Configuring Spell Checkers Languages
 
-- (NSArray *) availableLanguages;
+@property(nonnull, readonly, copy) NSArray<NSString *> *availableLanguages;
 - (NSArray *) userPreferredLanguages;
 - (BOOL) automaticallyIdentifiesLanguages;
 - (void) setAutomaticallyIdentifiesLanguages: (BOOL) flag;

@@ -140,7 +140,7 @@ typedef NS_OPTIONS(NSUInteger, NSPasteboardReadingOptions) {
 + (NSPasteboard *) pasteboardWithUniqueName;
 
 - (NSPasteboardName) name;
-- (NSInteger) changeCount;
+@property(readonly) NSInteger changeCount;
 @property(readonly, assign) NSPasteboardAccessBehavior accessBehavior;
 
 - (NSInteger) prepareForNewContentsWithOptions: (NSPasteboardContentsOptions) options;
@@ -156,7 +156,7 @@ typedef NS_OPTIONS(NSUInteger, NSPasteboardReadingOptions) {
 - (BOOL) canReadObjectForClasses: (NSArray<Class> *) classArray
                          options: (nullable NSDictionary<NSPasteboardReadingOptionKey, id> *) options;
 
-- (nullable NSArray<NSPasteboardType> *) types;
+@property(nullable, readonly, copy) NSArray<NSPasteboardType> *types;
 - (nullable NSPasteboardType) availableTypeFromArray:
         (NSArray<NSPasteboardType> *) types;
 
