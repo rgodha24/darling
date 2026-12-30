@@ -43,6 +43,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
         list(APPEND photosui_swift_modules Photos)
     endif()
     add_darling_swift_object(PhotosUI
+        INTERFACE /System/Library/Frameworks/PhotosUI.framework/Modules
         SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/../swift/PhotosUI.swift" "${CMAKE_CURRENT_SOURCE_DIR}/swift/PHPickerUpdate.swift"
         MODULES ${photosui_swift_modules}
         FLAGS -import-underlying-module -enable-library-evolution)

@@ -34,10 +34,11 @@ target_include_directories(Accessibility_obj PRIVATE include)
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
     set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
     add_darling_swift_object(Accessibility
+        INTERFACE /System/Library/Frameworks/Accessibility.framework/Modules
         SOURCES src/AccessibilityAttributes.swift src/AccessibilityCharts.swift src/AccessibilityNotification.swift
             src/AccessibilitySettings.swift
         MODULES Foundation
-        FLAGS -enable-library-evolution -module-link-name Accessibility -import-underlying-module)
+        FLAGS -enable-library-evolution -import-underlying-module)
     list(GET DARLING_ARCHS_64BIT 0 first_arch)
     foreach (arch IN LISTS DARLING_ARCHS_64BIT)
         target_sources(Accessibility_${arch} PRIVATE ${Accessibility_OBJECT})

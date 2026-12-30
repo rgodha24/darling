@@ -48,9 +48,10 @@ if (TARGET swiftSwiftUI)
 	# What importing the module SwiftUI needs; set where SwiftUI is built.
 	get_directory_property(swiftui_flags DIRECTORY "${DARLING_SWIFT_SOURCE_DIR}" DEFINITION osui_swiftui_test_flags)
 	add_darling_swift_object(SharedWithYou
+		INTERFACE /System/Library/Frameworks/SharedWithYou.framework/Modules
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/swift/SharedWithYou.swift"
 		MODULES SwiftUI AppKit Foundation
-		FLAGS -import-underlying-module -enable-library-evolution -module-link-name SharedWithYou
+		FLAGS -import-underlying-module -enable-library-evolution
 			${swiftui_flags})
 	add_darling_swift_object(SharedWithYouToolbar
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/swift/ToolbarItem.swift"

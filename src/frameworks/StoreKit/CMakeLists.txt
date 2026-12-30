@@ -82,7 +82,8 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
             list(APPEND swift_arch_flags -target-cpu "${DARLING_ARM64_CPU}")
         endif ()
 
-        _darling_swift_compile("StoreKit.${arch}" swift_objects_${arch}
+        _darling_swift_interface(interface StoreKit ${arch})
+        _darling_swift_compile("StoreKit.${arch}" swift_objects_${arch} ${interface}
             OBJECT "${CMAKE_CURRENT_BINARY_DIR}/StoreKitSwift.${arch}.swift.o"
             MODULE "${module_dir}/StoreKit.swiftmodule"
             SOURCES "${swift_src}"
@@ -111,6 +112,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
             "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib"
             swiftFoundation)
     endforeach ()
+    _darling_swift_install_interface(StoreKit /System/Library/Frameworks/StoreKit.framework/Modules)
 endif ()
 
 add_subdirectory(iOSSupport)

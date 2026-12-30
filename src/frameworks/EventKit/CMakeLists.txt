@@ -189,6 +189,7 @@ add_separated_framework(EventKit
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftFoundation)
     set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
     add_darling_swift_object(EventKit
+        INTERFACE /System/Library/Frameworks/EventKit.framework/Modules
         SOURCES src/EKSpan.swift
         MODULES Foundation
         FLAGS -enable-library-evolution -import-underlying-module

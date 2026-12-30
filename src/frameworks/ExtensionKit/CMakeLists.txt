@@ -41,7 +41,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
         MODULES Foundation AppKit
         MODULE_SUBDIR iOSSupport
         FLAGS -F "${DARLING_SWIFT_SDK}/System/iOSSupport/System/Library/Frameworks"
-            -import-underlying-module -enable-library-evolution -module-link-name ExtensionKit)
+            -import-underlying-module -enable-library-evolution)
     target_sources(ExtensionKit PRIVATE ${ExtensionKit_OBJECT})
     set_property(TARGET ExtensionKit APPEND_STRING PROPERTY LINK_FLAGS
         " -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${DARLING_SWIFT_SOURCE_DIR}\"")

@@ -55,6 +55,7 @@ target_include_directories(PencilKit PRIVATE include)
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftAppKit)
 	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 	add_darling_swift_object(PencilKit
+		INTERFACE /System/Library/Frameworks/PencilKit.framework/Modules
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/PencilKit.swift" "${CMAKE_CURRENT_SOURCE_DIR}/src/PKStrokePath.swift"
 		MODULES Foundation CoreGraphics AppKit
 		FLAGS -enable-library-evolution -import-underlying-module

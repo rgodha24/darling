@@ -212,6 +212,40 @@ def _frameworks(directory):
     return [name for name in os.listdir(directory) if name.endswith(".framework")]
 
 
+def _module_maps(dst_root):
+    """Give each framework that has a main header and no module map the usual one (clang's Modules documentation).
+
+    Swift can import a C framework only as a module. The frameworks inside of a framework are its submodules, as in
+    `import Carbon.HIToolbox`.
+    """
+
+    def module(folder, name, indent, inner=""):
+        return (
+            f"{indent}framework module {name} [extern_c] [system] {{\n"
+            f'{indent}  umbrella header "{name}.h"\n{indent}  export *\n{indent}  module * {{ export * }}\n{inner}{indent}}}\n'
+        )
+
+    def submodules(folder):
+        inside = os.path.join(folder, "Frameworks")
+        text = ""
+        for framework in sorted(_frameworks(inside)):
+            name = framework[: -len(".framework")]
+            path = os.path.join(inside, framework)
+            if os.path.isfile(os.path.join(path, "Headers", f"{name}.h")) and not os.path.isdir(os.path.join(path, "Modules")):
+                text += module(path, name, "  ")
+        return text
+
+    frameworks = os.path.join(dst_root, "System/Library/Frameworks")
+    for framework in sorted(_frameworks(frameworks)):
+        folder = os.path.join(frameworks, framework)
+        name = framework[: -len(".framework")]
+        path = os.path.join(folder, "Modules/module.modulemap")
+        if os.path.isfile(os.path.join(folder, "Headers", f"{name}.h")) and not os.path.lexists(path):
+            _ensure_dir(os.path.dirname(path))
+            with open(path, "w") as output:
+                output.write(module(folder, name, "", submodules(folder)))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dst", help="Destination MacOSX.sdk directory")
@@ -245,6 +279,8 @@ def main(argv=None):
     for overlay in args.overlay:
         if os.path.isdir(overlay):
             _install_tree(overlay, args.dst, [], stats)
+
+    _module_maps(args.dst)
 
     if args.runtime_root:
         _link_runtime(os.path.abspath(args.dst), os.path.abspath(args.runtime_root))

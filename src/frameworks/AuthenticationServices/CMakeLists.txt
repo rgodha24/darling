@@ -144,11 +144,12 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 	endif()
 	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 	add_darling_swift_object(AuthenticationServices
+		INTERFACE /System/Library/Frameworks/AuthenticationServices.framework/Modules
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/swift/AuthenticationServices.swift"
 		# AppKit: the SDK's headers import it, and its overlay is taken only if it is built by then.
 		MODULES Foundation CryptoKit AppKit
 		FLAGS -Xcc -fmodule-map-file=${DARLING_TOP_DIRECTORY}/src/external/swift/overlays/shims/overlay-shims.modulemap
-			-enable-library-evolution -module-link-name AuthenticationServices -import-underlying-module
+			-enable-library-evolution -import-underlying-module
 			-Xcc "-fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/swift/module.modulemap"
 			-Xcc "-I${CMAKE_CURRENT_SOURCE_DIR}/include")
 	list(GET DARLING_ARCHS_64BIT 0 first_arch)

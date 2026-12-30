@@ -23,6 +23,7 @@ generate_sdk_framework(Cinematic
 set(DARLING_LIB_64BIT_ONLY TRUE)
 set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 add_darling_swift_object(Cinematic
+	INTERFACE /System/Library/Frameworks/Cinematic.framework/Modules
 	SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/swift/CNAssetSpatialAudioInfo.swift"
 	MODULES Foundation AVFoundation CoreMedia
 	FLAGS -import-underlying-module -enable-library-evolution

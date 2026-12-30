@@ -99,6 +99,7 @@ extension ASCredentialDataManager {
         throw unhandled()
     }
 
+    @_spi(MacCatalyst)
     public func save(password: ASPasswordCredential, for scope: ASAutoFillURLScope, title: String? = nil, anchor: UIWindow) async throws {
         throw unhandled()
     }

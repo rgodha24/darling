@@ -47,6 +47,7 @@ target_include_directories(HealthKit PRIVATE include)
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftFoundation)
 	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 	add_darling_swift_object(HealthKit
+		INTERFACE /System/Library/Frameworks/HealthKit.framework/Modules
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/HealthKit.swift"
 		MODULES Foundation
 		FLAGS -enable-library-evolution -import-underlying-module)

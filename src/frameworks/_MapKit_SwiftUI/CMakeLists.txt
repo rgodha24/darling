@@ -25,6 +25,7 @@ add_darling_swift_library(_MapKit_SwiftUI
 		MapKit
 		CoreLocation
 		SwiftUI
+		CoreTransferable
 		AppKit
 		Foundation
 	FLAGS

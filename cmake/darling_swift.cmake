@@ -178,7 +178,7 @@ function(_darling_swift_depfile depfile target)
 	set(_darling_swift_depfile_args DEPFILE "${depfile}" PARENT_SCOPE)
 endfunction()
 
-# INTERFACE on a library or an object: the SDK gets the module's textual interface, which any compiler of the same or a
+# For a public library and for an object with INTERFACE <folder of the SDK>: the SDK gets the module's textual interface, which any compiler of the same or a
 # later version can build, as the macOS SDK does. A swiftmodule can only be read by the compiler that wrote it.
 function(_darling_swift_interface out module arch)
 	set(dir "${CMAKE_CURRENT_BINARY_DIR}/swift-interfaces/${module}.swiftmodule")
@@ -188,7 +188,9 @@ endfunction()
 
 function(_darling_swift_install_interface module destination)
 	install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/swift-interfaces/${module}.swiftmodule"
-		DESTINATION "${DARLING_SWIFT_SDK_DESTINATION}${destination}")
+		DESTINATION "${DARLING_SWIFT_SDK_DESTINATION}${destination}"
+		PATTERN "*.private.swiftinterface" EXCLUDE
+		PATTERN "*.package.swiftinterface" EXCLUDE)
 endfunction()
 
 # _darling_swift_compile(<name> <out var for the objects>
@@ -298,7 +300,7 @@ endfunction()
 # directories, which are searched first. With OBJECT_PER_SOURCE, <Module>_OBJECT has one object for each source, in
 # their order, to link one module into several libraries.
 function(add_darling_swift_object module)
-	cmake_parse_arguments(SWIFTOBJ "PROGRAM;OBJECT_PER_SOURCE;INTERFACE" "MODULE_SUBDIR" "SOURCES;FLAGS;MODULES;SUBDIR_MODULES" ${ARGN})
+	cmake_parse_arguments(SWIFTOBJ "PROGRAM;OBJECT_PER_SOURCE" "MODULE_SUBDIR;INTERFACE" "SOURCES;FLAGS;MODULES;SUBDIR_MODULES" ${ARGN})
 	if (NOT SWIFT_TOOLCHAIN_FOUND OR NOT BUILD_TARGET_64BIT)
 		return()
 	endif()
@@ -359,7 +361,7 @@ function(add_darling_swift_object module)
 		set_source_files_properties(${objects_${arch}} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 	endforeach()
 	if (SWIFTOBJ_INTERFACE)
-		_darling_swift_install_interface(${module} /usr/lib/swift)
+		_darling_swift_install_interface(${module} "${SWIFTOBJ_INTERFACE}")
 	endif()
 	_darling_swift_fat_objects("${module}" objects objects ${swift_archs})
 	set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
@@ -367,7 +369,7 @@ function(add_darling_swift_object module)
 endfunction()
 
 function(add_darling_swift_library module)
-	cmake_parse_arguments(SWIFTLIB "FRAMEWORK;PRIVATE_FRAMEWORK;NO_LIBRARY_EVOLUTION;INTERFACE" "INSTALL_NAME" "SOURCES;FLAGS;MODULES;WEAK_MODULES;OBJECTS;LINK_FLAGS;NATIVE_SOURCES;NATIVE_FLAGS;LIBRARIES" ${ARGN})
+	cmake_parse_arguments(SWIFTLIB "FRAMEWORK;PRIVATE_FRAMEWORK;NO_LIBRARY_EVOLUTION;NO_INTERFACE" "INSTALL_NAME" "SOURCES;FLAGS;MODULES;WEAK_MODULES;OBJECTS;LINK_FLAGS;NATIVE_SOURCES;NATIVE_FLAGS;LIBRARIES" ${ARGN})
 
 	if (NOT SWIFT_TOOLCHAIN_FOUND)
 		message(FATAL_ERROR "add_darling_swift_library(${module}) needs the Swift toolchain")
@@ -409,12 +411,35 @@ function(add_darling_swift_library module)
 	if (SWIFTLIB_NO_LIBRARY_EVOLUTION)
 		set(evolution_flags)
 	endif()
+	if (SWIFTLIB_PRIVATE_FRAMEWORK)
+		set(SWIFTLIB_FRAMEWORK TRUE)
+		set(framework_path "/System/Library/PrivateFrameworks/${module}.framework")
+	elseif (SWIFTLIB_FRAMEWORK)
+		set(framework_path "/System/Library/Frameworks/${module}.framework")
+	endif()
+	if (SWIFTLIB_INSTALL_NAME)
+		set(DYLIB_INSTALL_NAME "${SWIFTLIB_INSTALL_NAME}")
+	elseif (SWIFTLIB_FRAMEWORK)
+		set(DYLIB_INSTALL_NAME "${framework_path}/Versions/A/${module}")
+	else()
+		set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswift${module}.dylib")
+	endif()
+	# The SDK gets the textual interface of each library that a program can link: those outside PrivateFrameworks.
+	# NO_INTERFACE is for a module that the headers of the SDK do not fit.
+	set(interface_dir)
+	if (SWIFTLIB_NO_INTERFACE)
+	elseif (DYLIB_INSTALL_NAME MATCHES "^/System/Library/Frameworks/")
+		set(interface_dir "${framework_path}/Modules")
+	elseif (DYLIB_INSTALL_NAME MATCHES "^/usr/lib/swift/")
+		set(interface_dir /usr/lib/swift)
+	endif()
+
 	# A library in /usr/lib/swift is force-loaded by its clients, which the module's "swift<Module>" autolink entry
 	# resolves. A framework has no such library to autolink, so a force-load reference to it cannot be resolved: its
 	# clients link the framework itself, as on macOS.
-	set(force_load_flags -autolink-force-load)
+	set(link_name_flags -module-link-name "swift${module}" -autolink-force-load)
 	if (SWIFTLIB_FRAMEWORK OR SWIFTLIB_PRIVATE_FRAMEWORK)
-		set(force_load_flags)
+		set(link_name_flags)
 	endif()
 	_darling_swift_archs(swift_archs)
 	set(compile_archs)
@@ -430,7 +455,7 @@ function(add_darling_swift_library module)
 			list(APPEND module_deps "${module_dir}/${dep}.swiftmodule")
 		endforeach()
 		set(interface)
-		if (SWIFTLIB_INTERFACE)
+		if (interface_dir)
 			_darling_swift_interface(interface ${module} ${arch})
 		endif()
 		_darling_swift_compile("${module}.${arch}" objects_${arch} ${interface}
@@ -441,7 +466,7 @@ function(add_darling_swift_library module)
 				-sdk "${DARLING_SWIFT_SDK}" -resource-dir "${resource_dir}"
 				-I "${module_dir}" -I "${DARLING_SWIFT_STDLIB_MODULES}"
 				-module-cache-path "${DARLING_SWIFT_MODULE_CACHE}"
-				-swift-version 5 -module-name "${module}" -module-link-name "swift${module}" ${force_load_flags}
+				-swift-version 5 -module-name "${module}" ${link_name_flags}
 				${evolution_flags} -parse-as-library -O
 				-define-availability "SwiftStdlib 5.7:macOS 13.0"
 				${DARLING_SWIFT_SDK_SUBFRAMEWORKS}
@@ -458,19 +483,6 @@ function(add_darling_swift_library module)
 		set_source_files_properties(${SWIFTLIB_OBJECTS} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 	endif()
 
-	if (SWIFTLIB_PRIVATE_FRAMEWORK)
-		set(SWIFTLIB_FRAMEWORK TRUE)
-		set(framework_path "/System/Library/PrivateFrameworks/${module}.framework")
-	elseif (SWIFTLIB_FRAMEWORK)
-		set(framework_path "/System/Library/Frameworks/${module}.framework")
-	endif()
-	if (SWIFTLIB_INSTALL_NAME)
-		set(DYLIB_INSTALL_NAME "${SWIFTLIB_INSTALL_NAME}")
-	elseif (SWIFTLIB_FRAMEWORK)
-		set(DYLIB_INSTALL_NAME "${framework_path}/Versions/A/${module}")
-	else()
-		set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswift${module}.dylib")
-	endif()
 	set(DARLING_LIB_ARCHS ${swift_archs})
 
 	add_darling_library(swift${module} SHARED ${objects} ${SWIFTLIB_OBJECTS} ${SWIFTLIB_NATIVE_SOURCES})
@@ -534,11 +546,7 @@ function(add_darling_swift_library module)
 	else()
 		install(TARGETS swift${module} DESTINATION libexec/darling/usr/lib/swift)
 	endif()
-	if (SWIFTLIB_INTERFACE AND SWIFTLIB_SOURCES)
-		if (SWIFTLIB_FRAMEWORK)
-			_darling_swift_install_interface(${module} "${framework_path}/Modules")
-		else()
-			_darling_swift_install_interface(${module} /usr/lib/swift)
-		endif()
+	if (interface_dir AND SWIFTLIB_SOURCES)
+		_darling_swift_install_interface(${module} "${interface_dir}")
 	endif()
 endfunction()
