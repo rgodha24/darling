@@ -823,6 +823,23 @@ static int openAsUser(int dirFd, const char* path, int flags, uid_t uid, gid_t g
 	return fd;
 };
 
+// macOS process ids end at 99999 (PID_MAX in xnu's bsd/sys/proc_internal.h), and programs rely on that when they parse or
+// store one. Call it in the first process of the PID namespace. Linux keeps one limit per PID namespace since 6.14; before
+// that a write changes the limit of the whole host, so leave it alone there.
+static void limitProcessIds() {
+	struct utsname name;
+	int major = 0, minor = 0;
+	if (uname(&name) != 0 || sscanf(name.release, "%d.%d", &major, &minor) != 2 || major < 6 || (major == 6 && minor < 14))
+		return;
+
+	static const char limit[] = "100000"; // the first id that is not handed out
+	int fd = open("/proc/sys/kernel/pid_max", O_WRONLY | O_CLOEXEC);
+	if (fd < 0 || write(fd, limit, sizeof(limit) - 1) < 0)
+		fprintf(stderr, "Warning: cannot limit process ids to 99999: %s\n", strerror(errno));
+	if (fd >= 0)
+		close(fd);
+}
+
 static std::string procFdPath(int fd) {
 	return "/proc/self/fd/" + std::to_string(fd);
 };
@@ -1639,6 +1656,7 @@ int main(int argc, char** argv) {
 				exit(1);
 			}
 			close(procFd);
+			limitProcessIds();
 		}
 		close(mergedFd);
 		close(prefixFd);
