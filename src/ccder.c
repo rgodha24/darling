@@ -245,26 +245,26 @@ uint8_t *ccder_encode_integer(cc_size n, const cc_unit *s,
 uint8_t *ccder_encode_implicit_uint64(ccder_tag implicit_tag,
                                       uint64_t value,
                                       const uint8_t *der, uint8_t *der_end) {
+	// X.690 8.3: the fewest octets that leave the sign bit clear
+	uint8_t octets[1 + sizeof(value)];
 	size_t int_bytes = 0;
+	do {
+		octets[sizeof(octets) - ++int_bytes] = (uint8_t)value;
+		value >>= 8;
+	} while (value != 0);
+	if (octets[sizeof(octets) - int_bytes] & 0x80)
+		octets[sizeof(octets) - ++int_bytes] = 0;
+
+	if (der_end < der || (size_t)(der_end - der) < ccder_sizeof(implicit_tag, int_bytes))
+		return NULL;
 	uint8_t* int_start = der_end - int_bytes;
-
-	for (size_t i = 0; i < int_bytes; ++i) {
-		int_start[int_bytes - 1 - i] = (uint8_t)((value & (0xff << (i * 8))) >> (i * 8));
-	}
-
+	memcpy(int_start, octets + sizeof(octets) - int_bytes, int_bytes);
 	return ccder_encode_tl(implicit_tag, int_bytes, der, int_start);
 }
 
 uint8_t *ccder_encode_uint64(uint64_t value,
                              const uint8_t *der, uint8_t *der_end) {
-	size_t int_bytes = 0;
-	uint8_t* int_start = der_end - int_bytes;
-
-	for (size_t i = 0; i < int_bytes; ++i) {
-		int_start[int_bytes - 1 - i] = (uint8_t)((value & (0xff << (i * 8))) >> (i * 8));
-	}
-
-	return ccder_encode_tl(CCDER_INTEGER, int_bytes, der, int_start);
+	return ccder_encode_implicit_uint64(CCDER_INTEGER, value, der, der_end);
 }
 
 // NOTE(@facekapow):
@@ -311,15 +311,44 @@ uint8_t *ccder_encode_raw_octet_string(size_t s_size, const uint8_t *s,
 	return ccder_encode_tl(CCDER_OCTET_STRING, s_size, der, ccder_encode_body(s_size, s, der, der_end));
 }
 
-size_t ccder_encode_eckey_size(size_t priv_size, ccoid_t oid, size_t pub_size) {
-	CC_STUB(0);
+// ECPrivateKey of RFC 5915, with the curve and the public key left out if they are not there.
+static size_t eckey_body_size(size_t priv_size, ccoid_t oid, size_t pub_size) {
+	const ccder_tag parameters_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 0;
+	const ccder_tag public_key_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 1;
+	size_t size = ccder_sizeof_uint64(1) + ccder_sizeof(CCDER_OCTET_STRING, priv_size);
+	if (CCOID(oid) != NULL)
+		size += ccder_sizeof(parameters_tag, ccder_sizeof_oid(oid));
+	if (pub_size > 0)
+		size += ccder_sizeof(public_key_tag, ccder_sizeof(CCDER_BIT_STRING, 1 + pub_size));
+	return size;
 }
 
-uint8_t *ccder_encode_eckey(size_t priv_size, const uint8_t *priv_key,
-                            ccoid_t oid,
-                            size_t pub_size, const uint8_t *pub_key,
+size_t ccder_encode_eckey_size(size_t priv_size, ccoid_t oid, size_t pub_size) {
+	return ccder_sizeof(CCDER_CONSTRUCTED_SEQUENCE, eckey_body_size(priv_size, oid, pub_size));
+}
+
+uint8_t *ccder_encode_eckey(size_t priv_size, const uint8_t *priv_key, ccoid_t oid, size_t pub_size, const uint8_t *pub_key,
                             uint8_t *der, uint8_t *der_end) {
-	CC_STUB(NULL);
+	const ccder_tag parameters_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 0;
+	const ccder_tag public_key_tag = CCDER_CONTEXT_SPECIFIC | CCDER_CONSTRUCTED | 1;
+	const uint8_t no_unused_bits = 0;
+	uint8_t *const end = der_end;
+
+	if ((size_t)(der_end - der) < ccder_encode_eckey_size(priv_size, oid, pub_size))
+		return NULL;
+	if (pub_size > 0) {
+		der_end = ccder_encode_body(pub_size, pub_key, der, der_end);
+		der_end = ccder_encode_body(1, &no_unused_bits, der, der_end);
+		der_end = ccder_encode_tl(CCDER_BIT_STRING, 1 + pub_size, der, der_end);
+		der_end = ccder_encode_tl(public_key_tag, ccder_sizeof(CCDER_BIT_STRING, 1 + pub_size), der, der_end);
+	}
+	if (CCOID(oid) != NULL) {
+		der_end = ccder_encode_oid(oid, der, der_end);
+		der_end = ccder_encode_tl(parameters_tag, ccder_sizeof_oid(oid), der, der_end);
+	}
+	der_end = ccder_encode_raw_octet_string(priv_size, priv_key, der, der_end);
+	der_end = ccder_encode_uint64(1, der, der_end);
+	return ccder_encode_constructed_tl(CCDER_CONSTRUCTED_SEQUENCE, end, der, der_end);
 }
 
 uint8_t *

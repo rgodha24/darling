@@ -4,6 +4,7 @@
 
 #include <corecrypto/ccdes.h>
 #include <corecrypto/ccmode_factory.h>
+#include <corecrypto/cc_priv.h>
 #include <corecrypto/cc_error.h>
 #include <stdio.h>
 #include <string.h>
@@ -710,12 +711,42 @@ int ccdes_key_is_weak(void *key, size_t  length) {
 }
 
 void ccdes_key_set_odd_parity(void *key, size_t length) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	uint8_t *k = key;
+
+	for (size_t i = 0; i < length; i++) {
+		uint8_t ones = k[i] >> 1;
+		ones ^= ones >> 4;
+		ones ^= ones >> 2;
+		ones ^= ones >> 1;
+		k[i] = (k[i] & 0xfe) | (~ones & 1);
+	}
 }
 
-uint32_t
-ccdes_cbc_cksum(void *in, void *out, size_t length,
-                void *key, size_t keylen, void *ivec) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+/*
+ * des_cbc_cksum() of the MIT and BSD DES libraries: the last block of the DES-CBC encryption, with zeros after an
+ * unfinished block, goes to out, and its last four bytes are the result, big-endian.
+ */
+uint32_t ccdes_cbc_cksum(void *in, void *out, size_t length, void *key, size_t keylen, void *ivec) {
+	const struct ccmode_cbc *cbc = ccdes_cbc_encrypt_mode();
+	const uint8_t *input = in;
+	uint8_t block[CCDES_BLOCK_SIZE] = {0};
+	cccbc_ctx_decl(cbc->size, ctx);
+	cccbc_iv_decl(cbc->block_size, iv);
+	uint32_t result = 0;
+
+	cc_copy(sizeof block, block, ivec);
+	if (cccbc_init(cbc, ctx, keylen, key) == CCERR_OK) {
+		cccbc_set_iv(cbc, iv, ivec);
+		for (size_t at = 0; at < length; at += sizeof block) {
+			const size_t part = length - at < sizeof block ? length - at : sizeof block;
+			memset(block, 0, sizeof block);
+			memcpy(block, input + at, part);
+			cccbc_update(cbc, ctx, iv, 1, block, block);
+		}
+		cc_copy(sizeof block, out, block);
+		CC_LOAD32_BE(result, block + 4);
+	}
+	cccbc_ctx_clear(cbc->size, ctx);
+	return result;
 }
 

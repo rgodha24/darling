@@ -154,3 +154,14 @@ else()
 endif()
 
 add_test(NAME cipher_mode_vectors COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_cipher_modes>)
+
+# Keys, ECDH, ECDSA, ECIES, X25519, RSA key recovery, number theory, DH parameters and DES helpers.
+if (DARLING)
+	add_darling_executable(test_key_functions standalone/key_functions.c)
+	install(TARGETS test_key_functions DESTINATION libexec/darling/usr/libexec)
+else()
+	add_executable(test_key_functions standalone/key_functions.c)
+	target_link_libraries(test_key_functions PRIVATE corecrypto)
+endif()
+
+add_test(NAME key_functions COMMAND ${TEST_RUNNER} $<TARGET_FILE:test_key_functions>)

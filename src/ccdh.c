@@ -27,6 +27,7 @@
  */
 
 #include <corecrypto/ccdh.h>
+#include <corecrypto/ccder.h>
 #include <corecrypto/cc.h>
 #include <corecrypto/private/dbn.h>
 #include <stdio.h>
@@ -290,12 +291,36 @@ int ccdh_compute_shared_secret(ccdh_full_ctx_t ctx, ccdh_pub_ctx_t pub, size_t *
 	return result;
 }
 
+// DHParameter of PKCS #3: SEQUENCE { INTEGER prime, INTEGER base, INTEGER privateValueLength OPTIONAL }. The result is the
+// number of units of the prime, 0 if there is none.
 cc_size ccder_decode_dhparam_n(const uint8_t *der, const uint8_t *der_end) {
-	CC_STUB(0);
+	size_t len = 0;
+	der = ccder_decode_sequence_tl(&der_end, der, der_end);
+	der = der ? ccder_decode_tl(CCDER_INTEGER, &len, der, der_end) : NULL;
+	if (der == NULL)
+		return 0;
+	while (len > 0 && *der == 0)
+		der++, len--;
+	return ccn_nof_size(len);
 }
 
+// The caller has made room in gp for the units of ccder_decode_dhparam_n() and set CCDH_GP_N to them.
 const uint8_t *ccder_decode_dhparams(ccdh_gp_t gp, const uint8_t *der, const uint8_t *der_end) {
-	CC_STUB(NULL);
+	const cc_size n = CCDH_GP_N(gp);
+	const uint8_t *end = NULL;
+	uint64_t l = 0;
+	if (n == 0)
+		return NULL;
+
+	cc_unit p[n], g[n];
+	der = ccder_decode_sequence_tl(&end, der, der_end);
+	der = der ? ccder_decode_uint(n, p, der, end) : NULL;
+	der = der ? ccder_decode_uint(n, g, der, end) : NULL;
+	if (der != NULL && der != end)
+		der = ccder_decode_uint64(&l, der, end);
+	if (der == NULL || der != end || l > ccn_bitlen(n, p) || ccdh_init_gp(gp, n, p, g, (cc_size)l) != 0)
+		return NULL;
+	return der;
 }
 
 CC_CONST CC_NONNULL_TU((1))

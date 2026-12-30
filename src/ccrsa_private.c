@@ -648,3 +648,91 @@ int ccrsa_generate_key(unsigned long nbits, ccrsa_full_ctx_t rsa_ctx,
 {
 	return ccrsa_generate_fips186_key(nbits, rsa_ctx, e_size, e, rng, rng);
 }
+
+/*
+ * The primes from the exponents (NIST SP 800-56B revision 2, appendix C.1): e * d - 1 = r * 2^t is a multiple of the order
+ * of every g, so squaring g^r meets 1 within t steps, and for half of the g it gets there from a root of 1 that is neither
+ * 1 nor -1 and shares one prime with the modulus.
+ */
+int ccrsa_recover_priv(ccrsa_full_ctx_t key, size_t modulus_length, const uint8_t *modulus, size_t e_length, const uint8_t *e,
+                       size_t d_length, const uint8_t *d, struct ccrng_state *rng)
+{
+	const cc_unit two = 2;
+	while (modulus_length > 0 && *modulus == 0)
+		modulus++, modulus_length--;
+	const cc_size n = ccn_nof_size(modulus_length);
+	if (n == 0 || n > MAX_MODULUS_UNITS)
+		return CCERR_PARAMETER;
+
+	cc_unit m[n], m1[n], en[n], dn[n], g[n], y[n], x[n], p[n], q[n], k[2 * n], r[2 * n];
+	int status = CCERR_PARAMETER;
+	if (ccn_read_uint(n, m, modulus_length, modulus) || ccn_read_uint(n, en, e_length, e) || ccn_read_uint(n, dn, d_length, d) ||
+	    !(m[0] & 1) || ccn_bitlen(n, m) < 2)
+		goto out;
+
+	ccn_sub1(n, m1, m, 1);
+	ccn_mul(n, k, en, dn);
+	if (!(k[0] & 1) || ccn_bitlen(2 * n, k) < 2)
+		goto out;
+	ccn_sub1(2 * n, k, k, 1);
+	const size_t t = ccn_trailing_zeros(2 * n, k);
+	ccn_shift_right_multi(2 * n, r, k, t);
+
+	for (int attempt = 0; attempt < 100; attempt++)
+	{
+		do
+		{
+			ccn_zero(n, g);
+			if (ccn_random_bits(ccn_bitlen(n, m), g, rng))
+			{
+				status = CCERR_INTERNAL;
+				goto out;
+			}
+		} while (ccn_bitlen(n, g) < 2 || !dbn_less(n, g, m1));
+
+		if (dbn_modexp(n, y, g, 2 * n, r, m))
+			goto out;
+		if (ccn_bitlen(n, y) == 1 || dbn_equal(n, y, m1))
+			continue;
+
+		size_t j;
+		for (j = 0; j < t; j++)
+		{
+			if (dbn_modexp(n, x, y, 1, &two, m))
+				goto out;
+			if (ccn_bitlen(n, x) == 1 || dbn_equal(n, x, m1))
+				break;
+			ccn_set(n, y, x);
+		}
+		// g^(e * d - 1) is not 1: these exponents do not belong to this modulus
+		if (j == t)
+			goto out;
+		if (dbn_equal(n, x, m1))
+			continue;
+
+		ccn_sub1(n, y, y, 1);
+		ccn_gcd(n, p, y, m);
+		dbn_divrem(n, q, n, x, m, p);
+		if (!dbn_is_zero(n, x) || ccn_bitlen(n, p) < 2 || ccn_bitlen(n, q) < 2)
+			goto out;
+
+		const cc_unit *large = ccn_cmp(n, p, q) > 0 ? p : q, *small = large == p ? q : p;
+		uint8_t bytes[2][modulus_length];
+		const size_t large_size = ccn_write_uint_size(n, large), small_size = ccn_write_uint_size(n, small);
+		ccn_write_uint(n, large, large_size, bytes[0]);
+		ccn_write_uint(n, small, small_size, bytes[1]);
+		status = ccrsa_make_priv(key, e_length, e, large_size, bytes[0], small_size, bytes[1]);
+		cc_clear(sizeof bytes, bytes);
+		break;
+	}
+out:
+	cc_clear(sizeof dn, dn);
+	cc_clear(sizeof g, g);
+	cc_clear(sizeof y, y);
+	cc_clear(sizeof x, x);
+	cc_clear(sizeof p, p);
+	cc_clear(sizeof q, q);
+	cc_clear(sizeof k, k);
+	cc_clear(sizeof r, r);
+	return status;
+}

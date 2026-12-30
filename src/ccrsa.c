@@ -272,28 +272,34 @@ ccrsa_make_fips186_key(unsigned long nbits,
 	CC_STUB_ERR();
 }
 
-int ccrsa_get_pubkey_components(const ccrsa_pub_ctx_t pubkey, uint8_t *modulus, size_t *modulusLength, uint8_t *exponent, size_t *exponentLength)
+// Copies out a number, big-endian and without leading zeros. *size is the room there is, and then the size used.
+static int get_component(cc_size n, const cc_unit *number, uint8_t *out, size_t *size)
 {
-	*modulusLength = *exponentLength = ccn_sizeof_n(ccrsa_ctx_n(pubkey));
-	memcpy(modulus, ccrsa_ctx_m(pubkey), *modulusLength);
-	memcpy(exponent, ccrsa_ctx_e(pubkey), *exponentLength);
-	return 0;
+	const size_t needed = ccn_write_uint_size(n, number);
+	if (*size < needed)
+		return CCERR_PARAMETER;
+	*size = needed;
+	ccn_write_uint(n, number, needed, out);
+	return CCERR_OK;
 }
 
+int ccrsa_get_pubkey_components(const ccrsa_pub_ctx_t pubkey, uint8_t *modulus, size_t *modulusLength, uint8_t *exponent, size_t *exponentLength)
+{
+	const cc_size n = ccrsa_ctx_n(pubkey);
+	const int status = get_component(n, ccrsa_ctx_m(pubkey), modulus, modulusLength);
+	return status ? status : get_component(n, ccrsa_ctx_e(pubkey), exponent, exponentLength);
+}
+
+// The exponent of a full key is the private one (CommonRSACryptor.h, CCRSAGetKeyComponents).
 int ccrsa_get_fullkey_components(const ccrsa_full_ctx_t key, uint8_t *modulus, size_t *modulusLength, uint8_t *exponent, size_t *exponentLength,
                                  uint8_t *p, size_t *pLength, uint8_t *q, size_t *qLength)
 {
-	ccrsa_pub_ctx_t pub = ccrsa_ctx_public(key);
-	*modulusLength = *exponentLength = ccn_sizeof_n(ccrsa_ctx_n(pub));
-	*pLength = *qLength = ccn_sizeof_n(CCZP_T_ZP(ccrsa_ctx_private_zp(key))->n);
-	memcpy(modulus, ccrsa_ctx_m(pub), *modulusLength);
-	memcpy(exponent, ccrsa_ctx_e(pub), *exponentLength);
-	memcpy(p, CCZP_T_PRIME(ccrsa_ctx_private_zp(key))->ccn, *pLength);
-	memcpy(q, CCZP_T_PRIME(ccrsa_ctx_private_zq(key))->ccn, *qLength);
-	return 0;
-}
-
-int ccrsa_recover_priv(ccrsa_full_ctx_t key, size_t modulus_length, const uint8_t *modulus,
-		size_t e_length, const uint8_t *e, size_t d_length, const uint8_t *d, struct ccrng_state *rng) {
-	CC_STUB_ERR();
+	const cc_size n = ccrsa_ctx_n(key);
+	const cczp_t zp = ccrsa_ctx_private_zp(key), zq = ccrsa_ctx_private_zq(key);
+	int status = get_component(n, ccrsa_ctx_m(key), modulus, modulusLength);
+	if (!status)
+		status = get_component(n, ccrsa_ctx_d(key), exponent, exponentLength);
+	if (!status)
+		status = get_component(CCZP_T_ZP(zp)->n, CCZP_T_PRIME(zp)->ccn, p, pLength);
+	return status ? status : get_component(CCZP_T_ZP(zq)->n, CCZP_T_PRIME(zq)->ccn, q, qLength);
 }

@@ -2,6 +2,7 @@
 #include <corecrypto/cc_error.h>
 #include <corecrypto/cc.h>
 #include <corecrypto/private/dbn.h>
+#include <corecrypto/private/ccn_extra.h>
 #include <stdio.h>
 #include <string.h>
 #include <corecrypto/private/ccstubs.h>
@@ -694,23 +695,122 @@ int ccz_random_bits(ccz *r, size_t nbits, struct ccrng_state *rng)
 
 void ccz_gcd(ccz *r, const ccz *s, const ccz *t)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	const cc_size n = s->n > t->n ? s->n : t->n;
+	if (n == 0) {
+		ccz_zero(r);
+		return;
+	}
+	cc_unit *a = zalloc(r, n), *b = zalloc(r, n), *result = zalloc(r, n);
+	if (a && b && result) {
+		memcpy(a, s->u, ccn_sizeof_n(s->n));
+		memcpy(b, t->u, ccn_sizeof_n(t->n));
+		/* gcd(a, 0) = a */
+		if (s->n == 0 || t->n == 0)
+			memcpy(result, s->n ? a : b, ccn_sizeof_n(n));
+		else
+			ccn_gcd(n, result, a, b);
+		zadopt(r, result, n, 0);
+		result = NULL;
+	}
+	zrelease(r, n, a);
+	zrelease(r, n, b);
+	if (result)
+		zrelease(r, n, result);
 }
 
 void ccz_lcm(ccz *r, const ccz *s, const ccz *t)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
+	if (s->n == 0 || t->n == 0) {
+		ccz_zero(r);
+		return;
+	}
+	ccz divisor, quotient;
+	ccz_init(r->isa, &divisor);
+	ccz_init(r->isa, &quotient);
+	ccz_gcd(&divisor, s, t);
+	ccz_divmod(&quotient, NULL, s, &divisor);
+	ccz_mul(r, &quotient, t);
+	if (ccz_is_negative(r))
+		ccz_neg(r);
+	ccz_free(&divisor);
+	ccz_free(&quotient);
 }
 
+/* r = 1 / s mod t; fails when gcd(s, t) is not 1 */
 int ccz_invmod(ccz *r, const ccz *s, const ccz *t)
 {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
+	if (t->n == 0 || zneg(t) || ccz_is_one(t))
+		return CCERR_PARAMETER;
+
+	ccz base;
+	ccz_init(r->isa, &base);
+	ccz_mod(&base, s, t);
+
+	/* ccn_modular_multiplicative_inverse() keeps a signed number in the units of the modulus */
+	const cc_size n = t->n + 1;
+	cc_unit *a = zalloc(r, n), *m = zalloc(r, n), *result = zalloc(r, n);
+	int status = CCERR_MEMORY;
+	if (a && m && result) {
+		memcpy(a, base.u, ccn_sizeof_n(base.n));
+		memcpy(m, t->u, ccn_sizeof_n(t->n));
+		status = base.n == 0 || ccn_modular_multiplicative_inverse(n, result, a, m) != 0 ? CCERR_PARAMETER : CCERR_OK;
+	}
+	if (status == CCERR_OK) {
+		zadopt(r, result, n, 0);
+	} else if (result) {
+		zrelease(r, n, result);
+	}
+	zrelease(r, n, a);
+	zrelease(r, n, m);
+	ccz_free(&base);
+	return status;
 }
 
+/* Miller-Rabin with `depth` random bases (FIPS 186-4 C.3.1), after a division by the small primes */
 bool ccz_is_prime(const ccz *s, unsigned depth)
 {
-	CC_STUB(false);
+	static const uint8_t small[] = { 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97 };
+	const cc_size n = s->n;
+	if (n == 0 || zneg(s) || ccz_is_one(s))
+		return false;
+	for (size_t i = 0; i < sizeof small; i++) {
+		cc_unit divisor = small[i], rest;
+		if (ccz_cmpi(s, small[i]) == 0)
+			return true;
+		dbn_divrem(n, NULL, 1, &rest, s->u, &divisor);
+		if (rest == 0)
+			return false;
+	}
+
+	struct ccrng_state *rng = ccrng(NULL);
+	if (!rng)
+		return false;
+	const cc_unit two = 2;
+	const size_t bits = ccn_bitlen(n, s->u);
+	cc_unit minus1[n], odd[n], base[n], x[n];
+	ccn_sub1(n, minus1, s->u, 1);
+	const size_t t = ccn_trailing_zeros(n, minus1);
+	ccn_shift_right_multi(n, odd, minus1, t);
+
+	for (unsigned round = 0; round < (depth ? depth : 1); round++) {
+		do {
+			ccn_zero(n, base);
+			if (ccn_random_bits(bits, base, rng))
+				return false;
+		} while (ccn_bitlen(n, base) < 2 || !dbn_less(n, base, minus1));
+
+		if (dbn_modexp(n, x, base, n, odd, s->u))
+			return false;
+		bool passes = ccn_bitlen(n, x) == 1 || dbn_equal(n, x, minus1);
+		for (size_t j = 1; j < t && !passes; j++) {
+			if (dbn_modexp(n, x, x, 1, &two, s->u))
+				return false;
+			passes = dbn_equal(n, x, minus1);
+		}
+		if (!passes)
+			return false;
+	}
+	return true;
 }
 
 void ccz_print(const ccz *s)
