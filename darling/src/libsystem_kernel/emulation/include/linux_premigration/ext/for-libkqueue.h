@@ -35,6 +35,11 @@ void _signal_taken_4libkqueue(int signum, int own_eventfd, int count);
 VISIBLE
 int _tcp_state_4libkqueue(int fd);
 
+// Whether the socket is one that needs a connection and has not had one yet. The
+// pending error stays.
+VISIBLE
+int _socket_unconnected_4libkqueue(int fd);
+
 // Whether this side of a stream socket can no longer send (EVFILT_WRITE's
 // EV_EOF). Sends nothing. Returns 0 for other descriptors and when unsure.
 VISIBLE

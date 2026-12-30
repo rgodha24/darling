@@ -19,6 +19,8 @@
 #define L_SOCK_STREAM 1
 #define L_MSG_DONTWAIT 0x40
 #define L_MSG_NOSIGNAL 0x4000
+#define L_POLLHUP 0x10
+#define L_POLLRDHUP 0x2000
 
 int _dserver_rpc_kqchan_mach_port_open_4libkqueue(uint32_t port_name, void* receive_buffer, uint64_t receive_buffer_size, uint64_t saved_filter_flags, int* out_socket) {
 	return dserver_rpc_kqchan_mach_port_open(port_name, receive_buffer, receive_buffer_size, saved_filter_flags, out_socket);
@@ -85,6 +87,15 @@ static int socket_int_option(int fd, int name) {
 	long ret = LINUX_SYSCALL(__NR_getsockopt, fd, L_SOL_SOCKET, name, &value, &len);
 #endif
 	return ret < 0 ? -1 : value;
+}
+
+int _socket_unconnected_4libkqueue(int fd) {
+	// Linux reports a stream socket without a connection as hung up. When there has been one, reading from it has ended
+	// as well.
+	struct { int fd; short events, revents; } p = { fd, L_POLLRDHUP, 0 };
+	long no_time[2] = { 0, 0 };
+
+	return LINUX_SYSCALL(__NR_ppoll, &p, 1, no_time, 0, 8) > 0 && (p.revents & L_POLLHUP) && !(p.revents & L_POLLRDHUP);
 }
 
 int _socket_write_closed_4libkqueue(int fd) {
