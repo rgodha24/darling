@@ -64,25 +64,25 @@ expect_fail "signing again needs --force" "already signed" codesign -s - "$N"
 # tampering with what is sealed
 cp "$O/MacOS/helper-fat" "$WORK/helper.bak"
 printf '\001' | dd of="$O/MacOS/helper-fat" bs=1 seek=33000 conv=notrunc 2> /dev/null
-expect_fail "second slice of nested universal code modified" "code page was modified" codesign -v "$N"
+expect_fail "second slice of nested universal code modified" "invalid signature (code or signature have been modified)" codesign -v "$N"
 cp "$WORK/helper.bak" "$O/MacOS/helper-fat"
 printf '\001' | dd of="$O/MacOS/helper-fat" bs=1 seek=17000 conv=notrunc 2> /dev/null
-expect_fail "first slice of nested universal code modified" "code page was modified" codesign -v "$N"
+expect_fail "first slice of nested universal code modified" "invalid signature (code or signature have been modified)" codesign -v "$N"
 cp "$WORK/helper.bak" "$O/MacOS/helper-fat"
 expect_ok "restored" codesign -v "$N"
 
 echo changed > "$I/Resources/r.txt"
-expect_fail "resource of the nested bundle modified" "file modified: Resources/r.txt" codesign -v "$N"
+expect_fail "resource of the nested bundle modified" "file modified: .*/Resources/r.txt" codesign -v "$N"
 echo hello > "$I/Resources/r.txt"
 
 cp "$I/MacOS/inner" "$WORK/inner.bak"
 printf '\001' | dd of="$I/MacOS/inner" bs=1 seek=100 conv=notrunc 2> /dev/null
-expect_fail "executable of the nested bundle modified" "code page was modified" codesign -v "$N"
+expect_fail "executable of the nested bundle modified" "invalid signature (code or signature have been modified)" codesign -v "$N"
 cp "$WORK/inner.bak" "$I/MacOS/inner"
 
 cp "$I/Info.plist" "$WORK/inner-info.bak"
 echo '<!-- -->' >> "$I/Info.plist"
-expect_fail "Info.plist of the nested bundle modified" "Info.plist was modified" codesign -v "$N"
+expect_fail "Info.plist of the nested bundle modified" "invalid Info.plist (plist or signature have been modified)" codesign -v "$N"
 cp "$WORK/inner-info.bak" "$I/Info.plist"
 
 echo changed > "$O/Resources/o.txt"
@@ -106,13 +106,13 @@ expect_fail "link target changed" "file modified" codesign -v "$N"
 ln -sf ../Resources/o.txt "$O/MacOS/link"
 expect_ok "all restored" codesign -v "$N"
 
-# a directory the rules omit is not sealed, so what is in it is not looked at
+# the rules omit a file with this name; the files of a directory that has it are looked at one by one, as ResourceBuilder::scan does
 mkdir "$O/Resources/.DS_Store"
 echo x > "$O/Resources/.DS_Store/y"
-expect_ok "content of an omitted directory" codesign -v "$N"
+expect_fail "content of a directory called .DS_Store" "file added" codesign -v "$N"
 rm -r "$O/Resources/.DS_Store"
 
-# a notarization ticket, which is stapled to the bundle after signing, is not part of the seal (QUIRK in bundle.c)
+# a notarization ticket, which is stapled to the bundle after signing, is not part of the seal
 echo ticket > "$O/CodeResources"
 expect_ok "ticket added" codesign -v "$N"
 echo ticket > "$I/CodeResources"
@@ -135,34 +135,39 @@ expect_ok "without a ticket again" codesign -v "$N"
 # Contents that is a link out of the bundle
 mkdir "$WORK/Link.app"
 ln -s "$O" "$WORK/Link.app/Contents"
-expect_fail "Contents is a link" "not a directory" codesign -v "$WORK/Link.app"
+expect_fail "Contents is a link" "unsealed contents" codesign -v "$WORK/Link.app"
 
-# a bare executable whose signature seals a bundle's resources is not enough on its own
-expect_fail "executable of a bundle alone" "no resources" codesign -v "$O/MacOS/outer"
+# the main executable of a bundle stands for the bundle; a copy of it outside is not enough on its own
+expect_ok "executable in its bundle" codesign -v "$O/MacOS/outer"
+cp "$O/MacOS/outer" "$WORK/alone"
+expect_fail "executable of a bundle alone" "invalid Info.plist" codesign -v "$WORK/alone"
 
 # a nested bundle replaced by its executable alone
 mv "$O/PlugIns/Inner.bundle" "$WORK/Inner.bundle.bak"
 cp "$WORK/Inner.bundle.bak/Contents/MacOS/inner" "$O/PlugIns/Inner.bundle"
-expect_fail "nested bundle replaced by its executable" "no resources" codesign -v "$N"
+expect_fail "nested bundle replaced by its executable" "invalid Info.plist" codesign -v "$N"
 rm "$O/PlugIns/Inner.bundle"
 mv "$WORK/Inner.bundle.bak" "$O/PlugIns/Inner.bundle"
 expect_ok "nested bundle back" codesign -v "$N"
 
-# a failed signing leaves the bundle as it was: here the executable is a script, which cannot be signed
+# the main executable can be a script, which has no place for a signature: that is in files next to CodeResources
 M=$WORK/Script.app
 mkdir -p "$M/Contents/MacOS"
 printf '#!/bin/sh\necho hi\n' > "$M/Contents/MacOS/script"
 chmod +x "$M/Contents/MacOS/script"
 plist "$M/Contents" script org.test.script
-expect_fail "executable that is not Mach-O" "cannot sign" codesign -f -s - "$M"
-[ ! -e "$M/Contents/_CodeSignature" ] && pass "no CodeResources after the failure" || fail "CodeResources written although signing failed"
+expect_ok "bundle with a script signs" codesign -f -s - "$M"
+expect_ok "bundle with a script verifies" codesign -v "$M"
+[ -s "$M/Contents/_CodeSignature/CodeDirectory" ] && pass "its signature is in the bundle" || fail "no signature of the script"
+printf '#!/bin/sh\necho ho\n' > "$M/Contents/MacOS/script"
+expect_fail "script modified" "invalid signature" codesign -v "$M"
 
 # an executable name that leaves the bundle
 E=$WORK/Escape.app
 mkdir -p "$E/Contents/MacOS"
 cp "$FIXTURES/unsigned" "$WORK/outside-exe"
 plist "$E/Contents" ../../../outside-exe org.test.escape
-expect_fail "CFBundleExecutable with a path" "not a file name" codesign -f -s - "$E"
+expect_fail "CFBundleExecutable with a path" "outside of the bundle" codesign -f -s - "$E"
 expect_ok "the file outside is untouched" cmp "$FIXTURES/unsigned" "$WORK/outside-exe"
 
 # a framework with versions, on its own and in an application
@@ -193,17 +198,17 @@ expect_ok "application with a framework signs" codesign -f -s - "$A"
 expect_ok "application with a framework verifies" codesign --verify --deep --strict "$A"
 
 echo changed > "$K/Versions/A/Resources/r.txt"
-expect_fail "resource of the framework modified" "file modified: Resources/r.txt" codesign -v "$A"
+expect_fail "resource of the framework modified" "file modified: .*/Resources/r.txt" codesign -v "$A"
 echo hello > "$K/Versions/A/Resources/r.txt"
 printf '\001' | dd of="$K/Versions/A/Kit" bs=1 seek=100 conv=notrunc 2> /dev/null
-expect_fail "executable of the framework modified" "code page was modified" codesign -v "$A"
+expect_fail "executable of the framework modified" "invalid signature (code or signature have been modified)" codesign -v "$A"
 cp "$F/Versions/A/Kit" "$K/Versions/A/Kit"
 echo '<!-- -->' >> "$K/Versions/A/Resources/Info.plist"
-expect_fail "Info.plist of the framework modified" "Info.plist was modified" codesign -v "$A"
+expect_fail "Info.plist of the framework modified" "invalid Info.plist (plist or signature have been modified)" codesign -v "$A"
 cp "$F/Versions/A/Resources/Info.plist" "$K/Versions/A/Resources/Info.plist"
 mv "$K/Versions/A/Kit" "$WORK/Kit.moved"
 ln -s ../../../../../../Kit.moved "$K/Versions/A/Kit"
-expect_fail "executable of the framework is a link" "not a regular file" codesign -v "$A"
+expect_fail "executable of the framework is a link" "must be a regular file" codesign -v "$A"
 rm "$K/Versions/A/Kit"
 mv "$WORK/Kit.moved" "$K/Versions/A/Kit"
 
@@ -297,18 +302,32 @@ grep -q '<key>plain/Info.plist</key>' "$P/Contents/_CodeSignature/CodeResources"
 mv "$P/Contents/plain" "$P/Contents/plain.bundle"
 expect_fail "directory with a dot" "not signed at all" codesign -f -s - "$P"
 
+# --deep signs nested code first: programs, scripts and bundles; without --force it keeps signatures that are there
+D=$WORK/Deep.app
+mkdir -p "$D/Contents/MacOS" "$D/Contents/Resources" "$D/Contents/PlugIns/In.bundle/Contents/MacOS"
+for file in MacOS/deep MacOS/tool PlugIns/In.bundle/Contents/MacOS/in; do cp "$FIXTURES/unsigned" "$D/Contents/$file"; done
+printf '#!/bin/sh\n' > "$D/Contents/MacOS/run.sh"
+plist "$D/Contents" deep org.test.deep
+plist "$D/Contents/PlugIns/In.bundle/Contents" in org.test.in
+expect_fail "unsigned nested code without --deep" "not signed at all" codesign -s - "$D"
+expect_ok "--deep signs nested code" codesign --deep -s - "$D"
+expect_ok "what --deep signed verifies" codesign --verify --deep --strict "$D"
+for file in MacOS/tool MacOS/run.sh PlugIns/In.bundle; do expect_ok "--deep signed $file" codesign -v "$D/Contents/$file"; done
+codesign -f -s - -i org.test.kept "$D/Contents/MacOS/tool" 2> /dev/null
+rm -r "$D/Contents/_CodeSignature"
+codesign --remove-signature "$D/Contents/MacOS/deep"
+expect_ok "--deep without --force" codesign --deep -s - "$D"
+codesign -dv "$D/Contents/MacOS/tool" 2>&1 | grep -q '^Identifier=org.test.kept$' && pass "keeps a signature" || fail "replaced a signature"
+expect_ok "--deep with --force" codesign -f --deep -s - "$D"
+codesign -dv "$D/Contents/MacOS/tool" 2>&1 | grep -q '^Identifier=org.test.kept$' && fail "kept a signature with --force" || pass "replaces a signature with --force"
+expect_ok "signature removed" codesign --remove-signature "$D"
+expect_fail "no signature is left" "not signed at all" codesign -v "$D"
+
 # requests that are refused
-expect_fail "no matching identity" "no matching signing identity" codesign -s org.darling.codesign.tests.MissingIdentity "$N"
+expect_fail "no matching identity" "no identity found" codesign -s org.darling.codesign.tests.MissingIdentity "$N"
 expect_fail "keychain with ad-hoc identity" "requires a certificate identity" codesign --keychain "$WORK/unused.keychain" -s - "$N"
-expect_fail "--deep when signing" "not supported" codesign -f --deep -s - "$N"
 expect_fail "signing option when verifying" "only goes with signing" codesign -v -f "$N"
 
-# Signing with a code flag runs /usr/bin/codesign_allocate, which looks for the tool in the developer directory. In a
-# prefix without developer tools that search fails, so point it at the copy that comes with Darling. (CODESIGN_ALLOCATE
-# does not help: a helper named there has to carry Apple's signature.)
-if ! xcrun --find codesign_allocate > /dev/null 2>&1; then
-	export DEVELOPER_DIR=/Library/Developer/DarlingCLT
-fi
 # a bundle of its own: the outer one has been tampered with, and has universal nested code
 H=$WORK/Flags.app
 mkdir -p "$H/Contents/MacOS"
@@ -319,7 +338,11 @@ codesign -d -v "$H" 2> "$WORK/out.txt"
 grep -q "flags=0x10002(" "$WORK/out.txt" && pass "the flag is displayed" || fail "the flag is not displayed: $(grep flags= "$WORK/out.txt")"
 expect_ok "the bundle signed with the flag verifies" codesign -v "$H"
 
-# Signing with a flag goes through Security, which seals nested code with its requirement and one CDHash only. With
+# lipo comes with Darling, but /usr/bin/lipo looks for it in the developer directory
+if ! xcrun --find lipo > /dev/null 2>&1; then
+	export DEVELOPER_DIR=/Library/Developer/DarlingCLT
+fi
+# The seal has the requirement of nested code and one CDHash only. With
 # universal nested code every slice still has to be one that the requirement names.
 U=$WORK/Universal.app
 mkdir -p "$U/Contents/MacOS"
@@ -334,16 +357,16 @@ codesign -f -s - -i org.test.other "$WORK/other" > /dev/null 2>&1
 for arch in x86_64 arm64; do
 	lipo "$WORK/other" -thin $arch -output "$WORK/other.$arch"
 	lipo "$FIXTURES/fat-adhoc" -replace $arch "$WORK/other.$arch" -output "$U/Contents/MacOS/helper"
-	expect_fail "replaced $arch slice of nested code" "file modified: MacOS/helper" codesign -v "$U"
+	expect_fail "replaced $arch slice of nested code" "file modified: .*/MacOS/helper" codesign -v "$U"
 done
 cp "$WORK/other" "$U/Contents/MacOS/helper"
-expect_fail "replaced universal nested code" "file modified: MacOS/helper" codesign -v "$U"
+expect_fail "replaced universal nested code" "file modified: .*/MacOS/helper" codesign -v "$U"
 for arch in x86_64 arm64; do
 	lipo "$FIXTURES/fat-adhoc" -thin $arch -output "$U/Contents/MacOS/helper"
 	expect_ok "nested code thinned to $arch" codesign -v "$U"
 done
 lipo "$WORK/other" -thin arm64 -output "$U/Contents/MacOS/helper"
-expect_fail "replaced thin nested code" "file modified: MacOS/helper" codesign -v "$U"
+expect_fail "replaced thin nested code" "file modified: .*/MacOS/helper" codesign -v "$U"
 
 echo "$failures failures"
 [ "$failures" -eq 0 ]

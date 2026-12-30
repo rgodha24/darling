@@ -1,25 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 
 /*
- * codesign: code signing, checking and display, for Mach-O files and bundles.
+ * codesign: signs, checks and displays code: Mach-O files, bundles, disk images and any other file. The signature of a file
+ * that has no place for one is kept in its extended attributes.
  *
- *   codesign [-f|--force] -s <identity> [--keychain <file>] [--entitlements <plist>] [-i <identifier>] [--timestamp[=none]]
- *            [--generate-entitlement-der] [--strip-disallowed-xattrs] [--preserve-metadata[=list]] [-o flags] <path>...
- *   codesign -v|--verify [-v...] [--strict] [--deep] [-R=<requirement>|-R <file>] <path>|[+]<pid>...
- *   codesign -d|--display [-v...] [--entitlements :-] <path>|[+]<pid>...
- *
- * Ad-hoc signing uses identity "-". Certificate signing uses an identity in a keychain. Entitlements include the XML and DER forms, which
- * is what the signing tool of the platform does by default. Any other option is an error rather than ignored.
- *
- * The layout of the signature is written by buildtools/adhoc-sign.c, which is compiled into this program; signature.c
- * reads and checks it, bundle.c seals the resources of a bundle.
+ * As on macOS, this program is a command line over the code signing part of Security.framework, which makes and checks the
+ * signatures (<Security/SecCodeSigner.h>, SecStaticCode.h, SecCode.h). The options are those of the manual page codesign(1).
+ * Any other option is an error rather than ignored.
  */
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/CSCommonPriv.h>
-#include <ctype.h>
+#include <Security/SecCode.h>
+#include <Security/SecCodePriv.h>
+#include <Security/SecCodeSigner.h>
+#include <Security/SecStaticCode.h>
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fts.h>
+#include <getopt.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -28,44 +27,52 @@
 #include <sys/stat.h>
 #include <sys/xattr.h>
 
-#include "../../buildtools/adhoc-sign.h"
-#include "../entitlements/entitlements-der.h"
-#include "../entitlements/entitlements-plist.h"
-#include "bundle.h"
 #include "certificate.h"
-#include "signature.h"
+#include "code.h"
+#include "display.h"
 
 enum mode {
+	MODE_NONE,
 	MODE_SIGN,
+	MODE_REMOVE,
 	MODE_VERIFY,
 	MODE_DISPLAY,
 };
 
 struct options {
 	enum mode mode;
-	bool force;
-	long verbosity;
-	uint32_t code_flags;
-	uint32_t preserve_metadata;
-	bool preserve_all_metadata;
-	bool preserve_constraints;    /* launch-constraints or library-constraints was listed */
-	bool strip_disallowed_xattrs;
+	int verbosity;
+	const char* architecture;
+	bool keep_going;                /* --continue */
+
+	/* signing */
 	const char* identity;
-	const char* identifier;
 	const char* keychain;
-	int timestamp;                /* -1 uses the platform default */
-	const char* entitlements;
-	const char* sign_only;        /* the first option given that only signing has */
-	const char* verify_only;      /* the first option given that only verifying has */
-	const char* requirement_source;
+	const char* entitlements;       /* also where to write them when displaying */
+	bool force;
+	bool strip_disallowed_xattrs;
+	bool preserve_constraints;      /* launch-constraints or library-constraints was listed */
+	SecCSFlags signer_flags;
+	CFMutableDictionaryRef signer_parameters;
+
+	/* verifying */
+	SecCSFlags verify_flags;
 	SecRequirementRef requirement;
+
+	struct display_options display;
+
+	/* an option of one operation is an error with another one */
+	const char* sign_only;
+	const char* verify_only;
+	const char* display_only;
 };
 
 static void usage(void) {
 	fprintf(stderr,
-	        "usage: codesign [-f] -s <identity> [--keychain <file>] [--entitlements <plist>] [-i <identifier>] [--timestamp[=none]] [--generate-entitlement-der] [--strip-disallowed-xattrs] [--preserve-metadata[=list]] [-o flags] <path>...\n"
-	        "       codesign -v [-v...] [--strict] [--deep] [-R=<requirement>|-R <file>] <path>|[+]<pid>...\n"
-	        "       codesign -d [-v...] [--entitlements :-] <path>|[+]<pid>...\n");
+	        "usage: codesign -s <identity> [-fv] [-o <flags>] [-r <requirements>] [-i <identifier>] [--entitlements <file>] [--deep] <path>...\n"
+	        "       codesign --remove-signature <path>...\n"
+	        "       codesign -v [-v] [-R <requirement>|-R=<requirement>] [--deep] [--strict] [--all-architectures] <path>|[+]<pid>...\n"
+	        "       codesign -d [-v] [-r <file>] [--entitlements <file>] [--extract-certificates[=<prefix>]] [--file-list <file>] <path>|[+]<pid>...\n");
 	exit(2);
 }
 
@@ -96,6 +103,7 @@ static uint32_t parse_preserved_metadata(const char* list, bool* constraints) {
 		uint32_t bits = 0;
 		for (size_t i = 0; i < sizeof(fields) / sizeof(*fields); ++i)
 			bits |= fields[i].value;
+		*constraints = true;
 		return bits & ~PRESERVE_CONSTRAINTS;
 	}
 	/* QUIRK: An explicit empty list preserves only the identifier. Observed
@@ -119,7 +127,7 @@ static uint32_t parse_preserved_metadata(const char* list, bool* constraints) {
 	return bits & ~PRESERVE_CONSTRAINTS;
 }
 
-static void set_code_flags(struct options* options, const char* list) {
+static uint32_t parse_code_flags(const char* list) {
 	uint32_t bits = 0;
 	if (*list >= '0' && *list <= '9') {
 		char* end;
@@ -127,112 +135,113 @@ static void set_code_flags(struct options* options, const char* list) {
 		unsigned long long number = strtoull(list, &end, 0);
 		if (*end || errno == ERANGE || number > UINT32_MAX)
 			unsupported("--options flag word");
-		bits = (uint32_t)number;
-	} else {
-		while (list) {
-			const char* comma = strchr(list, ',');
-			size_t length = comma ? (size_t)(comma - list) : strlen(list);
-			const SecCodeDirectoryFlagTable* flag = kSecCodeDirectoryFlagTable;
-			while (flag->name && (!flag->signable || strlen(flag->name) != length || strncmp(list, flag->name, length) != 0))
-				++flag;
-			if (!flag->name)
-				unsupported("--options flag");
-			bits |= flag->value;
-			list = comma ? comma + 1 : NULL;
-		}
+		return (uint32_t)number;
 	}
-	options->code_flags = bits;
+	while (list) {
+		const char* comma = strchr(list, ',');
+		size_t length = comma ? (size_t)(comma - list) : strlen(list);
+		const SecCodeDirectoryFlagTable* flag = kSecCodeDirectoryFlagTable;
+		while (flag->name && (!flag->signable || strlen(flag->name) != length || strncmp(list, flag->name, length) != 0))
+			++flag;
+		if (!flag->name)
+			unsupported("--options flag");
+		bits |= flag->value;
+		list = comma ? comma + 1 : NULL;
+	}
+	return bits;
 }
 
-/* ---- the blobs given with --entitlements ---- */
-
-struct entitlements {
-	struct adhoc_buffer xml;
-	uint8_t* der;
-	size_t der_length;
-};
-
-static int load_entitlements(const char* path, struct entitlements* entitlements) {
-	struct stat st;
-	struct ent_value tree;
-	const char* error = NULL;
-
-	memset(entitlements, 0, sizeof(*entitlements));
-	if (adhoc_read_file(path, &entitlements->xml, &st) != 0) {
-		return -1;
+static void parse_strict(struct options* options, const char* list) {
+	const SecCSFlags all = kSecCSStrictValidate | kSecCSRestrictSymlinks | kSecCSRestrictSidebandData;
+	if (!list) {
+		options->verify_flags |= all;
+		return;
 	}
-	if (!adhoc_looks_like_xml_plist(entitlements->xml.data, entitlements->xml.length)) {
-		fprintf(stderr, "codesign: %s is not an XML property list\n", path);
-		return -1;
+	while (list) {
+		const char* comma = strchr(list, ',');
+		size_t length = comma ? (size_t)(comma - list) : strlen(list);
+		if (length == 3 && strncmp(list, "all", length) == 0)
+			options->verify_flags |= all;
+		else if (length == 8 && strncmp(list, "symlinks", length) == 0)
+			options->verify_flags |= kSecCSStrictValidate | kSecCSRestrictSymlinks;
+		else if (length == 8 && strncmp(list, "sideband", length) == 0)
+			options->verify_flags |= kSecCSStrictValidate | kSecCSRestrictSidebandData;
+		else
+			unsupported("--strict restriction");
+		list = comma ? comma + 1 : NULL;
 	}
-	CFDataRef data = CFDataCreate(kCFAllocatorDefault, entitlements->xml.data, (CFIndex)entitlements->xml.length);
-	CFPropertyListRef plist = CFPropertyListCreateWithData(kCFAllocatorDefault, data, kCFPropertyListImmutable, NULL, NULL);
-	CFRelease(data);
-	if (!plist) {
-		fprintf(stderr, "codesign: %s cannot be parsed as a property list\n", path);
-		return -1;
-	}
-	if (ent_value_from_plist(plist, ENT_NUMBERS_INTEGERS_ONLY, &tree, &error) != 0 || ent_der_encode(&tree, &entitlements->der, &entitlements->der_length, &error) != 0) {
-		fprintf(stderr, "codesign: %s: %s\n", path, error);
-		CFRelease(plist);
-		return -1;
-	}
-	ent_value_free(&tree);
-	CFRelease(plist);
-	return 0;
 }
 
-static void free_entitlements(struct entitlements* entitlements) {
-	free(entitlements->xml.data);
-	free(entitlements->der);
+static void set_string(CFMutableDictionaryRef parameters, CFStringRef key, const char* option, const char* value) {
+	CFStringRef string = CFStringCreateWithCString(NULL, value, kCFStringEncodingUTF8);
+	if (!string) {
+		fprintf(stderr, "codesign: the value of %s is not valid UTF-8\n", option);
+		exit(2);
+	}
+	CFDictionarySetValue(parameters, key, string);
+	CFRelease(string);
+}
+
+static void set_number(CFMutableDictionaryRef parameters, CFStringRef key, int64_t value) {
+	CFNumberRef number = CFNumberCreate(NULL, kCFNumberSInt64Type, &value);
+	CFDictionarySetValue(parameters, key, number);
+	CFRelease(number);
 }
 
 /* ---- signing ---- */
 
-/* whether any image of @p data has a signature */
-static bool is_signed(const struct adhoc_buffer* data) {
-	struct cs_slice slices[CS_MAX_SLICES];
-	char error[CS_ERROR_SIZE];
-	int count = cs_slices(data->data, data->length, slices, error);
+/* the entitlements blob of the signature for a property list: a header in network order, then the XML as it is in the file */
+static CFDataRef create_entitlements_blob(const char* path) {
+	CFDataRef contents = read_file(path);
+	if (!contents)
+		return NULL;
+	const uint8_t* bytes = CFDataGetBytePtr(contents);
+	CFIndex length = CFDataGetLength(contents);
+	if (length >= 8 && memcmp(bytes, "\xfa\xde\x71\x71", 4) == 0)
+		return contents;
 
-	for (int i = 0; i < count; ++i) {
-		struct cs_signature signature;
-		if (cs_read_signature(slices[i].data, slices[i].length, &signature, error) != 1) {
-			return true;
-		}
+	CFErrorRef error = NULL;
+	CFPropertyListFormat format = 0;
+	CFPropertyListRef plist = CFPropertyListCreateWithData(NULL, contents, kCFPropertyListImmutable, &format, &error);
+	bool usable = plist && format == kCFPropertyListXMLFormat_v1_0 && CFGetTypeID(plist) == CFDictionaryGetTypeID();
+	if (plist)
+		CFRelease(plist);
+	if (error)
+		CFRelease(error);
+	if (!usable || length > INT_MAX) {
+		fprintf(stderr, "%s: cannot read entitlement data: not an XML property list with a dictionary\n", path);
+		CFRelease(contents);
+		return NULL;
 	}
-	return false;
+	uint32_t header[2] = { htonl(0xfade7171), htonl((uint32_t)length + 8) };
+	CFMutableDataRef blob = CFDataCreateMutable(NULL, 0);
+	CFDataAppendBytes(blob, (const UInt8*)header, sizeof(header));
+	CFDataAppendBytes(blob, bytes, length);
+	CFRelease(contents);
+	return blob;
 }
 
-/* signs the file at @p path into @p out, which is released by the caller; 0, or -1 after a message */
-static int sign_to_buffer(const char* path, const char* identifier, const struct adhoc_slots* slots, bool force, struct adhoc_buffer* out, struct stat* st) {
-	struct adhoc_buffer in = { 0 };
-	int result = -1;
-
-	if (adhoc_read_file(path, &in, st) != 0) {
-		return -1;
-	}
-	if (is_signed(&in)) {
-		if (!force) {
-			fprintf(stderr, "%s: is already signed\n", path);
-			goto done;
+static SecCodeSignerRef create_signer(const struct options* options) {
+	CFMutableDictionaryRef parameters = options->signer_parameters;
+	SecCodeSignerRef signer = NULL;
+	if (options->mode == MODE_SIGN) {
+		CFTypeRef identity = strcmp(options->identity, "-") == 0 ? CFRetain(kCFNull) : certificate_copy_identity(options->identity, options->keychain);
+		if (!identity)
+			return NULL;
+		CFDictionarySetValue(parameters, kSecCodeSignerIdentity, identity);
+		CFRelease(identity);
+		if (options->entitlements) {
+			CFDataRef entitlements = create_entitlements_blob(options->entitlements);
+			if (!entitlements)
+				return NULL;
+			CFDictionarySetValue(parameters, kSecCodeSignerEntitlements, entitlements);
+			CFRelease(entitlements);
 		}
-		fprintf(stderr, "%s: replacing existing signature\n", path);
 	}
-	switch (adhoc_sign_buffer(path, in.data, in.length, identifier, slots, out)) {
-		case 0:
-			result = 0;
-			break;
-		case 1:
-			fprintf(stderr, "%s: cannot sign: not a Mach-O image or a bundle\n", path);
-			break;
-		default:
-			break;
-	}
-
-done:
-	free(in.data);
-	return result;
+	OSStatus status = SecCodeSignerCreate(parameters, options->signer_flags, &signer);
+	if (status != errSecSuccess)
+		report_status("codesign", status, NULL);
+	return signer;
 }
 
 static int strip_disallowed_attributes(const char* path) {
@@ -240,9 +249,8 @@ static int strip_disallowed_attributes(const char* path) {
 
 	for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
 		if (getxattr(path, names[i], NULL, 0, 0, XATTR_NOFOLLOW) < 0) {
-			if (errno == ENOATTR || errno == ENOTSUP) {
+			if (errno == ENOATTR || errno == ENOTSUP)
 				continue;
-			}
 		} else if (removexattr(path, names[i], XATTR_NOFOLLOW) == 0 || errno == ENOATTR) {
 			continue;
 		}
@@ -253,15 +261,6 @@ static int strip_disallowed_attributes(const char* path) {
 }
 
 static int strip_signing_attributes(const char* path) {
-	struct stat st;
-	if (lstat(path, &st) != 0) {
-		fprintf(stderr, "%s: %s\n", path, strerror(errno));
-		return -1;
-	}
-	if (!S_ISDIR(st.st_mode)) {
-		return strip_disallowed_attributes(path);
-	}
-
 	char* const paths[] = { (char*)path, NULL };
 	FTS* walk = fts_open(paths, FTS_PHYSICAL | FTS_NOCHDIR, NULL);
 	if (!walk) {
@@ -270,169 +269,89 @@ static int strip_signing_attributes(const char* path) {
 	}
 
 	int result = 0;
-	for (;;) {
-		errno = 0;
-		FTSENT* entry = fts_read(walk);
-		if (!entry) {
-			if (errno) {
-				fprintf(stderr, "%s: cannot walk bundle for signing: %s\n", path, strerror(errno));
-				result = -1;
-			}
-			break;
-		}
+	FTSENT* entry;
+	while (result == 0 && (errno = 0, entry = fts_read(walk))) {
 		if (entry->fts_info == FTS_ERR || entry->fts_info == FTS_DNR || entry->fts_info == FTS_NS) {
 			fprintf(stderr, "%s: cannot walk bundle for signing: %s\n", entry->fts_path, strerror(entry->fts_errno));
 			result = -1;
-			break;
+		} else if (entry->fts_info == FTS_F || (entry->fts_info == FTS_D && entry->fts_level == 0)) {
+			/* sideband data matters on the bundle root and on regular files */
+			result = strip_disallowed_attributes(entry->fts_accpath);
 		}
-		/* Restrict sideband data on the bundle root and regular files. */
-		if ((entry->fts_info == FTS_F || (entry->fts_info == FTS_D && entry->fts_level == 0)) &&
-		    strip_disallowed_attributes(entry->fts_accpath) != 0) {
-			result = -1;
-			break;
-		}
+	}
+	if (result == 0 && errno) {
+		fprintf(stderr, "%s: cannot walk bundle for signing: %s\n", path, strerror(errno));
+		result = -1;
 	}
 	fts_close(walk);
 	return result;
 }
 
-static int check_preserved_signature(const char* path, const struct adhoc_buffer* contents) {
-	struct cs_slice slices[CS_MAX_SLICES];
-	char error[CS_ERROR_SIZE];
-	int count = cs_slices(contents->data, contents->length, slices, error);
-	if (count < 0) {
-		fprintf(stderr, "%s: %s\n", path, error);
+static int sign_path(const char* argument, SecCodeSignerRef signer, const struct options* options) {
+	char path[PATH_MAX];
+	SecStaticCodeRef code = NULL;
+	CFErrorRef error = NULL;
+
+	/* what a link leads to is signed, and stripped of attributes */
+	if (!realpath(argument, path)) {
+		fprintf(stderr, "%s: %s\n", argument, strerror(errno));
 		return -1;
 	}
-	for (int i = 0; i < count; ++i) {
-		struct cs_signature signature;
-		if (cs_read_signature(slices[i].data, slices[i].length, &signature, error) < 0) {
-			fprintf(stderr, "%s: cannot check existing metadata: %s\n", path, error);
-			return -1;
-		}
-		if (signature.has_constraints) {
-			fprintf(stderr, "%s: this signer cannot preserve launch or library constraints\n", path);
-			return -1;
-		}
+	OSStatus status = open_code(path, options->architecture, &code);
+	if (status != errSecSuccess) {
+		report_status(argument, status, NULL);
+		return -1;
 	}
-	return 0;
-}
 
-static int certificate_sign_path(const char* path, SecCodeSignerRef signer, const struct options* options) {
-	if (!options->force || options->preserve_all_metadata || options->preserve_constraints) {
-		struct bundle bundle;
-		char error[BUNDLE_ERROR_SIZE];
-		int opened = bundle_open(path, &bundle, error);
-		if (opened < 0) {
-			fprintf(stderr, "codesign: %s\n", error);
-			return -1;
-		}
-		struct adhoc_buffer contents = { 0 };
-		struct stat st;
-		if (adhoc_read_file(opened == 0 ? bundle.executable : path, &contents, &st) != 0)
-			return -1;
-		int result = 0;
-		if (!options->force && is_signed(&contents)) {
-			fprintf(stderr, "%s: is already signed\n", path);
-			result = -1;
-		} else if (options->preserve_all_metadata || options->preserve_constraints) {
-			result = check_preserved_signature(path, &contents);
-		}
-		free(contents.data);
-		if (result)
-			return result;
-	}
-	return certificate_sign(signer, path, options->strip_disallowed_xattrs ? strip_signing_attributes : NULL);
-}
-
-static int sign_path(const char* path, const struct options* options, const struct entitlements* entitlements) {
-	struct bundle bundle;
-	char error[BUNDLE_ERROR_SIZE];
-	struct adhoc_slots slots = { 0 };
-	struct adhoc_buffer signed_file = { 0 }, resources = { 0 };
-	struct stat st;
-	uint8_t info_hash[32], resources_hash[32];
-	int opened = bundle_open(path, &bundle, error);
+	uint32_t flags = 0;
+	bool is_signed = code_is_signed(code, &flags);
 	int result = -1;
-
-	if (opened < 0) {
-		fprintf(stderr, "codesign: %s\n", error);
-		return -1;
+	/* CFBundleExecutable can have a path in it: what is outside of the bundle is not this program's to change */
+	if (!code_is_within(code, path)) {
+		fprintf(stderr, "%s: the main executable is outside of the bundle\n", argument);
+		goto done;
 	}
-	if (entitlements) {
-		slots.entitlements = entitlements->xml.data;
-		slots.entitlements_length = entitlements->xml.length;
-		slots.der_entitlements = entitlements->der;
-		slots.der_entitlements_length = entitlements->der_length;
-	}
-
-	if (opened == 1) {
-		const char* slash = strrchr(path, '/');
-
-		if (stat(path, &st) == 0 && S_ISDIR(st.st_mode)) {
-			fprintf(stderr, "%s: bundle format unrecognized, invalid, or unsuitable\n", path);
-			return -1;
-		}
-		if (sign_to_buffer(path, options->identifier ? options->identifier : slash ? slash + 1 : path, &slots, options->force, &signed_file, &st) == 0 &&
-		    (!options->strip_disallowed_xattrs || strip_signing_attributes(path) == 0)) {
-			result = adhoc_write_file(path, &signed_file, &st, options->strip_disallowed_xattrs);
-		}
-		free(signed_file.data);
-		return result;
-	}
-
-	/*
-	 * The executable's signature holds the hashes of Info.plist and of the sealed resources, so it is made last; but nothing is written
-	 * until it has been made, so that a failure leaves the bundle as it was.
-	 */
-	if (bundle_info_plist_hash(&bundle, info_hash, error) != 0 || bundle_seal(&bundle, &resources, resources_hash, error) != 0) {
-		fprintf(stderr, "%s: %s\n", path, error);
-		return -1;
-	}
-	slots.info_plist_hash = info_hash;
-	slots.resources_hash = resources_hash;
-	if (sign_to_buffer(bundle.executable, options->identifier ? options->identifier : bundle.identifier, &slots, options->force, &signed_file, &st) == 0 &&
-	    (!options->strip_disallowed_xattrs || strip_signing_attributes(bundle.root) == 0)) {
-		if (bundle_write_resources(&bundle, &resources, error) != 0) {
-			fprintf(stderr, "%s: %s\n", path, error);
-		} else {
-			result = adhoc_write_file(bundle.executable, &signed_file, &st, options->strip_disallowed_xattrs);
-			if (result != 0) {
-				fprintf(stderr, "%s: the new CodeResources is written but the executable is not: sign again with --force\n", path);
+	if (is_signed && options->mode == MODE_SIGN) {
+		/* the signature that the linker makes is meant to be replaced: SecCodeSigner never keeps it either */
+		if (!(flags & kSecCodeSignatureLinkerSigned)) {
+			if (!options->force) {
+				fprintf(stderr, "%s: is already signed\n", argument);
+				goto done;
 			}
+			fprintf(stderr, "%s: replacing existing signature\n", argument);
+		} else if (options->force) {
+			fprintf(stderr, "%s: replacing existing signature\n", argument);
+		}
+		if (options->preserve_constraints && code_has_constraints(code)) {
+			fprintf(stderr, "%s: this signer cannot preserve launch or library constraints\n", argument);
+			goto done;
 		}
 	}
-	free(signed_file.data);
-	free(resources.data);
+	if (options->strip_disallowed_xattrs && strip_signing_attributes(path) != 0)
+		goto done;
+	status = SecCodeSignerAddSignatureWithErrors(signer, code, kSecCSDefaultFlags, &error);
+	if (status != errSecSuccess) {
+		report_status(argument, status, error);
+		goto done;
+	}
+	if (options->verbosity > 0 && options->mode == MODE_SIGN)
+		display_signed(argument, path, options->architecture);
+	result = 0;
+
+done:
+	if (error)
+		CFRelease(error);
+	CFRelease(code);
 	return result;
-}
-
-/* ---- running processes ---- */
-
-/*
- * The process that @p argument stands for, or 0 if it is a path. What begins with a decimal digit, or with a '+' and a digit, is always a process,
- * also if there is a file with that name; only 0 is not. Text after the number and numbers that are too large give a process that does not exist.
- */
-static pid_t process_argument(const char* argument) {
-	const char* digits = argument + (*argument == '+');
-	char* end;
-	if (!isdigit((unsigned char)*digits))
-		return 0;
-	long number = strtol(digits, &end, 10);
-	return number && (*end || number > INT_MAX) ? INT_MAX : (pid_t)number;
 }
 
 /* ---- verifying ---- */
 
-#define REQUIREMENT_FAILED 3   /* the documented exit status when only the requirement of -R is not satisfied */
+#define REQUIREMENT_FAILED 3   /* the documented exit status when only a requirement is not satisfied */
 
 /* 0, REQUIREMENT_FAILED, or -1; the last two after a message */
 static int verify_path(const char* path, const struct options* options) {
-	struct code_hashes hashes;
-	char error[BUNDLE_ERROR_SIZE];
-	struct stat st;
 	pid_t pid = process_argument(path);
-
 	if (pid) {
 		/*
 		 * On macOS a '+' leaves out the file and checks the signature in the memory of the process. The kernel layer does not
@@ -441,366 +360,419 @@ static int verify_path(const char* path, const struct options* options) {
 		int valid = certificate_verify_process(path, pid, options->verbosity > 0, options->requirement);
 		return valid == 0 ? REQUIREMENT_FAILED : valid < 0 ? -1 : 0;
 	}
-	if (stat(path, &st) != 0) {
-		fprintf(stderr, "%s: %s\n", path, strerror(errno));
-		return -1;
-	}
-	if (code_verify(path, &hashes, error) != 0) {
-		fprintf(stderr, "%s\n", error);
-		return -1;
-	}
-	int satisfied = options->requirement ? certificate_test_requirement(path, options->requirement) : 1;
-	if (satisfied < 0) {
-		return -1;
-	}
-	if (options->verbosity) {
-		fprintf(stderr, "%s: valid on disk\n%s: satisfies its Designated Requirement\n", path, path);
-	}
-	if (!satisfied) {
-		fprintf(stderr, "test-requirement: code failed to satisfy specified code requirement(s)\n");
-		return REQUIREMENT_FAILED;
-	}
-	if (options->verbosity && options->requirement) {
-		fprintf(stderr, "%s: explicit requirement satisfied\n", path);
-	}
-	return 0;
-}
 
-/* ---- display ---- */
-
-static const char* architecture(uint32_t cputype) {
-	switch (cputype) {
-		case 0x0100000c:
-			return "arm64";
-		case 0x01000007:
-			return "x86_64";
-		case 7:
-			return "i386";
-		case 12:
-			return "arm";
-		default:
-			return "unknown";
-	}
-}
-
-static void print_flags(uint32_t flags) {
-	static const struct { uint32_t bit; const char* name; } names[] = { { 0x2, "adhoc" }, { 0x10000, "runtime" }, { 0x20000, "linker-signed" } };
-	bool first = true;
-
-	fprintf(stderr, "0x%x(", flags);
-	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
-		if (flags & names[i].bit) {
-			fprintf(stderr, "%s%s", first ? "" : ",", names[i].name);
-			first = false;
-		}
-	}
-	fprintf(stderr, ")");
-}
-
-static int display_path(const char* path, const struct options* options) {
-	char process_path[PATH_MAX];
-	pid_t pid = process_argument(path);
-
-	if (pid) {
-		/* a '+' asks for what is running, which the file only shows if it is still the same code */
-		if (*path == '+' && certificate_verify_process(path, pid, false, NULL) < 0)
-			return -1;
-		if (certificate_process_path(path, pid, process_path) != 0)
-			return -1;
-		path = process_path;
-	}
-
-	struct bundle bundle;
-	char error[BUNDLE_ERROR_SIZE];
-	int opened = bundle_open(path, &bundle, error);
-	const char* executable = opened == 0 ? bundle.executable : path;
-	struct adhoc_buffer data = { 0 };
-	struct stat st;
-	struct cs_slice slices[CS_MAX_SLICES];
-	char cs_error[CS_ERROR_SIZE];
+	SecStaticCodeRef code = NULL;
+	SecRequirementRef designated = NULL;
+	CFErrorRef error = NULL;
+	SecCSFlags flags = options->verify_flags;
 	int result = -1;
-
-	if (opened < 0) {
-		fprintf(stderr, "codesign: %s\n", error);
-		return -1;
-	}
-	if (adhoc_read_file(executable, &data, &st) != 0) {
-		return -1;
-	}
-	int count = cs_slices(data.data, data.length, slices, cs_error);
-	if (count <= 0) {
-		fprintf(stderr, "%s: %s\n", path, count < 0 ? cs_error : "not a Mach-O image or a bundle");
+	if (options->architecture)
+		flags &= ~kSecCSCheckAllArchitectures;
+	OSStatus status = open_code(path, options->architecture, &code);
+	if (status == errSecSuccess)
+		status = SecStaticCodeCheckValidityWithErrors(code, flags, NULL, &error);
+	if (status != errSecSuccess) {
+		report_status(path, status, error);
 		goto done;
 	}
-	for (int i = 0; i < count; ++i) {
-		struct cs_signature signature;
-		uint8_t cdhash[20];
-		int read = cs_read_signature(slices[i].data, slices[i].length, &signature, cs_error);
-
-		if (read == 1) {
-			fprintf(stderr, "%s: code object is not signed at all\n", path);
+	result = 0;
+	if (options->verbosity > 0) {
+		fprintf(stderr, "%s: valid on disk\n", path);
+		status = SecCodeCopyDesignatedRequirement(code, kSecCSDefaultFlags, &designated);
+		if (status == errSecSuccess)
+			status = SecStaticCodeCheckValidity(code, (flags & kSecCSCheckAllArchitectures) | kSecCSBasicValidateOnly, designated);
+		if (status == errSecCSReqFailed) {
+			fprintf(stderr, "%s: does not satisfy its designated Requirement\n", path);
+			result = REQUIREMENT_FAILED;
+		} else if (status != errSecSuccess) {
+			report_status(path, status, NULL);
+			result = -1;
 			goto done;
-		}
-		if (read != 0) {
-			fprintf(stderr, "%s: %s\n", path, cs_error);
-			goto done;
-		}
-		if (options->entitlements) {
-			/* `--entitlements :-` writes the XML entitlements to standard output, as they are in the file */
-			if (signature.entitlements) {
-				fwrite(signature.entitlements + 8, 1, signature.entitlements_length - 8, stdout);
-			}
-			continue;
-		}
-		cs_cdhash(&signature, cdhash);
-		fprintf(stderr, "Executable=%s\nIdentifier=%s\nFormat=%sMach-O %s (%s)\n", executable, signature.identifier, opened == 0 ? "app bundle with " : "", count > 1 ? "slice of a universal file" : "thin", architecture(slices[i].cputype));
-		fprintf(stderr, "CodeDirectory v=%x size=%zu flags=", signature.cd_version, signature.cd_length);
-		print_flags(signature.cd_flags);
-		fprintf(stderr, " hashes=%u+%u location=embedded\nHash type=sha256 size=32\nCDHash=", signature.code_slots, signature.special_slots);
-		for (int b = 0; b < 20; ++b) {
-			fprintf(stderr, "%02x", cdhash[b]);
-		}
-		fprintf(stderr, "\nSignature=%s\n", signature.has_cms ? "certificate" : "adhoc");
-		if (options->verbosity > 0) {
-			if (signature.has_cms)
-				certificate_display(path, (size_t)(slices[i].data - data.data), options->verbosity >= 2);
-			else
-				fprintf(stderr, "TeamIdentifier=not set\n");
-		}
-		fprintf(stderr, "Info.plist=%s\n", cs_info_hash(&signature) ? "bound" : "not bound");
-		fprintf(stderr, "Sealed Resources=%s\n", cs_resources_hash(&signature) ? "version=2" : "none");
-		if (signature.requirements) {
-			const uint8_t* blob = signature.requirements;
-			uint32_t requirement_count = ((uint32_t)blob[8] << 24) | ((uint32_t)blob[9] << 16) | ((uint32_t)blob[10] << 8) | blob[11];
-			fprintf(stderr, "Internal requirements count=%u size=%zu\n", requirement_count, signature.requirements_length);
+		} else {
+			fprintf(stderr, "%s: satisfies its Designated Requirement\n", path);
 		}
 	}
-	result = 0;
+	if (options->requirement) {
+		status = SecStaticCodeCheckValidity(code, (flags & kSecCSCheckAllArchitectures) | kSecCSBasicValidateOnly, options->requirement);
+		if (status == errSecCSReqFailed) {
+			fprintf(stderr, "test-requirement: code failed to satisfy specified code requirement(s)\n");
+			result = REQUIREMENT_FAILED;
+		} else if (status != errSecSuccess) {
+			report_status(path, status, NULL);
+			result = -1;
+		} else if (options->verbosity > 0) {
+			fprintf(stderr, "%s: explicit requirement satisfied\n", path);
+		}
+	}
 
 done:
-	free(data.data);
+	if (error)
+		CFRelease(error);
+	if (designated)
+		CFRelease(designated);
+	if (code)
+		CFRelease(code);
 	return result;
 }
 
 /* ---- the command line ---- */
 
-static const char* option_value(int argc, char** argv, int* i, const char* option) {
-	if (*i + 1 >= argc) {
-		fprintf(stderr, "codesign: %s needs a value\n", option);
+enum long_option {
+	OPT_ALL_ARCHITECTURES = 256,
+	OPT_BUNDLE_VERSION,
+	OPT_CONTINUE,
+	OPT_DEEP,
+	OPT_DER,
+	OPT_DIGEST_ALGORITHM,
+	OPT_DRYRUN,
+	OPT_ENTITLEMENTS,
+	OPT_EXTRACT_CERTIFICATES,
+	OPT_FILE_LIST,
+	OPT_GENERATE_ENTITLEMENT_DER,
+	OPT_GENERATE_PRE_ENCRYPT_HASHES,
+	OPT_IGNORE_RESOURCES,
+	OPT_KEYCHAIN,
+	OPT_NO_STRICT,
+	OPT_PREFIX,
+	OPT_PRESERVE_METADATA,
+	OPT_REMOVE_SIGNATURE,
+	OPT_RUNTIME_VERSION,
+	OPT_STRICT,
+	OPT_STRIP_DISALLOWED_XATTRS,
+	OPT_TIMESTAMP,
+	OPT_XML,
+};
+
+static const struct option long_options[] = {
+	{ "all-architectures", no_argument, NULL, OPT_ALL_ARCHITECTURES },
+	{ "architecture", required_argument, NULL, 'a' },
+	{ "bundle-version", required_argument, NULL, OPT_BUNDLE_VERSION },
+	{ "continue", no_argument, NULL, OPT_CONTINUE },
+	{ "deep", no_argument, NULL, OPT_DEEP },
+	{ "der", no_argument, NULL, OPT_DER },
+	{ "digest-algorithm", required_argument, NULL, OPT_DIGEST_ALGORITHM },
+	{ "display", no_argument, NULL, 'd' },
+	{ "dryrun", no_argument, NULL, OPT_DRYRUN },
+	{ "entitlements", required_argument, NULL, OPT_ENTITLEMENTS },
+	{ "extract-certificates", optional_argument, NULL, OPT_EXTRACT_CERTIFICATES },
+	{ "file-list", required_argument, NULL, OPT_FILE_LIST },
+	{ "force", no_argument, NULL, 'f' },
+	{ "generate-entitlement-der", no_argument, NULL, OPT_GENERATE_ENTITLEMENT_DER },
+	{ "generate-pre-encrypt-hashes", no_argument, NULL, OPT_GENERATE_PRE_ENCRYPT_HASHES },
+	{ "identifier", required_argument, NULL, 'i' },
+	{ "ignore-resources", no_argument, NULL, OPT_IGNORE_RESOURCES },
+	{ "keychain", required_argument, NULL, OPT_KEYCHAIN },
+	{ "no-strict", no_argument, NULL, OPT_NO_STRICT },
+	{ "options", required_argument, NULL, 'o' },
+	{ "pagesize", required_argument, NULL, 'P' },
+	{ "prefix", required_argument, NULL, OPT_PREFIX },
+	{ "preserve-metadata", optional_argument, NULL, OPT_PRESERVE_METADATA },
+	{ "remove-signature", no_argument, NULL, OPT_REMOVE_SIGNATURE },
+	{ "requirements", required_argument, NULL, 'r' },
+	{ "runtime-version", required_argument, NULL, OPT_RUNTIME_VERSION },
+	{ "sign", required_argument, NULL, 's' },
+	{ "strict", optional_argument, NULL, OPT_STRICT },
+	{ "strip-disallowed-xattrs", no_argument, NULL, OPT_STRIP_DISALLOWED_XATTRS },
+	{ "test-requirement", required_argument, NULL, 'R' },
+	{ "timestamp", optional_argument, NULL, OPT_TIMESTAMP },
+	{ "verbose", optional_argument, NULL, 'v' },
+	{ "verify", no_argument, NULL, 'V' },
+	{ "xml", no_argument, NULL, OPT_XML },
+	{ NULL, 0, NULL, 0 },
+};
+
+static void set_mode(struct options* options, enum mode mode) {
+	if (options->mode != MODE_NONE && options->mode != mode)
 		usage();
-	}
-	return argv[++*i];
+	options->mode = mode;
 }
 
+static int64_t parse_number(const char* option, const char* text) {
+	char* end;
+	errno = 0;
+	long number = strtol(text, &end, 0);
+	if (!*text || *end || errno || number < 0 || number > INT_MAX) {
+		fprintf(stderr, "codesign: %s: invalid number %s\n", option, text);
+		exit(2);
+	}
+	return number;
+}
+
+/* internal requirements for signing: text after a '=', or a file with them as text or compiled */
+static CFTypeRef create_requirements(const char* value) {
+	if (*value == '=')
+		return CFStringCreateWithCString(NULL, value + 1, kCFStringEncodingUTF8);
+	CFDataRef contents = read_file(value);
+	if (!contents)
+		return NULL;
+	if (CFDataGetLength(contents) >= 4 && memcmp(CFDataGetBytePtr(contents), "\xfa\xde\x0c\x01", 4) == 0)
+		return contents;
+	CFStringRef text = CFStringCreateFromExternalRepresentation(NULL, contents, kCFStringEncodingUTF8);
+	CFRelease(contents);
+	return text;
+}
+
+#define SIGN_ONLY(name) (options.sign_only = options.sign_only ? options.sign_only : (name))
+#define VERIFY_ONLY(name) (options.verify_only = options.verify_only ? options.verify_only : (name))
+#define DISPLAY_ONLY(name) (options.display_only = options.display_only ? options.display_only : (name))
+
 int main(int argc, char** argv) {
-	struct options options = { .mode = MODE_SIGN, .timestamp = -1 };
-	bool have_paths = false;
-	int first_path = argc;
+	struct options options = {
+		/*
+		 * Nested code is always checked in full, which the manual page leaves open without --deep.
+		 * QUIRK: the structure of bundles and the targets of links are checked without --strict too. Observed on macOS 26.7.3 by
+		 * guest-bundle-test.sh.
+		 */
+		.verify_flags = kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate | kSecCSRestrictSymlinks,
+		.signer_flags = kSecCSSignGenerateEntitlementDER,
+		.signer_parameters = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks),
+	};
+	CFMutableDictionaryRef parameters = options.signer_parameters;
+	const char* requirement = NULL;
+	const char* requirements = NULL;
+	bool deep = false;
+	int option;
 
-	adhoc_progname = "codesign";
-	for (int i = 1; i < argc; ++i) {
-		const char* arg = argv[i];
-
-		if (strcmp(arg, "--") == 0) {
-			first_path = i + 1;
-			break;
-		}
-		if (arg[0] != '-' || arg[1] == '\0') {
-			first_path = i;
-			break;
-		}
-		if (arg[1] == '-') {
-			if (strcmp(arg, "--force") == 0) {
+	while ((option = getopt_long(argc, argv, "a:dfi:o:P:r:R:s:v", long_options, NULL)) != -1) {
+		switch (option) {
+			case 'a':
+				options.architecture = optarg;
+				break;
+			case 'd':
+				set_mode(&options, MODE_DISPLAY);
+				break;
+			case 'f':
 				options.force = true;
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--sign") == 0) {
-				options.identity = option_value(argc, argv, &i, arg);
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--entitlements") == 0) {
-				options.entitlements = option_value(argc, argv, &i, arg);
-			} else if (strcmp(arg, "--identifier") == 0) {
-				options.identifier = option_value(argc, argv, &i, arg);
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--keychain") == 0) {
-				options.keychain = option_value(argc, argv, &i, arg);
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--timestamp=none") == 0 || strcmp(arg, "--timestamp") == 0) {
-				options.timestamp = strcmp(arg, "--timestamp") == 0;
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--generate-entitlement-der") == 0) {
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--preserve-metadata") == 0 ||
-			           strncmp(arg, "--preserve-metadata=", sizeof("--preserve-metadata=") - 1) == 0) {
-				options.preserve_all_metadata = strcmp(arg, "--preserve-metadata") == 0;
-				options.preserve_metadata = parse_preserved_metadata(options.preserve_all_metadata ?
-					NULL : arg + sizeof("--preserve-metadata=") - 1, &options.preserve_constraints);
-				options.sign_only = options.sign_only ? options.sign_only : "--preserve-metadata";
-			} else if (strcmp(arg, "--options") == 0) {
-				set_code_flags(&options, option_value(argc, argv, &i, arg));
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strncmp(arg, "--options=", sizeof("--options=") - 1) == 0) {
-				set_code_flags(&options, arg + sizeof("--options=") - 1);
-				options.sign_only = options.sign_only ? options.sign_only : "--options";
-			} else if (strcmp(arg, "--strip-disallowed-xattrs") == 0) {
-				options.strip_disallowed_xattrs = true;
-				options.sign_only = options.sign_only ? options.sign_only : arg;
-			} else if (strcmp(arg, "--verify") == 0) {
-				options.mode = MODE_VERIFY;
-			} else if (strcmp(arg, "--display") == 0) {
-				options.mode = MODE_DISPLAY;
-			} else if (strcmp(arg, "--verbose") == 0) {
-				if (options.verbosity < LONG_MAX)
+				SIGN_ONLY("--force");
+				break;
+			case 'i':
+				set_string(parameters, kSecCodeSignerIdentifier, "--identifier", optarg);
+				SIGN_ONLY("--identifier");
+				break;
+			case 'o': {
+				uint32_t flags = parse_code_flags(optarg);
+				/* QUIRK: A zero option word allows inherited flags. Observed on
+				 * macOS 26.7.3 by guest-preserve-metadata-test.sh. */
+				if (flags)
+					set_number(parameters, kSecCodeSignerFlags, flags);
+				SIGN_ONLY("--options");
+				break;
+			}
+			case 'P':
+				set_number(parameters, kSecCodeSignerPageSize, parse_number("--pagesize", optarg));
+				SIGN_ONLY("--pagesize");
+				break;
+			case 'r':
+				requirements = optarg;
+				break;
+			case 'R':
+				requirement = optarg;
+				VERIFY_ONLY("--test-requirement");
+				break;
+			case 's':
+				set_mode(&options, MODE_SIGN);
+				options.identity = optarg;
+				break;
+			case 'v':
+				if (optarg)
+					options.verbosity = (int)parse_number("--verbose", optarg);
+				else if (options.verbosity < INT_MAX)
 					++options.verbosity;
-			} else if (strncmp(arg, "--verbose=", sizeof("--verbose=") - 1) == 0) {
-				options.verbosity = strtol(arg + sizeof("--verbose=") - 1, NULL, 10);
-			} else if (strcmp(arg, "--test-requirement") == 0) {
-				options.requirement_source = option_value(argc, argv, &i, arg);
-				options.verify_only = options.verify_only ? options.verify_only : arg;
-			} else if (strncmp(arg, "--test-requirement=", sizeof("--test-requirement=") - 1) == 0) {
-				options.requirement_source = arg + sizeof("--test-requirement=") - 1;
-				options.verify_only = options.verify_only ? options.verify_only : "--test-requirement";
-			} else if (strcmp(arg, "--strict") == 0 || strcmp(arg, "--deep") == 0) {
-				/* what is checked is always the whole bundle, nested code included; signing does not go into nested code */
-				options.verify_only = options.verify_only ? options.verify_only : arg;
-			} else {
-				unsupported(arg);
+				break;
+			case 'V':
+				set_mode(&options, MODE_VERIFY);
+				break;
+			case OPT_ALL_ARCHITECTURES:
+				options.verify_flags |= kSecCSCheckAllArchitectures;
+				break;
+			case OPT_BUNDLE_VERSION:
+				set_bundle_version(optarg);
+				break;
+			case OPT_CONTINUE:
+				options.keep_going = true;
+				break;
+			case OPT_DEEP:
+				deep = true;
+				break;
+			case OPT_DER:
+				options.display.entitlements_format = ENTITLEMENTS_DER;
+				DISPLAY_ONLY("--der");
+				break;
+			case OPT_DIGEST_ALGORITHM: {
+				static const struct { const char* name; int64_t value; } digests[] = {
+					{ "sha1", kSecCodeSignatureHashSHA1 }, { "sha256", kSecCodeSignatureHashSHA256 },
+					{ "sha384", kSecCodeSignatureHashSHA384 }, { "sha512", kSecCodeSignatureHashSHA512 },
+				};
+				CFMutableArrayRef chosen = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+				char* list = optarg;
+				for (char* name; (name = strsep(&list, ",")) != NULL;) {
+					size_t i = 0;
+					while (i < sizeof(digests) / sizeof(*digests) && strcmp(name, digests[i].name) != 0)
+						++i;
+					if (i == sizeof(digests) / sizeof(*digests))
+						unsupported("--digest-algorithm value");
+					CFNumberRef number = CFNumberCreate(NULL, kCFNumberSInt64Type, &digests[i].value);
+					CFArrayAppendValue(chosen, number);
+					CFRelease(number);
+				}
+				CFDictionarySetValue(parameters, kSecCodeSignerDigestAlgorithm, chosen);
+				CFRelease(chosen);
+				SIGN_ONLY("--digest-algorithm");
+				break;
 			}
-			continue;
-		}
-		for (const char* c = arg + 1; *c; ++c) {
-			switch (*c) {
-				case 'f':
-					options.force = true;
-					options.sign_only = options.sign_only ? options.sign_only : "-f";
-					break;
-				case 'v':
-					if (options.mode == MODE_SIGN && !options.identity) {
-						options.mode = MODE_VERIFY;
-					} else {
-						if (options.verbosity < LONG_MAX)
-							++options.verbosity;
+			case OPT_DRYRUN:
+				CFDictionarySetValue(parameters, kSecCodeSignerDryRun, kCFBooleanTrue);
+				SIGN_ONLY("--dryrun");
+				break;
+			case OPT_ENTITLEMENTS:
+				options.entitlements = optarg;
+				break;
+			case OPT_EXTRACT_CERTIFICATES:
+				options.display.certificate_prefix = optarg ? optarg : "codesign";
+				DISPLAY_ONLY("--extract-certificates");
+				break;
+			case OPT_FILE_LIST:
+				options.display.file_list = optarg;
+				break;
+			case OPT_GENERATE_ENTITLEMENT_DER:
+				SIGN_ONLY("--generate-entitlement-der");
+				break;
+			case OPT_GENERATE_PRE_ENCRYPT_HASHES:
+				options.signer_flags |= kSecCSSignGeneratePEH;
+				SIGN_ONLY("--generate-pre-encrypt-hashes");
+				break;
+			case OPT_IGNORE_RESOURCES:
+				options.verify_flags |= kSecCSDoNotValidateResources;
+				VERIFY_ONLY("--ignore-resources");
+				break;
+			case OPT_KEYCHAIN:
+				options.keychain = optarg;
+				SIGN_ONLY("--keychain");
+				break;
+			case OPT_NO_STRICT:
+				options.verify_flags &= ~(kSecCSStrictValidate | kSecCSRestrictSymlinks | kSecCSRestrictSidebandData);
+				VERIFY_ONLY("--no-strict");
+				break;
+			case OPT_PREFIX:
+				set_string(parameters, kSecCodeSignerIdentifierPrefix, "--prefix", optarg);
+				SIGN_ONLY("--prefix");
+				break;
+			case OPT_PRESERVE_METADATA:
+				set_number(parameters, kSecCodeSignerPreserveMetadata, parse_preserved_metadata(optarg, &options.preserve_constraints));
+				SIGN_ONLY("--preserve-metadata");
+				break;
+			case OPT_REMOVE_SIGNATURE:
+				set_mode(&options, MODE_REMOVE);
+				break;
+			case OPT_RUNTIME_VERSION:
+				set_string(parameters, kSecCodeSignerRuntimeVersion, "--runtime-version", optarg);
+				SIGN_ONLY("--runtime-version");
+				break;
+			case OPT_STRICT:
+				parse_strict(&options, optarg);
+				break;
+			case OPT_STRIP_DISALLOWED_XATTRS:
+				options.strip_disallowed_xattrs = true;
+				SIGN_ONLY("--strip-disallowed-xattrs");
+				break;
+			case OPT_TIMESTAMP:
+				if (optarg && strcmp(optarg, "none") != 0) {
+					CFURLRef url = CFURLCreateWithBytes(NULL, (const UInt8*)optarg, (CFIndex)strlen(optarg), kCFStringEncodingUTF8, NULL);
+					if (!url) {
+						fprintf(stderr, "codesign: --timestamp: invalid URL %s\n", optarg);
+						return 2;
 					}
-					break;
-				case 'd':
-					options.mode = MODE_DISPLAY;
-					break;
-				case 's':
-				case 'i':
-					if (c[1]) {
-						usage();
-					}
-					*(*c == 's' ? &options.identity : &options.identifier) = option_value(argc, argv, &i, arg);
-					options.sign_only = options.sign_only ? options.sign_only : *c == 's' ? "-s" : "-i";
-					break;
-				case 'o':
-					if (c[1])
-						usage();
-					set_code_flags(&options, option_value(argc, argv, &i, "-o"));
-					options.sign_only = options.sign_only ? options.sign_only : "-o";
-					break;
-				case 'R':
-					options.requirement_source = c[1] ? c + 1 : option_value(argc, argv, &i, "-R");
-					options.verify_only = options.verify_only ? options.verify_only : "-R";
-					c += strlen(c) - 1;
-					break;
-				default:
-					unsupported(arg);
-			}
+					CFDictionarySetValue(parameters, kSecCodeSignerTimestampServer, url);
+					CFRelease(url);
+				}
+				CFDictionarySetValue(parameters, kSecCodeSignerRequireTimestamp,
+					optarg && strcmp(optarg, "none") == 0 ? kCFBooleanFalse : kCFBooleanTrue);
+				SIGN_ONLY("--timestamp");
+				break;
+			case OPT_XML:
+				options.display.entitlements_format = ENTITLEMENTS_XML;
+				DISPLAY_ONLY("--xml");
+				break;
+			default:
+				usage();
 		}
 	}
+	argc -= optind;
+	argv += optind;
 
-	if (first_path < argc) {
-		have_paths = true;
+	/* -v without another operation asks to verify; each further one, and each one with another operation, asks for more output */
+	if (options.mode == MODE_NONE && options.verbosity > 0) {
+		options.mode = MODE_VERIFY;
+		--options.verbosity;
 	}
-	if (!have_paths || (options.mode == MODE_SIGN && !options.identity)) {
+	if (options.mode == MODE_NONE || argc == 0)
 		usage();
+	const struct { const char* option; bool wrong; const char* operation; } misplaced[] = {
+		{ options.sign_only, options.mode != MODE_SIGN, "signing" },
+		{ options.verify_only, options.mode != MODE_VERIFY, "verifying" },
+		{ options.display_only, options.mode != MODE_DISPLAY, "displaying" },
+		{ options.entitlements ? "--entitlements" : NULL, options.mode != MODE_SIGN && options.mode != MODE_DISPLAY, "signing" },
+		{ requirements ? "--requirements" : NULL, options.mode != MODE_SIGN && options.mode != MODE_DISPLAY, "signing" },
+		{ options.display.file_list ? "--file-list" : NULL, options.mode != MODE_SIGN && options.mode != MODE_DISPLAY, "signing" },
+	};
+	for (size_t i = 0; i < sizeof(misplaced) / sizeof(*misplaced); ++i) {
+		if (misplaced[i].option && misplaced[i].wrong) {
+			fprintf(stderr, "codesign: %s only goes with %s\n", misplaced[i].option, misplaced[i].operation);
+			return 2;
+		}
 	}
-	if (options.mode == MODE_SIGN && options.verify_only) {
-		unsupported(options.verify_only);
-	}
-	if (options.mode != MODE_SIGN && (options.sign_only || (options.entitlements && options.mode == MODE_VERIFY))) {
-		fprintf(stderr, "codesign: %s only goes with signing\n", options.sign_only ? options.sign_only : "--entitlements");
-		return 2;
-	}
-	if (options.mode == MODE_SIGN && options.keychain && strcmp(options.identity, "-") == 0) {
+	if (options.keychain && strcmp(options.identity, "-") == 0) {
 		fprintf(stderr, "codesign: --keychain requires a certificate identity\n");
 		return 2;
 	}
-	if (options.mode == MODE_DISPLAY && options.entitlements && strcmp(options.entitlements, ":-") != 0) {
-		unsupported("--entitlements with a value other than :-");
-	}
-
-	struct entitlements entitlements;
-	bool have_entitlements = false;
-	if (options.mode == MODE_SIGN && options.entitlements) {
-		if (load_entitlements(options.entitlements, &entitlements) != 0) {
-			free_entitlements(&entitlements);
-			return 1;
-		}
-		have_entitlements = true;
-	}
-
-	if (options.mode == MODE_VERIFY && options.requirement_source) {
-		options.requirement = certificate_create_requirement(options.requirement_source);
-		if (!options.requirement)
-			return 1;
-	}
 
 	SecCodeSignerRef signer = NULL;
-	if (options.mode == MODE_SIGN &&
-	    (strcmp(options.identity, "-") != 0 || options.preserve_metadata || options.code_flags)) {
-		signer = certificate_create_signer(options.identity, options.keychain, options.identifier, options.timestamp,
-			have_entitlements ? entitlements.xml.data : NULL, have_entitlements ? entitlements.xml.length : 0,
-			/* QUIRK: A zero option word allows inherited flags. Observed on
-			 * macOS 26.7.3 by guest-preserve-metadata-test.sh. */
-			options.preserve_metadata, options.code_flags ? &options.code_flags : NULL);
-		if (!signer) {
-			if (have_entitlements)
-				free_entitlements(&entitlements);
-			return 1;
+	if (options.mode == MODE_SIGN || options.mode == MODE_REMOVE) {
+		if (options.mode == MODE_REMOVE)
+			options.signer_flags = kSecCSRemoveSignature;
+		if (deep)
+			options.signer_flags |= kSecCSSignNestedCode | (options.force || options.mode == MODE_REMOVE ? 0 : kSecCSSignPreserveSignature);
+		if (requirements) {
+			CFTypeRef value = create_requirements(requirements);
+			if (!value) {
+				fprintf(stderr, "codesign: invalid requirements %s\n", requirements);
+				return 1;
+			}
+			CFDictionarySetValue(parameters, kSecCodeSignerRequirements, value);
+			CFRelease(value);
 		}
+		signer = create_signer(&options);
+		if (!signer)
+			return 1;
+	} else if (options.mode == MODE_VERIFY && requirement) {
+		options.requirement = certificate_create_requirement(requirement);
+		if (!options.requirement)
+			return 1;
+	} else if (options.mode == MODE_DISPLAY) {
+		options.display.verbosity = options.verbosity;
+		options.display.architecture = options.architecture;
+		options.display.requirements = requirements;
+		options.display.entitlements = options.entitlements;
 	}
 
 	int status = 0;
-	for (int i = first_path; i < argc; ++i) {
+	for (int i = 0; i < argc; ++i) {
 		int result;
+		if (options.mode == MODE_VERIFY)
+			result = verify_path(argv[i], &options);
+		else if (options.mode == MODE_DISPLAY)
+			result = display_path(argv[i], &options.display);
+		else
+			result = sign_path(argv[i], signer, &options);
+		if (result == 0 && options.mode == MODE_SIGN && options.display.file_list)
+			result = display_file_list(argv[i], &options.display);
 
-		switch (options.mode) {
-			case MODE_SIGN: {
-				const char* path = argv[i];
-				char resolved[PATH_MAX];
-				struct stat st;
-				if (options.strip_disallowed_xattrs && lstat(path, &st) == 0 && S_ISLNK(st.st_mode)) {
-					if (!realpath(path, resolved)) {
-						fprintf(stderr, "%s: %s\n", path, strerror(errno));
-						result = -1;
-						break;
-					}
-					path = resolved;
-				}
-				result = signer ? certificate_sign_path(path, signer, &options) :
-					sign_path(path, &options, have_entitlements ? &entitlements : NULL);
-				break;
-			}
-			case MODE_VERIFY:
-				result = verify_path(argv[i], &options);
-				break;
-			default:
-				result = display_path(argv[i], &options);
-				break;
-		}
-		if (result == REQUIREMENT_FAILED && status == 0) {
+		if (result == REQUIREMENT_FAILED && status == 0)
 			status = REQUIREMENT_FAILED;
-		} else if (result != 0 && result != REQUIREMENT_FAILED) {
+		else if (result != 0 && result != REQUIREMENT_FAILED)
 			status = 1;
-		}
-	}
-	if (options.requirement)
-		CFRelease(options.requirement);
-	if (signer)
-		CFRelease(signer);
-	if (have_entitlements) {
-		free_entitlements(&entitlements);
+		if (status == 1 && !options.keep_going)
+			break;
 	}
 	return status;
 }
