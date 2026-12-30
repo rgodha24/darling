@@ -64,6 +64,10 @@ typedef NS_OPTIONS(NSUInteger, NSBitmapFormat) {
     NSBitmapFormatAlphaFirst = 0x01,
     NSBitmapFormatAlphaNonpremultiplied = 0x02,
     NSBitmapFormatFloatingPointSamples = 0x04,
+    NSBitmapFormatSixteenBitLittleEndian = 0x100,
+    NSBitmapFormatThirtyTwoBitLittleEndian = 0x200,
+    NSBitmapFormatSixteenBitBigEndian = 0x400,
+    NSBitmapFormatThirtyTwoBitBigEndian = 0x800,
 };
 
 // Names used before the modern spellings; plain constants, so Swift does not see them.
@@ -71,6 +75,10 @@ enum {
     NSAlphaFirstBitmapFormat = NSBitmapFormatAlphaFirst,
     NSAlphaNonpremultipliedBitmapFormat = NSBitmapFormatAlphaNonpremultiplied,
     NSFloatingPointSamplesBitmapFormat = NSBitmapFormatFloatingPointSamples,
+    NS16BitLittleEndianBitmapFormat = NSBitmapFormatSixteenBitLittleEndian,
+    NS32BitLittleEndianBitmapFormat = NSBitmapFormatThirtyTwoBitLittleEndian,
+    NS16BitBigEndianBitmapFormat = NSBitmapFormatSixteenBitBigEndian,
+    NS32BitBigEndianBitmapFormat = NSBitmapFormatThirtyTwoBitBigEndian,
 };
 
 typedef NSString *NSBitmapImageRepPropertyKey NS_STRING_ENUM;
@@ -169,15 +177,15 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
 
 - (NSInteger) incrementalLoadFromData: (NSData *) data complete: (BOOL) complete;
 
-- (NSInteger) bitsPerPixel;
-- (NSInteger) samplesPerPixel;
-- (NSInteger) bytesPerRow;
-- (BOOL) isPlanar;
-- (NSInteger) numberOfPlanes;
-- (NSInteger) bytesPerPlane;
+@property(readonly) NSInteger bitsPerPixel;
+@property(readonly) NSInteger samplesPerPixel;
+@property(readonly) NSInteger bytesPerRow;
+@property(readonly, getter=isPlanar) BOOL planar;
+@property(readonly) NSInteger numberOfPlanes;
+@property(readonly) NSInteger bytesPerPlane;
 
-- (NSBitmapFormat) bitmapFormat;
-- (nullable unsigned char *) bitmapData;
+@property(readonly) NSBitmapFormat bitmapFormat;
+@property(nullable, readonly) unsigned char *bitmapData NS_RETURNS_INNER_POINTER;
 
 - (void) getBitmapDataPlanes: (unsigned char *_Nullable *_Nonnull) planes;
 
@@ -204,11 +212,11 @@ typedef NS_ENUM(NSInteger, NSImageRepLoadStatus) {
 - (nullable NSData *) representationUsingType: (NSBitmapImageFileType) type
                           properties: (NSDictionary<NSBitmapImageRepPropertyKey, id> *) properties;
 
-- (nullable NSData *) TIFFRepresentation;
+@property(nullable, readonly, copy) NSData *TIFFRepresentation;
 - (nullable NSData *) TIFFRepresentationUsingCompression: (NSTIFFCompression) compression
                                          factor: (float) factor;
 
-- (nullable CGImageRef) CGImage;
+@property(nullable, readonly) CGImageRef CGImage CF_RETURNS_NOT_RETAINED;
 
 @property(nullable, readonly, strong) NSColorSpace *colorSpace;
 

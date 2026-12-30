@@ -660,6 +660,24 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
     if (CGImageGetBitmapInfo(NS_EXTRA(NSBitmapImageRep, self)->_cgImage) & kCGBitmapFloatComponents) {
         _bitmapFormat |= NSFloatingPointSamplesBitmapFormat;
     }
+    // The planes keep the byte order of samples wider than a byte (see -CGBitmapInfo); narrower ones are put in
+    // component order.
+    if (_bitsPerSample == 16 || _bitsPerSample == 32) {
+        switch (CGImageGetBitmapInfo(NS_EXTRA(NSBitmapImageRep, self)->_cgImage) & kCGBitmapByteOrderMask) {
+        case kCGBitmapByteOrder16Little:
+            _bitmapFormat |= NSBitmapFormatSixteenBitLittleEndian;
+            break;
+        case kCGBitmapByteOrder32Little:
+            _bitmapFormat |= NSBitmapFormatThirtyTwoBitLittleEndian;
+            break;
+        case kCGBitmapByteOrder16Big:
+            _bitmapFormat |= NSBitmapFormatSixteenBitBigEndian;
+            break;
+        case kCGBitmapByteOrder32Big:
+            _bitmapFormat |= NSBitmapFormatThirtyTwoBitBigEndian;
+            break;
+        }
+    }
     switch (CGImageGetAlphaInfo(NS_EXTRA(NSBitmapImageRep, self)->_cgImage)) {
     case kCGImageAlphaNone:
         break;
@@ -809,9 +827,24 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
         planes[i] = NULL;
 }
 
+// What the address of a byte of the big endian form of the data is XORed with. A byte order in the format
+// applies to the whole data in units of 16 or 32 bits, as the byte order of a CGImage does. Without one,
+// samples of 16 and 32 bits have the byte order of the host.
+- (size_t) _byteAddressReversal {
+    if (_bitmapFormat & NSBitmapFormatSixteenBitLittleEndian)
+        return 1;
+    if (_bitmapFormat & NSBitmapFormatThirtyTwoBitLittleEndian)
+        return 3;
+    if (_bitmapFormat & (NSBitmapFormatSixteenBitBigEndian | NSBitmapFormatThirtyTwoBitBigEndian))
+        return 0;
+    if (NSHostByteOrder() == NS_BigEndian || _bitsPerSample < 16)
+        return 0;
+    return _bitsPerSample / 8 - 1;
+}
+
 // Reads or writes the integer samples of one pixel. The pixel array holds one value per sample, in
-// plane order for planar data. Samples narrower than a byte are packed most significant bit first;
-// 16 and 32 bit samples use the byte order of the host. Floating point samples are not supported.
+// plane order for planar data. Samples narrower than a byte are packed most significant bit first.
+// Floating point samples are not supported.
 - (void) _accessPixel: (NSUInteger[]) pixel atX: (NSInteger) x y: (NSInteger) y store: (BOOL) store {
     NSAssert(x >= 0 && x < [self pixelsWide], @"x out of bounds");
     NSAssert(y >= 0 && y < [self pixelsHigh], @"y out of bounds");
@@ -827,6 +860,9 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
         return;
     }
 
+    // A sample is read as big endian bytes; the bytes of a little endian unit are found by reversing their
+    // address within it.
+    size_t reversal = [self _byteAddressReversal];
     int i;
 
     for (i = 0; i < _samplesPerPixel; i++) {
@@ -841,9 +877,10 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
             bitOffset = (NSUInteger) x * _bitsPerPixel + (NSUInteger) i * bitsPerSample;
         }
 
-        unsigned char *bits = row + bitOffset / 8;
+        size_t address = bitOffset / 8;
 
         if (bitsPerSample < 8) {
+            unsigned char *bits = row + (address ^ reversal);
             int shift = 8 - bitsPerSample - (int) (bitOffset % 8);
             unsigned char mask = ((1 << bitsPerSample) - 1) << shift;
 
@@ -851,31 +888,19 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
                 *bits = (*bits & ~mask) | ((pixel[i] << shift) & mask);
             else
                 pixel[i] = (*bits & mask) >> shift;
-        } else if (bitsPerSample == 8) {
-            if (store)
-                *bits = pixel[i];
-            else
-                pixel[i] = *bits;
-        } else if (bitsPerSample == 16) {
-            uint16_t value;
-
-            if (store) {
-                value = pixel[i];
-                memcpy(bits, &value, sizeof(value));
-            } else {
-                memcpy(&value, bits, sizeof(value));
-                pixel[i] = value;
-            }
         } else {
-            uint32_t value;
+            NSUInteger value = 0;
 
-            if (store) {
-                value = pixel[i];
-                memcpy(bits, &value, sizeof(value));
-            } else {
-                memcpy(&value, bits, sizeof(value));
-                pixel[i] = value;
+            for (int shift = bitsPerSample - 8; shift >= 0; shift -= 8, address++) {
+                unsigned char *bits = row + (address ^ reversal);
+
+                if (store)
+                    *bits = pixel[i] >> shift;
+                else
+                    value |= (NSUInteger) *bits << shift;
             }
+            if (!store)
+                pixel[i] = value;
         }
     }
 }
@@ -1285,8 +1310,17 @@ static int64_t bytesForRow(int64_t bits, int64_t width) {
     if (_bitmapFormat & NSFloatingPointSamplesBitmapFormat)
         result |= kCGBitmapFloatComponents;
 
-    // Samples of 16 and 32 bits are stored (and read by -getPixel:atX:y:) in host byte order, which the default byte
-    // order of an image does not say. The planes of a rep made from an image are a copy of its bytes (see
+    if (_bitmapFormat & NSBitmapFormatSixteenBitLittleEndian)
+        return result | kCGBitmapByteOrder16Little;
+    if (_bitmapFormat & NSBitmapFormatThirtyTwoBitLittleEndian)
+        return result | kCGBitmapByteOrder32Little;
+    if (_bitmapFormat & NSBitmapFormatSixteenBitBigEndian)
+        return result | kCGBitmapByteOrder16Big;
+    if (_bitmapFormat & NSBitmapFormatThirtyTwoBitBigEndian)
+        return result | kCGBitmapByteOrder32Big;
+
+    // Samples of 16 and 32 bits are stored (and read by -getPixel:atX:y:) in host byte order unless the format has one,
+    // which the default byte order of an image does not say. The planes of a rep made from an image are a copy of its bytes (see
     // -createBitmapIfNeeded), so they keep that image's byte order.
     size_t bitsPerSample = _bitsPerSample ? _bitsPerSample : (_samplesPerPixel ? _bitsPerPixel / _samplesPerPixel : 0);
     if (bitsPerSample == 16 || bitsPerSample == 32) {
