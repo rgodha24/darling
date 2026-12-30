@@ -25,6 +25,9 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/ioctl/ioctl.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/close.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/mman.h>
+#include <darling/emulation/conversion/common_at.h>
+#include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 
 extern void* memset(void* destination, int value, size_t length);
 extern void* memcpy(void* destination, const void* source, size_t n);
@@ -34,6 +37,7 @@ extern size_t strlcpy(char* destination, const char* source, size_t size);
 
 static sysctl_handler(handle_route);
 static sysctl_handler(handle_udp_maxdgram);
+static sysctl_handler(handle_ip_ttl);
 static int do_iflist(void* old, unsigned long* oldlen, int modern, unsigned int index);
 
 enum {
@@ -59,7 +63,15 @@ static const struct known_sysctl sysctls_net_inet_udp[] = {
 	{ .oid = -1 },
 };
 
+#define _IPCTL_DEFTTL 3 // bsd/netinet/in.h
+
+static const struct known_sysctl sysctls_net_inet_ip[] = {
+	{ .oid = _IPCTL_DEFTTL, .type = CTLTYPE_INT, .exttype = "I", .name = "ttl", .handler = handle_ip_ttl },
+	{ .oid = -1 },
+};
+
 static const struct known_sysctl sysctls_net_inet[] = {
+	{ .oid = IPPROTO_IP, .type = CTLTYPE_NODE, .exttype = "", .name = "ip", .subctls = sysctls_net_inet_ip },
 	{ .oid = IPPROTO_UDP, .type = CTLTYPE_NODE, .exttype = "", .name = "udp", .subctls = sysctls_net_inet_udp },
 	{ .oid = -1 },
 };
@@ -71,6 +83,29 @@ const struct known_sysctl sysctls_net[] = {
 	{ .oid = _NET_ROUTE, .type = CTLTYPE_OPAQUE, .exttype = "", .name = "route", .handler = handle_route },
 	{ .oid = -1 },
 };
+
+static sysctl_handler(handle_ip_ttl) {
+	char text[16];
+	const char* end;
+
+	// it cannot be changed: the packets are the host's
+	if (_new || newlen)
+		return -EPERM;
+	if (!oldlen)
+		return 0;
+
+	sysctl_handle_size(sizeof(int));
+	long fd = LINUX_SYSCALL(__NR_openat, LINUX_AT_FDCWD, "/proc/sys/net/ipv4/ip_default_ttl", LINUX_O_CLOEXEC, 0);
+	if (fd < 0)
+		return errno_linux_to_bsd(fd);
+	long length = LINUX_SYSCALL(__NR_read, fd, text, sizeof(text) - 1);
+	LINUX_SYSCALL(__NR_close, fd);
+	if (length <= 0)
+		return -EIO;
+	text[length] = '\0';
+	*(int*)old = __simple_atoi(text, &end);
+	return 0;
+}
 
 static sysctl_handler(handle_udp_maxdgram) {
 	// it cannot be changed: the limit of a datagram is the host's
