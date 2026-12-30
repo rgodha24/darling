@@ -157,6 +157,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/time/ntp_adjtime.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/time/ntp_gettime.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/time/setitimer.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/time/settimeofday.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/time/utimes.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/access.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/chdir.h>
@@ -339,6 +340,7 @@ void* __bsd_syscall_table[BSD_SYSCALL_TABLE_SIZE] = {
 	[118] = sys_getsockopt,
 	[120] = sys_readv,
 	[121] = sys_writev,
+	[122] = sys_settimeofday,
 	[123] = sys_fchown,
 	[124] = sys_fchmod,
 	[126] = sys_setreuid,

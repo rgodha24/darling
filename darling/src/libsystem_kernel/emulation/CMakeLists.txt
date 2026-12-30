@@ -335,6 +335,7 @@ set(xnu_syscall_bsd_sources
 	src/xnu_syscall/bsd/impl/time/ntp_adjtime.c
 	src/xnu_syscall/bsd/impl/time/ntp_gettime.c
 	src/xnu_syscall/bsd/impl/time/setitimer.c
+	src/xnu_syscall/bsd/impl/time/settimeofday.c
 	src/xnu_syscall/bsd/impl/time/utimes.c
 	src/xnu_syscall/bsd/impl/unistd/access.c
 	src/xnu_syscall/bsd/impl/unistd/chdir.c
