@@ -16,6 +16,9 @@ struct vchroot_expand_args
 	int start_len; // set on return: length of dfd's path at the head of path, -1 if the lookup did not stay on it
 };
 
+// Whether `fd` is a descriptor of the prefix that the path resolution (of libsystem_kernel or of dyld) keeps open.
+int vchroot_is_prefix_fd(int fd);
+
 struct vchroot_fdpath_args
 {
 	int fd;

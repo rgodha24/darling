@@ -848,6 +848,18 @@ static int vch_prefix_fd_get(void)
 	return high;
 }
 
+int vchroot_is_prefix_fd(int fd)
+{
+	stat_t st;
+	if (fd < VCH_HIGH_FD || vch_prefix_fd_get() < 0)
+		return 0;
+	if (fd == vch_prefix_fd)
+		return 1;
+	const long flags = LINUX_SYSCALL(__NR_fcntl, fd, 3 /* F_GETFL */, 0);
+	return flags >= 0 && (flags & VCH_O_PATH) && LINUX_SYSCALL(VCH_NR_FSTAT, fd, &st) == 0 &&
+		st.st_dev == vch_prefix_dev && st.st_ino == vch_prefix_ino;
+}
+
 // the prefix changed (or is being set): the descriptor of the old one is of no use
 static void vch_prefix_fd_reset(void)
 {

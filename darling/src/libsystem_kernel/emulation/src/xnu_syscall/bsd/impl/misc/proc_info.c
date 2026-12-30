@@ -28,6 +28,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/read.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/readlink.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getgid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getpid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/stat.h>
@@ -39,6 +40,7 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/network/duct.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/common/guarded/table.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_proc.h>
 #include <darling/emulation/xnu_syscall/mach/impl/mach_time.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
@@ -280,6 +282,44 @@ static long _proc_pidinfo_listthreads(int32_t pid, bool by_id, void* buffer, int
 
 long _proc_pidinfo(int32_t pid, uint32_t flavor, uint64_t arg, void* buffer, int32_t bufsize)
 {
+	if (pid == 0)
+	{
+		// XNU proc_pidinfo (bsd/kern/proc_info.c): pid 0 is the kernel task, owned by root.
+		if (flavor == PROC_PIDWORKQUEUEINFO)
+			return -EINVAL;
+		switch (flavor)
+		{
+			case PROC_PIDREGIONPATH:
+			case PROC_PIDREGIONINFO:
+			case PROC_PIDREGIONPATHINFO:
+			case PROC_PIDREGIONPATHINFO2:
+			case PROC_PIDREGIONPATHINFO3:
+				return -EPERM;
+			default:
+				break;
+		}
+		if (flavor == PROC_PIDT_SHORTBSDINFO)
+		{
+			if (bufsize < (int32_t) sizeof(struct proc_bsdshortinfo))
+				return -ENOMEM;
+			if (!buffer)
+				return -EFAULT;
+			struct proc_bsdshortinfo* info = (struct proc_bsdshortinfo*) buffer;
+			memset(info, 0, sizeof(*info));
+			info->pbsi_pid = 0;
+			info->pbsi_ppid = 0;
+			info->pbsi_pgid = 0;
+			info->pbsi_status = SRUN;
+			strcpy(info->pbsi_comm, "kernel_task");
+			info->pbsi_flags = PROC_FLAG_LP64 | PROC_FLAG_SYSTEM;
+			return sizeof(*info);
+		}
+		bool exempt = flavor == PROC_PIDUNIQIDENTIFIERINFO || flavor == PROC_PIDPATHINFO ||
+			flavor == PROC_PIDCOALITIONINFO || flavor == PROC_PIDPLATFORMINFO;
+		if (!exempt && sys_geteuid() != 0)
+			return -EPERM;
+	}
+
 	switch (flavor)
 	{
 		// arg is a memory location we want to know about
@@ -1183,7 +1223,8 @@ static long _proc_pidinfo_listfds(int32_t pid, void* buffer, int32_t bufsize)
 		uint64_t inode;
 		int ret, type;
 
-		if (is_self && fds[i] == dfd)
+		// nor are those that Darling keeps open in every program
+		if (is_self && (fds[i] == dfd || guard_table_check(fds[i], guard_flag_prevent_close) || vchroot_is_prefix_fd(fds[i])))
 			continue;
 
 		_proc_fdname(name, fds[i]);
