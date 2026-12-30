@@ -16,7 +16,7 @@ public struct MailMessageEntityID {
     public static var delimiter: String { "%" }
 
     // The position in this list, from 1, is the number in the identifier.
-    private static let protections: [NSFileProtectionType] = [
+    private static let protections: [FileProtectionType] = [
         .complete, .completeUnlessOpen, .completeUntilFirstUserAuthentication, .none,
     ]
 
@@ -25,10 +25,10 @@ public struct MailMessageEntityID {
     public var uniqueIdentifier: String
     public var encodedID: String
     public let version: String
-    public let protectionClass: NSFileProtectionType
+    public let protectionClass: FileProtectionType
     public let bundleID: String
 
-    public init(mailMessageID: String, uniqueIdentifier: String, fileProtectionType: NSFileProtectionType) {
+    public init(mailMessageID: String, uniqueIdentifier: String, fileProtectionType: FileProtectionType) {
         self.mailMessageID = mailMessageID
         self.uniqueIdentifier = uniqueIdentifier
         version = Version.mailEntityVersion

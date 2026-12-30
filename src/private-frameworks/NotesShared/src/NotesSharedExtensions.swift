@@ -19,15 +19,6 @@ extension FileManager: ICFileManaging {
         try contents.write(to: url)
     }
 
-    // The imported methods take optional URLs, which do not satisfy the protocol.
-    public func removeItem(at url: URL) throws {
-        try removeItem(at: url as URL?)
-    }
-
-    public func copyItem(at source: URL, to destination: URL) throws {
-        try copyItem(at: source as URL?, to: destination as URL?)
-    }
-
     public func createDirectory(at url: URL, withIntermediateDirectories intermediates: Bool) throws {
         try createDirectory(at: url, withIntermediateDirectories: intermediates, attributes: nil)
     }

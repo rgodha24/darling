@@ -108,7 +108,7 @@ public final class LazyEventProcessor: EventProcessorType {
 
 public enum LoggingEventProcessorFormat {
 	case `default`
-	case json(options: NSJSONWritingOptions)
+	case json(options: JSONSerialization.WritingOptions)
 }
 
 /// Writes the events to the log.

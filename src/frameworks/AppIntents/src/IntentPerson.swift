@@ -294,7 +294,7 @@ extension IntentPerson: DisplayRepresentable, _IntentValue {
         switch name {
         case .displayName(let text): return text
         case .components(let parts):
-            return PersonNameComponentsFormatter().string(from: parts as NSPersonNameComponents)
+            return PersonNameComponentsFormatter().string(from: parts)
         case .unknown: break
         }
         switch handle?.value {
