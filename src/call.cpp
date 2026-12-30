@@ -2470,6 +2470,33 @@ void DarlingServer::Call::SetExecutablePlatform::processCall() {
 	_sendReply(0);
 };
 
+void DarlingServer::Call::SetSignalHandlers::processCall() {
+	auto thread = _thread.lock();
+	auto process = thread ? thread->process() : nullptr;
+	if (!process) {
+		_sendReply(-ESRCH);
+		return;
+	}
+	if (_body.pointer_size != sizeof(uint32_t) && _body.pointer_size != sizeof(uint64_t)) {
+		_sendReply(-EINVAL);
+		return;
+	}
+
+	process->setSignalHandlers(_body.address, _body.pointer_size);
+	_sendReply(0);
+};
+
+void DarlingServer::Call::GetSignalDispositions::processCall() {
+	uint32_t caught = 0;
+	uint32_t ignored = 0;
+	auto target = processRegistry().lookupEntryByNSID(_body.pid);
+	if (!target || !(*target)->signalDispositions(caught, ignored)) {
+		_sendReply(-ESRCH, 0, 0);
+		return;
+	}
+	_sendReply(0, caught, ignored);
+};
+
 void DarlingServer::Call::GetExecutablePlatform::processCall() {
 	auto thread = _thread.lock();
 	auto caller = thread ? thread->process() : nullptr;

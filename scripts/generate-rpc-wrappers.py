@@ -1382,6 +1382,20 @@ calls = [
 		('priority', 'int32_t'),
 		('max_priority', 'int32_t'),
 	]),
+
+	# where the calling process keeps its signal handlers, indexed by Linux signal number
+	('set_signal_handlers', [
+		('address', 'uint64_t'),
+		('pointer_size', 'uint32_t'),
+	], []),
+
+	# bit n is Linux's signal n; both are 0 for a process that has not changed any signal
+	('get_signal_dispositions', [
+		('pid', 'int32_t'),
+	], [
+		('caught', 'uint32_t'),
+		('ignored', 'uint32_t'),
+	]),
 ]
 
 ALLOWED_PRIVATE_TYPES = [

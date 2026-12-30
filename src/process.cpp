@@ -564,6 +564,7 @@ void DarlingServer::Process::notifyCheckin(Architecture architecture, bool isFor
 		// the loader reports the new image's UUID once it has parsed the image
 		_executableUuid = {};
 		_executablePlatform = 0;
+		_signalHandlers = 0;
 
 		// destroy the main thread's old S2C semaphores
 		dtape_semaphore_destroy(mainThread->_s2cPerformSempahore);
@@ -635,6 +636,13 @@ void DarlingServer::Process::notifyCheckin(Architecture architecture, bool isFor
 			setExecutablePath(parent->executablePath());
 			setExecutableUuid(parent->executableUuid());
 			setExecutablePlatform(parent->executablePlatform());
+			{
+				std::shared_lock parentLock(parent->_rwlock);
+				const auto handlers = parent->_signalHandlers;
+				const auto handlerSize = parent->_signalHandlerSize;
+				parentLock.unlock();
+				setSignalHandlers(handlers, handlerSize);
+			}
 
 			// when the forking process was gone, the process above is only the reaper that inherited this child;
 			// it did not fork it and does not wait for it, so it must not be woken for it (its next fork() would
@@ -1796,6 +1804,52 @@ void DarlingServer::Process::setExecutableUuid(const std::array<uint8_t, 16>& uu
 	if (_dtapeTask) {
 		dtape_task_set_executable_uuid(_dtapeTask, uuid.data());
 	}
+};
+
+void DarlingServer::Process::setSignalHandlers(uintptr_t address, uint32_t pointerSize) {
+	std::unique_lock lock(_rwlock);
+	_signalHandlers = address;
+	_signalHandlerSize = pointerSize;
+};
+
+bool DarlingServer::Process::signalDispositions(uint32_t& caught, uint32_t& ignored) const {
+	uintptr_t address;
+	uint32_t size;
+	{
+		std::shared_lock lock(_rwlock);
+		address = _signalHandlers;
+		size = _signalHandlerSize;
+	}
+
+	caught = 0;
+	ignored = 0;
+	if (address == 0) {
+		return true;
+	}
+
+	std::array<uint8_t, 32 * sizeof(uint64_t)> table;
+	int error = 0;
+	if (!readMemory(address, table.data(), 32 * size, &error)) {
+		return false;
+	}
+	for (size_t signal = 1; signal < 32; ++signal) {
+		uint64_t handler = 0;
+		if (size == sizeof(uint32_t)) {
+			// sign-extend, for SIG_ERR
+			int32_t narrow;
+			memcpy(&narrow, &table[signal * size], sizeof(narrow));
+			handler = static_cast<int64_t>(narrow);
+		} else {
+			memcpy(&handler, &table[signal * size], sizeof(handler));
+		}
+		// SIG_DFL is 0, SIG_IGN is 1 and SIG_ERR is -1 (sys/signal.h)
+		if (handler == 1) {
+			ignored |= 1u << signal;
+		} else if (handler != 0 && handler != UINT64_MAX) {
+			caught |= 1u << signal;
+		}
+	}
+	return true;
 };
 
 uint32_t DarlingServer::Process::executablePlatform() const {

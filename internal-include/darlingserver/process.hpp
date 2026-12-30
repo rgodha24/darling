@@ -207,6 +207,8 @@ namespace DarlingServer {
 		std::string _executablePath;
 		std::array<uint8_t, 16> _executableUuid = {};
 		uint32_t _executablePlatform = 0;
+		uintptr_t _signalHandlers = 0; // the address of an array in the process, 0 if it has not told
+		uint32_t _signalHandlerSize = 0;
 		bool _dead = false;
 		std::shared_ptr<Process> _selfReference = nullptr;
 		std::vector<uint32_t> _groups;
@@ -471,6 +473,12 @@ namespace DarlingServer {
 		std::array<uint8_t, 16> executableUuid() const;
 		void setExecutableUuid(const std::array<uint8_t, 16>& uuid);
 		uint32_t executablePlatform() const;
+
+		/**
+		 * Where the process keeps the handler of each signal, indexed by Linux signal number.
+		 */
+		void setSignalHandlers(uintptr_t address, uint32_t pointerSize);
+		bool signalDispositions(uint32_t& caught, uint32_t& ignored) const;
 		void setExecutablePlatform(uint32_t platform);
 
 		uintptr_t allocatePages(size_t pageCount, int protection, uintptr_t addressHint, bool fixed, bool overwrite);
