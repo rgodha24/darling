@@ -58,6 +58,12 @@ long sys_setsockopt(int fd, int level, int optname, const void* optval, int optl
 		(level == XNU_IPPROTO_IPV6 && optname == BSD_IPV6_DONTFRAG))
 		return sockopt_extra_set_dontfrag(fd, level, optval, optlen);
 
+	if (level == XNU_IPPROTO_IPV6 && optname == BSD_IPV6_USE_MIN_MTU)
+		return sockopt_extra_set_use_min_mtu(fd, optval, optlen);
+
+	if (level == XNU_IPPROTO_ICMPV6 && optname == BSD_ICMP6_FILTER)
+		return sockopt_extra_set_icmp6_filter(fd, optval, optlen);
+
 	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_CONNECTION_INFO)
 		return sockopt_extra_set_tcp_connection_info(fd, optval, optlen);
 	if (level == XNU_IPPROTO_TCP && optname == BSD_TCP_FASTOPEN)

@@ -12,6 +12,7 @@
 #define XNU_IPPROTO_IP		0
 #define XNU_IPPROTO_TCP		6
 #define XNU_IPPROTO_IPV6	41
+#define XNU_IPPROTO_ICMPV6	58
 
 enum
 {
@@ -176,6 +177,12 @@ enum
 	BSD_IPV6_TCLASS = 36,
 	BSD_IPV6_RECVHOPLIMIT = 37,
 	BSD_IPV6_RECVPKTINFO = 61,
+	BSD_IPV6_USE_MIN_MTU = 42,
+};
+
+enum
+{
+	BSD_ICMP6_FILTER = 18,
 };
 
 struct xnu_linger

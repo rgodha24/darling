@@ -23,6 +23,15 @@ long sockopt_extra_get_flag(int fd, int level, int optname, void* optval, int* o
 long sockopt_extra_set_dontfrag(int fd, int level, const void* optval, int optlen);
 long sockopt_extra_get_dontfrag(int fd, int level, void* optval, int* optlen);
 
+// IPV6_USE_MIN_MTU (level 41): send at the 1280-byte minimum MTU by setting Linux's per-socket MTU
+long sockopt_extra_set_use_min_mtu(int fd, const void* optval, int optlen);
+long sockopt_extra_get_use_min_mtu(int fd, void* optval, int* optlen);
+
+// ICMP6_FILTER (level 58), which Linux does not implement for ping sockets
+long sockopt_extra_set_icmp6_filter(int fd, const void* optval, int optlen);
+long sockopt_extra_get_icmp6_filter(int fd, void* optval, int* optlen);
+int sockopt_extra_icmp6_filter_passes(int fd, int type);
+
 // TCP_CONNECTION_INFO (<netinet/tcp.h>), filled in from Linux's TCP_INFO
 long sockopt_extra_get_tcp_connection_info(int fd, void* optval, int* optlen);
 // It can only be read: always an error

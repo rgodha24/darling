@@ -101,6 +101,12 @@ long sys_getsockopt(int fd, int level, int optname, void* optval, int* optlen)
 		(level == XNU_IPPROTO_IPV6 && optname == BSD_IPV6_DONTFRAG))
 		return sockopt_extra_get_dontfrag(fd, level, optval, optlen);
 
+	if (level == XNU_IPPROTO_IPV6 && optname == BSD_IPV6_USE_MIN_MTU)
+		return sockopt_extra_get_use_min_mtu(fd, optval, optlen);
+
+	if (level == XNU_IPPROTO_ICMPV6 && optname == BSD_ICMP6_FILTER)
+		return sockopt_extra_get_icmp6_filter(fd, optval, optlen);
+
 	// XNU keeps these options itself; Linux has no equivalent with the same numbering or scale.
 	if (level == BSD_SOL_SOCKET && (optname == BSD_SO_TRAFFIC_CLASS ||
 		optname == BSD_SO_RECV_TRAFFIC_CLASS || optname == BSD_SO_NET_SERVICE_TYPE))

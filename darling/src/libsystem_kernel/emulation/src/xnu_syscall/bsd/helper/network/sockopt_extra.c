@@ -27,6 +27,7 @@ extern void* memset(void* dest, int c, __SIZE_TYPE__ n);
 #define L_IP_PMTUDISC_PROBE 3
 #define L_IPPROTO_IPV6 41
 #define L_IPV6_DONTFRAG 62
+#define L_IPV6_MTU 24
 #define L_SO_PROTOCOL 38
 #define L_IPPROTO_TCP 6
 #define L_TCP_INFO 11
@@ -426,6 +427,85 @@ static void setbit_(unsigned char* a, int fd, int on)
 	else a[fd / 8] &= (unsigned char)~(1 << (fd % 8));
 }
 
+static unsigned char use_min_mtu_flags[EXTRA_FDS / 8];
+static unsigned char icmp6_filter_set[EXTRA_FDS / 8];
+static unsigned char icmp6_filter[EXTRA_FDS][32];
+
+long sockopt_extra_set_icmp6_filter(int fd, const void* optval, int optlen)
+{
+	if (l_domain(fd) < 0)
+		return -ENOTSOCK;
+	if (optlen == 0)
+	{
+		setbit_(icmp6_filter_set, fd, 0);
+		return 0;
+	}
+	if (optlen != (int)sizeof(icmp6_filter[0]))
+		return -EMSGSIZE;
+	if (optval == NULL)
+		return -EFAULT;
+	if (fd < 0 || fd >= EXTRA_FDS)
+		return 0;
+	memcpy(icmp6_filter[fd], optval, sizeof(icmp6_filter[0]));
+	setbit_(icmp6_filter_set, fd, 1);
+	return 0;
+}
+
+long sockopt_extra_get_icmp6_filter(int fd, void* optval, int* optlen)
+{
+	if (l_domain(fd) < 0)
+		return -ENOTSOCK;
+	if (optlen == NULL)
+		return -EFAULT;
+	if (*optlen < 0)
+		return -EINVAL;
+	int n = *optlen < (int)sizeof(icmp6_filter[0]) ? *optlen : (int)sizeof(icmp6_filter[0]);
+	if (optval == NULL)
+		return n == 0 ? 0 : -EFAULT;
+	unsigned char passall[32];
+	const unsigned char* source = icmp6_filter[fd];
+	if (fd < 0 || fd >= EXTRA_FDS || !BIT(icmp6_filter_set, fd))
+	{
+		memset(passall, 0xff, sizeof(passall));
+		source = passall;
+	}
+	memcpy(optval, source, n);
+	*optlen = n;
+	return 0;
+}
+
+int sockopt_extra_icmp6_filter_passes(int fd, int type)
+{
+	if (fd < 0 || fd >= EXTRA_FDS || !BIT(icmp6_filter_set, fd))
+		return 1;
+	type &= 0xff;
+	return (icmp6_filter[fd][type >> 3] >> (type & 7)) & 1;
+}
+
+long sockopt_extra_set_use_min_mtu(int fd, const void* optval, int optlen)
+{
+	if (optval == NULL && optlen != 0)
+		return -EFAULT;
+	if (optlen < (int)sizeof(int))
+		return -EINVAL;
+	if (optval == NULL)
+		return -EFAULT;
+	int on = *(const int*)optval != 0;
+	int mtu = on ? 1280 : 0;
+	long r = l_setsockopt(fd, L_IPPROTO_IPV6, L_IPV6_MTU, &mtu, sizeof(mtu));
+	if (r < 0)
+		return errno_linux_to_bsd(r);
+	setbit_(use_min_mtu_flags, fd, on);
+	return 0;
+}
+
+long sockopt_extra_get_use_min_mtu(int fd, void* optval, int* optlen)
+{
+	if (l_domain(fd) < 0)
+		return -ENOTSOCK;
+	return tc_option_value(BIT(use_min_mtu_flags, fd), optval, optlen);
+}
+
 void sockopt_extra_note_pktinfo(int fd, int on) { setbit_(pktinfo_user, fd, on); }
 int sockopt_extra_recvif(int fd) { return BIT(recvif_flags, fd); }
 int sockopt_extra_recvdst(int fd) { return BIT(recvdst_flags, fd); }
@@ -493,6 +573,8 @@ void sockopt_extra_closed(int fd)
 	setbit_(recvdst_flags, fd, 0);
 	setbit_(pktinfo_user, fd, 0);
 	setbit_(v6only_hidden, fd, 0);
+	setbit_(use_min_mtu_flags, fd, 0);
+	setbit_(icmp6_filter_set, fd, 0);
 	if (fd >= 0 && fd < EXTRA_FDS)
 	{
 		tc_class[fd] = 0;

@@ -283,15 +283,42 @@ long icmp_socket_recvmsg(int fd, struct bsd_msghdr* msg, int flags, bool cancela
 	}
 
 	struct bsd_msghdr inner;
-	memset(&inner, 0, sizeof(inner));
-	memset(&name, 0, sizeof(name));
-	inner.msg_name = &name;
-	inner.msg_namelen = sizeof(name);
-	inner.msg_iov = iov;
-	inner.msg_iovlen = msg->msg_iovlen;
-	inner.msg_control = control;
-	inner.msg_controllen = sizeof(control);
-	const long received = recvmsg_plain(fd, &inner, flags, cancelable);
+	long received;
+	for (;;)
+	{
+		memset(&inner, 0, sizeof(inner));
+		memset(&name, 0, sizeof(name));
+		inner.msg_name = &name;
+		inner.msg_namelen = sizeof(name);
+		inner.msg_iov = iov;
+		inner.msg_iovlen = msg->msg_iovlen;
+		inner.msg_control = control;
+		inner.msg_controllen = sizeof(control);
+		received = recvmsg_plain(fd, &inner, flags, cancelable);
+		if (received < 0)
+			break;
+		if (socket & IS_V6)
+		{
+			unsigned char type;
+			if (received >= 1 && copy_vector(msg->msg_iov, msg->msg_iovlen, skip, &type, 1, false) == 1 &&
+				!sockopt_extra_icmp6_filter_passes(fd, type))
+			{
+				if (flags & MSG_PEEK)
+				{
+					// MSG_PEEK would leave the blocked message at the head of the queue forever.
+					char discard;
+					struct iovec discard_iov = { &discard, 1 };
+					struct bsd_msghdr discard_msg;
+					memset(&discard_msg, 0, sizeof(discard_msg));
+					discard_msg.msg_iov = &discard_iov;
+					discard_msg.msg_iovlen = 1;
+					recvmsg_plain(fd, &discard_msg, (flags & ~MSG_PEEK) | MSG_DONTWAIT, cancelable);
+				}
+				continue;
+			}
+		}
+		break;
+	}
 	if (iov != stack)
 		free(iov);
 	if (received < 0)
