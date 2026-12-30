@@ -15,7 +15,7 @@ darling_xarch_flags(_sse_flags ARCHS ${_sse_archs} OPTIONS -msse -msse2 -msse3)
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${_sse_flags}")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -w -nostdinc -fno-rtti -funwind-tables -ggdb -O0")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D__DARWIN_UNIX03 -fPIC -w")
-set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -nostdlib -Wl,-flat_namespace -Wl,-undefined,suppress")
+set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -nostdlib")
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/libunwind/src)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/libunwind/include)
@@ -57,8 +57,13 @@ add_circular(unwind FAT PPC PPC_STRICT
 		${LIBUNWIND_SOURCES}
 	SIBLINGS
 		system_c
+		system_kernel
+		system_malloc
+		system_pthread
+		platform
 		system_dyld
 		keymgr
+		compiler_rt
 )
 #target_link_libraries(unwind PRIVATE system_c keymgr)
 #set_target_properties(unwind PROPERTIES LINKER_LANGUAGE C)
