@@ -25,6 +25,9 @@
 #include <HIServices/AXValue.h>
 #include <HIServices/AXAttributeConstants.h>
 #include <HIServices/AXNotificationConstants.h>
+#include <HIServices/AXRoleConstants.h>
+#include <HIServices/AXActionConstants.h>
+#include <HIServices/AXValueConstants.h>
 #include <HIServices/AXTextAttributedString.h>
 
 #endif
