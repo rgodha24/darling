@@ -18,13 +18,12 @@ FOUNDATION_EXPORT NSString * const NSFTPPropertyActiveTransferModeKey;
 FOUNDATION_EXPORT NSString * const NSFTPPropertyFileOffsetKey;
 FOUNDATION_EXPORT NSString * const NSFTPPropertyFTPProxy;
 
-enum {
+typedef NS_ENUM(NSUInteger, NSURLHandleStatus) {
     NSURLHandleNotLoaded = 0,
     NSURLHandleLoadSucceeded,
     NSURLHandleLoadInProgress,
     NSURLHandleLoadFailed
 };
-typedef NSUInteger NSURLHandleStatus;
 
 @protocol NSURLHandleClient
 

@@ -10,17 +10,18 @@ NS_ASSUME_NONNULL_BEGIN
 @class NSError, NSString;
 
 FOUNDATION_EXPORT NSString *const NSUndefinedKeyException;
-FOUNDATION_EXPORT NSString *const NSAverageKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSCountKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSDistinctUnionOfArraysKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSDistinctUnionOfObjectsKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSDistinctUnionOfSetsKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSMaximumKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSMinimumKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSSumKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSUnionOfArraysKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSUnionOfObjectsKeyValueOperator;
-FOUNDATION_EXPORT NSString *const NSUnionOfSetsKeyValueOperator;
+typedef NSString *NSKeyValueOperator NS_TYPED_ENUM;
+FOUNDATION_EXPORT NSKeyValueOperator const NSAverageKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSCountKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSDistinctUnionOfArraysKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSDistinctUnionOfObjectsKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSDistinctUnionOfSetsKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSMaximumKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSMinimumKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSSumKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSUnionOfArraysKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSUnionOfObjectsKeyValueOperator;
+FOUNDATION_EXPORT NSKeyValueOperator const NSUnionOfSetsKeyValueOperator;
 
 @interface NSObject(NSKeyValueCoding)
 

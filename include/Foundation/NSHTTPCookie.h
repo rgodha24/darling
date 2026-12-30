@@ -24,7 +24,7 @@ FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookiePort;
 // the values of a cookie's SameSite policy (macOS 10.15)
 typedef NSString * NSHTTPCookieStringPolicy NS_TYPED_ENUM;
 
-// Value: NSHTTPCookieSameSiteLax or NSHTTPCookieSameSiteStrict; a cookie
+// Value: NSHTTPCookieSameSiteLax NSHTTPCookieStringPolicy const NSHTTPCookieSameSiteStrict; a cookie
 // without it has no SameSite policy.
 FOUNDATION_EXPORT NSHTTPCookiePropertyKey const NSHTTPCookieSameSitePolicy;
 FOUNDATION_EXPORT NSHTTPCookieStringPolicy const NSHTTPCookieSameSiteLax;

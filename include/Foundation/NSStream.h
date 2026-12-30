@@ -5,30 +5,35 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class NSData, NSDictionary<KeyType, ObjectType>, NSError, NSStream, NSInputStream, NSOutputStream, NSRunLoop, NSString, NSURL;
 
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelKey;
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelNone;
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelSSLv2;
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelSSLv3;
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelTLSv1;
-FOUNDATION_EXPORT NSString * const NSStreamSocketSecurityLevelNegotiatedSSL;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyConfigurationKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyHostKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyPortKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyVersionKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyUserKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyPasswordKey;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyVersion4;
-FOUNDATION_EXPORT NSString * const NSStreamSOCKSProxyVersion5;
-FOUNDATION_EXPORT NSString * const NSStreamDataWrittenToMemoryStreamKey;
-FOUNDATION_EXPORT NSString * const NSStreamFileCurrentOffsetKey;
+typedef NSString *NSStreamPropertyKey NS_TYPED_EXTENSIBLE_ENUM;
+FOUNDATION_EXPORT NSStreamPropertyKey const NSStreamSocketSecurityLevelKey;
+typedef NSString *NSStreamSocketSecurityLevel NS_TYPED_ENUM;
+FOUNDATION_EXPORT NSStreamSocketSecurityLevel const NSStreamSocketSecurityLevelNone;
+FOUNDATION_EXPORT NSStreamSocketSecurityLevel const NSStreamSocketSecurityLevelSSLv2;
+FOUNDATION_EXPORT NSStreamSocketSecurityLevel const NSStreamSocketSecurityLevelSSLv3;
+FOUNDATION_EXPORT NSStreamSocketSecurityLevel const NSStreamSocketSecurityLevelTLSv1;
+FOUNDATION_EXPORT NSStreamSocketSecurityLevel const NSStreamSocketSecurityLevelNegotiatedSSL;
+FOUNDATION_EXPORT NSStreamPropertyKey const NSStreamSOCKSProxyConfigurationKey;
+typedef NSString *NSStreamSOCKSProxyConfiguration NS_TYPED_ENUM;
+FOUNDATION_EXPORT NSStreamSOCKSProxyConfiguration const NSStreamSOCKSProxyHostKey;
+FOUNDATION_EXPORT NSStreamSOCKSProxyConfiguration const NSStreamSOCKSProxyPortKey;
+FOUNDATION_EXPORT NSStreamSOCKSProxyConfiguration const NSStreamSOCKSProxyVersionKey;
+FOUNDATION_EXPORT NSStreamSOCKSProxyConfiguration const NSStreamSOCKSProxyUserKey;
+FOUNDATION_EXPORT NSStreamSOCKSProxyConfiguration const NSStreamSOCKSProxyPasswordKey;
+typedef NSString *NSStreamSOCKSProxyVersion NS_TYPED_ENUM;
+FOUNDATION_EXPORT NSStreamSOCKSProxyVersion const NSStreamSOCKSProxyVersion4;
+FOUNDATION_EXPORT NSStreamSOCKSProxyVersion const NSStreamSOCKSProxyVersion5;
+FOUNDATION_EXPORT NSStreamPropertyKey const NSStreamDataWrittenToMemoryStreamKey;
+FOUNDATION_EXPORT NSStreamPropertyKey const NSStreamFileCurrentOffsetKey;
 FOUNDATION_EXPORT NSString * const NSStreamSocketSSLErrorDomain;
 FOUNDATION_EXPORT NSString * const NSStreamSOCKSErrorDomain;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceType;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceTypeVoIP;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceTypeVideo;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceTypeBackground;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceTypeVoice;
-FOUNDATION_EXPORT NSString * const NSStreamNetworkServiceTypeCallSignaling;
+FOUNDATION_EXPORT NSStreamPropertyKey const NSStreamNetworkServiceType;
+typedef NSString *NSStreamNetworkServiceTypeValue NS_TYPED_ENUM;
+FOUNDATION_EXPORT NSStreamNetworkServiceTypeValue const NSStreamNetworkServiceTypeVoIP;
+FOUNDATION_EXPORT NSStreamNetworkServiceTypeValue const NSStreamNetworkServiceTypeVideo;
+FOUNDATION_EXPORT NSStreamNetworkServiceTypeValue const NSStreamNetworkServiceTypeBackground;
+FOUNDATION_EXPORT NSStreamNetworkServiceTypeValue const NSStreamNetworkServiceTypeVoice;
+FOUNDATION_EXPORT NSStreamNetworkServiceTypeValue const NSStreamNetworkServiceTypeCallSignaling;
 
 typedef NS_ENUM(NSUInteger, NSStreamStatus) {
     NSStreamStatusNotOpen = 0,
