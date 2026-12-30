@@ -26,4 +26,22 @@ if (DARLING_BUILD_MACHO)
 	# Tools read the version of the system the SDK is for (xcrun --show-sdk-build-version) from here.
 	InstallSymlink("../../../../../../../../System/Library/CoreServices/SystemVersion.plist"
 		"${DARLING_CLT_SDKS}/MacOSX.sdk/System/Library/CoreServices/SystemVersion.plist")
+
+	# xcode-select(1) names /Library/Developer/CommandLineTools when there is no Xcode. Its usr/bin holds
+	# the tools Darling itself builds; clt-tools adds the open toolchain's clang, git, make and swiftc.
+	set(DARLING_CLT_BIN "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/usr/bin")
+	set(DARLING_CLT_DARLING_BIN "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/DarlingCLT/usr/bin")
+	set(DARLING_CLT_PLATFORM "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/Platforms/MacOSX.platform")
+	set(_darling_clt_bin_code [=[
+		set(_darling_bin "$ENV{DESTDIR}@DARLING_CLT_DARLING_BIN@")
+		set(_clt_bin "$ENV{DESTDIR}@DARLING_CLT_BIN@")
+		file(MAKE_DIRECTORY "${_clt_bin}" "$ENV{DESTDIR}@DARLING_CLT_PLATFORM@")
+		file(GLOB _darling_tools RELATIVE "${_darling_bin}" "${_darling_bin}/*")
+		foreach(_tool IN LISTS _darling_tools)
+			file(REMOVE "${_clt_bin}/${_tool}")
+			file(CREATE_LINK "../../../DarlingCLT/usr/bin/${_tool}" "${_clt_bin}/${_tool}" SYMBOLIC)
+		endforeach()
+	]=])
+	string(CONFIGURE "${_darling_clt_bin_code}" _darling_clt_bin_code @ONLY)
+	install(CODE "${_darling_clt_bin_code}")
 endif()
