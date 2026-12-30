@@ -63,6 +63,18 @@ static inline int darling_bsdflags_applies(unsigned int linux_mode)
 	return fmt == 0100000 || fmt == 0040000;
 }
 
+// whether the last component of the path is a symbolic link
+static inline int darling_bsdflags_is_link(const char* lpath)
+{
+	struct linux_stat st;
+#ifdef __NR_newfstatat
+	long r = LINUX_SYSCALL(__NR_newfstatat, -100, lpath, &st, 0x100 /* AT_SYMLINK_NOFOLLOW */);
+#else
+	long r = LINUX_SYSCALL(__NR_fstatat64, -100, lpath, &st, 0x100 /* AT_SYMLINK_NOFOLLOW */);
+#endif
+	return r >= 0 && (st.st_mode & 0170000) == 0120000;
+}
+
 static inline long darling_bsdflags_write(const char* lpath, uint32_t v)
 {
 	if (v == 0)

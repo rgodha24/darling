@@ -323,7 +323,11 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 		uint32_t flags;
 		memcpy(&flags, next, 4);
 #if HAS_PATH
-		rv = darling_bsdflags_set(vc.path, flags);
+		// a link itself has no flags, and none is what it can be set to
+		if ((options & FSOPT_NOFOLLOW) && darling_bsdflags_is_link(vc.path))
+			rv = flags ? -LINUX_EOPNOTSUPP : 0;
+		else
+			rv = darling_bsdflags_set(vc.path, flags);
 #else
 		char fdpath[32];
 		rv = darling_bsdflags_set(darling_bsdflags_fd_path(fd, fdpath), flags);
