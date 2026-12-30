@@ -9,7 +9,7 @@ endif(COMMAND cmake_policy)
 include(darling_static_lib)
 
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -nostdinc")
-set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -nostdlib -Wl,-flat_namespace -Wl,-undefined,suppress")
+set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -nostdlib")
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -38,10 +38,11 @@ add_circular(system_blocks FAT PPC PPC_STRICT
 		system_pthread
 		platform
 		system_c
+		system_dyld
 		unwind
 		compiler_rt
-#	UPWARD
-#		objc_firstpass
+	UPWARD
+		objc
 )
 
 # The dylib defines the Objective-C classes of Block objects in the slices with the modern Objective-C runtime
