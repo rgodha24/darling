@@ -792,6 +792,12 @@ kern_return_t vm_map_copyin_common(vm_map_t src_map, vm_map_address_t src_addr, 
 
 	kern_return_t kr;
 
+	// as XNU does: an empty copy is no copy, and its receiver gets address 0
+	if (len == 0) {
+		*copy_result = VM_MAP_COPY_NULL;
+		return KERN_SUCCESS;
+	}
+
 	// a size that wraps the allocation below (sizeof + len), or a range that wraps the address space: the size comes from
 	// the caller (mach_vm_read_overwrite and mach_vm_read_list take 64-bit ones), and the copy into a wrapped allocation
 	// would overrun it
