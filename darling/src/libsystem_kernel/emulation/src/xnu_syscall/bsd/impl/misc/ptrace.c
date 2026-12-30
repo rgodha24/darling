@@ -379,9 +379,22 @@ static long ptrace_resume(int pid, int data, bool detach, bool* classic)
 	return errno_linux_to_bsd(-ret);
 }
 
-// PT_CONTINUE as XNU (bsd/kern/mach_process.c) answers it: the target resumes, and a non-zero `data` is delivered
+// Sets or clears the trace bit of the target's first thread.
+static long set_single_step(int pid, bool enabled)
+{
+	int ret = dserver_rpc_ptrace_set_single_step(pid, enabled);
+	if (ret < 0)
+	{
+		__simple_printf("dserver_rpc_ptrace_set_single_step failed internally: %d", ret);
+		__simple_abort();
+	}
+	// a process that does not exist is for the caller to report
+	return ret == 0 || ret == LINUX_ESRCH ? 0 : -ENOTSUP;
+}
+
+// PT_CONTINUE and, with `step`, PT_STEP as XNU (bsd/kern/mach_process.c) answers them: the target resumes, and a non-zero `data` is delivered
 // to it as a signal. Only addr == (caddr_t)1 ("continue where it stopped") is supported, as there.
-static long ptrace_continue(int pid, void* addr, int data)
+static long ptrace_continue(int pid, void* addr, int data, bool step)
 {
 	// never the kernel or launchd, and never a process group: kill() treats pid <= 0 specially
 	if (pid < 2)
@@ -390,7 +403,13 @@ static long ptrace_continue(int pid, void* addr, int data)
 	if (addr == (void*) 1 && (unsigned) data < NSIG)
 	{
 		bool classic = false;
+		// before it resumes, but a call that fails must not leave a step behind
+		long step_result = step ? set_single_step(pid, true) : 0;
+		if (step_result < 0)
+			return step_result;
 		long result = ptrace_resume(pid, data, false, &classic);
+		if (step && (!classic || result < 0))
+			set_single_step(pid, false);
 		if (classic)
 			return result;
 	}
@@ -423,6 +442,10 @@ static long ptrace_continue(int pid, void* addr, int data)
 	// (SIGEMT) have no Linux number and cannot be delivered
 	if ((unsigned) data >= NSIG || (data != 0 && signum_bsd_to_linux(data) == 0))
 		return -EINVAL;
+
+	ret = set_single_step(pid, step);
+	if (ret < 0)
+		return ret;
 
 	// a stop that nobody waited for is over: wait4() must not report it after this
 	int32_t stop_signal = 0;
@@ -577,8 +600,13 @@ long sys_ptrace(int request, int pid, void* addr, int data)
 		}
 		case XNU_PT_CONTINUE:
 		{
-			ret = ptrace_continue(pid, addr, data);
+			ret = ptrace_continue(pid, addr, data, false);
 			cmd = "PT_CONTINUE"; break;
+		}
+		case XNU_PT_STEP:
+		{
+			ret = ptrace_continue(pid, addr, data, true);
+			cmd = "PT_STEP"; break;
 		}
 		case XNU_PT_THUPDATE:
 		{

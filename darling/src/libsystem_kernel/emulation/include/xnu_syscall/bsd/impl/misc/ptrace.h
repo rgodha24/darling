@@ -5,6 +5,7 @@
 
 #define XNU_PT_PTRACE_ME 0
 #define XNU_PT_CONTINUE 7
+#define XNU_PT_STEP 9
 #define XNU_PT_KILL 8
 #define XNU_PT_ATTACH 10
 #define XNU_PT_ATTACHEXC 14
