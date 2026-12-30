@@ -50,3 +50,9 @@ generate_sdk_framework(CoreAudio
     VERSION ${FRAMEWORK_COREAUDIO_VERSION}
     HEADER "include/CoreAudio"
 )
+
+# Types only: there is no library to link
+generate_sdk_framework(CoreAudioTypes
+    VERSION ${FRAMEWORK_COREAUDIO_VERSION}
+    HEADER "include/CoreAudioTypes"
+)
