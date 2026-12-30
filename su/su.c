@@ -106,6 +106,12 @@ __FBSDID("$FreeBSD$");
 #ifdef __APPLE__
 #include <bsm/audit_session.h>
 #include <rootless.h>
+#ifdef DARLING
+// There is no Endpoint Security subsystem to notify
+#define islibEndpointSecuritySystemess_notify_suAvailable() 0
+#define soft_ess_notify_su(...) ((void)0)
+extern int __darling_assume_ids(uid_t uid, gid_t gid);
+#else
 #import <SoftLinking/SoftLinking.h>
 SOFT_LINK_DYLIB(libEndpointSecuritySystem)
 SOFT_LINK_FUNCTION(
@@ -140,6 +146,7 @@ SOFT_LINK_FUNCTION(
 		env
 	)
 );
+#endif /* DARLING */
 #endif /* __APPLE__ */
 
 #define PAM_END() do {							\
@@ -274,6 +281,13 @@ main(int argc, char *argv[])
 	 * Try to provide more helpful debugging output if su(1) is running
 	 * non-setuid, or was run from a file system not mounted setuid.
 	 */
+#ifdef DARLING
+	// The file is setuid root, but execve() does not apply that. Take the ids it would give: only the effective one
+	// changes, as the real one says who is asking.
+	const uid_t caller = getuid();
+	if (__darling_assume_ids(0, getegid()) != 0 || setreuid(caller, 0) != 0)
+		err(1, NULL);
+#endif
 	if (geteuid() != 0)
 		errx(1, "not running setuid");
 

@@ -71,6 +71,13 @@ target_compile_definitions(who PRIVATE
 	SUPPORT_UTMPX
 )
 
+add_darling_executable(w w/fmt.c w/pr_time.c w/proc_compare.c w/w.c)
+target_compile_definitions(w PRIVATE HAVE_KVM=0 HAVE_UTMPX=1)
+target_link_libraries(w util resolv-darwin)
+
+add_darling_executable(su su/su.c)
+target_link_libraries(su pam.2 bsm.0)
+
 add_darling_executable(xargs xargs/strnsubst.c xargs/xargs.c)
 add_darling_executable(find find/find.c  find/function.c  find/ls.c  find/main.c  find/misc.c  find/operator.c  find/option.c ${CMAKE_CURRENT_BINARY_DIR}/find_getdate.c)
 add_darling_executable(hexdump hexdump/conv.c  hexdump/display.c  hexdump/hexdump.c  hexdump/hexsyntax.c  hexdump/odsyntax.c  hexdump/parse.c)
@@ -92,15 +99,17 @@ if (COMPONENT_cli_extra)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli")
 endif()
 
-install(TARGETS date echo pwd kill sleep expr
+install(TARGETS date echo hostname pwd kill realpath sleep expr
 	DESTINATION libexec/darling/bin)
 install(PROGRAMS $<TARGET_FILE:test-bin>
 	DESTINATION libexec/darling/bin RENAME test)
+install(PROGRAMS $<TARGET_FILE:test-bin>
+	DESTINATION libexec/darling/bin RENAME [)
 
 install(TARGETS env which basename dirname apply nohup getopt true false killall mktemp
 	nice printenv printf renice script seq systime shlock id
-	tee time uname jot lastcomm lockf logname realpath
-	users what whereis xargs find hexdump hostname yes who
+	tee time uname jot lastcomm lockf logname
+	users w what whereis xargs find hexdump yes who
 	DESTINATION libexec/darling/usr/bin)
 
 install(TARGETS path_helper DESTINATION libexec/darling/usr/libexec
@@ -108,6 +117,11 @@ install(TARGETS path_helper DESTINATION libexec/darling/usr/libexec
 
 install(TARGETS chroot DESTINATION libexec/darling/usr/sbin)
 
+install(TARGETS su DESTINATION libexec/darling/usr/bin
+	PERMISSIONS SETUID OWNER_READ OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+install(FILES su/su.pam DESTINATION libexec/darling/etc/pam.d RENAME su)
+
+InstallSymlink(w libexec/darling/usr/bin/uptime)
 InstallSymlink(hexdump libexec/darling/usr/bin/od)
 InstallSymlink(id libexec/darling/usr/bin/groups)
 InstallSymlink(id libexec/darling/usr/bin/whoami)
