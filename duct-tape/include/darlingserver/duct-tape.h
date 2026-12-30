@@ -139,6 +139,8 @@ typedef struct dtape_thread_user_info {
  * @returns `false` if @p key is not the ID (@p by_id) or the handle of the thread, or if the thread has exited.
  */
 bool dtape_thread_user_info(dtape_thread_t* thread, uint64_t key, bool by_id, dtape_thread_user_info_t* out);
+// what dtape_thread_user_info() takes as the key of the thread
+uint64_t dtape_thread_user_key(dtape_thread_t* thread, bool by_id);
 /**
  * Returns the thread corresponding to the given thread port.
  *

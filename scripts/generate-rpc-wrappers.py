@@ -1396,6 +1396,17 @@ calls = [
 		('caught', 'uint32_t'),
 		('ignored', 'uint32_t'),
 	]),
+
+	# proc_pidinfo() with PROC_PIDLISTTHREADS (the handles that proc_thread_info takes) or PROC_PIDLISTTHREADIDS (`by_id`)
+	('proc_list_threads', [
+		('pid', 'int32_t'),
+		('by_id', 'bool'),
+		('buffer', 'uint64_t*', 'uint64_t'),
+		('capacity', 'uint32_t'),
+	], [
+		('count', 'uint32_t'),
+	]),
+
 	# PT_STEP and PT_CONTINUE: whether the first thread of a traced process stops after one instruction
 	('ptrace_set_single_step', [
 		('target', 'int32_t'),

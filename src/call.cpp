@@ -2254,6 +2254,30 @@ void DarlingServer::Call::ProcThreadInfo::processCall() {
 		info.max_priority);
 }
 
+void DarlingServer::Call::ProcListThreads::processCall() {
+	int code = -ESRCH;
+	std::vector<uint64_t> values;
+
+	auto thread = _thread.lock();
+	auto process = thread ? thread->process() : nullptr;
+	auto target = processRegistry().lookupEntryByNSID(_body.pid);
+	if (process && target) {
+		code = 0;
+		for (const auto& candidate : (*target)->threads()) {
+			std::unique_ptr<dtape_thread_t, decltype(&dtape_thread_release)> dtapeThread(
+				candidate->retainDuctTapeThread(), dtape_thread_release);
+			if (dtapeThread && values.size() < _body.capacity) {
+				values.push_back(dtape_thread_user_key(dtapeThread.get(), _body.by_id));
+			}
+		}
+		if (!values.empty() && !process->writeMemory((uintptr_t)_body.buffer, values.data(), values.size() * sizeof(values[0]), &code)) {
+			code = -code;
+		}
+	}
+
+	_sendReply(code, values.size());
+}
+
 void DarlingServer::Call::SetExecutablePath::processCall() {
 	int code = 0;
 

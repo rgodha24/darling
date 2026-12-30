@@ -375,15 +375,18 @@ void dtape_thread_set_user_name(dtape_thread_t* thread, const char* name) {
 	thread_unlock(&thread->xnu_thread);
 };
 
+uint64_t dtape_thread_user_key(dtape_thread_t* thread, bool by_id) {
+	thread_lock(&thread->xnu_thread);
+	uint64_t key = by_id ? thread->xnu_thread.thread_id : thread->pthread_handle;
+	thread_unlock(&thread->xnu_thread);
+	return key;
+};
+
 bool dtape_thread_user_info(dtape_thread_t* thread, uint64_t key, bool by_id, dtape_thread_user_info_t* out) {
 	thread_extended_info_data_t info;
 	mach_msg_type_number_t count = THREAD_EXTENDED_INFO_COUNT;
 
-	thread_lock(&thread->xnu_thread);
-	bool matches = key == (by_id ? thread->xnu_thread.thread_id : thread->pthread_handle);
-	thread_unlock(&thread->xnu_thread);
-
-	if (!matches || thread_info(&thread->xnu_thread, THREAD_EXTENDED_INFO, (thread_info_t)&info, &count) != KERN_SUCCESS) {
+	if (key != dtape_thread_user_key(thread, by_id) || thread_info(&thread->xnu_thread, THREAD_EXTENDED_INFO, (thread_info_t)&info, &count) != KERN_SUCCESS) {
 		return false;
 	}
 
