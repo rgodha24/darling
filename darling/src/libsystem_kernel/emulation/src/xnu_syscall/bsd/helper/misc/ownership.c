@@ -1,5 +1,4 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
-#include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 
 #include <stdint.h>
 #include <sys/stat.h>
@@ -108,53 +107,6 @@ static int get_record(const char* path, int nofollow, struct darling_file_attrib
 {
 	darling_file_attributes_get(path, nofollow, record);
 	return (record->known & DARLING_ATTRIBUTES_OWNER) != 0;
-}
-
-// the bsdflags xattr name as the guest sees it; xattr_store adds the host "user." namespace and uses the
-// AppleDouble sidecar on a link
-static const char record_xattr_name[] = "darling.bsdflags";
-
-static int symlink_record_get(const char* path, struct darling_file_attributes* record)
-{
-	struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = path, .nofollow = 1 };
-	long r = xattr_store_get(&target, record_xattr_name, record, sizeof(*record), 0, 0);
-
-	if (r < 0)
-	{
-		record->flags = 0;
-		record->known = 0;
-		return 0;
-	}
-	return darling_file_attributes_check(record, r);
-}
-
-static long symlink_record_set(const char* path, const struct darling_file_attributes* record)
-{
-	struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = path, .nofollow = 1 };
-	long r = xattr_store_set(&target, record_xattr_name, record, sizeof(*record), 0, 0);
-
-	if (r >= 0)
-		return 0;
-	if (r == -EPERM)
-		return -LINUX_EPERM;
-	if (r == -EACCES)
-		return -LINUX_EACCES;
-	if (r == -ENOSPC)
-		return -LINUX_ENOSPC;
-	if (r == -EOPNOTSUPP)
-		return -LINUX_EOPNOTSUPP;
-	return -LINUX_EIO;
-}
-
-int ownership_attributes_get_at(int dfd, const char* path, int nofollow, unsigned int linux_mode,
-	struct darling_file_attributes* attributes)
-{
-	if (nofollow && (linux_mode & 0170000) == 0120000)
-	{
-		char buffer[HOST_PATH_MAX];
-		return symlink_record_get(absolute(buffer, -1, dfd, path), attributes);
-	}
-	return darling_file_attributes_get_at(dfd, path, nofollow, attributes);
 }
 
 int ownership_is_foreign(void)
@@ -478,19 +430,6 @@ long ownership_created(int fd, int dfd, const char* path)
 		return ret;
 	if (st.st_uid != who.host_uid)
 		return 0;
-	if ((st.st_mode & S_IFMT) == S_IFLNK)
-	{
-		if (fd >= 0)
-			return 0;
-		struct darling_file_attributes record;
-		symlink_record_get(file, &record);
-		record.uid = who.uid;
-		record.gid = parent_group(&who, dfd, path);
-		record.mode = st.st_mode & 07777;
-		record.known |= DARLING_ATTRIBUTES_OWNER;
-		ret = symlink_record_set(file, &record);
-		return ret < 0 ? ret : 0;
-	}
 	if (!darling_bsdflags_applies(st.st_mode))
 		return 0;
 	ret = set_record(&who, file, &st, who.uid, parent_group(&who, dfd, path), st.st_mode);
@@ -509,10 +448,9 @@ long ownership_chown(int fd, int dfd, const char* path, int nofollow, unsigned i
 	identify(&who);
 	if (host_stat(path, nofollow, &st) < 0 || st.st_uid != who.host_uid)
 		return 0;
-	const int symlink = nofollow && (st.st_mode & S_IFMT) == S_IFLNK;
-	if (!symlink && !darling_bsdflags_applies(st.st_mode))
+	if (!darling_bsdflags_applies(st.st_mode))
 		return 0;
-	const int recorded = symlink ? symlink_record_get(path, &record) : get_record(path, nofollow, &record);
+	const int recorded = get_record(path, nofollow, &record);
 	const unsigned int owner = recorded ? record.uid : who.user, group = recorded ? record.gid :
 		st.st_gid == who.host_gid ? who.group : stat_gid_linux_to_bsd(st.st_gid);
 	const unsigned int new_owner = uid == (unsigned int) -1 ? owner : uid, new_group = gid == (unsigned int) -1 ? group : gid;
@@ -529,15 +467,6 @@ long ownership_chown(int fd, int dfd, const char* path, int nofollow, unsigned i
 	}
 	if (recorded && new_owner == owner && new_group == group)
 		return 1;
-	if (symlink)
-	{
-		record.uid = new_owner;
-		record.gid = new_group;
-		record.mode = recorded ? record.mode : (st.st_mode & 07777);
-		record.known |= DARLING_ATTRIBUTES_OWNER;
-		long ret = symlink_record_set(path, &record);
-		return ret < 0 ? ret : 1;
-	}
 	long ret = set_record(&who, path, &st, new_owner, new_group, recorded ? record.mode : st.st_mode);
 	return ret == -LINUX_EOPNOTSUPP ? 0 : ret < 0 ? ret : 1;
 }

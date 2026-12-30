@@ -32,15 +32,6 @@ long sys_symlinkat(const char* path, int fd, const char* link)
 	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_symlinkat, path, vc.dfd, vc.path), vc.dfd, vc.path, OWNERSHIP_PARENT);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
-	else
-	{
-		ret = ownership_created(-1, vc.dfd, vc.path);
-		if (ret < 0)
-		{
-			LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, 0);
-			ret = errno_linux_to_bsd(ret);
-		}
-	}
 
 	return ret;
 }

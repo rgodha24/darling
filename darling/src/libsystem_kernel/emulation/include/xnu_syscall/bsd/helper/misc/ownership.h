@@ -76,11 +76,6 @@ long ownership_check_delete(int dfd, const char* path);
 // target's directory (an append directory allows adding a missing target name).
 long ownership_check_rename(int dfd1, const char* path1, int dfd2, const char* path2);
 
-// The bsd flags and owner record of a path; for a symbolic link itself (nofollow and linux_mode S_IFLNK)
-// it is in the AppleDouble sidecar, since Linux keeps no user attributes on a link.
-int ownership_attributes_get_at(int dfd, const char* path, int nofollow, unsigned int linux_mode,
-	struct darling_file_attributes* attributes);
-
 // Another process that ends its grant in between takes this one's away.
 #define OWNERSHIP_TRIES 16
 
