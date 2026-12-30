@@ -1068,6 +1068,7 @@ kern_return_t task_info(task_t xtask, task_flavor_t flavor, task_info_t task_inf
 				info->suspend_count = task->xnu_task.user_stop_count;
 				info->virtual_size = mem_info.virtual_size;
 				info->resident_size = mem_info.resident_size;
+				info->resident_size_max = mem_info.resident_size_peak;
 				info->user_time.seconds = utimeus / USEC_PER_SEC;
 				info->user_time.microseconds = utimeus % USEC_PER_SEC;
 				info->system_time.seconds = stimeus / USEC_PER_SEC;
