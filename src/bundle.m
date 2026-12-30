@@ -490,33 +490,48 @@ void xpc_bundle_resolve_sync(xpc_object_t xbundle) {
 // Contents/XPCServices behave the same way (macOS 26.7.3). Send each loaded
 // bundle's services directory to launchd before a connection looks up a name.
 //
-// The dyld callback only notes the directories: it runs with dyld's lock held,
-// possibly before the Objective-C runtime is ready, so it can't send messages.
+// The dyld callback only notes where the directories would be: it runs with
+// dyld's lock held, possibly before the Objective-C runtime is ready, so it
+// can't send messages. It runs for every framework of every program, few of
+// which have services and few of which look one up, so it doesn't look for the
+// directories either.
 //
 
 static os_unfair_lock pending_services_lock = OS_UNFAIR_LOCK_INIT;
-static char** pending_services_dirs = NULL;
+struct pending_services_dir {
+	char* path;
+	uint32_t hash;
+};
+static struct pending_services_dir* pending_services_dirs = NULL;
 static size_t pending_services_count = 0;
 static size_t pending_services_capacity = 0;
 
 static void note_services_directory(const char* dir) {
-	char* copy = strdup(dir);
-	if (!copy) {
-		return;
+	uint32_t hash = 2166136261u; // FNV-1a
+	for (const char* c = dir; *c; c++) {
+		hash = (hash ^ (uint8_t)*c) * 16777619u;
 	}
 	os_unfair_lock_lock(&pending_services_lock);
+	// A framework that is loaded again and again is noted once.
+	for (size_t i = 0; i < pending_services_count; i++) {
+		if (pending_services_dirs[i].hash == hash && strcmp(pending_services_dirs[i].path, dir) == 0) {
+			goto out;
+		}
+	}
 	if (pending_services_count == pending_services_capacity) {
-		size_t capacity = pending_services_capacity ? pending_services_capacity * 2 : 4;
-		char** grown = realloc(pending_services_dirs, capacity * sizeof(char*));
+		size_t capacity = pending_services_capacity ? pending_services_capacity * 2 : 16;
+		struct pending_services_dir* grown = realloc(pending_services_dirs, capacity * sizeof(*grown));
 		if (!grown) {
-			os_unfair_lock_unlock(&pending_services_lock);
-			free(copy);
-			return;
+			goto out;
 		}
 		pending_services_dirs = grown;
 		pending_services_capacity = capacity;
 	}
-	pending_services_dirs[pending_services_count++] = copy;
+	char* copy = strdup(dir);
+	if (copy) {
+		pending_services_dirs[pending_services_count++] = (struct pending_services_dir) { copy, hash };
+	}
+out:
 	os_unfair_lock_unlock(&pending_services_lock);
 }
 
@@ -556,12 +571,15 @@ static void image_added(const struct mach_header* header, intptr_t slide) {
 	if (snprintf(dir, sizeof(dir), "%.*s/XPCServices", (int)length, binary_dir) >= (int)sizeof(dir)) {
 		return;
 	}
-	char resolved[PATH_MAX];
-	struct stat st;
-	if (!realpath(dir, resolved) || stat(resolved, &st) != 0 || !S_ISDIR(st.st_mode)) {
+	if (dir[0] == '/') {
+		note_services_directory(dir);
 		return;
 	}
-	note_services_directory(resolved);
+	// a relative path means something only as long as the working directory stays
+	char resolved[PATH_MAX];
+	if (realpath(dir, resolved)) {
+		note_services_directory(resolved);
+	}
 }
 
 // The MIG client of launchd's job subsystem, in liblaunch.
@@ -619,7 +637,7 @@ void xpc_bundle_services_init(void) {
 
 void xpc_bundle_services_register_loaded(void) {
 	os_unfair_lock_lock(&pending_services_lock);
-	char** dirs = pending_services_dirs;
+	struct pending_services_dir* dirs = pending_services_dirs;
 	size_t count = pending_services_count;
 	pending_services_dirs = NULL;
 	pending_services_count = 0;
@@ -627,11 +645,15 @@ void xpc_bundle_services_register_loaded(void) {
 	os_unfair_lock_unlock(&pending_services_lock);
 
 	for (size_t i = 0; i < count; i++) {
-		int status = add_services_directory(dirs[i]);
-		if (status != 0) {
-			xpc_log_error(bundle, "failed to add the XPC services in \"%s\": %d", dirs[i], status);
+		struct stat st;
+		char resolved[PATH_MAX];
+		if (stat(dirs[i].path, &st) == 0 && S_ISDIR(st.st_mode) && realpath(dirs[i].path, resolved)) {
+			int status = add_services_directory(resolved);
+			if (status != 0) {
+				xpc_log_error(bundle, "failed to add the XPC services in \"%s\": %d", resolved, status);
+			}
 		}
-		free(dirs[i]);
+		free(dirs[i].path);
 	}
 	free(dirs);
 }
