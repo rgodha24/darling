@@ -1,0 +1,10 @@
+---
+Name: QuartzCore
+Globals:
+- Name: kCAGradientLayerAxial
+  SwiftName: CAGradientLayerType.axial
+- Name: kCAGradientLayerRadial
+  SwiftName: CAGradientLayerType.radial
+- Name: kCAGradientLayerConic
+  SwiftName: CAGradientLayerType.conic
+...
