@@ -8,6 +8,7 @@
 #import <CoreGraphics/CGColorSpace.h>
 #import <CoreGraphics/CGImage.h>
 #import <CoreGraphics/CGWindowLevel.h>
+#import <IOKit/IOTypes.h>
 #import <mach/boolean.h>
 
 typedef uint32_t CGDirectDisplayID;
@@ -78,6 +79,11 @@ COREGRAPHICS_EXPORT size_t CGDisplayPixelsWide(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT boolean_t CGDisplayIsInMirrorSet(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT Boolean CGDisplayIsMain(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT uint32_t CGDisplayUnitNumber(CGDirectDisplayID display);
+COREGRAPHICS_EXPORT uint32_t CGDisplayVendorNumber(CGDirectDisplayID display);
+COREGRAPHICS_EXPORT uint32_t CGDisplayModelNumber(CGDirectDisplayID display);
+COREGRAPHICS_EXPORT uint32_t CGDisplaySerialNumber(CGDirectDisplayID display);
+COREGRAPHICS_EXPORT io_service_t
+CGDisplayIOServicePort(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT boolean_t CGDisplayUsesOpenGLAcceleration(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT CGDirectDisplayID
 CGDisplayMirrorsDisplay(CGDirectDisplayID display);
@@ -135,10 +141,6 @@ COREGRAPHICS_EXPORT CGImageRef CGDisplayCreateImageForRect(CGDirectDisplayID dis
 COREGRAPHICS_EXPORT bool CGDisplayUsesForceToGray(void);
 COREGRAPHICS_EXPORT bool CGPreflightScreenCaptureAccess(void);
 COREGRAPHICS_EXPORT bool CGRequestScreenCaptureAccess(void);
-#ifdef __OBJC__
-// Returns a retained id<MTLDevice>.
-COREGRAPHICS_EXPORT id CGDirectDisplayCopyCurrentMetalDevice(CGDirectDisplayID display);
-#endif
 COREGRAPHICS_EXPORT CGRect CGDisplayBounds(CGDirectDisplayID display);
 COREGRAPHICS_EXPORT CGError CGDisplayCapture(CGDirectDisplayID display);
 // The level of the window that shields a captured display.

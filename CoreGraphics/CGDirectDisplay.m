@@ -28,6 +28,7 @@
 #import <CoreGraphics/CoreGraphicsPrivate.h>
 #import <CoreGraphics/CGDirectDisplay.h>
 #import <CoreGraphics/CGError.h>
+#import <CoreGraphics/CGDirectDisplayMetal.h>
 #import <IOKit/graphics/IOGraphicsLib.h>
 #import <IOKit/graphics/IOGraphicsTypes.h>
 #include <dlfcn.h>
@@ -3216,13 +3217,14 @@ bool CGRequestScreenCaptureAccess(void) {
 }
 #endif
 
-id CGDirectDisplayCopyCurrentMetalDevice(CGDirectDisplayID displayID) {
+id<MTLDevice>
+CGDirectDisplayCopyCurrentMetalDevice(CGDirectDisplayID displayID) {
     if (!screenForDisplayID(activeScreens(NULL), displayID))
         return nil;
 
     // Every display is driven by the system default Metal device. CoreGraphics
     // does not link Metal, so look it up at run time.
-    typedef id (*CreateDeviceFunction)(void);
+    typedef id<MTLDevice> (*CreateDeviceFunction)(void);
     CreateDeviceFunction create = (CreateDeviceFunction) dlsym(
         RTLD_DEFAULT, "MTLCreateSystemDefaultDevice");
     if (!create) {
