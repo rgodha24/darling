@@ -220,6 +220,28 @@ for option in -u -g; do
     done
 done
 
+# The options of sudo(8) that need no password database, alone and joined
+check "joined options" 0 ran "$SUDO" -nE /bin/sh -c 'printf ran'
+check "joined option with an operand" 0 ran "$SUDO" -nu root /bin/sh -c 'printf ran'
+check "operand in the same word" 0 ran "$SUDO" -uroot /bin/sh -c 'printf ran'
+check "long options" 0 ran "$SUDO" --non-interactive --user=root --group '#0' /bin/sh -c 'printf ran'
+check "the command keeps its own options" 0 '-u -n' "$SUDO" -n /bin/echo -u -n
+check "-D" 0 / "$SUDO" -D / /bin/sh -c 'printf %s "$PWD"'
+root_home=$("$SUDO" /bin/sh -c 'eval echo ~root')
+check "-H" 0 "$root_home" "$SUDO" -H /bin/sh -c 'printf %s "$HOME"'
+check "HOME stays without -H" 0 "$HOME" "$SUDO" /bin/sh -c 'printf %s "$HOME"'
+check "USER and LOGNAME" 0 'root root' "$SUDO" /bin/sh -c 'printf "$USER $LOGNAME"'
+check "-E keeps USER" 0 someone /usr/bin/env USER=someone "$SUDO" -E /bin/sh -c 'printf %s "$USER"'
+check "--preserve-env with names keeps only those" 0 'root kept' /usr/bin/env USER=someone MINE=kept \
+    "$SUDO" --preserve-env=MINE /bin/sh -c 'printf "$USER $MINE"'
+check "SUDO_ variables" 0 "$(id -u) $(id -g) $(id -un) /bin/sh" "$SUDO" /bin/sh -c \
+    'printf "%s %s %s %s" "$SUDO_UID" "$SUDO_GID" "$SUDO_USER" "${SUDO_COMMAND%% *}"'
+check "-s runs SHELL with the command as one simple command" 0 'a  b;c' \
+    /usr/bin/env SHELL=/bin/sh "$SUDO" -s /bin/echo 'a  b;c'
+[ ! -x "$root_home" ] || check "-i starts in the home directory" 0 "$root_home" "$SUDO" -i pwd
+reject "-i with -s" "$SUDO" -i -s
+reject "unknown short option" "$SUDO" -n -z /bin/sh -c 'printf unexpected'
+
 # Check both the ID range and strtoul overflow, with a command that must not run.
 for option in -u -g; do
     reject "missing $option operand after assignment" "$SUDO" DARLING_SUDO_TEST=value "$option"

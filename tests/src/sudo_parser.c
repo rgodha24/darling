@@ -42,15 +42,9 @@ static int record_process_effect(void)
 	return -1;
 }
 
-static int test_setuid(uid_t uid)
+int __darling_assume_ids(uid_t uid, gid_t gid)
 {
-	(void)uid;
-	return record_process_effect();
-}
-
-static int test_setgid(gid_t gid)
-{
-	(void)gid;
+	(void)uid; (void)gid;
 	return record_process_effect();
 }
 
@@ -79,16 +73,12 @@ static int test_execvP(const char *file, const char *path, char *const argv[])
 }
 
 #define main sudo_main
-#define setuid test_setuid
-#define setgid test_setgid
 #define setenv test_setenv
 #define access test_access
 #define stat(path, status) test_stat(path, status)
 #define execvP test_execvP
 #include "../../src/tools/sudo.c"
 #undef main
-#undef setuid
-#undef setgid
 #undef setenv
 #undef access
 #undef stat

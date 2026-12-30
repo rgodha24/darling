@@ -27,15 +27,9 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-static int host_setuid(uid_t uid)
+int __darling_assume_ids(uid_t uid, gid_t gid)
 {
-	(void)uid;
-	return 0;
-}
-
-static int host_setgid(gid_t gid)
-{
-	(void)gid;
+	(void)uid; (void)gid;
 	return 0;
 }
 
@@ -77,7 +71,5 @@ static int host_execvP(const char *file, const char *path, char *const argv[])
 	return -1;
 }
 
-#define setuid host_setuid
-#define setgid host_setgid
 #define execvP host_execvP
 #include "../../src/tools/sudo.c"

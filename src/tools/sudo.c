@@ -23,6 +23,8 @@
 #include <string.h>
 #include <sys/types.h>
 #include <errno.h>
+#include <ctype.h>
+#include <getopt.h>
 #include <limits.h>
 #include <sys/param.h>
 #include <sys/stat.h>
@@ -35,6 +37,11 @@ struct sudo_request
 	unsigned int target_uid;
 	unsigned int target_gid;
 	int list_mode;
+	int login; /* -i */
+	int shell; /* -s */
+	int set_home; /* -H */
+	int preserve_env; /* -E */
+	const char *directory; /* -D */
 	char **command_argv;
 	char **env_assignments;
 };
@@ -218,11 +225,122 @@ static int print_command_listing(const char *program_name, char **command_argv,
 	return EXIT_SUCCESS;
 }
 
+/* The command and its arguments as one line. For `shell -c`, sudo(8) escapes all but letters, digits, '_', '-' and '$'. */
+static char *join_command(char **command_argv, int escape)
+{
+	size_t size = 1;
+	char *line, *out;
+
+	for (char **argument = command_argv; *argument; argument++)
+		size += 2 * strlen(*argument) + 1;
+	line = out = malloc(size);
+	if (!line)
+		return NULL;
+	for (char **argument = command_argv; *argument; argument++)
+	{
+		if (argument != command_argv)
+			*out++ = ' ';
+		for (const char *in = *argument; *in; in++)
+		{
+			if (escape && !isalnum((unsigned char)*in) && !strchr("_-$", *in))
+				*out++ = '\\';
+			*out++ = *in;
+		}
+	}
+	*out = '\0';
+	return line;
+}
+
+static int set_id_variable(const char *name, unsigned int id)
+{
+	char text[16];
+
+	snprintf(text, sizeof(text), "%u", id);
+	return setenv(name, text, 1);
+}
+
+/* The variables sudo(8) describes for the command: who called, and the target user's own. */
+static int set_command_environment(const struct sudo_request *request,
+	const struct passwd *caller, const struct passwd *target)
+{
+	char *command = join_command(request->command_argv, 0);
+	int failed = !command;
+
+	if (request->command_argv[0])
+		failed = failed || setenv("SUDO_COMMAND", command, 1);
+	free(command);
+	failed = failed || set_id_variable("SUDO_UID", getuid()) || set_id_variable("SUDO_GID", getgid());
+	if (caller)
+		failed = failed || setenv("SUDO_USER", caller->pw_name, 1);
+	if (target && (!request->preserve_env || request->login))
+		failed = failed || setenv("USER", target->pw_name, 1) || setenv("LOGNAME", target->pw_name, 1);
+	if (target && (request->set_home || request->login))
+		failed = failed || setenv("HOME", target->pw_dir, 1);
+	if (target && request->login)
+		failed = failed || setenv("SHELL", target->pw_shell, 1);
+	if (failed)
+		perror("Setting sudo environment failed");
+	return failed;
+}
+
+/* Runs the shell of -i or -s, with the command if there is one. */
+static void execute_shell(const struct sudo_request *request, const struct passwd *target)
+{
+	const char *shell = request->shell ? getenv("SHELL") : NULL;
+	char *arguments[4] = {NULL};
+	const char *base;
+
+	if (!shell || !shell[0])
+		shell = target && target->pw_shell && target->pw_shell[0] ? target->pw_shell : _PATH_BSHELL;
+	base = strrchr(shell, '/');
+	base = base ? base + 1 : shell;
+	arguments[0] = malloc(strlen(base) + 2);
+	if (!arguments[0])
+		return;
+	/* The leading dash is what makes it a login shell. */
+	strcpy(arguments[0], request->login ? "-" : "");
+	strcat(arguments[0], base);
+	if (request->command_argv[0])
+	{
+		arguments[1] = "-c";
+		arguments[2] = join_command(request->command_argv, 1);
+		if (!arguments[2])
+			return;
+	}
+	execv(shell, arguments);
+}
+
+static struct passwd *copy_account(uid_t uid)
+{
+	static struct passwd copies[2];
+	static int used;
+	struct passwd *account = getpwuid(uid);
+	struct passwd *copy = &copies[used];
+
+	if (!account)
+		return NULL;
+	copy->pw_name = strdup(account->pw_name);
+	copy->pw_dir = strdup(account->pw_dir);
+	copy->pw_shell = strdup(account->pw_shell);
+	if (!copy->pw_name || !copy->pw_dir || !copy->pw_shell)
+		return NULL;
+	used++;
+	return copy;
+}
+
 static int execute_sudo_request(const char *program_name,
 	const struct sudo_request *request, char *lookup_path)
 {
-	if (!request->list_mode && apply_env_assignments(request->env_assignments))
-		return EXIT_FAILURE;
+	struct passwd *caller = NULL, *target = NULL;
+
+	if (!request->list_mode)
+	{
+		caller = copy_account(getuid());
+		target = copy_account(request->target_uid);
+		if (set_command_environment(request, caller, target) ||
+			apply_env_assignments(request->env_assignments))
+			return EXIT_FAILURE;
+	}
 
 	if (__darling_assume_ids(request->target_uid, request->target_gid) != 0)
 	{
@@ -232,6 +350,19 @@ static int execute_sudo_request(const char *program_name,
 
 	if (request->list_mode)
 		return print_command_listing(program_name, request->command_argv, lookup_path);
+	if (request->login && target && chdir(target->pw_dir) != 0)
+		fprintf(stderr, "%s: unable to change directory to %s: %s\n", program_name, target->pw_dir, strerror(errno));
+	if (request->directory && chdir(request->directory) != 0)
+	{
+		perror(request->directory);
+		return EXIT_FAILURE;
+	}
+	if (request->login || request->shell)
+	{
+		execute_shell(request, target);
+		perror("Running the shell failed");
+		return EXIT_FAILURE;
+	}
 	if (!request->command_argv[0])
 		return EXIT_SUCCESS;
 
@@ -271,77 +402,112 @@ static int parse_arguments(int argc, char **argv, char **env_assignments,
 	int uid_given = 0, gid_given = 0;
 	int argument_index;
 
-	for (argument_index = 1; argument_index < argc; argument_index++)
-	{
-		if (!strcmp(argv[argument_index], "-g") || !strcmp(argv[argument_index], "-u"))
-		{
-			const char *option = argv[argument_index];
-			unsigned int *id = option[1] == 'u'
-				? &parsed_request.target_uid : &parsed_request.target_gid;
+	enum { OPTION_HELP = 256, OPTION_PRESERVE_ENV };
+	static const struct option long_options[] = {
+		{"askpass", no_argument, NULL, 'A'},
+		{"chdir", required_argument, NULL, 'D'},
+		{"group", required_argument, NULL, 'g'},
+		{"help", no_argument, NULL, OPTION_HELP},
+		{"list", no_argument, NULL, 'l'},
+		{"login", no_argument, NULL, 'i'},
+		{"no-update", no_argument, NULL, 'N'},
+		{"non-interactive", no_argument, NULL, 'n'},
+		{"preserve-env", optional_argument, NULL, OPTION_PRESERVE_ENV},
+		{"preserve-groups", no_argument, NULL, 'P'},
+		{"prompt", required_argument, NULL, 'p'},
+		{"remove-timestamp", no_argument, NULL, 'K'},
+		{"reset-timestamp", no_argument, NULL, 'k'},
+		{"set-home", no_argument, NULL, 'H'},
+		{"shell", no_argument, NULL, 's'},
+		{"stdin", no_argument, NULL, 'S'},
+		{"user", required_argument, NULL, 'u'},
+		{"validate", no_argument, NULL, 'v'},
+		{NULL, 0, NULL, 0}
+	};
 
-			if (++argument_index == argc ||
-				parse_account(argv[argument_index], option[1] == 'u', id))
+#ifdef __APPLE__
+	optreset = 1;
+	optind = 1;
+#else
+	optind = 0;
+#endif
+	for (;;)
+	{
+		int previous = optind;
+		int option = getopt_long(argc, argv, "+AD:Eg:hHiKklNnPp:Ssu:v", long_options, NULL);
+
+		switch (option)
+		{
+		case 'u':
+		case 'g':
+			if (parse_account(optarg, option == 'u',
+				option == 'u' ? &parsed_request.target_uid : &parsed_request.target_gid))
 			{
-				fprintf(stderr, "%s requires a known %s name or a numeric ID\n", option,
-					option[1] == 'u' ? "user" : "group");
+				fprintf(stderr, "-%c requires a known %s name or a numeric ID\n", option,
+					option == 'u' ? "user" : "group");
 				return 1;
 			}
-			if (option[1] == 'u')
+			if (option == 'u')
 				uid_given = 1;
 			else
 				gid_given = 1;
-		}
-		else if (!strcmp(argv[argument_index], "-A"))
-		{
-		}
-		else if (!strcmp(argv[argument_index], "-n"))
-		{
-		}
-		else if (!strcmp(argv[argument_index], "-v"))
-		{
-		}
-		/* Darling's sudo already hands the caller's environment to the
-		 * command, so asking to preserve all of it, or the named
-		 * variables, changes nothing. The documented forms are accepted. */
-		else if (!strcmp(argv[argument_index], "-E") ||
-			!strcmp(argv[argument_index], "--preserve-env") ||
-			!strncmp(argv[argument_index], "--preserve-env=", 15))
-		{
-		}
-		else if (!strcmp(argv[argument_index], "--"))
-		{
-			argument_index++;
-			break;
-		}
-		else if (!strcmp(argv[argument_index], "-k"))
-		{
-		}
-		else if (!strcmp(argv[argument_index], "--help"))
-		{
+			continue;
+		case 'l':
+			parsed_request.list_mode = 1;
+			continue;
+		case 'i':
+			parsed_request.login = 1;
+			continue;
+		case 's':
+			parsed_request.shell = 1;
+			continue;
+		case 'H':
+			parsed_request.set_home = 1;
+			continue;
+		case 'D':
+			parsed_request.directory = optarg;
+			continue;
+		case 'E':
+		case OPTION_PRESERVE_ENV:
+			/* Darling's sudo hands the caller's environment to the command anyway.
+			 * All of it, without a list of names, includes USER and LOGNAME. */
+			if (option == 'E' || !optarg)
+				parsed_request.preserve_env = 1;
+			continue;
+		case 'A': case 'K': case 'k': case 'N': case 'n': case 'P': case 'p': case 'S': case 'v':
+			/* No password is ever asked for, and no group is dropped. */
+			continue;
+		case 'h':
+		case OPTION_HELP:
+		case '?':
 			return print_usage();
 		}
-		else if (!strcmp(argv[argument_index], "-l"))
-		{
-			parsed_request.list_mode = 1;
-		}
-		else
-		{
-			char *equals = strchr(argv[argument_index], '=');
-			char *slash = strchr(argv[argument_index], '/');
 
-			/* An '=' in a command path is part of the command. */
-			if (argv[argument_index][0] == '-' || !equals || (slash && slash < equals))
-				break;
+		/* The end of the options: the command, "--", or an assignment, which more options can follow. */
+		argument_index = optind;
+		if (argument_index > (previous ? previous : 1) || argument_index == argc)
+			break;
 
-			if (equals == argv[argument_index])
-			{
-				fprintf(stderr, "Environment assignment requires a name\n");
-				return 1;
-			}
-			env_assignments[assignment_count++] = argv[argument_index];
+		char *equals = strchr(argv[argument_index], '=');
+		char *slash = strchr(argv[argument_index], '/');
+
+		/* An '=' in a command path is part of the command. */
+		if (!equals || (slash && slash < equals))
+			break;
+		if (equals == argv[argument_index])
+		{
+			fprintf(stderr, "Environment assignment requires a name\n");
+			return 1;
 		}
+		env_assignments[assignment_count++] = argv[argument_index];
+		optind++;
 	}
-	if (assignment_count && argument_index == argc)
+	if (parsed_request.login && parsed_request.shell)
+	{
+		fprintf(stderr, "-i and -s cannot be used together\n");
+		return 1;
+	}
+	if (assignment_count && argument_index == argc && !parsed_request.login && !parsed_request.shell)
 		return print_usage();
 	env_assignments[assignment_count] = NULL;
 	/* Without -g the command runs with the target user's primary group. */
@@ -364,6 +530,8 @@ static int print_usage(void)
 				"One purpose of this program is to convince some tools that they can write into '/'.\n"
 				"Another is to enable you to talk to certain system daemons.\n"
 				"\nUsage:\n"
-				"  sudo [-g group|#GID] [-u user|#UID] [-k] [NAME=value ...] [--] COMMAND [ARG ...]\n");
+				"  sudo [-EHnS] [-D directory] [-g group|#GID] [-u user|#UID] [NAME=value ...] [--] COMMAND [ARG ...]\n"
+				"  sudo [-EHnS] [-u user|#UID] -i | -s [--] [COMMAND [ARG ...]]\n"
+				"  sudo -l [--] COMMAND [ARG ...]\n");
 	return 1;
 }
