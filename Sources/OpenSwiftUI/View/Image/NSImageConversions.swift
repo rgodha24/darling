@@ -70,8 +70,8 @@ extension NSImage: ImageProvider {
 
 #if !OPENSWIFTUI_LINK_COREUI
 #if OPENSWIFTUI_DARLING
-private typealias PlatformSymbolConfiguration = NSImageSymbolConfiguration
-private typealias PlatformSymbolScale = NSImageSymbolScale
+private typealias PlatformSymbolConfiguration = NSImage.SymbolConfiguration
+private typealias PlatformSymbolScale = NSImage.SymbolScale
 #else
 @available(macOS 11.0, *)
 private typealias PlatformSymbolConfiguration = NSImage.SymbolConfiguration

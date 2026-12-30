@@ -241,12 +241,7 @@ private final class ScrollViewport<Content: View>: NSScrollView, ScrollAnchorVie
         contentView = clip
         drawsBackground = false
         document.addSubview(host)
-        #if OPENSWIFTUI_DARLING
-        // Cocotron's document getter and setter import as separate methods.
-        setDocument(document)
-        #else
         documentView = document
-        #endif
         host.viewport = self
         // Darling's header declares the name as a string.
         #if OPENSWIFTUI_DARLING

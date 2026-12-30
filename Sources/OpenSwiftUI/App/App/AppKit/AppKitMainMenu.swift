@@ -296,12 +296,7 @@ func makeMenuItem(_ entry: MenuEntry, tag: Int, target: AnyObject, action: Selec
     )
     if let shortcut {
         let mask = NSEvent.ModifierFlags(shortcut.modifiers)
-        #if OPENSWIFTUI_DARLING
-        // Darling declares the mask as an unsigned integer.
-        item.keyEquivalentModifierMask = UInt32(mask.rawValue)
-        #else
         item.keyEquivalentModifierMask = mask
-        #endif
     }
     switch entryAction {
     case .perform:

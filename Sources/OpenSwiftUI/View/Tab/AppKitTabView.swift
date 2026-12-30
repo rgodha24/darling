@@ -103,11 +103,7 @@ final class AppKitTabViewCoordinator: NSObject {
         for (tab, content) in zip(tabs, contents) {
             tab.host.environmentOverride = environment
             tab.host.setRootView(content.content, transaction: transaction)
-            #if OPENSWIFTUI_DARLING
-            tab.item.setLabel(titles[tab.id] ?? "")
-            #else
             tab.item.label = titles[tab.id] ?? ""
-            #endif
         }
         // Not every AppKit redraws the tabs for a new label by itself.
         tabView.needsDisplay = true
@@ -151,11 +147,7 @@ final class AppKitTabViewCoordinator: NSObject {
         host.isHiddenForReuse = true
         // The type is written out: Darling's header has no nullability, so the initializer is `init!`.
         let item: NSTabViewItem = NSTabViewItem(identifier: nil)
-        #if OPENSWIFTUI_DARLING
-        item.setView(host)
-        #else
         item.view = host
-        #endif
         return Tab(id: id, item: item, host: host)
     }
 

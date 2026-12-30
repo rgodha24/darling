@@ -70,13 +70,8 @@ private struct AppKitTextEditor: NSViewRepresentable {
         (textView as? FocusTextView)?.focus.configure(nil)
     }
 
-    // Darling declares the document view as a method, macOS as a property.
     private static func textView(in scrollView: NSScrollView) -> NSTextView? {
-        #if OPENSWIFTUI_DARLING
-        scrollView.documentView() as? NSTextView
-        #else
         scrollView.documentView as? NSTextView
-        #endif
     }
 
     // Built here: nothing says that `NSTextView.scrollableTextView` uses the receiving class.
@@ -93,11 +88,7 @@ private struct AppKitTextEditor: NSViewRepresentable {
         scrollView.hasVerticalScroller = true
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false
-        #if OPENSWIFTUI_DARLING
-        scrollView.setDocument(textView)
-        #else
         scrollView.documentView = textView
-        #endif
         return scrollView
     }
 

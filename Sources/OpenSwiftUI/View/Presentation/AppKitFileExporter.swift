@@ -153,12 +153,7 @@ final class FileExporterAnchorView: NSView {
             return
         }
         panel.beginSheetModal(for: window) { [weak panel] response in
-            #if OPENSWIFTUI_DARLING
-            // cocotron declares URL as a method, not a property.
-            answer(response, panel?.url())
-            #else
             answer(response, panel?.url)
-            #endif
         }
     }
 

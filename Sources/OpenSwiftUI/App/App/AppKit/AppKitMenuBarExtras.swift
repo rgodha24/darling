@@ -106,16 +106,6 @@ private final class AppKitMenuBarExtra {
     }
 }
 
-// Darling declares the status bar and the button as methods and the length as an untyped macro.
-#if OPENSWIFTUI_DARLING
-@MainActor
-private var systemStatusBar: NSStatusBar { NSStatusBar.system() }
-private let variableStatusItemLength = CGFloat(NSVariableStatusItemLength)
-
-extension NSStatusItem {
-    fileprivate var labelButton: NSStatusBarButton? { button() }
-}
-#else
 @MainActor
 private var systemStatusBar: NSStatusBar { NSStatusBar.system }
 private let variableStatusItemLength = NSStatusItem.variableLength
@@ -124,7 +114,6 @@ extension NSStatusItem {
     @MainActor
     fileprivate var labelButton: NSStatusBarButton? { button }
 }
-#endif
 
 // MARK: - Label
 
