@@ -433,17 +433,17 @@ static const NSInteger NSNotFound = NSIntegerMax;
 #define __NSX_PASTE__(A,B) A##B
 
 #if !defined(MIN)
-    #define __NSMIN_IMPL__(A,B,C) ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __typeof__(B) __NSX_PASTE__(__b,C) = (B); __NSX_PASTE__(__a,C) < __NSX_PASTE__(__b,C) ? __NSX_PASTE__(__a,C) : __NSX_PASTE__(__b,C); })
+    #define __NSMIN_IMPL__(A,B,C) __extension__ ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __typeof__(B) __NSX_PASTE__(__b,C) = (B); __NSX_PASTE__(__a,C) < __NSX_PASTE__(__b,C) ? __NSX_PASTE__(__a,C) : __NSX_PASTE__(__b,C); })
     #define MIN(A,B) __NSMIN_IMPL__(A,B,__COUNTER__)
 #endif
 
 #if !defined(MAX)
-    #define __NSMAX_IMPL__(A,B,C) ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __typeof__(B) __NSX_PASTE__(__b,C) = (B); __NSX_PASTE__(__a,C) < __NSX_PASTE__(__b,C) ? __NSX_PASTE__(__b,C) : __NSX_PASTE__(__a,C); })
+    #define __NSMAX_IMPL__(A,B,C) __extension__ ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __typeof__(B) __NSX_PASTE__(__b,C) = (B); __NSX_PASTE__(__a,C) < __NSX_PASTE__(__b,C) ? __NSX_PASTE__(__b,C) : __NSX_PASTE__(__a,C); })
     #define MAX(A,B) __NSMAX_IMPL__(A,B,__COUNTER__)
 #endif
 
 #if !defined(ABS)
-    #define __NSABS_IMPL__(A,C)    ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __NSX_PASTE__(__a,C) < 0 ? -__NSX_PASTE__(__a,C) : __NSX_PASTE__(__a,C); })
+    #define __NSABS_IMPL__(A,C)    __extension__ ({ __typeof__(A) __NSX_PASTE__(__a,C) = (A); __NSX_PASTE__(__a,C) < 0 ? -__NSX_PASTE__(__a,C) : __NSX_PASTE__(__a,C); })
     #define ABS(A) __NSABS_IMPL__(A,__COUNTER__)
 #endif
 
@@ -452,15 +452,15 @@ static const NSInteger NSNotFound = NSIntegerMax;
 #if defined(__GNUC__) && !defined(__STRICT_ANSI__)
 
 #if !defined(MIN)
-    #define MIN(A,B)    ({ __typeof__(A) __a = (A); __typeof__(B) __b = (B); __a < __b ? __a : __b; })
+    #define MIN(A,B)    __extension__ ({ __typeof__(A) __a = (A); __typeof__(B) __b = (B); __a < __b ? __a : __b; })
 #endif
 
 #if !defined(MAX)
-    #define MAX(A,B)    ({ __typeof__(A) __a = (A); __typeof__(B) __b = (B); __a < __b ? __b : __a; })
+    #define MAX(A,B)    __extension__ ({ __typeof__(A) __a = (A); __typeof__(B) __b = (B); __a < __b ? __b : __a; })
 #endif
 
 #if !defined(ABS)
-    #define ABS(A)    ({ __typeof__(A) __a = (A); __a < 0 ? -__a : __a; })
+    #define ABS(A)    __extension__ ({ __typeof__(A) __a = (A); __a < 0 ? -__a : __a; })
 #endif
 
 #else
