@@ -8,6 +8,7 @@ Name: UniformTypeIdentifiers
 Classes:
 - Name: UTType
   SwiftName: UTTypeReference
+  SwiftBridge: UniformTypeIdentifiers.UTType
   Methods:
   - Selector: 'typeWithIdentifier:'
     MethodKind: Class
