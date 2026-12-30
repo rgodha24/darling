@@ -16,6 +16,11 @@
 
 #include <darling/emulation/xnu_syscall/bsd/impl/process/execve.h>
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
+#include <darling/emulation/common/bsdthread/per_thread_wd.h>
+#include <darling/emulation/linux_premigration/vchroot_expand.h>
+#include <darling/emulation/conversion/stat/common.h>
+#include <mach-o/fat.h>
 #include <darling/emulation/conversion/dirent/getdirentries.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/fcntl/open.h>
@@ -224,6 +229,62 @@ static int prepare_spawn_ports(const struct _posix_spawn_args_desc* desc, uint64
 		return errno_linux_to_bsd(ret);
 }
 
+static int host_stat(const char* path, struct vchroot_expand_args* vc, struct linux_stat* st)
+{
+#ifdef __NR_newfstatat
+	const long fstatat_nr = __NR_newfstatat;
+#else
+	const long fstatat_nr = __NR_fstatat64;
+#endif
+
+	if (strlen(path) >= sizeof(vc->path))
+		return -LINUX_ENAMETOOLONG;
+	vc->flags = VCHROOT_FOLLOW;
+	vc->dfd = get_perthread_wd();
+	vchroot_copy_path(&vc->path, path);
+	int ret = vchroot_expand(vc);
+	if (ret < 0)
+		return ret;
+	return LINUX_SYSCALL(fstatat_nr, vc->dfd, vc->path, st, 0);
+}
+
+// The error of the lookup of a program that is not there, or 0 when the child has to find out. XNU looks the program up
+// after the file actions, in the process it makes (bsd/kern/kern_exec.c, posix_spawn()), which costs it little. Here
+// that is a fork() of the whole caller, and a search through PATH makes one for each directory. So ask first, and leave
+// everything to the child when a file action can fail, has an effect of its own, or changes what `path` means.
+static int missing_program(const char* path, const struct _posix_spawn_args_desc* desc)
+{
+	const size_t count = (desc && desc->file_actions) ? desc->file_actions->psfa_act_count : 0;
+	struct vchroot_expand_args vc;
+	struct linux_stat st;
+
+	for (size_t i = 0; i < count; i++)
+	{
+		const _psfa_action_t* act = &desc->file_actions->psfa_act_acts[i];
+		switch (act->psfaa_type)
+		{
+			case PSFA_CLOSE:
+				break;
+			case PSFA_DUP2:
+			case PSFA_INHERIT:
+				if (LINUX_SYSCALL(__NR_fcntl, act->psfaa_filedes, F_GETFD, 0) < 0)
+					return 0;
+				break;
+			case PSFA_CHDIR:
+				if (path[0] != '/' || act->psfaa_chdirargs.psfac_path[0] != '/'
+						|| host_stat(act->psfaa_chdirargs.psfac_path, &vc, &st) != 0
+						|| (st.st_mode & 0170000) != 0040000 /* S_IFDIR */)
+					return 0;
+				break;
+			default:
+				return 0;
+		}
+	}
+
+	const int ret = host_stat(path, &vc, &st);
+	return ret == -LINUX_ENOENT || ret == -LINUX_ENOTDIR ? errno_linux_to_bsd(ret) : 0;
+}
+
 long sys_posix_spawn(int* pid, const char* path, const struct _posix_spawn_args_desc* desc,
 		char** argvp, char** envp)
 {
@@ -275,6 +336,9 @@ long sys_posix_spawn(int* pid, const char* path, const struct _posix_spawn_args_
 			requirement_size = (size_t)extension->datalen;
 		}
 	}
+
+	if (!replace && (ret = missing_program(path, desc)) != 0)
+		return ret;
 
 	size_t act_count = (desc && desc->file_actions) ? desc->file_actions->psfa_act_count : 0;
 	int* fileport_fds = __builtin_alloca((act_count + 1) * sizeof(int));
