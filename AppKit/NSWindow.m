@@ -25,6 +25,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import <AppKit/NSColor.h>
 #import <AppKit/NSCursor.h>
 #import <AppKit/NSDisplay.h>
+#import <AppKit/NSErrors.h>
 #import <AppKit/NSDraggingManager.h>
 #import <AppKit/NSEvent.h>
 #import <AppKit/NSEvent_mouse.h>
@@ -1424,7 +1425,11 @@ static NSArray *onScreenWindowDescriptions(void) {
 - (void) _createPlatformWindowOnMainThread {
     if (_platformWindow != nil)
         return;
-    _platformWindow = [[NSDisplay currentDisplay] newWindowWithDelegate: self];
+    NSDisplay *display = [NSDisplay currentDisplay];
+    if (display == nil)
+        [NSException raise: NSWindowServerCommunicationException
+                    format: @"Cannot create a window without a connection to a window server"];
+    _platformWindow = [display newWindowWithDelegate: self];
     if (NS_EXTRA(NSWindow, self)->_sharingType != NSWindowSharingReadOnly) // what a new CGSWindow has
         [[_platformWindow cgsWindow] setSharingType: (CGWindowSharingType) NS_EXTRA(NSWindow, self)->_sharingType];
     [self _updatePlatformTitlebarKindForStyleMask: NS_EXTRA(NSWindow, self)->_styleMask];

@@ -127,13 +127,25 @@ static void displaysReconfigured(CGDirectDisplayID display, CGDisplayChangeSumma
 // (CGSSetDenyWindowServerConnections()) has no display: this returns nil
 // instead of raising, so that NSApplication still initializes and the
 // process sees no screens, as on macOS.
+//
+// The same holds where there is no window system to connect to (a login over ssh, a CI job, a daemon):
+// CGSessionCopyCurrentDictionary() documents that a process can run outside a window server session, and
+// NSApplication initializes there. What needs the window system fails when it is used (see
+// -[NSWindow _createPlatformWindowOnMainThread]). The answer is kept, so that the backends do not look for
+// the window system again on every call.
 + (NSDisplay *) currentDisplay {
     @synchronized([NSDisplay class]) {
         if (processDisplay == nil) {
-            if (_CGSWindowServerConnectionsDenied()) {
+            static BOOL unavailable;
+
+            if (unavailable || _CGSWindowServerConnectionsDenied()) {
                 return nil;
             }
             processDisplay = [[NSDisplay alloc] init];
+            if (processDisplay == nil) {
+                unavailable = YES;
+                NSLog(@"AppKit: no window server is available; the application runs without screens and windows");
+            }
         }
         return processDisplay;
     }
@@ -202,12 +214,7 @@ static void displaysReconfigured(CGDirectDisplayID display, CGDisplayChangeSumma
     }
 
     // None of the backends can be used.
-    NSArray *available = [[backends copy] autorelease];
     [backends release];
-    [NSException raise: NSWindowServerCommunicationException
-                format: @"Failed to connect to a window server. Available "
-                        @"backends are: %@",
-                        available];
     return nil;
 }
 
