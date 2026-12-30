@@ -17,6 +17,7 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <sandbox.h>
 #include <LaunchServices/LaunchServices.h>
 #include <LaunchServices/LaunchServicesPriv.h>
 #include "LSHostOpen.h"
@@ -64,6 +65,7 @@ struct launch_parameters
 
 static OSStatus launch_application_pid(CFURLRef appPath, const struct launch_parameters *params, pid_t *outPid);
 static pid_t find_classic_instance(CFURLRef appURL);
+static Boolean may_open(void);
 
 // The requests to launchservicesd: an operation dictionary of LSDProtocol.h, over XPC, or as a Mach message
 // (LSDMachProtocol.h) where there is no XPC.
@@ -756,6 +758,8 @@ static OSStatus open_from_url_spec(const LSLaunchURLSpec *inLaunchSpec, const st
 
 	if (inLaunchSpec == NULL)
 		return paramErr;
+	if (!may_open())
+		return permErr;
 
 	count = inLaunchSpec->itemURLs != NULL ? CFArrayGetCount(inLaunchSpec->itemURLs) : 0;
 	newInstance = (inLaunchSpec->launchFlags & kLSLaunchNewInstance) != 0;
@@ -1306,6 +1310,13 @@ static char **add_job_name(char **env, const char *label)
 	return result;
 }
 
+// Whether the sandbox of this process lets it have something opened. What gets opened is a job of launchd, so launchd
+// has to agree as well ("job-creation"), and that cannot be avoided from here.
+static Boolean may_open(void)
+{
+	return sandbox_check(getpid(), "lsopen", SANDBOX_FILTER_NONE) == 0;
+}
+
 static OSStatus launch_classic_pid(CFURLRef appPath, const struct launch_parameters *params, pid_t *outPid)
 {
 	char path[PATH_MAX], **env = NULL, *label = NULL, *argv[3];
@@ -1369,6 +1380,8 @@ static OSStatus launch_application_pid(CFURLRef appPath, const struct launch_par
 	struct spawn_via_launchd_attr attr;
 	OSStatus status = kLSApplicationNotFoundErr;
 
+	if (!may_open())
+		return permErr;
 	if (_LSIsClassicApplicationURL(appPath))
 		return launch_classic_pid(appPath, params, outPid);
 
