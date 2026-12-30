@@ -57,6 +57,7 @@ char version[] = "Darling 11.5";
 		[ARM_NEON_STATE]                = ARM_NEON_STATE_COUNT,
 		[ARM_NEON_STATE64]              = ARM_NEON_STATE64_COUNT,
 		[ARM_CPMU_STATE64]              = 0,
+		[ARM_PAGEIN_STATE]              = ARM_PAGEIN_STATE_COUNT,
 	};
 #else
 	#error _MachineStateCount not defined on this architecture

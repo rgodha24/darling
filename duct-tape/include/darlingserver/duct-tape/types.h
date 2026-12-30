@@ -16,6 +16,7 @@ typedef uint64_t dtape_eternal_id_t;
 
 // the hardware exception state of a signal frame, as the guest's Linux signal frame has it.
 // x86: the faulting address (cr2), the trap number and the error code.
+// arm64: the faulting address (FAR), 0 and the exception syndrome (ESR).
 typedef struct dtape_exception_state {
 	uint64_t fault_address;
 	uint32_t trapno;

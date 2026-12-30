@@ -70,12 +70,27 @@
 // native headers are architecture-specific.
 enum {
 	DTAPE_ARM_THREAD_STATE = 1,
+	DTAPE_ARM_VFP_STATE = 2,
 	DTAPE_ARM_THREAD_STATE64 = 6,
+	DTAPE_ARM_EXCEPTION_STATE64 = 7,
 	DTAPE_ARM_DEBUG_STATE64 = 15,
 	DTAPE_ARM_NEON_STATE64 = 17,
+	DTAPE_ARM_PAGEIN_STATE = 27,
 	DTAPE_ARM_THREAD_STATE64_COUNT = sizeof(dtape_arm64_thread_state_t) / sizeof(natural_t),
 	DTAPE_ARM_NEON_STATE64_COUNT = sizeof(dtape_arm64_float_state_t) / sizeof(natural_t),
 	DTAPE_ARM_DEBUG_STATE64_COUNT = sizeof(dtape_arm64_debug_state_t) / sizeof(natural_t),
+	DTAPE_ARM_PAGEIN_STATE_COUNT = 1,
+};
+
+// The state of ARM_EXCEPTION_STATE64: arm_exception_state64_t in <mach/arm/_structs.h>
+typedef struct {
+	uint64_t far;
+	uint32_t esr;
+	uint32_t exception;
+} dtape_arm64_exception_state_t;
+
+enum {
+	DTAPE_ARM_EXCEPTION_STATE64_COUNT = sizeof(dtape_arm64_exception_state_t) / sizeof(natural_t),
 };
 
 // The state of ARM_THREAD_STATE: arm_unified_thread_state_t in <mach/arm/_structs.h>, which says which registers follow.
@@ -156,6 +171,11 @@ _Static_assert(DTAPE_ARM_NEON_STATE64_COUNT == ARM_NEON_STATE64_COUNT, "Mach ARM
 _Static_assert(DTAPE_ARM_THREAD_STATE == ARM_THREAD_STATE, "Mach ARM unified thread state flavor");
 _Static_assert(DTAPE_ARM_UNIFIED_THREAD_STATE_COUNT == ARM_UNIFIED_THREAD_STATE_COUNT, "Mach ARM unified thread state count");
 _Static_assert(DTAPE_ARM_DEBUG_STATE64 == ARM_DEBUG_STATE64, "Mach ARM64 debug state flavor");
+_Static_assert(DTAPE_ARM_EXCEPTION_STATE64 == ARM_EXCEPTION_STATE64, "Mach ARM64 exception state flavor");
+_Static_assert(DTAPE_ARM_EXCEPTION_STATE64_COUNT == ARM_EXCEPTION_STATE64_COUNT, "Mach ARM64 exception state count");
+_Static_assert(DTAPE_ARM_VFP_STATE == ARM_VFP_STATE, "Mach ARM VFP state flavor");
+_Static_assert(DTAPE_ARM_PAGEIN_STATE == ARM_PAGEIN_STATE, "Mach ARM page-in state flavor");
+_Static_assert(DTAPE_ARM_PAGEIN_STATE_COUNT == ARM_PAGEIN_STATE_COUNT, "Mach ARM page-in state count");
 _Static_assert(DTAPE_ARM_DEBUG_STATE64_COUNT == ARM_DEBUG_STATE64_COUNT, "Mach ARM64 debug state count");
 #endif
 
@@ -2083,6 +2103,9 @@ thread_set_state(
 
 				return dtape_thread_set_arm_debug_state64(dthread, (const dtape_arm64_debug_state_t*) state);
 			}
+			case DTAPE_ARM_EXCEPTION_STATE64:
+				// as in XNU's machine_thread_set_state(): accepted, but what the hardware reported does not change
+				return state_count == DTAPE_ARM_EXCEPTION_STATE64_COUNT ? KERN_SUCCESS : KERN_INVALID_ARGUMENT;
 			default:
 				return KERN_INVALID_ARGUMENT;
 		}
@@ -2436,6 +2459,49 @@ thread_get_state_internal(
 				memcpy(state, &dthread->arm_debug_state, sizeof(dtape_arm64_debug_state_t));
 				thread_unlock(thread);
 				*state_count = DTAPE_ARM_DEBUG_STATE64_COUNT;
+				return KERN_SUCCESS;
+			}
+			case DTAPE_ARM_EXCEPTION_STATE64:
+			{
+				if (*state_count < DTAPE_ARM_EXCEPTION_STATE64_COUNT)
+					return KERN_INVALID_ARGUMENT;
+
+				// the thread's signal frame can end (and its user state be freed) meanwhile
+				thread_lock(thread);
+				dtape_thread_user_state_t* current = LIST_FIRST(&dthread->user_states);
+				bool has_exception_state = current->has_exception_state;
+				dtape_exception_state_t exception_state = current->exception_state;
+				thread_unlock(thread);
+
+				// a thread that is not handling a fault reports zeros. XNU's arm64 exception entry stores the
+				// fault address and the syndrome only, so `exception` is always 0
+				dtape_arm64_exception_state_t* s = (dtape_arm64_exception_state_t*) state;
+				*state_count = DTAPE_ARM_EXCEPTION_STATE64_COUNT;
+				memset(s, 0, sizeof(*s));
+				if (has_exception_state) {
+					s->far = exception_state.fault_address;
+					s->esr = exception_state.err;
+				}
+				return KERN_SUCCESS;
+			}
+			case DTAPE_ARM_PAGEIN_STATE:
+				if (*state_count < DTAPE_ARM_PAGEIN_STATE_COUNT)
+					return KERN_INVALID_ARGUMENT;
+				// the error of a failed page-in, which Linux does not report
+				state[0] = 0;
+				*state_count = DTAPE_ARM_PAGEIN_STATE_COUNT;
+				return KERN_SUCCESS;
+			// the lists of machine_thread_get_state() in osfmk/arm64/status.c
+			case THREAD_STATE_FLAVOR_LIST_NEW:
+			case THREAD_STATE_FLAVOR_LIST_10_15:
+			{
+				const natural_t flavors[] = { DTAPE_ARM_THREAD_STATE, DTAPE_ARM_VFP_STATE, DTAPE_ARM_EXCEPTION_STATE64,
+					DTAPE_ARM_DEBUG_STATE64, DTAPE_ARM_PAGEIN_STATE };
+				const mach_msg_type_number_t count = flavor == THREAD_STATE_FLAVOR_LIST_NEW ? 4 : 5;
+				if (*state_count < count)
+					return KERN_INVALID_ARGUMENT;
+				memcpy(state, flavors, count * sizeof(flavors[0]));
+				*state_count = count;
 				return KERN_SUCCESS;
 			}
 			default:
