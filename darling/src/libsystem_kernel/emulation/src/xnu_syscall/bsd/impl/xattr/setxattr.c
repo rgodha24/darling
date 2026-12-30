@@ -10,6 +10,9 @@
 long sys_setxattr(const char* path, const char* name, const void* value,
 		unsigned long size, unsigned int pos, int options)
 {
+	if (xattr_is_protected(name))
+		return -EPERM;
+
 	int ret;
 	struct vchroot_expand_args vc;
 	struct xattr_target target;

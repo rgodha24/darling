@@ -20,6 +20,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/stat/guest_mount.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/stat/id_paths.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/protection_class.h>
 
@@ -925,6 +926,27 @@ int bulk)
 #endif
 	}
 
+	// the access control list, a struct kauth_filesec
+	void* filesec = NULL;
+	unsigned long filesecSize = 0;
+	if (alist->commonattr & ATTR_CMN_EXTENDED_SECURITY) {
+		filesec = __builtin_alloca(FILESEC_SIZE_MAX);
+		filesecSize = FILESEC_SIZE_MAX;
+#if HAS_PATH
+		char filesecPath[1100];
+		if (vc.path[0] == '/' || vc.dfd == LINUX_AT_FDCWD)
+			__simple_snprintf(filesecPath, sizeof(filesecPath), "%s", vc.path);
+		else
+			__simple_snprintf(filesecPath, sizeof(filesecPath), "/proc/self/fd/%d/%s", vc.dfd, vc.path);
+		const struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = filesecPath,
+			.nofollow = (options & FSOPT_NOFOLLOW) != 0 };
+#else
+		const struct xattr_target target = { .fd = fd, .dfd = -1, .path = NULL, .nofollow = 0 };
+#endif
+		if (filesec_store_get(&target, filesec, &filesecSize) < 0)
+			filesecSize = 0;
+	}
+
 	if (alist->commonattr & 0x00200000) {
 		// faccessat's original Linux ABI has no flags argument and cannot
 		// test effective credentials. faccessat2 is syscall 439 on our
@@ -1005,6 +1027,8 @@ int bulk)
 		variableSize += (itemNameLength + 3) & ~((__SIZE_TYPE__)3);
 	if (packedCommon & 0x08000000)
 		variableSize += (fullPathLength + 3) & ~((__SIZE_TYPE__)3);
+	if (packedCommon & ATTR_CMN_EXTENDED_SECURITY)
+		variableSize += (filesecSize + 3) & ~((__SIZE_TYPE__)3);
 	if (packedExtended & ATTR_CMNEXT_RELPATH)
 		variableSize += (relativePathLength + 3) & ~((__SIZE_TYPE__)3);
 	if (packedExtended & ATTR_CMNEXT_NOFIRMLINKPATH)
@@ -1076,16 +1100,20 @@ int bulk)
 		} else if (width->bit == ATTR_CMN_SCRIPT) {
 			*((uint32_t*)next) = TEXT_ENCODING_MAC_UNICODE;
 		} else if (width->bit == ATTR_CMN_EXTENDED_SECURITY) {
-			// QUIRK: an object without an access control list (none are stored here) has an empty value, and with
+			// QUIRK: an object without an access control list has an empty value, and with
 			// ATTR_CMN_RETURNED_ATTRS the attribute is left out like an empty ATTR_CMN_FNDRINFO.
 			// Not documented. Evidence: observed on macOS 26.7.3 and 27.3 (tier 2).
 			// Test: darling/tests/getattrlist-extended-attributes.c
-			if (returnSupportedAttributes && !packInvalidAttributes && !bulk) {
+			if (filesecSize == 0 && returnSupportedAttributes && !packInvalidAttributes && !bulk) {
 				returned[0] &= ~ATTR_CMN_EXTENDED_SECURITY;
 				continue;
 			}
-			if (availableCommon & ATTR_CMN_EXTENDED_SECURITY)
+			if (availableCommon & ATTR_CMN_EXTENDED_SECURITY) {
 				((int32_t*)next)[0] = variable - next;
+				((uint32_t*)next)[1] = filesecSize;
+				memcpy(variable, filesec, filesecSize);
+				variable += (filesecSize + 3) & ~((__SIZE_TYPE__)3);
+			}
 		} else if (width->bit == ATTR_CMN_UUID || width->bit == ATTR_CMN_GRPUUID) {
 			// QUIRK: zero for an object whose owner or group was never set as a UUID, also when it has an owner ID.
 			// Not documented. Evidence: observed on macOS 26.7.3 and 27.3, APFS (tier 2).

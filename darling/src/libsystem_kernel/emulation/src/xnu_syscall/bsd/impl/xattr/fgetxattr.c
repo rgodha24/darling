@@ -8,6 +8,9 @@
 long sys_fgetxattr(int fd, const char* name, char* value,
 		unsigned long size, unsigned int pos, int options)
 {
+	if (xattr_is_protected(name))
+		return -EPERM;
+
 	struct xattr_target target;
 
 	target.fd = fd;

@@ -1,8 +1,10 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/fcntl/openat.h>
 
 #include <sys/fcntl.h>
+#include <sys/errno.h>
 
 #include <darling/emulation/xnu_syscall/bsd/impl/fcntl/open.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/linux_abi.h>
 #include <darling/emulation/conversion/errno.h>
@@ -169,6 +171,35 @@ static long lock_opened(int fd, int flags, bool cancelable)
 	return fd;
 }
 
+// The open of the host, strict for a strict lookup
+static long open_expanded(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode)
+{
+	if (vc->flags & VCHROOT_STRICT)
+		return open_resolved(cancelable, vc->dfd, vc->path, linux_flags, mode, vc->flags & VCHROOT_RESOLVE_BENEATH);
+	return LINUX_SYSCALL_C(cancelable, __NR_openat, vc->dfd, vc->path, linux_flags, mode);
+}
+
+// O_CREAT where the file, if this call is the one that makes it, gets an access control list: the one asked for
+// (`xsec`, may be NULL) with what it inherits from its directory. *error is the BSD errno if the list cannot be set.
+static long create_with_acl(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode,
+	const void* xsec, long* error)
+{
+	long ret = open_expanded(cancelable, vc, linux_flags | LINUX_O_EXCL, mode);
+	if (ret == -LINUX_EEXIST && !(linux_flags & LINUX_O_EXCL))
+		return open_expanded(cancelable, vc, linux_flags, mode);
+	if (ret < 0)
+		return ret;
+
+	const struct xattr_target target = { .fd = ret, .dfd = -1, .path = NULL, .nofollow = 0 };
+	*error = filesec_inherit(&target, vc->dfd, vc->path, 0, xsec);
+	if (*error < 0)
+	{
+		LINUX_SYSCALL(__NR_unlinkat, vc->dfd, vc->path, 0);
+		LINUX_SYSCALL(__NR_close, ret);
+	}
+	return ret;
+}
+
 long sys_openat(int fd, const char* filename, int flags, unsigned int mode)
 {
 	CANCELATION_POINT();
@@ -214,6 +245,11 @@ long sys_openat_dprotected_np(int fd, const char* path, int flags, int protectio
 }
 
 long sys_openat_common(int fd, const char* filename, int flags, unsigned int mode, bool cancelable)
+{
+	return sys_openat_filesec(fd, filename, flags, mode, NULL, cancelable);
+}
+
+long sys_openat_filesec(int fd, const char* filename, int flags, unsigned int mode, const void* xsec, bool cancelable)
 {
 	int ret, linux_flags;
 	if (!filename)
@@ -300,18 +336,19 @@ lookup:
 	// that for other syscalls, we either have to check for this and use an
 	// `l` variant (e.g. `llistxattr` instead of `listxatrr`) or we're screwed
 
+	const bool with_acl = (flags & BSD_O_CREAT) && (xsec != NULL || filesec_parent_has_acl(vc.dfd, vc.path));
+	long acl_error = 0;
 	if (vc.flags & VCHROOT_STRICT)
-	{
 		vchroot_rebase_beneath(&vc);
-		ret = open_resolved(cancelable, vc.dfd, vc.path, linux_flags, mode, vc.flags & VCHROOT_RESOLVE_BENEATH);
-		if (ret == -LINUX_ELOOP && !retried)
-		{
-			retried = true;
-			goto lookup;
-		}
+	ret = with_acl ? create_with_acl(cancelable, &vc, linux_flags, mode, xsec, &acl_error) :
+		open_expanded(cancelable, &vc, linux_flags, mode);
+	if (acl_error < 0)
+		return acl_error;
+	if ((vc.flags & VCHROOT_STRICT) && ret == -LINUX_ELOOP && !retried)
+	{
+		retried = true;
+		goto lookup;
 	}
-	else
-		ret = LINUX_SYSCALL_C(cancelable, __NR_openat, vc.dfd, vc.path, linux_flags, mode);
 	if (ret >= 0 && (flags & BSD_O_EXEC))
 		ret = check_exec_only(ret, flags);
 	if (ret < 0)

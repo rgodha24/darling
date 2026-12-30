@@ -1,5 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/chmod_extended.h>
 
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
+
 #include <sys/types.h>
 #include <sys/kauth.h>
 
@@ -21,6 +23,14 @@ long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec
 	ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
+
+	if (xsec != NULL)
+	{
+		const struct xattr_target target = { .fd = -1, .dfd = vc.dfd, .path = vc.path, .nofollow = 0 };
+		ret = filesec_store_set(&target, xsec);
+		if (ret < 0)
+			return ret;
+	}
 
 	// chmodx_np() passes these values for everything the caller did not set, for example with only an ACL
 	int set_owner = uid != KAUTH_UID_NONE || gid != KAUTH_GID_NONE;

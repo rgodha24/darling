@@ -134,6 +134,8 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/lstat.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/lstat64_extended.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/mkdir.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/stat/mkdir_extended.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/fcntl/open_extended.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/mkdirat.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/mkfifo.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/mkfifoat.h>
@@ -415,6 +417,7 @@ void* __bsd_syscall_table[BSD_SYSCALL_TABLE_SIZE] = {
 	[272] = sys_sem_trywait,
 	[273] = sys_sem_post,
 	[274] = sys_sysctlbyname,
+	[277] = sys_open_extended,
 	[282] = sys_chmod_extended,
 	[283] = sys_fchmod_extended,
 	[284] = sys_access_extended,
@@ -454,6 +457,7 @@ void* __bsd_syscall_table[BSD_SYSCALL_TABLE_SIZE] = {
 	[338] = sys_stat64,
 	[339] = sys_fstat64,
 	[340] = sys_lstat64,
+	[292] = sys_mkdir_extended,
 	[341] = sys_stat64_extended,
 	[342] = sys_lstat64_extended,
 	[343] = sys_fstat64_extended,

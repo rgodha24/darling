@@ -9,6 +9,9 @@
 
 long sys_removexattr(const char* path, const char* name, int options)
 {
+	if (xattr_is_protected(name))
+		return -EPERM;
+
 	int ret;
 	struct vchroot_expand_args vc;
 	struct xattr_target target;

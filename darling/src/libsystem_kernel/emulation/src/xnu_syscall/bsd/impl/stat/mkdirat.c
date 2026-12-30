@@ -1,5 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/stat/mkdirat.h>
 
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
+
 #include <sys/errno.h>
 
 #include <darling/emulation/conversion/stat/common.h>
@@ -13,6 +15,11 @@
 extern char* strcpy(char* dst, const char* src);
 
 long sys_mkdirat(int fd, const char* path, unsigned int mode)
+{
+	return sys_mkdirat_filesec(fd, path, mode, NULL);
+}
+
+long sys_mkdirat_filesec(int fd, const char* path, unsigned int mode, const void* xsec)
 {
 	int ret;
 	struct vchroot_expand_args vc;
@@ -33,6 +40,17 @@ long sys_mkdirat(int fd, const char* path, unsigned int mode)
 
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
+
+	if (xsec != NULL || filesec_parent_has_acl(vc.dfd, vc.path))
+	{
+		const struct xattr_target target = { .fd = -1, .dfd = vc.dfd, .path = vc.path, .nofollow = 0 };
+		ret = filesec_inherit(&target, vc.dfd, vc.path, 1, xsec);
+		if (ret < 0)
+		{
+			LINUX_SYSCALL(__NR_unlinkat, vc.dfd, vc.path, LINUX_AT_REMOVEDIR);
+			return ret;
+		}
+	}
 
 	return 0;
 }

@@ -136,6 +136,7 @@ set(xnu_syscall_bsd_sources
 	src/xnu_syscall/bsd/helper/stat/id_paths.c
 	src/xnu_syscall/bsd/helper/stat/mount_options.c
 	src/xnu_syscall/bsd/helper/xattr/appledouble.c
+	src/xnu_syscall/bsd/helper/xattr/filesec_store.c
 	src/xnu_syscall/bsd/helper/xattr/xattr_store.c
 
 	src/xnu_syscall/bsd/helper/ioctl/termios.c
@@ -307,6 +308,8 @@ set(xnu_syscall_bsd_sources
 	src/xnu_syscall/bsd/impl/stat/lstat64_extended.c
 	src/xnu_syscall/bsd/impl/stat/mkdir.c
 	src/xnu_syscall/bsd/impl/stat/mkdirat.c
+	src/xnu_syscall/bsd/impl/stat/mkdir_extended.c
+	src/xnu_syscall/bsd/impl/fcntl/open_extended.c
 	src/xnu_syscall/bsd/impl/stat/mkfifo.c
 	src/xnu_syscall/bsd/impl/stat/mkfifoat.c
 	src/xnu_syscall/bsd/impl/stat/mount_table.c

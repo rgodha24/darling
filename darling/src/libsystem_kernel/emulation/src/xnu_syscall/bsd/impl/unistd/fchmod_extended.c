@@ -1,5 +1,7 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchmod_extended.h>
 
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
+
 #include <sys/types.h>
 #include <sys/kauth.h>
 
@@ -10,6 +12,15 @@
 long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
 {
 	int ret;
+
+	// unlike chmod_extended(), xnu takes NULL for a request to remove the list and -1 for one to leave it
+	if (xsec != (void*) -1)
+	{
+		const struct xattr_target target = { .fd = fd, .dfd = -1, .path = NULL, .nofollow = 0 };
+		ret = filesec_store_set(&target, xsec == NULL ? FILESEC_REMOVE_ACL : xsec);
+		if (ret < 0)
+			return ret;
+	}
 
 	// fchmodx_np() passes these values for everything the caller did not set, for example with only an ACL.
 	// The owner first: Linux fchown() clears set-ID bits, which the mode may set.

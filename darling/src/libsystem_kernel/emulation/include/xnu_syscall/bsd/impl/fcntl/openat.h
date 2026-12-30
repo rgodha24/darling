@@ -11,5 +11,7 @@ long sys_openat_dprotected_np(int fd, const char* path, int flags, int protectio
 // for cancellation interrupts the open while it blocks (e.g. on a FIFO)
 __attribute__((visibility("hidden")))
 long sys_openat_common(int fd, const char* filename, int flags, unsigned int mode, bool cancelable);
+// with the access control list the creator of a new file asks for (a filesec), or NULL
+long sys_openat_filesec(int fd, const char* filename, int flags, unsigned int mode, const void* xsec, bool cancelable);
 
 #endif // LINUX_OPENAT_H

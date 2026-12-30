@@ -7,6 +7,9 @@
 
 long sys_fremovexattr(int fd, const char* name, int options)
 {
+	if (xattr_is_protected(name))
+		return -EPERM;
+
 	struct xattr_target target;
 
 	target.fd = fd;

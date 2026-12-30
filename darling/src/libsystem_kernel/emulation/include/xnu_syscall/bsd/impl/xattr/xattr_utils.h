@@ -42,6 +42,15 @@ static inline int errno_linux_xattr_to_bsd(int ret)
 	return errno_linux_to_bsd(ret);
 }
 
+// The system's own attributes (xattr_protected() in bsd/vfs/vfs_xattr.c of xnu), like the one with the access control
+// list: the extended attribute calls refuse them with EPERM and leave them out of the list.
+static inline int xattr_is_protected(const char* name)
+{
+	static const char prefix[] = "com.apple.system.";
+
+	return name != NULL && __builtin_strncmp(name, prefix, sizeof(prefix) - 1) == 0;
+}
+
 // Writes the host name for the Darwin attribute name `name` into `buf`,
 // which must hold XATTR_LINUX_NAME_BUFSIZE bytes. Returns 0 or a negative
 // BSD errno.
@@ -158,6 +167,8 @@ static inline long xattr_list_to_darwin(int call_nr, long target, char* namebuf,
 		// attribute; keep it out of the guest-visible xattr list.
 		static const char hidden[] = "darling.bsdflags";
 		if (len == sizeof(hidden) - 1 && __builtin_memcmp(name, hidden, len) == 0)
+			continue;
+		if (xattr_is_protected(name))
 			continue;
 
 		if (namebuf != NULL && total + len + 1 <= size)

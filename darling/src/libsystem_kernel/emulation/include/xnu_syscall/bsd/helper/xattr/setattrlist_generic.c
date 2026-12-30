@@ -10,6 +10,7 @@
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/bsdflags.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/appledouble.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/xattr/xattr_utils.h>
 
@@ -36,9 +37,9 @@ extern int do_linux_fchmodat(int fd, const char* path, int mode, int flag);
 // Only what is applied is accepted, everything else is EINVAL like an attribute that cannot be set: the access mask,
 // the modification and access times, the owner and group (applied as chown(2) applies them here), the BSD flags (kept
 // as chflags(2) keeps them, see bsdflags.h), the data protection class (accepted
-// and not kept: Linux files have no protection class, and nothing is protected by one here), and the file's ACL and
-// owner/group GUIDs as far as there is nothing to set: Linux files here have no ACL and no GUIDs of their own, so
-// "no ACL" and "no GUID" are already what the file has (see setattrlist_check_security()).
+// and not kept: Linux files have no protection class, and nothing is protected by one here), the file's ACL (see
+// filesec_store.h), and its owner/group GUIDs as far as there is nothing to set: Linux files have no GUIDs, so
+// "no GUID" is already what the file has (see setattrlist_check_security()).
 // The creation time is accepted and not kept, as XNU does on a file system that cannot store one: its vnode_setattr()
 // leaves an attribute the file system does not support unset and still succeeds (only the extended security items
 // have a fallback). Linux cannot set a file's birth time, so stat and getattrlist keep reporting the one it has.
@@ -84,9 +85,8 @@ static int setattrlist_guid_is_null(const unsigned char* guid)
 // Checks an ATTR_CMN_EXTENDED_SECURITY, ATTR_CMN_UUID or ATTR_CMN_GRPUUID value that is still to be set. macOS 26.7.3
 // accepts a filesec without an ACL (KAUTH_FILESEC_NOACL or no entries), with entries, and null GUIDs; it refuses with
 // EINVAL a wrong magic number, an empty or too short reference, a reference that does not lie in the buffer, and more
-// entries than the data holds, and a GUID that is not null with EPERM (not as root). A file here has no ACL and no
-// GUIDs, which is what an empty ACL or a null GUID asks for, so those are accepted. ACL entries cannot be kept:
-// ENOTSUP (macOS applies them).
+// entries than the data holds, and a GUID that is not null with EPERM (not as root). A file here has no
+// GUIDs, which is what a null GUID asks for, so that is accepted; GUIDs in a filesec cannot be kept: ENOTSUP.
 static int setattrlist_check_security(const char* value, int is_reference, const char* buffer, __SIZE_TYPE__ bufferSize)
 {
 	if (!is_reference)
@@ -111,10 +111,9 @@ static int setattrlist_check_security(const char* value, int is_reference, const
 		return -EINVAL;
 	if (entries != KAUTH_FILESEC_NOACL && entries > (length - KAUTH_FILESEC_HEADER_SIZE) / KAUTH_ACE_SIZE)
 		return -EINVAL;
-	if ((entries != KAUTH_FILESEC_NOACL && entries != 0) || !setattrlist_guid_is_null(filesec + 4) ||
-		!setattrlist_guid_is_null(filesec + 20))
+	if (!setattrlist_guid_is_null(filesec + 4) || !setattrlist_guid_is_null(filesec + 20))
 		return -ENOTSUP;
-	return 0;
+	return filesec_check(filesec);
 }
 
 long
@@ -335,6 +334,22 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 		if (rv < 0)
 			return errno_linux_to_bsd(rv);
 		next += 4;
+	}
+
+	if (alist->commonattr & ATTR_CMN_EXTENDED_SECURITY)
+	{
+		int32_t offset;
+		memcpy(&offset, next, 4);
+#if HAS_PATH
+		const struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = vc.path,
+			.nofollow = (options & FSOPT_NOFOLLOW) != 0 };
+#else
+		const struct xattr_target target = { .fd = fd, .dfd = LINUX_AT_FDCWD, .path = 0, .nofollow = 0 };
+#endif
+		rv = filesec_store_set(&target, next + offset);
+		if (rv < 0)
+			return rv;
+		next += 8;
 	}
 
 	return 0;
