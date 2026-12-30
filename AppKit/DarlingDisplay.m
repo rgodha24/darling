@@ -111,6 +111,10 @@ static NSColor *dynamicMenuColor(NSColorName name, NSColor *light, NSColor *dark
 - (NSData *) applicationIconPixelsOfSide: (int) side {
     if (side < 1 || side > 4096)
         return nil;
+    if (_renderingApplicationIcon)
+        return nil;
+    _renderingApplicationIcon = YES;
+    @try {
     NSNumber *key = [NSNumber numberWithInt: side];
     NSData *cached = [_applicationIconPixels objectForKey: key];
     if (cached != nil)
@@ -150,6 +154,9 @@ static NSColor *dynamicMenuColor(NSColorName name, NSColor *light, NSColor *dark
         _applicationIconPixels = [NSMutableDictionary new];
     [_applicationIconPixels setObject: pixels forKey: key];
     return pixels;
+    } @finally {
+        _renderingApplicationIcon = NO;
+    }
 }
 
 - (void) applicationIconImageChanged {

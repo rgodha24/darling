@@ -35,6 +35,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
     // ControlKeyActsAsCommand (org.darlinghq.AppKit): Control+C, V and X
     // arrive as their Command shortcuts.
     BOOL _controlActsAsCommand;
+    // Set while applicationIconPixelsOfSide: draws the icon: an image that
+    // makes a window while it draws asks for the same pixels again.
+    BOOL _renderingApplicationIcon;
 }
 // Reads a boolean preference of the user's org.darlinghq.AppKit domain, NO when unset.
 + (BOOL) appKitPreference: (CFStringRef) key;
