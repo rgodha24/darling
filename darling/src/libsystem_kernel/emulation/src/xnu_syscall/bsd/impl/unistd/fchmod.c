@@ -10,6 +10,10 @@ long sys_fchmod(int fd, int mode)
 {
 	int ret;
 
+	ret = ownership_check_flags(fd, -1, NULL, 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	ret = ownership_chmod(fd, -1, NULL, 0, mode);
 	if (ret == 0)
 	{

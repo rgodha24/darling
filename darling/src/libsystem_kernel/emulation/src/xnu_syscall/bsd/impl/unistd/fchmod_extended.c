@@ -16,6 +16,10 @@ long sys_fchmod_extended(int fd, int uid, int gid, int mode, void* xsec)
 {
 	int ret;
 
+	ret = ownership_check_flags(fd, -1, NULL, 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	ret = ownership_check_owner(fd, -1, NULL, 0);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

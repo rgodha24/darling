@@ -84,6 +84,10 @@ long sys_fchmodat(int fd, const char* path, int mode, int flag)
 	if (linux_flags == LINUX_AT_INVALID)
 		return -EINVAL;
 
+	ret = ownership_check_flags(-1, vc.dfd, vc.path, (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	ret = do_linux_fchmodat(vc.dfd, vc.path, mode, linux_flags);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);

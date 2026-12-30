@@ -763,6 +763,9 @@ static __attribute__((noinline)) long clone_to(int source, int opened, int dfd, 
 		return errno_linux_to_bsd(ret);
 	if (path[__builtin_strlen(path) - 1] == '/')
 		return -ENOENT;
+	ret = ownership_check_create(vc.dfd, vc.path, 1);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
 
 	const int parent_acl = filesec_parent_has_acl(vc.dfd, vc.path);
 	char* name = vc.path;

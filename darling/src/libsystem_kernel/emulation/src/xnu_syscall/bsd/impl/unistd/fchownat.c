@@ -28,7 +28,10 @@ long chown_result(long ret)
 
 long sys_chown_expanded(int fd, int dfd, const char* path, unsigned int uid, unsigned int gid, int linux_flags)
 {
-	long ret = ownership_chown(fd, dfd, path, (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0, uid, gid);
+	long ret = ownership_check_flags(fd, dfd, path, (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+	ret = ownership_chown(fd, dfd, path, (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) != 0, uid, gid);
 	if (ret != 0)
 		return ret < 0 ? errno_linux_to_bsd(ret) : 0;
 	if (fd < 0)

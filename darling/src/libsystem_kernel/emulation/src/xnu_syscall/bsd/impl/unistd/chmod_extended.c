@@ -26,6 +26,10 @@ long sys_chmod_extended(const char* path, int uid, int gid, int mode, void* xsec
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	ret = ownership_check_flags(-1, vc.dfd, vc.path, 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	ret = ownership_check_owner(-1, LINUX_AT_FDCWD, vc.path, 0);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

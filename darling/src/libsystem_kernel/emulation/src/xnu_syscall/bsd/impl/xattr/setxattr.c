@@ -4,6 +4,7 @@
 
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/conversion/errno.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
 
@@ -31,5 +32,8 @@ long sys_setxattr(const char* path, const char* name, const void* value,
 	target.path = vc.path;
 	target.nofollow = (options & DARWIN_XATTR_NOFOLLOW) != 0;
 
+	ret = ownership_check_flags(target.fd, target.dfd, target.path, target.nofollow, 1);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
 	return xattr_store_set(&target, name, value, size, pos, options);
 }

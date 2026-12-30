@@ -61,10 +61,10 @@ long sys_fstatat(int fd, const char* path, struct stat* stat, int flag)
 	darling_birthtime_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, &birth);
 	stat_set_birthtime64(stat, birth.seconds, birth.nanoseconds);
 #endif
-	if (darling_bsdflags_applies(lstat.st_mode))
+	if (darling_bsdflags_applies(lstat.st_mode) || (lstat.st_mode & S_IFMT) == S_IFLNK)
 	{
 		struct darling_file_attributes attributes;
-		int has_birth = darling_file_attributes_get_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, &attributes);
+		int has_birth = ownership_attributes_get_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, lstat.st_mode, &attributes);
 #if defined(__aarch64__) || defined(__arm64__)
 		if (has_birth)
 			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
@@ -119,10 +119,10 @@ long sys_fstatat64(int fd, const char* path, darling_stat64_t* stat, int flag)
 	struct darling_birthtime birth;
 	darling_birthtime_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, &birth);
 	stat_set_birthtime64(stat, birth.seconds, birth.nanoseconds);
-	if (darling_bsdflags_applies(lstat.st_mode))
+	if (darling_bsdflags_applies(lstat.st_mode) || (lstat.st_mode & S_IFMT) == S_IFLNK)
 	{
 		struct darling_file_attributes attributes;
-		if (darling_file_attributes_get_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, &attributes))
+		if (ownership_attributes_get_at(vc.dfd, vc.path, linux_flags & LINUX_AT_SYMLINK_NOFOLLOW, lstat.st_mode, &attributes))
 			stat_set_birthtime64(stat, attributes.birth_seconds, attributes.birth_nanoseconds);
 		stat_set_flags64(stat, attributes.flags);
 		OWNERSHIP_REPORT(&attributes, stat);

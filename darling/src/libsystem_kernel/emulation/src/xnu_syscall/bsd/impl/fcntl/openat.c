@@ -189,9 +189,37 @@ static long open_once(bool cancelable, const struct vchroot_expand_args* vc, int
 
 static long open_expanded(bool cancelable, const struct vchroot_expand_args* vc, int linux_flags, unsigned int mode)
 {
+	const int write = (linux_flags & (LINUX_O_WRONLY | LINUX_O_RDWR | LINUX_O_TRUNC)) != 0;
+	const int append_ok = (linux_flags & LINUX_O_APPEND) && !(linux_flags & LINUX_O_TRUNC);
+	const int nofollow = (linux_flags & LINUX_O_EXCL) != 0;
+	int created = 0;
+	long ret = 0;
+
+	// vn_open_auth() in bsd/vfs/vfs_vnops.c: O_CREAT looks the name up first. An existing name is either
+	// EEXIST (with O_EXCL) or an open of that file (its own flags decide); only a missing name asks the
+	// directory for permission to create it. An immutable directory refuses new names; an append directory
+	// allows them. A file refuses a write open unless it only appends, and then only for an append flag.
+	if (linux_flags & LINUX_O_CREAT)
+	{
+		ret = ownership_check_create(vc->dfd, vc->path, nofollow);
+		if (ret == -LINUX_EEXIST)
+		{
+			if (linux_flags & LINUX_O_EXCL)
+				return -LINUX_EEXIST;
+		}
+		else if (ret < 0)
+			return ret;
+		else
+			created = 1;
+	}
+	if (write && !created)
+	{
+		ret = ownership_check_flags(-1, vc->dfd, vc->path, !(vc->flags & VCHROOT_FOLLOW), append_ok);
+		if (ret < 0)
+			return ret;
+	}
 	const int access = (linux_flags & 3) == LINUX_O_WRONLY ? OWNERSHIP_WRITE :
 		(linux_flags & 3) == LINUX_O_RDWR ? OWNERSHIP_READ | OWNERSHIP_WRITE : OWNERSHIP_READ;
-	long ret;
 	OWNERSHIP_CALL(ret, open_once(cancelable, vc, linux_flags, mode), vc->dfd, vc->path,
 		access | (linux_flags & LINUX_O_TRUNC ? OWNERSHIP_WRITE : 0) | (linux_flags & LINUX_O_CREAT ? OWNERSHIP_PARENT : 0));
 	return ret;

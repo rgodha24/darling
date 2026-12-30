@@ -22,6 +22,10 @@ long sys_truncate(const char* path, long long length)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	ret = ownership_check_flags(-1, vc.dfd, vc.path, 0, 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 #ifdef __NR_truncate64
 	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_truncate64, vc.path, LL_ARG(length)), vc.dfd, vc.path, OWNERSHIP_WRITE);
 #else

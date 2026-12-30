@@ -24,6 +24,10 @@
 
 #define DARLING_BSDFLAGS_XATTR "user.darling.bsdflags"
 
+// UF_ and SF_ immutable and append flags of xnu's bsd/sys/stat.h
+#define DARLING_BSDFLAGS_IMMUTABLE 0x00020002u
+#define DARLING_BSDFLAGS_APPEND 0x00040004u
+
 struct darling_file_attributes
 {
 	uint32_t flags;

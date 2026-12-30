@@ -227,6 +227,19 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 			return -EINVAL;
 	}
 
+	// vnode_authorize() for setattrlist(): an immutable file refuses metadata changes; changing only
+	// ATTR_CMN_FLAGS is allowed (chflags0() passes KAUTH_VNODE_NOIMMUTABLE for it).
+	if (alist->commonattr & (COMMON_SUPPORTED & ~ATTR_CMN_FLAGS))
+	{
+#if HAS_PATH
+		rv = ownership_check_flags(-1, LINUX_AT_FDCWD, vc.path, (options & FSOPT_NOFOLLOW) != 0, 0);
+#else
+		rv = ownership_check_flags(fd, -1, NULL, 0, 0);
+#endif
+		if (rv < 0)
+			return errno_linux_to_bsd(rv);
+	}
+
 	if (alist->commonattr & ATTR_CMN_CRTIME)
 	{
 		struct timespec* ts = (struct timespec*) next;

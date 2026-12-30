@@ -167,6 +167,8 @@ long sys_renameatx_np(int fromfd, const char* from, int tofd, const char* to, un
 	ret = ownership_check_sticky(vc.dfd, vc.path);
 	if (ret == 0)
 		ret = ownership_check_sticky(vc2.dfd, vc2.path);
+	if (ret == 0)
+		ret = ownership_check_rename(vc.dfd, vc.path, vc2.dfd, vc2.path);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 

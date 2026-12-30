@@ -84,6 +84,13 @@ long sys_linkat(int fd, const char* path, int fdlink, const char* link, int flag
 	if (linux_flags == LINUX_AT_INVALID)
 		return -EINVAL;
 
+	ret = ownership_check_flags(-1, vc.dfd, vc.path, !(vc.flags & VCHROOT_FOLLOW), 0);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+	ret = ownership_check_create(vc2.dfd, vc2.path, 1);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_linkat, vc.dfd, vc.path, vc2.dfd, vc2.path, linux_flags), vc2.dfd, vc2.path, OWNERSHIP_PARENT);
 	/* QUIRK: on Android a hard link the host's SELinux policy refuses
 	 * (EACCES/EPERM, for an application's own data) becomes a copy of the

@@ -57,6 +57,30 @@ int ownership_grant_begin(struct ownership_grant* grant, int dfd, const char* pa
 int ownership_grant_more(struct ownership_grant* grant, int dfd, const char* path, int access);
 void ownership_grant_end(struct ownership_grant* grant);
 
+// -LINUX_EPERM if the bsd file flags of fd or of path (relative to dfd) stop the operation
+// (vnode_authorize_checkimmutable in xnu's bsd/vfs/vfs_subr.c). append_ok is set for operations XNU allows on
+// an append-only file or directory: appending to a file, or adding an entry to a directory.
+long ownership_check_flags(int fd, int dfd, const char* path, int nofollow, int append_ok);
+
+// vn_authorize_create() for a name that does not exist yet: -LINUX_EEXIST if it does, -LINUX_ENOENT
+// or -LINUX_ENOTDIR if its directory is missing or not a directory, or the flags and recorded
+// permission of the directory that would hold it (append_ok: adding a name is allowed in an append
+// directory). nofollow says whether a final symbolic link counts as existing.
+long ownership_check_create(int dfd, const char* path, int nofollow);
+
+// vn_authorize_unlink(): the flags of the file and its directory, and the directory's recorded
+// write permission. A missing name is -LINUX_ENOENT before any authorization.
+long ownership_check_delete(int dfd, const char* path);
+
+// vnode_authorize_rename(): the source, its directory, the target's flags if it exists, and the
+// target's directory (an append directory allows adding a missing target name).
+long ownership_check_rename(int dfd1, const char* path1, int dfd2, const char* path2);
+
+// The bsd flags and owner record of a path; for a symbolic link itself (nofollow and linux_mode S_IFLNK)
+// it is in the AppleDouble sidecar, since Linux keeps no user attributes on a link.
+int ownership_attributes_get_at(int dfd, const char* path, int nofollow, unsigned int linux_mode,
+	struct darling_file_attributes* attributes);
+
 // Another process that ends its grant in between takes this one's away.
 #define OWNERSHIP_TRIES 16
 

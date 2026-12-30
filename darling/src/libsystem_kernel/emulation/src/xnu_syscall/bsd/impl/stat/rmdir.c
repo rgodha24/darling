@@ -39,6 +39,10 @@ long sys_rmdir(const char* path)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	ret = ownership_check_delete(vc.dfd, vc.path);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	// the AppleDouble file with the extended attributes of the directory goes with it
 	int sidecar = appledouble_unlink_begin(vc.dfd, vc.path);
 

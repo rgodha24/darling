@@ -32,6 +32,10 @@ long sys_mkfifoat(int fd, const char* path, unsigned int mode)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	ret = ownership_check_create(vc.dfd, vc.path, 1);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode | LINUX_S_IFIFO, 0), vc.dfd, vc.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)

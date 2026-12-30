@@ -30,6 +30,10 @@ long sys_mknodat(int fd, const char* path, int mode, int dev)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
+	ret = ownership_check_create(vc.dfd, vc.path, 1);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+
 	OWNERSHIP_CALL(ret, LINUX_SYSCALL(__NR_mknodat, vc.dfd, vc.path, mode, dev_bsd_to_linux(dev)), vc.dfd, vc.path, OWNERSHIP_PARENT);
 
 	if (ret < 0)

@@ -1,4 +1,5 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 
 #include <stdint.h>
 #include <sys/stat.h>
@@ -6,6 +7,7 @@
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/simple.h>
 #include <darling/emulation/conversion/duct_errno.h>
+#include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/bsdflags.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
@@ -57,9 +59,9 @@ static void identify(struct identity* who)
 	*who = (struct identity) { uid, gid, ids[2], ids[3], ids[0], ids[1] };
 }
 
-static int is_user_group(const struct identity* who, unsigned int gid)
+static int is_user_group_id(unsigned int gid, unsigned int group)
 {
-	if (gid == who->group)
+	if (gid == group)
 		return 1;
 	for (unsigned int i = 0; i < sizeof(user_groups) / sizeof(user_groups[0]); i++)
 	{
@@ -67,6 +69,11 @@ static int is_user_group(const struct identity* who, unsigned int gid)
 			return 1;
 	}
 	return 0;
+}
+
+static int is_user_group(const struct identity* who, unsigned int gid)
+{
+	return is_user_group_id(gid, who->group);
 }
 
 // the permissions of the host for a file with this owner, group and mode
@@ -101,6 +108,53 @@ static int get_record(const char* path, int nofollow, struct darling_file_attrib
 {
 	darling_file_attributes_get(path, nofollow, record);
 	return (record->known & DARLING_ATTRIBUTES_OWNER) != 0;
+}
+
+// the bsdflags xattr name as the guest sees it; xattr_store adds the host "user." namespace and uses the
+// AppleDouble sidecar on a link
+static const char record_xattr_name[] = "darling.bsdflags";
+
+static int symlink_record_get(const char* path, struct darling_file_attributes* record)
+{
+	struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = path, .nofollow = 1 };
+	long r = xattr_store_get(&target, record_xattr_name, record, sizeof(*record), 0, 0);
+
+	if (r < 0)
+	{
+		record->flags = 0;
+		record->known = 0;
+		return 0;
+	}
+	return darling_file_attributes_check(record, r);
+}
+
+static long symlink_record_set(const char* path, const struct darling_file_attributes* record)
+{
+	struct xattr_target target = { .fd = -1, .dfd = LINUX_AT_FDCWD, .path = path, .nofollow = 1 };
+	long r = xattr_store_set(&target, record_xattr_name, record, sizeof(*record), 0, 0);
+
+	if (r >= 0)
+		return 0;
+	if (r == -EPERM)
+		return -LINUX_EPERM;
+	if (r == -EACCES)
+		return -LINUX_EACCES;
+	if (r == -ENOSPC)
+		return -LINUX_ENOSPC;
+	if (r == -EOPNOTSUPP)
+		return -LINUX_EOPNOTSUPP;
+	return -LINUX_EIO;
+}
+
+int ownership_attributes_get_at(int dfd, const char* path, int nofollow, unsigned int linux_mode,
+	struct darling_file_attributes* attributes)
+{
+	if (nofollow && (linux_mode & 0170000) == 0120000)
+	{
+		char buffer[HOST_PATH_MAX];
+		return symlink_record_get(absolute(buffer, -1, dfd, path), attributes);
+	}
+	return darling_file_attributes_get_at(dfd, path, nofollow, attributes);
 }
 
 int ownership_is_foreign(void)
@@ -265,6 +319,136 @@ static const char* parent_of(char buffer[HOST_PATH_MAX], int dfd, const char* pa
 	return buffer;
 }
 
+static long check_flags(const char* path, int nofollow, int append_ok, struct darling_file_attributes* attributes)
+{
+	struct darling_file_attributes local;
+
+	if (!attributes)
+		attributes = &local;
+	darling_file_attributes_get(path, nofollow, attributes);
+	if (attributes->flags & DARLING_BSDFLAGS_IMMUTABLE)
+		return -LINUX_EPERM;
+	if (!append_ok && (attributes->flags & DARLING_BSDFLAGS_APPEND))
+		return -LINUX_EPERM;
+	return 0;
+}
+
+// vnode_authorize_checkimmutable() in bsd/vfs/vfs_subr.c, for operations that do not pass an authorization list.
+long ownership_check_flags(int fd, int dfd, const char* path, int nofollow, int append_ok)
+{
+	char buffer[HOST_PATH_MAX];
+
+	path = absolute(buffer, fd, dfd, path);
+	// /proc/self/fd/<fd> is a link to the file itself
+	return check_flags(path, fd >= 0 ? 0 : nofollow, append_ok, NULL);
+}
+
+// The directory holding path: its bsd flags and, if its owner is recorded, its write bit. The host
+// mode of the prefix root stays writable for the server's control files and bind directories, so
+// the recorded permissions have to refuse the write here; the other recorded directories repeat
+// what their host mode says.
+static long check_parent_directory(int dfd, const char* path, int append_ok, int require_dir)
+{
+	char buffer[HOST_PATH_MAX];
+	struct darling_file_attributes attributes;
+	const char* parent = parent_of(buffer, dfd, path);
+	int32_t uid, gid;
+	unsigned int right;
+
+	if (require_dir)
+	{
+		struct linux_stat st;
+		long r = host_stat(parent, 0, &st);
+		if (r < 0)
+			return r;
+		if ((st.st_mode & 0170000) != 0040000)
+			return -LINUX_ENOTDIR;
+	}
+	long ret = check_flags(parent, 0, append_ok, &attributes);
+	if (ret < 0 || !(attributes.known & DARLING_ATTRIBUTES_OWNER))
+		return ret;
+	__getuidgid(&uid, &gid);
+	if (uid == 0)
+		return 0;
+	if ((uint32_t) uid == attributes.uid)
+		right = attributes.mode >> 6;
+	else if (is_user_group_id(attributes.gid, gid))
+		right = attributes.mode >> 3;
+	else
+		right = attributes.mode;
+	return (right & 2) ? 0 : -LINUX_EACCES;
+}
+
+long ownership_check_create(int dfd, const char* path, int nofollow)
+{
+	char buffer[HOST_PATH_MAX];
+	struct linux_stat st;
+	const char* target = absolute(buffer, -1, dfd, path);
+	long r = host_stat(target, nofollow, &st);
+
+	if (r == 0)
+		return -LINUX_EEXIST;
+	if (r != -LINUX_ENOENT)
+		return r;
+	return check_parent_directory(dfd, path, 1, 1);
+}
+
+long ownership_check_delete(int dfd, const char* path)
+{
+	char buffer[HOST_PATH_MAX];
+	struct linux_stat st;
+	const char* target = absolute(buffer, -1, dfd, path);
+	long r = host_stat(target, 1, &st);
+
+	if (r < 0)
+		return r;
+	r = check_flags(target, 1, 0, NULL);
+	if (r < 0)
+		return r;
+	return check_parent_directory(dfd, path, 0, 0);
+}
+
+long ownership_check_rename(int dfd1, const char* path1, int dfd2, const char* path2)
+{
+	char buffer1[HOST_PATH_MAX], buffer2[HOST_PATH_MAX];
+	struct linux_stat st;
+	const char* source = absolute(buffer1, -1, dfd1, path1);
+	const char* target = absolute(buffer2, -1, dfd2, path2);
+
+	// rename1() looks both names up before it authorizes anything: a missing source, target folder or
+	// intermediate non-directory is ENOENT/ENOTDIR first.
+	long r = host_stat(source, 1, &st);
+	if (r < 0)
+		return r;
+	r = host_stat(target, 1, &st);
+	int exists = r == 0;
+	if (r < 0 && r != -LINUX_ENOENT)
+		return r;
+	if (!exists)
+	{
+		char pbuf[HOST_PATH_MAX];
+		const char* parent2 = parent_of(pbuf, dfd2, path2);
+		r = host_stat(parent2, 0, &st);
+		if (r < 0)
+			return r;
+		if ((st.st_mode & 0170000) != 0040000)
+			return -LINUX_ENOTDIR;
+	}
+	r = check_flags(source, 1, 0, NULL);
+	if (r < 0)
+		return r;
+	r = check_parent_directory(dfd1, path1, 0, 0);
+	if (r < 0)
+		return r;
+	if (exists)
+	{
+		r = check_flags(target, 1, 0, NULL);
+		if (r < 0)
+			return r;
+	}
+	return check_parent_directory(dfd2, path2, exists ? 0 : 1, 0);
+}
+
 static __attribute__((noinline)) unsigned int parent_group(const struct identity* who, int dfd, const char* path)
 {
 	char buffer[HOST_PATH_MAX];
@@ -292,7 +476,22 @@ long ownership_created(int fd, int dfd, const char* path)
 	long ret = host_stat(file, 1 & (fd < 0), &st);
 	if (ret < 0)
 		return ret;
-	if (!darling_bsdflags_applies(st.st_mode) || st.st_uid != who.host_uid)
+	if (st.st_uid != who.host_uid)
+		return 0;
+	if ((st.st_mode & S_IFMT) == S_IFLNK)
+	{
+		if (fd >= 0)
+			return 0;
+		struct darling_file_attributes record;
+		symlink_record_get(file, &record);
+		record.uid = who.uid;
+		record.gid = parent_group(&who, dfd, path);
+		record.mode = st.st_mode & 07777;
+		record.known |= DARLING_ATTRIBUTES_OWNER;
+		ret = symlink_record_set(file, &record);
+		return ret < 0 ? ret : 0;
+	}
+	if (!darling_bsdflags_applies(st.st_mode))
 		return 0;
 	ret = set_record(&who, file, &st, who.uid, parent_group(&who, dfd, path), st.st_mode);
 	// a file system without extended attributes has the owner it has
@@ -308,9 +507,12 @@ long ownership_chown(int fd, int dfd, const char* path, int nofollow, unsigned i
 
 	path = absolute(buffer, fd, dfd, path);
 	identify(&who);
-	if (host_stat(path, nofollow, &st) < 0 || st.st_uid != who.host_uid || !darling_bsdflags_applies(st.st_mode))
+	if (host_stat(path, nofollow, &st) < 0 || st.st_uid != who.host_uid)
 		return 0;
-	const int recorded = get_record(path, nofollow, &record);
+	const int symlink = nofollow && (st.st_mode & S_IFMT) == S_IFLNK;
+	if (!symlink && !darling_bsdflags_applies(st.st_mode))
+		return 0;
+	const int recorded = symlink ? symlink_record_get(path, &record) : get_record(path, nofollow, &record);
 	const unsigned int owner = recorded ? record.uid : who.user, group = recorded ? record.gid :
 		st.st_gid == who.host_gid ? who.group : stat_gid_linux_to_bsd(st.st_gid);
 	const unsigned int new_owner = uid == (unsigned int) -1 ? owner : uid, new_group = gid == (unsigned int) -1 ? group : gid;
@@ -327,6 +529,15 @@ long ownership_chown(int fd, int dfd, const char* path, int nofollow, unsigned i
 	}
 	if (recorded && new_owner == owner && new_group == group)
 		return 1;
+	if (symlink)
+	{
+		record.uid = new_owner;
+		record.gid = new_group;
+		record.mode = recorded ? record.mode : (st.st_mode & 07777);
+		record.known |= DARLING_ATTRIBUTES_OWNER;
+		long ret = symlink_record_set(path, &record);
+		return ret < 0 ? ret : 1;
+	}
 	long ret = set_record(&who, path, &st, new_owner, new_group, recorded ? record.mode : st.st_mode);
 	return ret == -LINUX_EOPNOTSUPP ? 0 : ret < 0 ? ret : 1;
 }
