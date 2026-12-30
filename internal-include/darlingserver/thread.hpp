@@ -184,8 +184,9 @@ namespace DarlingServer {
 		size_t _s2cPins = 0;
 		// the thread was released: its S2C semaphores are destroyed when the last pin goes; guarded by `_rwlock`
 		bool _s2cRetired = false;
+		// set while an S2C call is about to be sent to a thread that waits for a reply; guarded by `_rwlock`
 		bool _deferReplyForS2C = false;
-		std::optional<Message> _deferredReply = std::nullopt;
+		std::deque<Message> _deferredReplies;
 
 		struct InterruptContext {
 			// replies to send once the interrupt is over, in the order they were sent originally
@@ -212,6 +213,8 @@ namespace DarlingServer {
 
 		std::optional<Message> _s2cPerform(Message&& call, dserver_s2c_msgnum_t expectedReplyNumber, size_t expectedReplySize, int& outErrno, size_t staleMappingLength = 0, bool staleMappingReusable = false);
 		std::optional<Message> _s2cPerformPinned(Message&& call, dserver_s2c_msgnum_t expectedReplyNumber, size_t expectedReplySize, int& outErrno, size_t staleMappingLength, bool staleMappingReusable);
+		// sends what was deferred while an S2C call was about to be sent, in order; later replies aren't deferred
+		void _sendDeferredReplies();
 		bool _s2cPin(bool evenIfDead);
 		void _s2cUnpin();
 		void _s2cRetire();
