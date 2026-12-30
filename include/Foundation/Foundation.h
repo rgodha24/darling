@@ -1,4 +1,8 @@
 #import <CoreFoundation/CoreFoundation.h>
+#ifndef __swift__
+// Objective-C code gets os_log() with Foundation, Swift code does not (it would find os.Logger).
+#import <os/log.h>
+#endif
 
 #import <Foundation/NSObjCRuntime.h>
 #import <Foundation/NSArray.h>
