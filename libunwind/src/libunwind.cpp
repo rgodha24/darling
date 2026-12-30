@@ -307,8 +307,94 @@ void __unw_remove_dynamic_fde(unw_word_t fde) {
   // fde is own mh_group
   DwarfFDECache<LocalAddressSpace>::removeAllIn((LocalAddressSpace::pint_t)fde);
 }
+
+/// Registers every FDE of an __eh_frame section that ends with a zero length.
+void __unw_add_dynamic_eh_frame_section(unw_word_t eh_frame_start) {
+  typedef LocalAddressSpace::pint_t pint_t;
+  LocalAddressSpace &space = LocalAddressSpace::sThisAddressSpace;
+  CFI_Parser<LocalAddressSpace>::FDE_Info fdeInfo;
+  CFI_Parser<LocalAddressSpace>::CIE_Info cieInfo;
+  pint_t entry = (pint_t)eh_frame_start;
+  while (space.get32(entry) != 0) {
+    if (CFI_Parser<LocalAddressSpace>::decodeFDE(space, entry, &fdeInfo,
+                                                 &cieInfo) == NULL) {
+      // The section is the group that __unw_remove_dynamic_eh_frame_section()
+      // removes.
+      DwarfFDECache<LocalAddressSpace>::add((pint_t)eh_frame_start,
+                                            fdeInfo.pcStart, fdeInfo.pcEnd,
+                                            fdeInfo.fdeStart);
+      entry += fdeInfo.fdeLength;
+    } else if (CFI_Parser<LocalAddressSpace>::parseCIE(space, entry,
+                                                       &cieInfo) == NULL) {
+      entry += cieInfo.cieLength;
+    } else {
+      _LIBUNWIND_DEBUG_LOG("%s", "__unw_add_dynamic_eh_frame_section: bad entry");
+      return;
+    }
+  }
+}
+
+void __unw_remove_dynamic_eh_frame_section(unw_word_t eh_frame_start) {
+  DwarfFDECache<LocalAddressSpace>::removeAllIn(
+      (LocalAddressSpace::pint_t)eh_frame_start);
+}
 #endif // defined(_LIBUNWIND_SUPPORT_DWARF_UNWIND)
 #endif // !defined(__USING_SJLJ_EXCEPTIONS__)
+
+#ifdef __APPLE__
+static const size_t kMaxSectionFinders = 8;
+static RWMutex sSectionFindersLock;
+static size_t sSectionFinderCount = 0;
+static unw_find_dynamic_unwind_sections sSectionFinders[kMaxSectionFinders];
+
+// The caller holds the lock. Returns the count if the callback is not there.
+static size_t
+indexOfSectionFinder(unw_find_dynamic_unwind_sections finder) {
+  size_t i = 0;
+  while (i < sSectionFinderCount && sSectionFinders[i] != finder)
+    ++i;
+  return i;
+}
+
+int __unw_add_find_dynamic_unwind_sections(
+    unw_find_dynamic_unwind_sections finder) {
+  int result = UNW_ESUCCESS;
+  sSectionFindersLock.lock();
+  if (sSectionFinderCount == kMaxSectionFinders)
+    result = UNW_ENOMEM;
+  else if (indexOfSectionFinder(finder) != sSectionFinderCount)
+    result = UNW_EINVAL;
+  else
+    sSectionFinders[sSectionFinderCount++] = finder;
+  sSectionFindersLock.unlock();
+  return result;
+}
+
+int __unw_remove_find_dynamic_unwind_sections(
+    unw_find_dynamic_unwind_sections finder) {
+  int result = UNW_EINVAL;
+  sSectionFindersLock.lock();
+  size_t i = indexOfSectionFinder(finder);
+  if (i != sSectionFinderCount) {
+    for (--sSectionFinderCount; i < sSectionFinderCount; ++i)
+      sSectionFinders[i] = sSectionFinders[i + 1];
+    result = UNW_ESUCCESS;
+  }
+  sSectionFindersLock.unlock();
+  return result;
+}
+
+namespace libunwind {
+_LIBUNWIND_HIDDEN bool findDynamicUnwindSections(void *addr, unw_dynamic_unwind_sections *info) {
+  bool found = false;
+  sSectionFindersLock.lock_shared();
+  for (size_t i = 0; i < sSectionFinderCount && !found; ++i)
+    found = sSectionFinders[i]((unw_word_t)addr, info) != 0;
+  sSectionFindersLock.unlock_shared();
+  return found;
+}
+} // namespace libunwind
+#endif // __APPLE__
 
 
 

@@ -52,6 +52,33 @@ extern void __unw_iterate_dwarf_unwind_cache(void (*func)(
 extern void __unw_add_dynamic_fde(unw_word_t fde);
 extern void __unw_remove_dynamic_fde(unw_word_t fde);
 
+extern void __unw_add_dynamic_eh_frame_section(unw_word_t eh_frame_start);
+extern void __unw_remove_dynamic_eh_frame_section(unw_word_t eh_frame_start);
+
+#ifdef __APPLE__
+// Where the unwind information of generated code is. A callback fills this in
+// for the code that holds an address. Layout and calls as in LLVM's libunwind
+// (libunwind_ext.h).
+struct unw_dynamic_unwind_sections {
+  unw_word_t dso_base;
+  unw_word_t dwarf_section;
+  size_t dwarf_section_length;
+  unw_word_t compact_unwind_section;
+  size_t compact_unwind_section_length;
+};
+
+// Returns nonzero, with *info filled in, if it knows the code at addr.
+typedef int (*unw_find_dynamic_unwind_sections)(
+    unw_word_t addr, struct unw_dynamic_unwind_sections *info);
+
+// Return UNW_ESUCCESS; UNW_EINVAL for a callback that is already registered, or
+// was never; UNW_ENOMEM when no more callbacks fit.
+extern int __unw_add_find_dynamic_unwind_sections(
+    unw_find_dynamic_unwind_sections find_dynamic_unwind_sections);
+extern int __unw_remove_find_dynamic_unwind_sections(
+    unw_find_dynamic_unwind_sections find_dynamic_unwind_sections);
+#endif
+
 #if defined(_LIBUNWIND_ARM_EHABI)
 extern const uint32_t* decode_eht_entry(const uint32_t*, size_t*, size_t*);
 extern _Unwind_Reason_Code _Unwind_VRS_Interpret(_Unwind_Context *context,

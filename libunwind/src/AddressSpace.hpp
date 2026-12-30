@@ -59,6 +59,10 @@ struct EHABIIndexEntry {
   // In 10.7.0 or later, libSystem.dylib implements this function.
   extern "C" bool _dyld_find_unwind_sections(void *, dyld_unwind_sections *);
 
+namespace libunwind {
+  _LIBUNWIND_HIDDEN bool findDynamicUnwindSections(void *, unw_dynamic_unwind_sections *);
+}
+
 #elif defined(_LIBUNWIND_SUPPORT_DWARF_UNWIND) && defined(_LIBUNWIND_IS_BAREMETAL)
 
 // When statically linked on bare-metal, the symbols for the EH table are looked
@@ -522,6 +526,18 @@ inline bool LocalAddressSpace::findUnwindSections(pint_t targetAddr,
  #endif
     info.compact_unwind_section        = (uintptr_t)dyldInfo.compact_unwind_section;
     info.compact_unwind_section_length = dyldInfo.compact_unwind_section_length;
+    return true;
+  }
+
+  unw_dynamic_unwind_sections dynamicInfo = {}; // a callback can leave fields out
+  if (findDynamicUnwindSections((void *)targetAddr, &dynamicInfo)) {
+    info.dso_base                      = dynamicInfo.dso_base;
+ #if defined(_LIBUNWIND_SUPPORT_DWARF_UNWIND)
+    info.dwarf_section                 = dynamicInfo.dwarf_section;
+    info.dwarf_section_length          = dynamicInfo.dwarf_section_length;
+ #endif
+    info.compact_unwind_section        = dynamicInfo.compact_unwind_section;
+    info.compact_unwind_section_length = dynamicInfo.compact_unwind_section_length;
     return true;
   }
 #elif defined(_LIBUNWIND_SUPPORT_DWARF_UNWIND) && defined(_LIBUNWIND_IS_BAREMETAL)
