@@ -240,6 +240,7 @@ static bool parse_smaps_firstline(
 );
 static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer, int32_t bufsize, bool only_vnodes);
 static void _proc_fill_mapped_file(struct vnode_info* vi, const char* host_path);
+static long _proc_pidinfo_regioninfo(int32_t pid, uint64_t arg, void* buffer, int32_t bufsize);
 static long _proc_pidinfo_shortbsdinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidonfo_uniqinfo(int32_t pid, void* buffer, int32_t bufsize);
 static long _proc_pidinfo_tbsdinfo(int32_t pid, void* buffer, int32_t bufsize);
@@ -258,6 +259,10 @@ long _proc_pidinfo(int32_t pid, uint32_t flavor, uint64_t arg, void* buffer, int
 		// We return information on the mapping where the address belongs or any following mapping
 		// Then we return -ESRCH.
 		// Usage example: https://github.com/fhunleth/android_external_lsof/blob/master/dialects/darwin/libproc/dproc.c
+		case PROC_PIDREGIONINFO:
+		{
+			return _proc_pidinfo_regioninfo(pid, arg, buffer, bufsize);
+		}
 		case PROC_PIDREGIONPATHINFO:
 		{
 			return _proc_pidinfo_regionpathinfo(pid, arg, buffer, bufsize, false);
@@ -652,6 +657,31 @@ static long _proc_pidinfo_regionpathinfo(int32_t pid, uint64_t arg, void* buffer
 	memcpy(buffer, &my_rpi, sizeof(my_rpi));
 	// proc_pidinfo returns the number of bytes it filled in
 	return sizeof(my_rpi);
+}
+
+// The region containing the address, or else the next one, and its pages (proc_pidregioninfo() in bsd/kern/proc_info.c).
+static long _proc_pidinfo_regioninfo(int32_t pid, uint64_t arg, void* buffer, int32_t bufsize)
+{
+	struct proc_regioninfo info;
+	bool shared = false;
+
+	if (bufsize < (int32_t) sizeof(info))
+		return -ENOMEM;
+	if (!buffer)
+		return -EFAULT;
+
+	memset(&info, 0, sizeof(info));
+	int ret = dserver_rpc_proc_region_info(pid, arg, &info.pri_address, &info.pri_size, &info.pri_offset,
+		&info.pri_protection, &info.pri_max_protection, &info.pri_inheritance, &info.pri_share_mode, &info.pri_ref_count,
+		&info.pri_obj_id, &info.pri_pages_resident, &info.pri_pages_dirtied, &info.pri_private_pages_resident,
+		&info.pri_shared_pages_resident, &shared);
+	if (ret < 0)
+		return errno_linux_to_bsd(ret);
+	if (shared)
+		info.pri_flags |= PROC_REGION_SHARED;
+
+	memcpy(buffer, &info, sizeof(info));
+	return sizeof(info);
 }
 
 static long _proc_pidinfo_regionpath(int32_t pid, uint64_t arg, void* buffer, int32_t buffer_size) {
