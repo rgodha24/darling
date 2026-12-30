@@ -47,6 +47,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnit : NSObject <NSCopying, NSSecureCoding>
 {
     NSString *_symbol;
@@ -61,6 +62,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 // A unit of a physical dimension; the units of one dimension are the instances of one subclass.
+NS_SWIFT_SENDABLE
 @interface NSDimension : NSUnit
 {
     NSUnitConverter *_converter;
@@ -75,11 +77,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitAcceleration : NSDimension
 @property (class, readonly, copy) NSUnitAcceleration *metersPerSecondSquared;
 @property (class, readonly, copy) NSUnitAcceleration *gravity;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitAngle : NSDimension
 @property (class, readonly, copy) NSUnitAngle *degrees;
 @property (class, readonly, copy) NSUnitAngle *arcMinutes;
@@ -89,6 +93,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitAngle *revolutions;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitArea : NSDimension
 @property (class, readonly, copy) NSUnitArea *squareMegameters;
 @property (class, readonly, copy) NSUnitArea *squareKilometers;
@@ -106,16 +111,19 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitArea *hectares;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitConcentrationMass : NSDimension
 @property (class, readonly, copy) NSUnitConcentrationMass *gramsPerLiter;
 @property (class, readonly, copy) NSUnitConcentrationMass *milligramsPerDeciliter;
 + (NSUnitConcentrationMass *)millimolesPerLiterWithGramsPerMole:(double)gramsPerMole;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitDispersion : NSDimension
 @property (class, readonly, copy) NSUnitDispersion *partsPerMillion;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitDuration : NSDimension
 @property (class, readonly, copy) NSUnitDuration *picoseconds;
 @property (class, readonly, copy) NSUnitDuration *nanoseconds;
@@ -126,6 +134,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitDuration *hours;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitElectricCharge : NSDimension
 @property (class, readonly, copy) NSUnitElectricCharge *coulombs;
 @property (class, readonly, copy) NSUnitElectricCharge *megaampereHours;
@@ -135,6 +144,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitElectricCharge *microampereHours;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitElectricCurrent : NSDimension
 @property (class, readonly, copy) NSUnitElectricCurrent *megaamperes;
 @property (class, readonly, copy) NSUnitElectricCurrent *kiloamperes;
@@ -143,6 +153,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitElectricCurrent *microamperes;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitElectricPotentialDifference : NSDimension
 @property (class, readonly, copy) NSUnitElectricPotentialDifference *megavolts;
 @property (class, readonly, copy) NSUnitElectricPotentialDifference *kilovolts;
@@ -151,6 +162,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitElectricPotentialDifference *microvolts;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitElectricResistance : NSDimension
 @property (class, readonly, copy) NSUnitElectricResistance *megaohms;
 @property (class, readonly, copy) NSUnitElectricResistance *kiloohms;
@@ -159,6 +171,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitElectricResistance *microohms;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitEnergy : NSDimension
 @property (class, readonly, copy) NSUnitEnergy *kilojoules;
 @property (class, readonly, copy) NSUnitEnergy *joules;
@@ -167,6 +180,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitEnergy *kilowattHours;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitFrequency : NSDimension
 @property (class, readonly, copy) NSUnitFrequency *terahertz;
 @property (class, readonly, copy) NSUnitFrequency *gigahertz;
@@ -179,16 +193,19 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitFrequency *framesPerSecond;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitFuelEfficiency : NSDimension
 @property (class, readonly, copy) NSUnitFuelEfficiency *litersPer100Kilometers;
 @property (class, readonly, copy) NSUnitFuelEfficiency *milesPerImperialGallon;
 @property (class, readonly, copy) NSUnitFuelEfficiency *milesPerGallon;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitIlluminance : NSDimension
 @property (class, readonly, copy) NSUnitIlluminance *lux;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitInformationStorage : NSDimension
 @property (class, readonly, copy) NSUnitInformationStorage *bits;
 @property (class, readonly, copy) NSUnitInformationStorage *bytes;
@@ -227,6 +244,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitInformationStorage *kibibits;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitLength : NSDimension
 @property (class, readonly, copy) NSUnitLength *megameters;
 @property (class, readonly, copy) NSUnitLength *kilometers;
@@ -252,6 +270,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitLength *parsecs;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitMass : NSDimension
 @property (class, readonly, copy) NSUnitMass *kilograms;
 @property (class, readonly, copy) NSUnitMass *grams;
@@ -271,6 +290,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitMass *slugs;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitPower : NSDimension
 @property (class, readonly, copy) NSUnitPower *terawatts;
 @property (class, readonly, copy) NSUnitPower *gigawatts;
@@ -285,6 +305,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitPower *horsepower;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitPressure : NSDimension
 @property (class, readonly, copy) NSUnitPressure *newtonsPerMetersSquared;
 @property (class, readonly, copy) NSUnitPressure *gigapascals;
@@ -298,6 +319,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitPressure *poundsForcePerSquareInch;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitSpeed : NSDimension
 @property (class, readonly, copy) NSUnitSpeed *metersPerSecond;
 @property (class, readonly, copy) NSUnitSpeed *kilometersPerHour;
@@ -305,12 +327,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property (class, readonly, copy) NSUnitSpeed *knots;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitTemperature : NSDimension
 @property (class, readonly, copy) NSUnitTemperature *kelvin;
 @property (class, readonly, copy) NSUnitTemperature *celsius;
 @property (class, readonly, copy) NSUnitTemperature *fahrenheit;
 @end
 
+NS_SWIFT_SENDABLE
 @interface NSUnitVolume : NSDimension
 @property (class, readonly, copy) NSUnitVolume *megaliters;
 @property (class, readonly, copy) NSUnitVolume *kiloliters;
