@@ -134,6 +134,10 @@ long sys_sigaction(int signum, const struct bsd___sigaction* nsa, struct bsd_sig
 					&& nsa->sa_sigaction != XNU_SIG_ERR;
 			sigexc_set_disposition(linux_signum, has_handler, nsa->sa_flags);
 		}
+#ifndef VARIANT_DYLD
+		if (nsa->sa_sigaction != XNU_SIG_DFL)
+			sigexc_publish_handlers();
+#endif
 	}
 
 	return 0;

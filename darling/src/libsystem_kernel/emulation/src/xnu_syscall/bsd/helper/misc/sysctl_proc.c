@@ -14,6 +14,7 @@
 #include <darling/emulation/conversion/dirent/getdirentries.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/conversion/stat/dev.h>
+#include <darling/emulation/conversion/signal/duct_signals.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
@@ -446,6 +447,31 @@ static bool proc_is_zombie(const char* name)
 	return end != NULL && end[1] == ' ' && end[2] == 'Z';
 }
 
+// The signals the process has a handler for, and those that do nothing: ignored ones, and as XNU keeps it (siginit() in
+// bsd/kern/kern_sig.c) also those whose default action is to be ignored, except SIGCONT.
+static void load_signals(struct extern_proc* proc)
+{
+	const uint32_t ignored_by_default = sigmask(SIGURG) | sigmask(SIGCHLD) | sigmask(SIGIO) | sigmask(SIGWINCH) | sigmask(SIGINFO);
+	uint32_t linux_caught = 0, linux_ignored = 0;
+
+	proc->p_sigignore = ignored_by_default;
+	if (dserver_rpc_get_signal_dispositions(proc->p_pid, &linux_caught, &linux_ignored) != 0)
+		return;
+	for (int i = 1; i < 32; i++)
+	{
+		const int signum = signum_linux_to_bsd(i);
+		if (signum == 0)
+			continue;
+		if (linux_caught & (1u << i))
+		{
+			proc->p_sigcatch |= sigmask(signum);
+			proc->p_sigignore &= ~sigmask(signum);
+		}
+		else if (linux_ignored & (1u << i))
+			proc->p_sigignore |= sigmask(signum);
+	}
+}
+
 static struct kinfo_proc_chain* load_proc(const char* name, int what, int flag)
 {
 	char path[56];
@@ -548,6 +574,8 @@ static struct kinfo_proc_chain* load_proc(const char* name, int what, int flag)
 		kinfo->kinfo.kp_proc.p_starttime.tv_sec = start_sec;
 		kinfo->kinfo.kp_proc.p_starttime.tv_usec = start_usec;
 	}
+
+	load_signals(&kinfo->kinfo.kp_proc);
 
 	// The process's own guest credentials, not always the container's.
 	darling_process_uidgid(__simple_atoi(name, NULL), &uid, &gid);

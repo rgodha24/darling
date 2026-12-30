@@ -724,9 +724,24 @@ void sigexc_ignored_signals_for_exec(bool failed)
 	}
 }
 
+#ifndef VARIANT_DYLD
+// Darling has a Linux handler for every signal, so what the application chose is only in sig_handlers. darlingserver
+// reads it there for the processes that ask (KERN_PROC). It is told where on the first change: before that every signal
+// has its default action. The answer also holds for forked children.
+void sigexc_publish_handlers(void)
+{
+	static bool published = false;
+	if (published)
+		return;
+	published = dserver_rpc_set_signal_handlers((uintptr_t) sig_handlers, sizeof(sig_handlers[0])) == 0;
+}
+#endif
+
 void darling_sigexc_self(void)
 {
 	am_i_ptraced = true;
+
+	bool ignored = false;
 
 	__simple_kprintf("darling_sigexc_self()\n");
 	// Keep kernel dispositions that must survive exec.
@@ -751,6 +766,7 @@ void darling_sigexc_self(void)
 				continue;
 #else
 			sig_handlers[i] = XNU_SIG_IGN;
+			ignored = true;
 #endif
 		}
 
@@ -760,6 +776,11 @@ void darling_sigexc_self(void)
 	// Mapped like every other thread's: a guard page inside this image's own data would make a data segment that
 	// cannot be read as a whole, which conservative garbage collectors do with every loaded image.
 	sigexc_thread_setup();
+
+#ifndef VARIANT_DYLD
+	if (ignored)
+		sigexc_publish_handlers();
+#endif
 }
 
 
