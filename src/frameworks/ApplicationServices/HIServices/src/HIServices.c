@@ -70,10 +70,9 @@ Boolean GetApplicationIsDaemon(void)
 
 // These accessibility client functions are stubs: there is no accessibility server, so no observer can
 // be created. The public ones that return an AXError return a documented error.
-void* AXAPIEnabled(void)
+Boolean AXAPIEnabled(void)
 {
-    if (verbose) puts("STUB: AXAPIEnabled called");
-    return NULL;
+    return AXIsProcessTrusted();
 }
 
 // The accessibility right is what lets a program post input to others. There is no right to grant here, so
@@ -95,10 +94,10 @@ AXError AXMakeProcessTrusted(void)
     return kAXErrorFailure;
 }
 
-AXError AXObserverAddNotification(void)
+AXError AXObserverAddNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
+    void *refcon)
 {
-    if (verbose) puts("STUB: AXObserverAddNotification called");
-    return kAXErrorFailure;
+    return kAXErrorInvalidUIElementObserver;
 }
 
 void* AXObserverAddNotificationAsync(void)
@@ -107,21 +106,25 @@ void* AXObserverAddNotificationAsync(void)
     return NULL;
 }
 
-AXError AXObserverCreate(void)
+AXError AXObserverCreate(pid_t application, AXObserverCallback callback, AXObserverRef *outObserver)
 {
-    if (verbose) puts("STUB: AXObserverCreate called");
-    return kAXErrorFailure;
+    if (!callback || !outObserver)
+        return kAXErrorIllegalArgument;
+    *outObserver = NULL;
+    return kAXErrorAPIDisabled;
 }
 
-AXError AXObserverCreateWithInfoCallback(void)
+AXError AXObserverCreateWithInfoCallback(pid_t application, AXObserverCallbackWithInfo callback,
+    AXObserverRef *outObserver)
 {
-    if (verbose) puts("STUB: AXObserverCreateWithInfoCallback called");
-    return kAXErrorFailure;
+    if (!callback || !outObserver)
+        return kAXErrorIllegalArgument;
+    *outObserver = NULL;
+    return kAXErrorAPIDisabled;
 }
 
-void* AXObserverGetRunLoopSource(void)
+CFRunLoopSourceRef AXObserverGetRunLoopSource(AXObserverRef observer)
 {
-    if (verbose) puts("STUB: AXObserverGetRunLoopSource called");
     return NULL;
 }
 
@@ -131,10 +134,9 @@ void* AXObserverGetTypeID(void)
     return NULL;
 }
 
-AXError AXObserverRemoveNotification(void)
+AXError AXObserverRemoveNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification)
 {
-    if (verbose) puts("STUB: AXObserverRemoveNotification called");
-    return kAXErrorFailure;
+    return kAXErrorInvalidUIElementObserver;
 }
 
 void* AXObserverRemoveNotificationAsync(void)

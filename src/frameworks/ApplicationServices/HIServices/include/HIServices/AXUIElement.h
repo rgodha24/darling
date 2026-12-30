@@ -22,6 +22,7 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <HIServices/AXError.h>
+#include <AvailabilityMacros.h>
 #include <sys/types.h>
 
 #ifdef __cplusplus
@@ -30,6 +31,14 @@ extern "C" {
 
 // An accessible element of an application, or the system-wide element
 typedef const struct CF_BRIDGED_TYPE(id) __AXUIElement *AXUIElementRef;
+
+// Reports the notifications of another application
+typedef struct CF_BRIDGED_MUTABLE_TYPE(id) __AXObserver *AXObserverRef;
+
+typedef void (*AXObserverCallback)(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
+	void *refcon);
+typedef void (*AXObserverCallbackWithInfo)(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
+	CFDictionaryRef info, void *refcon);
 
 typedef CF_OPTIONS(UInt32, AXCopyMultipleAttributeOptions) {
 	kAXCopyMultipleAttributeOptionStopOnError = 0x1,
@@ -57,6 +66,21 @@ AXError AXUIElementCopyActionNames(AXUIElementRef element, CFArrayRef *names);
 AXError AXUIElementCopyActionDescription(AXUIElementRef element, CFStringRef action, CFStringRef *description);
 AXError AXUIElementPerformAction(AXUIElementRef element, CFStringRef action);
 AXError AXUIElementCopyElementAtPosition(AXUIElementRef application, float x, float y, AXUIElementRef *element);
+
+// Observing other applications is not implemented: creation fails with kAXErrorAPIDisabled, the error a Mac without the accessibility permission gives, and the rest fails without an observer.
+AXError AXObserverCreate(pid_t application, AXObserverCallback callback, AXObserverRef *outObserver);
+AXError AXObserverCreateWithInfoCallback(pid_t application, AXObserverCallbackWithInfo callback,
+	AXObserverRef *outObserver);
+AXError AXObserverAddNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification,
+	void *refcon);
+AXError AXObserverRemoveNotification(AXObserverRef observer, AXUIElementRef element, CFStringRef notification);
+CFRunLoopSourceRef AXObserverGetRunLoopSource(AXObserverRef observer);
+
+// Whether this process may use the accessibility API. No user can be asked, so the prompt option has no effect.
+Boolean AXIsProcessTrusted(void);
+Boolean AXIsProcessTrustedWithOptions(CFDictionaryRef options);
+extern CFStringRef kAXTrustedCheckOptionPrompt;
+Boolean AXAPIEnabled(void) DEPRECATED_IN_MAC_OS_X_VERSION_10_9_AND_LATER;
 
 #ifdef __cplusplus
 }
