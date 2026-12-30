@@ -1627,7 +1627,11 @@ void Request::execute() {
 		program = resolve(AT_FDCWD, path, Follow);
 	}
 	if (!allows(operation, program)) {
-		require("process-exec", program);
+		// A script's interpreter arrives as "loader!interpreter", after libsystem_kernel checked the script
+		// with process-exec. A program without a script needs process-exec itself.
+		if (strcmp(operation, "process-exec") != 0 || !allows("process-exec-interpreter", program)) {
+			require("process-exec", program);
+		}
 	}
 	letThrough();
 }
