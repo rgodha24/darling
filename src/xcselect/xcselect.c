@@ -172,8 +172,9 @@ bool xcselect_get_developer_dir_path(char* path, size_t path_len, bool* is_cmd_l
 		p = "/Applications/Xcode.app/Contents/Developer";
 		goto have_path;
 	}
-	else if (dir_exists("/Library/Developer/CommandLineTools"))
+	else if (valid_dev_path("/Library/Developer/CommandLineTools"))
 	{
+		// The directory alone is not enough: Darling's own SDK is in it.
 		p = "/Library/Developer/CommandLineTools";
 		goto have_path;
 	}
