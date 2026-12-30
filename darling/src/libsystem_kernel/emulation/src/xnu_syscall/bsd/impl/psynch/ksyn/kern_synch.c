@@ -39,6 +39,9 @@
  * - the darlingserver-only dtape_psynch_thread_dying() and the stackshot
  *   helpers _pthread_get_thread_kwq() and _pthread_find_owner() are left out;
  * - ksyn_postfork_child_reset() is added at the end.
+ * - ksyn_wqfind() waits for any number of unlockers of a kwq that changes type,
+ *   not only for one: a thread can lose the CPU at any point here, so several
+ *   can still be on their way out when the memory is already another object.
  * Everything else is unchanged.
  */
 
@@ -1708,8 +1711,7 @@ ksyn_wqfind(user_addr_t uaddr, uint32_t mgen, uint32_t ugen, uint32_t sgen,
 				if (!_kwq_is_used(kwq)) {
 					if (kwq->kw_iocount == 0) {
 						kwq->kw_type = 0; // mark for reinitialization
-					} else if (kwq->kw_iocount == 1 &&
-							kwq->kw_dropcount == kwq->kw_iocount) {
+					} else if (kwq->kw_dropcount == kwq->kw_iocount) {
 						/* if all users are unlockers then wait for it to finish */
 						kwq->kw_pflags |= KSYN_WQ_WAITING;
 						// Drop the lock and wait for the kwq to be free.
