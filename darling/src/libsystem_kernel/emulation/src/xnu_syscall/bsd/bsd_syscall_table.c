@@ -221,6 +221,8 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/setsid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/settid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/setuid.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/setreuid.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/setregid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/symlink.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/symlinkat.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/sync.h>
@@ -339,6 +341,8 @@ void* __bsd_syscall_table[BSD_SYSCALL_TABLE_SIZE] = {
 	[121] = sys_writev,
 	[123] = sys_fchown,
 	[124] = sys_fchmod,
+	[126] = sys_setreuid,
+	[127] = sys_setregid,
 	[128] = sys_rename,
 	[131] = sys_flock,
 	[132] = sys_mkfifo,

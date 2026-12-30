@@ -400,6 +400,8 @@ set(xnu_syscall_bsd_sources
 	src/xnu_syscall/bsd/impl/unistd/setsid.c
 	src/xnu_syscall/bsd/impl/unistd/settid.c
 	src/xnu_syscall/bsd/impl/unistd/setuid.c
+	src/xnu_syscall/bsd/impl/unistd/setreuid.c
+	src/xnu_syscall/bsd/impl/unistd/setregid.c
 	src/xnu_syscall/bsd/impl/unistd/symlink.c
 	src/xnu_syscall/bsd/impl/unistd/symlinkat.c
 	src/xnu_syscall/bsd/impl/unistd/sync.c

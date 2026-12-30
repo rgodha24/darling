@@ -125,6 +125,39 @@ long __setegroupid(int32_t gid) {
 	return change_id(gid, true, false);
 }
 
+// setreuid() and setregid() of the same file; -1 leaves an id alone
+static long change_real_effective(int32_t real, int32_t effective, bool group) {
+	__getuidgid(NULL, NULL);
+
+	libsimple_rwlock_lock_write(&uidgid_rwlock);
+	struct id_pair* const kept = group ? &kept_gid : &kept_uid;
+	const int32_t current = group ? stored_gid : stored_uid;
+	const bool real_allowed = real == -1 || real == kept->real || real == current || real == kept->saved;
+	const bool effective_allowed =
+		effective == -1 || effective == current || effective == kept->real || effective == kept->saved;
+	long ret = -EPERM;
+	if (stored_uid == 0 || (real_allowed && effective_allowed)) {
+		ret = effective == -1 ? 0 : set_effective(group ? -1 : effective, group ? effective : -1);
+		if (ret == 0) {
+			if (real != -1)
+				kept->real = real;
+			if (kept->saved != real && kept->saved != effective)
+				kept->saved = effective == -1 ? current : effective;
+		}
+	}
+	libsimple_rwlock_unlock_write(&uidgid_rwlock);
+
+	return ret;
+}
+
+long __setreid(int32_t real, int32_t effective) {
+	return change_real_effective(real, effective, false);
+}
+
+long __setregroupid(int32_t real, int32_t effective) {
+	return change_real_effective(real, effective, true);
+}
+
 // settid(): only a root process may take another identity, and it goes back to its own with KAUTH_UID_NONE.
 long __setassumedid(int32_t uid, int32_t gid, bool give_up) {
 	__getuidgid(NULL, NULL);
