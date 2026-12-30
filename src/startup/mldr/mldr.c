@@ -431,7 +431,7 @@ int main(int argc, char** argv, char** envp)
 		exit(1);
 	}
 
-	__mldr_main_stack_top = (void*)mldr_load_results.stack_top;
+	__mldr_main_stack_top = (void*)mldr_load_results.user_stack;
 
 	start_thread(&mldr_load_results);
 
@@ -1370,22 +1370,16 @@ static void ensure_top_range_free(struct load_results* lr, bool is_64_bit, unsig
 static void setup_space(struct load_results* lr, bool is_64_bit) {
 	struct rlimit limit;
 	getrlimit(RLIMIT_STACK, &limit);
-	// allocate a few pages 16 pages if it's less than the limit; otherwise, allocate the limit
-	unsigned long size = PAGE_SIZE * 16;
-	if (limit.rlim_cur != RLIM_INFINITY && limit.rlim_cur < size) {
-		size = limit.rlim_cur;
-	}
-
-#if DARLING_EMU_GUEST_ARM64
-	if (lr->emulated_arm64) {
-		// The host cannot grow a stack on a Dynarmic memory callback:
-		// Linux sees the host SP. Map the guest stack to its limit and
-		// let Linux commit its anonymous pages when the guest uses them.
-		const unsigned long max_stack = 8UL * 1024 * 1024;
-		size = (limit.rlim_cur == RLIM_INFINITY) ? max_stack : limit.rlim_cur;
-		size = PAGE_ALIGN(size);
-	}
-#endif
+	// Map the whole stack at once, as XNU does (create_unix_stack() in bsd/kern/kern_exec.c): programs change the
+	// protection of pages anywhere in the range libpthread reports, so all of it has to exist. Linux commits its
+	// anonymous pages when they are used. Without a limit, use XNU's default (DFLSSIZ in bsd/i386/vmparam.h), and never
+	// more than its largest stack (MAXSSIZ there).
+	const unsigned long default_stack = 8UL * 1024 * 1024;
+	const unsigned long largest_stack = 64UL * 1024 * 1024;
+	unsigned long size = limit.rlim_cur == RLIM_INFINITY ? default_stack : limit.rlim_cur;
+	if (size > largest_stack)
+		size = largest_stack;
+	size = PAGE_ALIGN(size);
 	ensure_top_range_free(lr, is_64_bit, size);
 
 #if DARLING_EMU_GUEST32
@@ -1422,7 +1416,7 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 	mldr_apply_exec_policy(lr, false, 0);
 
 	lr->stack_map_size = size;
-	if (compatible_mmap((void*)(lr->stack_top - size), size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE | MAP_GROWSDOWN, -1, 0) == MAP_FAILED) {
+	if (compatible_mmap((void*)(lr->stack_top - size), size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE | MAP_GROWSDOWN | MAP_NORESERVE, -1, 0) == MAP_FAILED) {
 		fprintf(stderr, "Failed to allocate stack of %lu bytes: %d (%s)\n", size, errno, strerror(errno));
 		exit(1);
 	}
@@ -1433,6 +1427,8 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 #if DARLING_EMU_GUEST32
 	}
 #endif
+
+	lr->user_stack = lr->stack_top;
 
 	unset_special_env();
 

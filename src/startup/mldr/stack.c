@@ -134,6 +134,12 @@ bool __darling_arm64_rseq_cpu_offset(intptr_t* offset);
 #define MLDR_NANO_COUNT 0
 #endif
 
+// The main thread's stack address, stack size, allocation address and allocation size, in the format XNU's
+// exec_add_apple_strings() (bsd/kern/kern_exec.c) uses. libpthread reads it.
+#define MLDR_MAIN_STACK_KEY "main_stack="
+#define MLDR_MAIN_STACK_SIZE (sizeof(MLDR_MAIN_STACK_KEY) + 4 * (sizeof("0x,") - 1 + 2 * sizeof(unsigned long)))
+#define MLDR_MAIN_STACK_COUNT 1
+
 static struct elf_calls _elfcalls;
 
 // (this file is included once per word size)
@@ -205,9 +211,9 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	const bool executable_hashes = lr->executable_cdhash[0] != '\0';
 	const size_t cdhash_size = sizeof(EXECUTABLE_CDHASH) - 1 + sizeof(lr->executable_cdhash);
 	const size_t boothash_size = sizeof(EXECUTABLE_BOOTHASH) - 1 + sizeof(lr->executable_boothash);
-	const size_t applep_count = MLDR_APPLEP_COUNT + MLDR_NANO_COUNT + (executable_hashes ? 2 : 0);
+	const size_t applep_count = MLDR_APPLEP_COUNT + MLDR_NANO_COUNT + MLDR_MAIN_STACK_COUNT + (executable_hashes ? 2 : 0);
 	size_t applep_index = 0;
-	char __user* applep_contents[MLDR_APPLEP_COUNT + MLDR_NANO_COUNT + 2] = {0};
+	char __user* applep_contents[MLDR_APPLEP_COUNT + MLDR_NANO_COUNT + MLDR_MAIN_STACK_COUNT + 2] = {0};
 
 #define user_long_count(_val) (((_val) + (sizeof(user_long_t) - 1)) / sizeof(user_long_t))
 
@@ -279,8 +285,8 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	// `envc`-count pointers for env vars (+1 for NULL)
 	// applep_count pointers for applep arguments (already includes NULL)
 	const size_t optional_string_size = MLDR_TSD_SLOT_SIZE + MLDR_ELFCALLS_SIZE_SIZE + MLDR_RSEQ_CPU_SIZE + MLDR_PTRAUTH_SIZE +
-		MLDR_NANO_SIZE;
-	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + MLDR_APPLEP_COUNT + MLDR_NANO_COUNT +
+		MLDR_NANO_SIZE + MLDR_MAIN_STACK_SIZE;
+	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + MLDR_APPLEP_COUNT + MLDR_NANO_COUNT + MLDR_MAIN_STACK_COUNT +
 		user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) +
 			optional_string_size);
 	if (executable_hashes) {
@@ -382,9 +388,13 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 			applep_contents[applep_index++] = emulated_ptrauth_user;
 	}
 #endif
-#if defined(GEN_64BIT)
 	// below the other optional strings
-	char __user* nano_user = elfcalls_user - optional_string_size;
+	char __user* main_stack_user = elfcalls_user - optional_string_size;
+	snprintf(main_stack_user, MLDR_MAIN_STACK_SIZE, MLDR_MAIN_STACK_KEY "0x%lx,0x%lx,0x%lx,0x%lx", lr->user_stack,
+		lr->stack_map_size, lr->user_stack - lr->stack_map_size, lr->stack_map_size);
+	applep_contents[applep_index++] = main_stack_user;
+#if defined(GEN_64BIT)
+	char __user* nano_user = main_stack_user + MLDR_MAIN_STACK_SIZE;
 	memcpy(nano_user, MLDR_NANO_KEY, MLDR_NANO_SIZE);
 	applep_contents[applep_index++] = nano_user;
 #endif
@@ -470,7 +480,6 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 
 	// TODO: produce stack_guard, e.g. stack_guard=0xcdd5c48c061b00fd (must contain 00 somewhere!)
 	// TODO: produce malloc_entropy, e.g. malloc_entropy=0x9536cc569d9595cf,0x831942e402da316b
-	// TODO: produce main_stack?
 }
 
 #undef FUNCTION_NAME
@@ -492,3 +501,6 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 #undef MLDR_NANO_KEY
 #undef MLDR_NANO_SIZE
 #undef MLDR_NANO_COUNT
+#undef MLDR_MAIN_STACK_KEY
+#undef MLDR_MAIN_STACK_SIZE
+#undef MLDR_MAIN_STACK_COUNT

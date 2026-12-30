@@ -328,8 +328,10 @@ struct load_results {
 	// where the dynamic linker is loaded from when that is not root_path, else NULL
 	const char* dylinker_root;
 	unsigned long stack_top;
-	// size of the initial mapping below stack_top
+	// size of the stack mapping
 	unsigned long stack_map_size;
+	// the page-aligned end of the main thread's stack, before anything is pushed
+	unsigned long user_stack;
 	char* socket_path;
 	int kernfd;
 	int lifetime_pipe;
