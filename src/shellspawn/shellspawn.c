@@ -210,6 +210,60 @@ static pid_t get_foreground_pgrp(int ctty_fd, pid_t shell_pid)
 	return fg;
 }
 
+static void sessionRecordPath(pid_t sid, char* path, size_t size)
+{
+	snprintf(path, size, "/private/var/run/.darling-display-%d", (int) sid);
+}
+
+static void appendSessionVariable(char* buffer, size_t* length, const char* name)
+{
+	const char* value = getenv(name);
+	if (value == NULL)
+		return;
+	size_t name_length = strlen(name);
+	size_t value_length = strlen(value);
+	if (*length + name_length + 1 + value_length + 1 >= 4096)
+		return;
+	memcpy(buffer + *length, name, name_length);
+	*length += name_length;
+	buffer[(*length)++] = '=';
+	memcpy(buffer + *length, value, value_length);
+	*length += value_length;
+	buffer[(*length)++] = '\0';
+}
+
+static void writeSessionRecord(void)
+{
+	pid_t sid = getsid(0);
+	if (sid <= 0)
+		return;
+	char path[128];
+	sessionRecordPath(sid, path, sizeof(path));
+	char buffer[4096];
+	size_t length = 0;
+	appendSessionVariable(buffer, &length, "DISPLAY");
+	appendSessionVariable(buffer, &length, "WAYLAND_DISPLAY");
+	appendSessionVariable(buffer, &length, "XAUTHORITY");
+	appendSessionVariable(buffer, &length, "XDG_RUNTIME_DIR");
+	int record = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (record < 0)
+		return;
+	fcntl(record, F_SETFD, FD_CLOEXEC);
+	fchmod(record, 0644);
+	if (length > 0)
+		write(record, buffer, length);
+	close(record);
+}
+
+static void removeSessionRecord(pid_t sid)
+{
+	if (sid <= 0)
+		return;
+	char path[128];
+	sessionRecordPath(sid, path, sizeof(path));
+	unlink(path);
+}
+
 void spawnShell(int fd)
 {
 	pid_t shell_pid = -1;
@@ -418,6 +472,7 @@ void spawnShell(int fd)
 	{
 		setsid();
 		setpgrp();
+		writeSessionRecord();
 
 		close(pipefd[0]);
 		fcntl(pipefd[1], F_SETFD, FD_CLOEXEC);
@@ -570,6 +625,8 @@ done_reaped:
 	else
 		wstatus = 0;
 	
+	removeSessionRecord(shell_pid);
+
 	// Report exit code back to the client
 	write(fd, &wstatus, sizeof(int));
 
@@ -598,7 +655,10 @@ err:
 	shellspawn_close_streams(shellfd, 0);
 
 	if (shell_pid != -1)
+	{
+		removeSessionRecord(shell_pid);
 		kill(shell_pid, SIGKILL);
+	}
 
 	close(fd);
 	reapAll();

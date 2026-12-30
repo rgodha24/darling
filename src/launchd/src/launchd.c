@@ -117,6 +117,41 @@ uid_t launchd_uid;
 FILE *launchd_console = NULL;
 int32_t launchd_sync_frequency = 30;
 
+static void appendDisplayVariable(char* buffer, size_t* length, const char* name)
+{
+	const char* value = getenv(name);
+	if (value == NULL)
+		return;
+	size_t name_length = strlen(name);
+	size_t value_length = strlen(value);
+	if (*length + name_length + 1 + value_length + 1 >= 4096)
+		return;
+	memcpy(buffer + *length, name, name_length);
+	*length += name_length;
+	buffer[(*length)++] = '=';
+	memcpy(buffer + *length, value, value_length);
+	*length += value_length;
+	buffer[(*length)++] = '\0';
+}
+
+static void writeLaunchdDisplayRecord(void)
+{
+	char buffer[4096];
+	size_t length = 0;
+	appendDisplayVariable(buffer, &length, "DISPLAY");
+	appendDisplayVariable(buffer, &length, "WAYLAND_DISPLAY");
+	appendDisplayVariable(buffer, &length, "XAUTHORITY");
+	appendDisplayVariable(buffer, &length, "XDG_RUNTIME_DIR");
+	int record = open("/private/var/run/.darling-display-launchd", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	if (record < 0)
+		return;
+	fcntl(record, F_SETFD, FD_CLOEXEC);
+	fchmod(record, 0644);
+	if (length > 0)
+		write(record, buffer, length);
+	close(record);
+}
+
 int
 main(int argc, char *const *argv)
 {
@@ -172,6 +207,7 @@ main(int argc, char *const *argv)
 	}
 
 	launchd_runtime_init();
+	writeLaunchdDisplayRecord();
 
 	// The system launchd is started without an environment on macOS, so its jobs get the standard PATH
 	// unless they set their own. Here darlingserver passes it the host's environment, whose PATH names
