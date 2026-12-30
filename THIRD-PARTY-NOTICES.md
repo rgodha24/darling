@@ -372,6 +372,15 @@ organisation: `main` is the upstream history, `master` is upstream plus Darling'
   `libdarling-m68k.so`, configured by `src/startup/mldr/emu/m68k/sljitConfigPre.h`, with hidden symbols. The build
   installs the licence text under `usr/share/licenses/darling-sljit`.
 
+## Arm optimized routines, `src/libm/Source/ARM/optimized-routines`
+
+- Copyright (c) 1999-2024, Arm Limited.
+- Source: <https://github.com/ARM-software/optimized-routines>, tag v24.05, commit
+  90f7e628875789235c1d97c3e2a738b9448c5424; `pow.c`, `pow_log_data.c`, `exp_data.c`, `math_err.c` and `math_config.h` of `math/`,
+  unmodified.
+- Licence: MIT or Apache 2.0 with LLVM exceptions (`LICENSE` there).
+- Use: `pow` in the arm64 slice of `/usr/lib/system/libsystem_m.dylib`.
+
 ## OpenBLAS and netlib LAPACK, `src/external/openblas` (submodule)
 
 - OpenBLAS: Copyright (c) 2011-2014, The OpenBLAS Project. <https://github.com/OpenMathLib/OpenBLAS> v0.3.34, commit

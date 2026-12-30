@@ -54,6 +54,8 @@ set_source_files_properties(Source/simd_round.c PROPERTIES COMPILE_FLAGS "-fno-b
 # Lower __builtin_fma/__builtin_rint/__builtin_round/__builtin_sqrt to
 # ARM64 hardware FP instructions without libcalls.
 set_source_files_properties(Source/ARM/arm64_float_math.c PROPERTIES COMPILE_FLAGS "-O2")
+# without the __pow_finite and __ieee754_pow aliases of glibc
+set_source_files_properties(Source/ARM/optimized-routines/pow.c PROPERTIES COMPILE_DEFINITIONS USE_GLIBC_ABI=0)
 
 # The sources of the Intel slices (i386, x86_64)
 set(libm_intel_sources
@@ -239,7 +241,11 @@ set(libm_intel_sources
 		# Source/ARM/log10f_freeBSD.c (superseded by arm64_float_math.c)
 		Source/ARM/log2f_freeBSD.c
 		Source/ARM/log1pf_freeBSD.c
-		Source/ARM/e_pow.c
+		# pow of Arm's optimized routines: at most 0.54 ULP off, against 0.70 ULP for the FreeBSD one
+		Source/ARM/optimized-routines/exp_data.c
+		Source/ARM/optimized-routines/math_err.c
+		Source/ARM/optimized-routines/pow.c
+		Source/ARM/optimized-routines/pow_log_data.c
 		# Source/ARM/e_powf.c (superseded by arm64_float_math.c)
 		Source/ARM/sinh_freeBSD.c
 		Source/ARM/sinhf_freeBSD.c
