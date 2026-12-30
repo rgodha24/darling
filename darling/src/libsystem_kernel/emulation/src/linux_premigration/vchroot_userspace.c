@@ -672,6 +672,18 @@ out:
 // Test: darling/tests/vchroot-eloop.c.
 static const int MAX_SYMLINKS_FOLLOWED = 32;
 
+// A path that left the prefix for the host through /Volumes/SystemRoot or a top-level mount link. While it is
+// inside this frame, current_path is a host path under host_root; ".." at host_root goes back to the guest's
+// parent of the mount instead of staying in the host's directory tree.
+struct mount_frame
+{
+	int host_len;
+	char host_root[256];
+	char guest_parent[256];
+	int guest_parent_len;
+};
+#define MAX_MOUNT_FRAMES 4
+
 struct context
 {
 	const char* current_root;
@@ -688,11 +700,110 @@ struct context
 	unsigned int strict; // VCHROOT_STRICT bits of the request
 	int depth;           // components ".." may pop, for VCHROOT_RESOLVE_BENEATH
 	int start_len;       // see struct vchroot_expand_args
+
+	int frame_count;
+	struct mount_frame frames[MAX_MOUNT_FRAMES];
 };
 
 static int vchroot_run(const char* path, struct context* ctxt);
 static bool vch_is_mount_link(const char* guest_path, const char* target);
 static bool vch_is_dev_mount(const char* guest_path);
+static bool vch_top_linked(const char* top, size_t len);
+
+static void vch_guest_parent(const char* guest_path, char* out, int out_size, int* out_len)
+{
+	int slash = -1;
+	for (int i = 0; guest_path[i]; i++)
+	{
+		if (guest_path[i] == '/')
+			slash = i;
+	}
+	int len = slash <= 0 ? 1 : slash;
+	if (len >= out_size)
+		len = out_size - 1;
+	if (slash <= 0)
+		out[0] = '/';
+	else
+		memcpy(out, guest_path, len);
+	out[len] = '\0';
+	*out_len = len;
+}
+
+static void vch_frame_clear(struct context* ctxt)
+{
+	ctxt->frame_count = 0;
+}
+
+static void vch_frame_push(struct context* ctxt, const char* host_root, const char* guest_parent, int guest_parent_len)
+{
+	if (ctxt->frame_count == MAX_MOUNT_FRAMES)
+	{
+		memmove(&ctxt->frames[0], &ctxt->frames[1], sizeof(ctxt->frames[0]) * (MAX_MOUNT_FRAMES - 1));
+		ctxt->frame_count--;
+	}
+	struct mount_frame* frame = &ctxt->frames[ctxt->frame_count++];
+	int len = 0;
+	while (host_root[len] && len < (int) sizeof(frame->host_root) - 1)
+		len++;
+	memcpy(frame->host_root, host_root, len);
+	frame->host_root[len] = '\0';
+	frame->host_len = len;
+	if (guest_parent_len >= (int) sizeof(frame->guest_parent))
+		guest_parent_len = (int) sizeof(frame->guest_parent) - 1;
+	memcpy(frame->guest_parent, guest_parent, guest_parent_len);
+	frame->guest_parent[guest_parent_len] = '\0';
+	frame->guest_parent_len = guest_parent_len;
+}
+
+// true when current_path still lies at or below frame's host root
+static bool vch_frame_matches_path(const struct context* ctxt, const struct mount_frame* frame)
+{
+	if (ctxt->current_root_len != 0)
+		return false;
+	if (frame->host_len == 0)
+		return true;
+	return ctxt->current_path_len >= frame->host_len &&
+		strncmp(ctxt->current_path, frame->host_root, frame->host_len) == 0 &&
+		(ctxt->current_path_len == frame->host_len || ctxt->current_path[frame->host_len] == '/');
+}
+
+static struct mount_frame* vch_current_frame(struct context* ctxt)
+{
+	while (ctxt->frame_count > 0)
+	{
+		struct mount_frame* frame = &ctxt->frames[ctxt->frame_count - 1];
+		if (vch_frame_matches_path(ctxt, frame))
+			return frame;
+		ctxt->frame_count--;
+	}
+	if (ctxt->current_root_len == 0)
+	{
+		// A host path whose provenance is unknown is below /Volumes/SystemRoot.
+		vch_frame_push(ctxt, "", "/Volumes", 8);
+		return &ctxt->frames[ctxt->frame_count - 1];
+	}
+	return NULL;
+}
+
+static void vch_frame_restore(struct context* ctxt, const struct mount_frame* frame)
+{
+	if (ctxt->frame_count > 0 && &ctxt->frames[ctxt->frame_count - 1] == frame)
+		ctxt->frame_count--;
+	strcpy(ctxt->current_path, prefix_path);
+	if (frame->guest_parent_len == 1 && frame->guest_parent[0] == '/')
+	{
+		ctxt->current_path_len = prefix_path_len;
+		ctxt->current_path[prefix_path_len] = '\0';
+	}
+	else
+	{
+		memcpy(ctxt->current_path + prefix_path_len, frame->guest_parent, frame->guest_parent_len + 1);
+		ctxt->current_path_len = prefix_path_len + frame->guest_parent_len;
+	}
+	ctxt->current_root = prefix_path;
+	ctxt->current_root_len = prefix_path_len;
+	ctxt->not_dir = 0;
+}
 
 static int vch_lstat(const char* path, stat_t* st)
 {
@@ -1046,6 +1157,7 @@ static int vchroot_expand_ex(struct vchroot_expand_args* args, bool allow_fast, 
 	ctxt.strict = args->flags & VCHROOT_STRICT;
 	ctxt.depth = 0;
 	ctxt.start_len = -1;
+	ctxt.frame_count = 0;
 
 	const char* input_path = args->path;
 
@@ -1105,6 +1217,33 @@ static int vchroot_expand_ex(struct vchroot_expand_args* args, bool allow_fast, 
 			ctxt.current_root_len = 0;
 		}
 		ctxt.start_len = ctxt.current_path_len;
+
+		if (ctxt.current_root_len == 0)
+		{
+			bool pushed = false;
+			if (ctxt.current_path_len > 1 && ctxt.current_path[0] == '/')
+			{
+				int len = 0;
+				while (ctxt.current_path[1 + len] && ctxt.current_path[1 + len] != '/')
+					len++;
+				if (len > 0 && len < (int) sizeof(ctxt.frames[0].host_root))
+				{
+					char top[256];
+					memcpy(top, ctxt.current_path + 1, len);
+					top[len] = '\0';
+					if (vch_top_linked(top, (size_t) len))
+					{
+						char host_root[256];
+						host_root[0] = '/';
+						memcpy(host_root + 1, top, len + 1);
+						vch_frame_push(&ctxt, host_root, "/", 1);
+						pushed = true;
+					}
+				}
+			}
+			if (!pushed)
+				vch_frame_push(&ctxt, "", "/Volumes", 8);
+		}
 	}
 
 	int rv;
@@ -1190,43 +1329,51 @@ static int vchroot_run(const char* input_path, struct context* ctxt)
 				if ((ctxt->strict & VCHROOT_RESOLVE_BENEATH) && ctxt->depth-- == 0)
 					return -LINUX_EXDEV;
 
-				// Returning back into the vchrooted area
-				if (ctxt->current_path_len <= 1)
+				struct mount_frame* frame = vch_current_frame(ctxt);
+				bool crossed_mount = false;
+				if (frame != NULL && ctxt->current_path_len == frame->host_len + 1)
 				{
-					strcpy(ctxt->current_path, prefix_path);
-					strcat(ctxt->current_path, EXIT_PATH);
-					ctxt->current_path_len = prefix_path_len + sizeof(EXIT_PATH);
-
-					ctxt->current_path[ctxt->current_path_len-1] = '/';
-					ctxt->current_path[ctxt->current_path_len] = '\0';
-
-					ctxt->current_root = prefix_path;
-					ctxt->current_root_len = prefix_path_len;
+					vch_frame_restore(ctxt, frame);
+					crossed_mount = true;
 				}
 
-				// current_path always ends with a slash
-				// p points before the last /
-				char* p = ctxt->current_path + ctxt->current_path_len - 2;
-
-				while (true)
+				// Returning back into the vchrooted area
+				if (!crossed_mount && ctxt->current_path_len <= 1)
 				{
-					if (*p == '/')
-					{
-						*p = '\0';
-						ctxt->current_path_len = p - ctxt->current_path;
+					strcpy(ctxt->current_path, prefix_path);
+					strcat(ctxt->current_path, "/Volumes");
+					ctxt->current_path_len = prefix_path_len + 8;
+					ctxt->current_root = prefix_path;
+					ctxt->current_root_len = prefix_path_len;
+					crossed_mount = true;
+				}
 
-						// We cannot exit current_root via ..
-						if (ctxt->current_path_len < ctxt->current_root_len)
+				if (!crossed_mount)
+				{
+					// current_path always ends with a slash
+					// p points before the last /
+					char* p = ctxt->current_path + ctxt->current_path_len - 2;
+
+					while (true)
+					{
+						if (*p == '/')
 						{
-							// Post-pop safety clamp: if popping a path component
-							// left the path shallower than current_root, clamp back to current_root
-							// rather than failing with -LINUX_ENOENT (which broke cd .. from root).
-							strcpy(ctxt->current_path, ctxt->current_root);
-							ctxt->current_path_len = ctxt->current_root_len;
+							*p = '\0';
+							ctxt->current_path_len = p - ctxt->current_path;
+
+							// We cannot exit current_root via ..
+							if (ctxt->current_path_len < ctxt->current_root_len)
+							{
+								// Post-pop safety clamp: if popping a path component
+								// left the path shallower than current_root, clamp back to current_root
+								// rather than failing with -LINUX_ENOENT (which broke cd .. from root).
+								strcpy(ctxt->current_path, ctxt->current_root);
+								ctxt->current_path_len = ctxt->current_root_len;
+							}
+							break;
 						}
-						break;
+						p--;
 					}
-					p--;
 				}
 			}
 			else
@@ -1346,6 +1493,59 @@ after_icase:
 							if (!mount && link[0] == '/' && (ctxt->strict & VCHROOT_RESOLVE_BENEATH))
 								return -LINUX_EXDEV;
 
+							if (mount)
+							{
+								const char* guest = ctxt->current_path + ctxt->current_root_len;
+								char host_target[512];
+								int host_len = 0;
+								if (strcmp(guest, "/private/tmp") == 0)
+								{
+									// the link target ends at the host path after /Volumes/SystemRoot
+									static const char marker[] = "Volumes/SystemRoot";
+									const char* found = NULL;
+									for (const char* s = link; *s; s++)
+									{
+										if (strncmp(s, marker, sizeof(marker) - 1) == 0)
+										{
+											found = s + sizeof(marker) - 1;
+											break;
+										}
+									}
+									if (found == NULL || *found != '/')
+										found = "/tmp";
+									while (found[host_len] && host_len < (int) sizeof(host_target) - 1)
+									{
+										host_target[host_len] = found[host_len];
+										host_len++;
+									}
+								}
+								else
+								{
+									while (guest[host_len] && host_len < (int) sizeof(host_target) - 1)
+									{
+										host_target[host_len] = guest[host_len];
+										host_len++;
+									}
+								}
+								host_target[host_len] = '\0';
+
+								char parent[256];
+								int parent_len = 0;
+								vch_guest_parent(guest, parent, sizeof(parent), &parent_len);
+
+								vch_frame_clear(ctxt);
+								vch_frame_push(ctxt, host_target, parent, parent_len);
+								if (host_len + 1 > (int) sizeof(ctxt->current_path))
+									return -LINUX_ENAMETOOLONG;
+								memcpy(ctxt->current_path, host_target, host_len + 1);
+								ctxt->current_path_len = host_len;
+								ctxt->current_root = "";
+								ctxt->current_root_len = 0;
+								ctxt->not_dir = 0;
+								ctxt->depth = 0;
+								goto ignore_symlink;
+							}
+
 							// https://github.com/darlinghq/darling/issues/916
 							// Special procfs hack due to the presence of broken symlinks in /proc/xxx/fd/ used to
 							// point to sockets, pipes or anonymous inodes.
@@ -1403,6 +1603,7 @@ after_icase:
 								if (strncmp(link, prefix_path, prefix_path_len) == 0 &&
 									(link[prefix_path_len] == '/' || link[prefix_path_len] == '\0'))
 								{
+									vch_frame_clear(ctxt);
 									ctxt->current_root = prefix_path;
 									ctxt->current_root_len = prefix_path_len;
 									target = link[prefix_path_len] ? link + prefix_path_len : "/";
@@ -1414,6 +1615,7 @@ after_icase:
 								}
 							}
 							else if (link[0] == '/' && ctxt->current_root_len > 0 && !(strncmp(link, "/proc/", 6) == 0 || (rv == 5 && strncmp(link, "/proc", 5) == 0))) {
+								vch_frame_clear(ctxt);
 								ctxt->current_root = prefix_path;
 								ctxt->current_root_len = prefix_path_len;
 							}
@@ -1424,6 +1626,7 @@ after_icase:
 							else if (link[0] == '/' && ctxt->current_root_len == 0 &&
 								strncasecmp_l(link, EXIT_PATH, sizeof(EXIT_PATH) - 1, LC_C_LOCALE) == 0 &&
 								(link[sizeof(EXIT_PATH) - 1] == '/' || link[sizeof(EXIT_PATH) - 1] == '\0')) {
+								vch_frame_clear(ctxt);
 								ctxt->current_root = prefix_path;
 								ctxt->current_root_len = prefix_path_len;
 							}
@@ -1450,6 +1653,8 @@ ignore_symlink:
 					if (strncasecmp_l(ctxt->current_path + ctxt->current_root_len, EXIT_PATH, sizeof(EXIT_PATH) - 1, LC_C_LOCALE) == 0)
 					{
 						// Switch to the real system root
+						vch_frame_clear(ctxt);
+						vch_frame_push(ctxt, "", "/Volumes", 8);
 						ctxt->current_path[0] = '\0';
 						ctxt->current_path_len = 0;
 						ctxt->current_root = "";
@@ -1549,11 +1754,20 @@ int vchroot_fdpath(struct vchroot_fdpath_args* args)
 	}
 	else
 	{
-		if (args->maxlen < sizeof(EXIT_PATH) + rv)
-			return -LINUX_ENAMETOOLONG;
+		if (rv == 1 && link[0] == '/')
+		{
+			if (args->maxlen < sizeof(EXIT_PATH))
+				return -LINUX_ENAMETOOLONG;
+			memcpy(args->path, EXIT_PATH, sizeof(EXIT_PATH));
+		}
+		else
+		{
+			if (args->maxlen < sizeof(EXIT_PATH) + rv)
+				return -LINUX_ENAMETOOLONG;
 
-		memcpy(args->path, EXIT_PATH, sizeof(EXIT_PATH) - 1);
-		memcpy(args->path + sizeof(EXIT_PATH) - 1, link, rv+1);
+			memcpy(args->path, EXIT_PATH, sizeof(EXIT_PATH) - 1);
+			memcpy(args->path + sizeof(EXIT_PATH) - 1, link, rv+1);
+		}
 	}
 
 	return 0;
