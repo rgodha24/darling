@@ -96,7 +96,11 @@ check "single assignment" 0 one "$SUDO" DARLING_SUDO_TEST=one \
 check "multiple assignments" 0 'one|two' "$SUDO" \
     DARLING_SUDO_FIRST=one DARLING_SUDO_SECOND=two \
     /bin/sh -c 'printf "%s|%s" "$DARLING_SUDO_FIRST" "$DARLING_SUDO_SECOND"'
-check "inherited value" 0 parent "$SUDO" /bin/sh -c 'printf %s "$DARLING_SUDO_TEST"'
+check "no other variables" 0 '<>' "$SUDO" /bin/sh -c 'printf "<%s>" "$DARLING_SUDO_TEST"'
+check "no TMPDIR" 0 '<>' /usr/bin/env TMPDIR=/private/tmp/ "$SUDO" /bin/sh -c 'printf "<%s>" "$TMPDIR"'
+check "the ones of sudoers" 0 'C|/x|agent|1|dumb' /usr/bin/env LC_ALL=C HOME=/x SSH_AUTH_SOCK=agent LINES=1 TERM=dumb \
+    "$SUDO" /bin/sh -c 'printf "%s|%s|%s|%s|%s" "$LC_ALL" "$HOME" "$SSH_AUTH_SOCK" "$LINES" "$TERM"'
+check "a language that is a path" 0 '<>' /usr/bin/env LANG=/etc/passwd "$SUDO" /bin/sh -c 'printf "<%s>" "$LANG"'
 check "last assignment wins" 0 last "$SUDO" DARLING_SUDO_TEST=first DARLING_SUDO_TEST=last \
     /bin/sh -c 'printf %s "$DARLING_SUDO_TEST"'
 check "empty value remains set" 0 '<>:x' "$SUDO" DARLING_SUDO_TEST= \
@@ -113,8 +117,7 @@ check "command flags stay with the command" 0 'environment|-n|-u|--unknown=value
     -c 'printf %s "$DARLING_SUDO_TEST"; printf "|%s" "$@"' sh -n -u --unknown=value --
 check "existing option" 0 option "$SUDO" -n DARLING_SUDO_TEST=option \
     /bin/sh -c 'printf %s "$DARLING_SUDO_TEST"'
-# Documented environment preservation options are accepted; the inherited
-# environment already reaches the command.
+# Documented environment preservation options
 # https://github.com/sudo-project/sudo/blob/cc856f0fc2ce40994cf699b246dee57e4fcbb5aa/docs/sudo.man.in
 check "-E keeps the environment" 0 parent "$SUDO" -E \
     /bin/sh -c 'printf %s "$DARLING_SUDO_TEST"'
@@ -131,10 +134,10 @@ check "interspersed options and assignments" 0 'one|two' "$SUDO" -n \
     /bin/sh -c 'printf "%s|%s" "$DARLING_SUDO_TEST" "$DARLING_SUDO_SECOND"'
 check "assignment before separator" 0 before "$SUDO" DARLING_SUDO_TEST=before -- \
     /bin/sh -c 'printf %s "$DARLING_SUDO_TEST"'
-check "separator ends assignment parsing" 0 parent /usr/bin/env "PATH=$T:/bin:/usr/bin" \
+check "separator ends assignment parsing" 0 "" /usr/bin/env "PATH=$T:/bin:/usr/bin" \
     "$SUDO" -- DARLING_SUDO_TEST=command
-check "command path containing equals" 0 parent "$SUDO" "$T/DARLING_SUDO_TEST=command"
-check "relative command path containing equals" 0 parent /bin/sh \
+check "command path containing equals" 0 "" "$SUDO" "$T/DARLING_SUDO_TEST=command"
+check "relative command path containing equals" 0 "" /bin/sh \
     -c 'cd "$1" && "$2" ./DARLING_SUDO_TEST=command' sh "$T" "$SUDO"
 # Native sudo resolves commands before applying command assignments, subject to
 # policy such as secure_path. Darling preserves its inherited search path.

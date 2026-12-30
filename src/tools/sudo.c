@@ -32,6 +32,8 @@
 #include <pwd.h>
 #include <grp.h>
 
+extern char **environ;
+
 struct sudo_request
 {
 	unsigned int target_uid;
@@ -41,6 +43,8 @@ struct sudo_request
 	int shell; /* -s */
 	int set_home; /* -H */
 	int preserve_env; /* -E */
+	char *preserve_names; /* --preserve-env=names, separated by commas */
+	const char *caller_shell;
 	const char *directory; /* -D */
 	char **command_argv;
 	char **env_assignments;
@@ -112,6 +116,65 @@ static int apply_env_assignments(char **env_assignments)
 		}
 	}
 	return 0;
+}
+
+/* The variables that reach the command without -E: those of sudo's own list (initial_keepenv_table and
+ * initial_checkenv_table in plugins/sudoers/env.c) and of the /etc/sudoers that macOS comes with, in Apple's published
+ * sudo. LC_* stands for all with that prefix. The last two are Darling's own. */
+static const char *const kept_variables[] = {
+	"COLORS", "DISPLAY", "HOSTNAME", "KRB5CCNAME", "LS_COLORS", "PATH", "PS1", "PS2", "XAUTHORITY", "XAUTHORIZATION",
+	"XDG_CURRENT_DESKTOP", "BLOCKSIZE", "COLORFGBG", "__CF_USER_TEXT_ENCODING", "CHARSET", "LINES", "COLUMNS", "LSCOLORS",
+	"SSH_AUTH_SOCK", "TZ", "EDITOR", "VISUAL", "HOME", "MAIL", "__darling_*", "__mldr_*",
+};
+
+/* These only with a value that cannot be a path or a format: no '/' and no '%'. */
+static const char *const checked_variables[] = {
+	"COLORTERM", "LANG", "LANGUAGE", "LC_*", "LINGUAS", "TERM",
+};
+
+static int name_matches(const char *pattern, const char *name, size_t length)
+{
+	size_t pattern_length = strlen(pattern);
+
+	if (pattern[pattern_length - 1] == '*')
+		return length >= pattern_length - 1 && !strncmp(pattern, name, pattern_length - 1);
+	return length == pattern_length && !strncmp(pattern, name, length);
+}
+
+static int keeps_variable(const struct sudo_request *request, const char *name, size_t length, const char *value)
+{
+	for (const char *listed = request->preserve_names; listed && *listed; )
+	{
+		size_t listed_length = strcspn(listed, ",");
+		if (listed_length == length && !strncmp(listed, name, length))
+			return 1;
+		listed += listed_length + (listed[listed_length] == ',');
+	}
+	for (size_t i = 0; i < sizeof(checked_variables) / sizeof(checked_variables[0]); i++)
+	{
+		if (name_matches(checked_variables[i], name, length))
+			return !strpbrk(value, "/%");
+	}
+	for (size_t i = 0; i < sizeof(kept_variables) / sizeof(kept_variables[0]); i++)
+	{
+		if (name_matches(kept_variables[i], name, length))
+			return 1;
+	}
+	return 0;
+}
+
+/* The env_reset of sudoers(5), which is on by default. */
+static void reset_environment(const struct sudo_request *request)
+{
+	char **out = environ;
+
+	for (char **in = environ; *in; in++)
+	{
+		const char *equals = strchr(*in, '=');
+		if (equals && keeps_variable(request, *in, equals - *in, equals + 1))
+			*out++ = *in;
+	}
+	*out = NULL;
 }
 
 static int is_executable_file(const char *path)
@@ -276,7 +339,7 @@ static int set_command_environment(const struct sudo_request *request,
 		failed = failed || setenv("USER", target->pw_name, 1) || setenv("LOGNAME", target->pw_name, 1);
 	if (target && (request->set_home || request->login))
 		failed = failed || setenv("HOME", target->pw_dir, 1);
-	if (target && request->login)
+	if (target && (request->login || !request->preserve_env))
 		failed = failed || setenv("SHELL", target->pw_shell, 1);
 	if (failed)
 		perror("Setting sudo environment failed");
@@ -286,7 +349,7 @@ static int set_command_environment(const struct sudo_request *request,
 /* Runs the shell of -i or -s, with the command if there is one. */
 static void execute_shell(const struct sudo_request *request, const struct passwd *target)
 {
-	const char *shell = request->shell ? getenv("SHELL") : NULL;
+	const char *shell = request->shell ? request->caller_shell : NULL;
 	char *arguments[4] = {NULL};
 	const char *base;
 
@@ -337,6 +400,8 @@ static int execute_sudo_request(const char *program_name,
 	{
 		caller = copy_account(getuid());
 		target = copy_account(request->target_uid);
+		if (!request->preserve_env)
+			reset_environment(request);
 		if (set_command_environment(request, caller, target) ||
 			apply_env_assignments(request->env_assignments))
 			return EXIT_FAILURE;
@@ -469,10 +534,11 @@ static int parse_arguments(int argc, char **argv, char **env_assignments,
 			continue;
 		case 'E':
 		case OPTION_PRESERVE_ENV:
-			/* Darling's sudo hands the caller's environment to the command anyway.
-			 * All of it, without a list of names, includes USER and LOGNAME. */
+			/* All of the environment, without a list of names, includes USER and LOGNAME. */
 			if (option == 'E' || !optarg)
 				parsed_request.preserve_env = 1;
+			else
+				parsed_request.preserve_names = optarg;
 			continue;
 		case 'A': case 'K': case 'k': case 'N': case 'n': case 'P': case 'p': case 'S': case 'v':
 			/* No password is ever asked for, and no group is dropped. */
@@ -517,6 +583,7 @@ static int parse_arguments(int argc, char **argv, char **env_assignments,
 		if (user)
 			parsed_request.target_gid = user->pw_gid;
 	}
+	parsed_request.caller_shell = getenv("SHELL");
 	parsed_request.env_assignments = env_assignments;
 	parsed_request.command_argv = &argv[argument_index];
 	*request = parsed_request;
