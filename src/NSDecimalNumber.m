@@ -8,6 +8,7 @@
 #import <pthread.h>
 #include "CFOnce.h"
 #import <Foundation/NSDecimalNumber.h>
+#include <xlocale.h>
 #import <Foundation/NSString.h>
 #import "NSObjectInternal.h"
 #import <Foundation/NSException.h>
@@ -301,38 +302,32 @@ static NSString *NSDecimalNumberBehaviors = @"NSDecimalNumberBehaviors";
         return NAN;
     }
 
-    double result = 0.0;
-
-    if (!_length)
+    // The nearest double to the decimal value. Scaling the mantissa by powers of ten in floating point rounds each time.
+    uint16_t mantissa[NSDecimalMaxSize];
+    unsigned length = _length;
+    for (unsigned i = 0; i < length; i++)
     {
-        return _isNegative ? -result : result;
+        mantissa[i] = _mantissa[i];
     }
-
-    for (int length = _length; length > 0; length--)
+    char text[64];
+    char *digits = text + 48;
+    snprintf_l(digits, sizeof(text) - 48, NULL, "e%d", (int)_exponent);
+    do
     {
-        result *= (double)USHRT_MAX + 1.0;
-        result += (double)(_mantissa[length - 1]);
-    }
-
-    if (_exponent != 0)
-    {
-        int exponent = _exponent;
-        if (_exponent < 0)
+        unsigned remainder = 0;
+        for (unsigned i = length; i-- > 0;)
         {
-            for (; exponent < 0; exponent++)
-            {
-                result /= 10.0;
-            }
+            unsigned value = (remainder << 16) | mantissa[i];
+            mantissa[i] = value / 10;
+            remainder = value % 10;
         }
-        else
+        *--digits = '0' + remainder;
+        while (length > 0 && mantissa[length - 1] == 0)
         {
-            for (int neg_exponent = -exponent; neg_exponent < 0; neg_exponent++)
-            {
-                result *= 10.0;
-            }
+            length--;
         }
-    }
-    
+    } while (length > 0);
+    double result = strtod_l(digits, NULL, NULL);
     return _isNegative ? -result : result;
 }
 
