@@ -23,3 +23,5 @@ InstallSymlink(libsandbox.1.dylib ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/li
 add_darling_executable(sandbox-exec src/sandbox-exec.c)
 target_link_libraries(sandbox-exec sandbox_not_system)
 install(TARGETS sandbox-exec DESTINATION libexec/darling/usr/bin)
+
+install(FILES profiles/system.sb DESTINATION libexec/darling/System/Library/Sandbox/Profiles)

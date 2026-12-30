@@ -1,0 +1,48 @@
+;; What every program needs to start and to use the system's libraries. For profiles that begin with (deny default):
+;;   (version 1) (deny default) (import "system.sb")
+;; Written for Darling. The paths and names are those of WebKit's published profiles (Source/WebKit/WebProcess and
+;; NetworkProcess, *.sb.in), as far as Darling has them.
+(version 1)
+
+;; The system's libraries and data
+(allow file-read* file-map-executable
+	(subpath "/System/Library")
+	(subpath "/usr/lib")
+	(subpath "/usr/share"))
+(allow process-exec* file-read* (literal "/usr/lib/dyld"))
+(allow file-read-metadata
+	(literal "/") (literal "/etc") (literal "/tmp") (literal "/var")
+	(literal "/private/etc/localtime"))
+(allow file-read*
+	(subpath "/private/var/db/timezone")
+	(literal "/private/etc/localtime")
+	(literal "/private/etc/passwd")
+	(literal "/private/etc/protocols")
+	(literal "/private/etc/services"))
+
+;; Devices
+(allow file-read* (literal "/dev/autofs_nowait") (literal "/dev/random") (literal "/dev/urandom"))
+(allow file-read* file-write-data (literal "/dev/null") (literal "/dev/zero"))
+(allow file-read* file-write-data file-ioctl (literal "/dev/dtracehelper"))
+
+(allow sysctl-read)
+(allow signal (target self))
+(allow process-info* (target self))
+
+;; Users and groups, logs, notifications
+(allow mach-lookup
+	(global-name "com.apple.system.opendirectoryd.libinfo")
+	(global-name "com.apple.system.opendirectoryd.membership")
+	(global-name "com.apple.system.logger")
+	(global-name "com.apple.system.notification_center"))
+(allow ipc-posix-shm-read* (ipc-posix-name "apple.shm.notification_center"))
+(allow network-outbound (literal "/private/var/run/syslog"))
+
+;; (system-network): what a program needs to use the network, but no connection
+(define (system-network)
+	(allow file-read* (literal "/private/etc/hosts") (literal "/private/etc/resolv.conf")
+		(literal "/private/var/run/resolv.conf"))
+	(allow mach-lookup (global-name "com.apple.SystemConfiguration.configd")
+		(global-name "com.apple.SystemConfiguration.DNSConfiguration"))
+	(allow network-outbound (literal "/private/var/run/mDNSResponder"))
+	(allow system-socket))
