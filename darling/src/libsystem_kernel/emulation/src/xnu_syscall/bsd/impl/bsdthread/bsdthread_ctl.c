@@ -3,6 +3,7 @@
 
 #include <darling/emulation/xnu_syscall/bsd/impl/bsdthread/bsdthread_ctl.h>
 #include <darling/emulation/linux_premigration/resources/dserver-rpc-ring.h>
+#include <darling/emulation/linux_premigration/signal/sigexc.h>
 #include <darling/emulation/common/tsd.h>
 
 #include <mach/kern_return.h>
@@ -76,6 +77,9 @@ static long qos_max_parallelism(thread_qos_t qos, uintptr_t flags)
 long sys_bsdthread_ctl(long command, void* arg1, void* arg2, void* arg3)
 {
 	if (command == BSDTHREAD_CTL_DARLING_RPC_RING_CLEANUP) {
+#ifndef VARIANT_DYLD
+		sigexc_free_thread_svc_stack();
+#endif
 		dserver_ring_thread_exit();
 	} else if (command == BSDTHREAD_CTL_DARLING_RPC_RING_ENABLE) {
 		dserver_ring_enable();
