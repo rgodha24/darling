@@ -2641,8 +2641,59 @@ void thread_set_pending_block_hint(thread_t thread, block_hint_t block_hint) {
 	thread->pending_block_hint = block_hint;
 };
 
+// The registers of a thread are known only while it is stopped, so XNU's thread_get_state() and thread_set_state()
+// (osfmk/kern/thread_act.c) stop another thread for the time of the call. One that a suspension has parked, or that waits
+// for the reply to its exception, is stopped already.
+static kern_return_t dtape_thread_stop_for_state(thread_t xthread, bool* held) {
+	dtape_thread_t* thread = dtape_thread_for_xnu_thread(xthread);
+
+	*held = false;
+	if (xthread == current_thread()) {
+		return KERN_SUCCESS;
+	}
+	if (xthread->task == kernel_task) {
+		return KERN_INVALID_ARGUMENT;
+	}
+
+	thread_mtx_lock(xthread);
+	if (!xthread->active || __atomic_load_n(&thread->suspension_dying, __ATOMIC_ACQUIRE)) {
+		thread_mtx_unlock(xthread);
+		return KERN_TERMINATED;
+	}
+	dtape_mutex_lock(&thread->suspension_mutex);
+	bool stopped = thread->waiting_suspended || thread->processing_signal;
+	dtape_mutex_unlock(&thread->suspension_mutex);
+	if (!stopped) {
+		thread_hold(xthread);
+		*held = true;
+	}
+	thread_mtx_unlock(xthread);
+
+	if (*held) {
+		thread_wait(xthread, FALSE);
+		if (__atomic_load_n(&thread->suspension_dying, __ATOMIC_ACQUIRE)) {
+			thread_release(xthread);
+			*held = false;
+			return KERN_TERMINATED;
+		}
+	}
+	return KERN_SUCCESS;
+};
+
 kern_return_t thread_set_state_from_user(thread_t thread, int flavor, thread_state_t state, mach_msg_type_number_t state_count) {
-	return thread_set_state(thread, flavor, state, state_count);
+	if (thread == THREAD_NULL) {
+		return KERN_INVALID_ARGUMENT;
+	}
+
+	bool held;
+	kern_return_t kr = dtape_thread_stop_for_state(thread, &held);
+	if (kr == KERN_SUCCESS) {
+		kr = thread_set_state(thread, flavor, state, state_count);
+	}
+	if (held) {
+		thread_release(thread);
+	}
+	return kr;
 };
 
 void thread_set_eager_preempt(thread_t thread) {
@@ -3930,7 +3981,19 @@ thread_get_state_to_user(
 	thread_state_t                  state,                  /* pointer to OUT array */
 	mach_msg_type_number_t  *state_count)   /*IN/OUT*/
 {
-	return thread_get_state_internal(thread, flavor, state, state_count, TRUE);
+	if (thread == THREAD_NULL) {
+		return KERN_INVALID_ARGUMENT;
+	}
+
+	bool held;
+	kern_return_t kr = dtape_thread_stop_for_state(thread, &held);
+	if (kr == KERN_SUCCESS) {
+		kr = thread_get_state_internal(thread, flavor, state, state_count, TRUE);
+	}
+	if (held) {
+		thread_release(thread);
+	}
+	return kr;
 }
 
 kern_return_t
