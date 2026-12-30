@@ -258,7 +258,7 @@ ImageLoaderMachOClassic* ImageLoaderMachOClassic::instantiateFromMemory(const ch
 
 ImageLoaderMachOClassic::ImageLoaderMachOClassic(const macho_header* mh, const char* path, 
 													unsigned int segCount, uint32_t segOffsets[], unsigned int libCount)
- : ImageLoaderMachO(mh, path, segCount, segOffsets, libCount), fStrings(NULL), fSymbolTable(NULL), fDynamicInfo(NULL)
+ : ImageLoaderMachO(mh, path, segCount, segOffsets, libCount), fStrings(NULL), fSymbolTable(NULL), fExportOrder(kExportOrderUnknown), fDynamicInfo(NULL)
 {
 }
 
@@ -948,11 +948,36 @@ const struct macho_nlist* ImageLoaderMachOClassic::binarySearch(const char* key,
 }
 
 
+// Finds an exported symbol of a table that is not sorted by name, or returns NULL. Only the static linker's tables are known to be
+// sorted; dyld3 (MachOLoaded::findExportedSymbol) looks at every symbol of an image without an export trie.
+const struct macho_nlist* ImageLoaderMachOClassic::searchUnsorted(const char* key, const char stringPool[], const struct macho_nlist symbols[], uint32_t symbolCount) const
+{
+	if ( fExportOrder == kExportOrderUnknown ) {
+		fExportOrder = kExportsSorted;
+		for (uint32_t i = 1; i < symbolCount; ++i) {
+			if ( strcmp(&stringPool[symbols[i-1].n_un.n_strx], &stringPool[symbols[i].n_un.n_strx]) > 0 ) {
+				fExportOrder = kExportsUnsorted;
+				break;
+			}
+		}
+	}
+	if ( fExportOrder == kExportsSorted )
+		return NULL;
+	for (uint32_t i = 0; i < symbolCount; ++i) {
+		if ( strcmp(key, &stringPool[symbols[i].n_un.n_strx]) == 0 )
+			return &symbols[i];
+	}
+	return NULL;
+}
+
 const ImageLoader::Symbol* ImageLoaderMachOClassic::findShallowExportedSymbol(const char* name, const ImageLoader** foundIn, const ExportLookup* parent) const
 {
 	const struct macho_nlist* sym = NULL;
-	if ( fDynamicInfo->tocoff == 0 )
+	if ( fDynamicInfo->tocoff == 0 ) {
 		sym = binarySearch(name, fStrings, &fSymbolTable[fDynamicInfo->iextdefsym], fDynamicInfo->nextdefsym);
+		if ( sym == NULL )
+			sym = searchUnsorted(name, fStrings, &fSymbolTable[fDynamicInfo->iextdefsym], fDynamicInfo->nextdefsym);
+	}
 	else 
 		sym = binarySearchWithToc(name, fStrings, fSymbolTable, (dylib_table_of_contents*)&fLinkEditBase[fDynamicInfo->tocoff], 
 										fDynamicInfo->ntoc, fDynamicInfo->nextdefsym);

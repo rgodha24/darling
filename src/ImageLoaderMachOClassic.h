@@ -100,6 +100,7 @@ private:
 	void								mapSegmentsClassic(int fd, uint64_t offsetInFat, uint64_t lenInFat, uint64_t fileLen, const LinkContext& context);
 	uintptr_t							getFirstWritableSegmentAddress();
 	const struct macho_nlist*			binarySearch(const char* key, const char stringPool[], const struct macho_nlist symbols[], uint32_t symbolCount) const;
+	const struct macho_nlist*			searchUnsorted(const char* key, const char stringPool[], const struct macho_nlist symbols[], uint32_t symbolCount) const;
 	const struct macho_nlist*			binarySearchWithToc(const char* key, const char stringPool[], const struct macho_nlist symbols[], 
 															const struct dylib_table_of_contents toc[], uint32_t symbolCount, uint32_t hintIndex) const;
 	static	bool						symbolIsWeakReference(const struct macho_nlist* symbol); 
@@ -126,6 +127,8 @@ private:
 			
 	const char*								fStrings;
 	const struct macho_nlist*				fSymbolTable;
+	enum { kExportOrderUnknown, kExportsSorted, kExportsUnsorted };
+	mutable uint8_t							fExportOrder;	// whether searchUnsorted() has anything to look at
 	const struct dysymtab_command*			fDynamicInfo;
 
 };
