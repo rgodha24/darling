@@ -31,9 +31,8 @@
 // feature providers and multi-arrays are working value containers.
 //
 // Not declared: MLSequence, MLState, the constraint classes, MLParameterKey,
-// MLModelAsset, the detailed MLModelStructure* subclasses, and the model
-// update and compilation APIs. MLComputePlan and MLModelStructure are present
-// so apps referencing them load, and loading always fails with
+// MLModelAsset and the model update API. MLComputePlan and MLModelStructure
+// are present so apps referencing them load, and loading always fails with
 // MLModelErrorGeneric.
 
 #define ML_EXPORT extern __attribute__((visibility("default")))
@@ -52,6 +51,8 @@ NS_ASSUME_NONNULL_BEGIN
 @class MLModelStructureNeuralNetworkLayer;
 @class MLModelStructurePipeline;
 @class MLModelStructureProgram;
+@class MLModelStructureProgramBlock;
+@class MLModelStructureProgramFunction;
 @class MLModelStructureProgramOperation;
 @class MLComputePlanCost;
 @class MLComputePlanDeviceUsage;
@@ -251,6 +252,10 @@ typedef NS_ENUM(NSInteger, MLComputeUnits) {
 // Loading always fails: the result is nil and the error is in MLModelErrorDomain
 // with code MLModelErrorGeneric.
 + (nullable instancetype)modelWithContentsOfURL:(NSURL *)url error:(NSError **)error;
+// There is no compiler either: the result is nil, with the same error.
++ (nullable NSURL *)compileModelAtURL:(NSURL *)modelURL error:(NSError **)error;
++ (void)compileModelAtURL:(NSURL *)modelURL
+        completionHandler:(void (^)(NSURL *_Nullable compiledModelURL, NSError *_Nullable error))handler;
 + (nullable instancetype)modelWithContentsOfURL:(NSURL *)url
                                   configuration:(MLModelConfiguration *)configuration
                                           error:(NSError **)error;
@@ -285,6 +290,89 @@ typedef NS_ENUM(NSInteger, MLComputeUnits) {
 + (instancetype)new NS_UNAVAILABLE;
 @property (readonly, copy, nonatomic) NSArray<id<MLComputeDeviceProtocol>> *supportedComputeDevices;
 @property (readonly, strong, nonatomic) id<MLComputeDeviceProtocol> preferredComputeDevice;
+@end
+
+// The structure of a model that was loaded. Loading fails (see MLModel), so Core ML hands out none of these.
+@interface MLModelStructureProgramValue : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+
+@interface MLModelStructureProgramValueType : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@end
+
+@interface MLModelStructureProgramNamedValueType : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSString *name;
+@property (readonly, strong, nonatomic) MLModelStructureProgramValueType *type;
+@end
+
+@interface MLModelStructureProgramBinding : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nullable, nonatomic) NSString *name;
+@property (readonly, copy, nullable, nonatomic) MLModelStructureProgramValue *value;
+@end
+
+@interface MLModelStructureProgramArgument : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramBinding *> *bindings;
+@end
+
+@interface MLModelStructureProgramOperation : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramBlock *> *blocks;
+@property (readonly, copy, nonatomic) NSDictionary<NSString *, MLModelStructureProgramArgument *> *inputs;
+@property (readonly, copy, nonatomic) NSString *operatorName;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramNamedValueType *> *outputs;
+@end
+
+@interface MLModelStructureProgramBlock : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramNamedValueType *> *inputs;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramOperation *> *operations;
+@property (readonly, copy, nonatomic) NSArray<NSString *> *outputNames;
+@end
+
+@interface MLModelStructureProgramFunction : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, strong, nonatomic) MLModelStructureProgramBlock *block;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureProgramNamedValueType *> *inputs;
+@end
+
+@interface MLModelStructureProgram : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSDictionary<NSString *, MLModelStructureProgramFunction *> *functions;
+@end
+
+@interface MLModelStructureNeuralNetworkLayer : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<NSString *> *inputNames;
+@property (readonly, copy, nonatomic) NSString *name;
+@property (readonly, copy, nonatomic) NSArray<NSString *> *outputNames;
+@property (readonly, copy, nonatomic) NSString *type;
+@end
+
+@interface MLModelStructureNeuralNetwork : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructureNeuralNetworkLayer *> *layers;
+@end
+
+@interface MLModelStructurePipeline : NSObject
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+@property (readonly, copy, nonatomic) NSArray<NSString *> *subModelNames;
+@property (readonly, copy, nonatomic) NSArray<MLModelStructure *> *subModels;
 @end
 
 @interface MLModelStructure : NSObject

@@ -50,6 +50,7 @@ static BOOL failWithError(NSError **error, MLModelError code, NSString *descript
 	return NO;
 }
 
+static NSString *const kNoCompilerDescription = @"Core ML is not available in Darling: models cannot be compiled";
 static NSString *const kUnavailableDescription = @"Core ML is not available in Darling: models cannot be loaded";
 
 #pragma mark Half precision
@@ -759,7 +760,7 @@ static MLFeatureValue *featureValueFromObject(id object)
 @end
 
 // Completion handlers run asynchronously, as they do on macOS.
-static void completeLater(void (^handler)(id, NSError *))
+static void completeLaterWithDescription(void (^handler)(id, NSError *), NSString *description)
 {
 	if (handler == nil)
 		return;
@@ -768,13 +769,18 @@ static void completeLater(void (^handler)(id, NSError *))
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		@try {
 			NSError *error = nil;
-			failWithError(&error, MLModelErrorGeneric, kUnavailableDescription);
+			failWithError(&error, MLModelErrorGeneric, description);
 			handler(nil, error);
 		} @finally {
 			[handler release];
 			[pool drain];
 		}
 	});
+}
+
+static void completeLater(void (^handler)(id, NSError *))
+{
+	completeLaterWithDescription(handler, kUnavailableDescription);
 }
 
 @implementation MLModel {
@@ -797,6 +803,17 @@ static void completeLater(void (^handler)(id, NSError *))
 {
 	failWithError(error, MLModelErrorGeneric, kUnavailableDescription);
 	return nil;
+}
+
++ (NSURL *)compileModelAtURL:(NSURL *)modelURL error:(NSError **)error
+{
+	failWithError(error, MLModelErrorGeneric, kNoCompilerDescription);
+	return nil;
+}
+
++ (void)compileModelAtURL:(NSURL *)modelURL completionHandler:(void (^)(NSURL *, NSError *))handler
+{
+	completeLaterWithDescription((void (^)(id, NSError *)) handler, kNoCompilerDescription);
 }
 
 + (void)loadContentsOfURL:(NSURL *)url
@@ -924,6 +941,126 @@ NSArray<id<MLComputeDeviceProtocol>> *MLAllComputeDevices(void)
 - (id<MLComputeDeviceProtocol>)preferredComputeDevice
 {
 	return nil;
+}
+
+@end
+
+@implementation MLModelStructureProgramValue
+
+@end
+
+@implementation MLModelStructureProgramValueType
+
+@end
+
+@implementation MLModelStructureProgramNamedValueType
+
+- (void)dealloc
+{
+	[_name release];
+	[_type release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgramBinding
+
+- (void)dealloc
+{
+	[_name release];
+	[_value release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgramArgument
+
+- (void)dealloc
+{
+	[_bindings release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgramOperation
+
+- (void)dealloc
+{
+	[_blocks release];
+	[_inputs release];
+	[_operatorName release];
+	[_outputs release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgramBlock
+
+- (void)dealloc
+{
+	[_inputs release];
+	[_operations release];
+	[_outputNames release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgramFunction
+
+- (void)dealloc
+{
+	[_block release];
+	[_inputs release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureProgram
+
+- (void)dealloc
+{
+	[_functions release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureNeuralNetworkLayer
+
+- (void)dealloc
+{
+	[_inputNames release];
+	[_name release];
+	[_outputNames release];
+	[_type release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructureNeuralNetwork
+
+- (void)dealloc
+{
+	[_layers release];
+	[super dealloc];
+}
+
+@end
+
+@implementation MLModelStructurePipeline
+
+- (void)dealloc
+{
+	[_subModelNames release];
+	[_subModels release];
+	[super dealloc];
 }
 
 @end
