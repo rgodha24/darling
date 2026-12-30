@@ -3,7 +3,8 @@
 namespace mslc {
 
 std::optional<Type> Parser::declaredPartType(const Expression& operand, bool instanced) const {
-	if (operand.kind == ExpressionKind::Index && !operand.isDereference) {
+	// "*p" is the element p[0], and "*s.p" is one of a member.
+	if (operand.kind == ExpressionKind::Index) {
 		std::optional<Type> base = declaredPartType(*operand.left, instanced);
 		if (!base || (base->isPointer && base->arrayLength)) {
 			return std::nullopt;
@@ -115,6 +116,7 @@ ExpressionPtr Parser::foldStdArrayCall(ExpressionPtr& receiver) {
 	if (name != "size" && name != "max_size" && name != "empty" && name != "front" && name != "back") {
 		return nullptr;
 	}
+	receiver->left = arrayElements(std::move(receiver->left));
 	const std::optional<Type> declared = declaredPartType(*receiver->left);
 	if (!declared || !declared->isStdArray || !declared->arrayLength || declared->isPointer) {
 		return nullptr;
@@ -176,7 +178,7 @@ ExpressionPtr Parser::parsePostfix() {
 			auto index = std::make_unique<Expression>();
 			index->kind = ExpressionKind::Index;
 			index->line = expression->line;
-			index->left = std::move(expression);
+			index->left = arrayElements(std::move(expression));
 			index->arguments.push_back(parseExpression());
 			expect(TokenKind::RBracket, "to close an index");
 			measure(*index);

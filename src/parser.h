@@ -1017,6 +1017,10 @@ private:
 	// base, when given, receives the type before any star, for the declarators that follow the first.
 	Type parseType(bool allowResource = false, bool allowAuto = false, Type* base = nullptr);
 	void parseDeclaratorStars(Type& type);
+	// Turns a pointer to array<T, N> into a pointer to the struct that holds the T[N].
+	void wrapArrayPointee(Type& type);
+	// The member of that struct, when the operand is one; otherwise the operand itself.
+	ExpressionPtr arrayElements(ExpressionPtr operand) const;
 	size_t parseSpecifierRun(Type& type);
 	void parseResourceType(Type& type);
 	bool parseQualifier(Type& type, bool afterPointer);

@@ -270,12 +270,73 @@ void Parser::parseDeclaratorStars(Type& type) {
 		while (parseQualifier(type, true)) {
 		}
 	}
+	if (type.isPointer && type.isStdArray && !type.isPatchControlPoint && type.resource == ResourceKind::None) {
+		wrapArrayPointee(type);
+	}
 
 	// constexpr makes the variable const, and on a pointer that is the pointer
 	// rather than what it points at, which is what isConst means there.
 	if (type.isConstexpr && !type.isPointer) {
 		type.isConst = true;
 	}
+}
+
+// A Type describes either a pointer or an array, not a pointer to an array. metal::array<T, N> is a struct holding
+// T[N] (see parseStdArray), so what a pointer to it points at is written as that struct, as a pixel type is
+// (findPixelStruct): its layout, copies and pointers are a struct's, and an index goes through its member.
+static constexpr const char* kArrayElements = "<elements>";
+
+void Parser::wrapArrayPointee(Type& type) {
+	Type elements = type;
+	elements.isPointer = elements.isPointerConst = elements.isConst = elements.isConstexpr = false;
+	elements.isStatic = elements.isVolatile = elements.coherent = false;
+	elements.addressSpace = AddressSpace::None;
+	elements.aliasName.clear();
+
+	Type element = elements;
+	element.arrayLength.reset();
+	element.innerArrayLengths.clear();
+	element.isStdArray = false;
+	std::string name = "metal::array<" + typeName(element) + "[" + std::to_string(*elements.arrayLength) + "]";
+	for (const uint32_t length: elements.innerArrayLengths) {
+		name += "[" + std::to_string(length) + "]";
+	}
+	name += elements.isPacked ? ", packed>" : ">";
+	if (!_unit.findStruct(name)) {
+		StructDecl holder;
+		holder.name = name;
+		StructField field;
+		field.name = kArrayElements;
+		field.type = elements;
+		holder.fields.push_back(std::move(field));
+		_unit.structs.push_back(std::move(holder));
+	}
+
+	Type wrapped;
+	wrapped.namedType = name;
+	wrapped.isPointer = true;
+	wrapped.isConst = type.isConst;
+	wrapped.isPointerConst = type.isPointerConst;
+	wrapped.isVolatile = type.isVolatile;
+	wrapped.isConstexpr = type.isConstexpr;
+	wrapped.isStatic = type.isStatic;
+	wrapped.coherent = type.coherent;
+	wrapped.addressSpace = type.addressSpace;
+	type = wrapped;
+}
+
+ExpressionPtr Parser::arrayElements(ExpressionPtr operand) const {
+	const std::optional<Type> type = declaredPartType(*operand);
+	if (!type || type->isPointer || type->arrayLength || type->namedType.rfind("metal::array<", 0) != 0) {
+		return operand;
+	}
+	auto member = std::make_unique<Expression>();
+	member->kind = ExpressionKind::Member;
+	member->line = operand->line;
+	member->left = std::move(operand);
+	member->memberName = kArrayElements;
+	measure(*member);
+	return member;
 }
 
 bool Parser::atStdArray(size_t& nameTokens) const {
