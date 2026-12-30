@@ -90,5 +90,9 @@ InstallSymlink("libexslt.0.dylib" "${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/l
 
 install(TARGETS xslt exslt DESTINATION libexec/darling/usr/lib)
 
+add_darling_executable(xsltproc libxslt/xsltproc/xsltproc.c)
+target_link_libraries(xsltproc xslt exslt xml2)
+install(TARGETS xsltproc DESTINATION libexec/darling/usr/bin)
+
 install(FILES libxslt/doc/xsltproc.1 DESTINATION libexec/darling/usr/share/man/man1)
 install(FILES libxslt/libexslt/libexslt.3 libxslt/libxslt/libxslt.3 DESTINATION libexec/darling/usr/share/man/man3)
