@@ -2008,13 +2008,7 @@ static long _proc_pidinfo_vnodepathinfo(int32_t pid, void* buffer, int32_t bufsi
 	if (ret > 0)
 	{
 		target[ret] = '\0';
-		struct vchroot_unexpand_args unex;
-		strncpy(unex.path, target, sizeof(unex.path) - 1);
-		unex.path[sizeof(unex.path) - 1] = '\0';
-		if (vchroot_unexpand(&unex) == 0)
-			strncpy(info->pvi_cdir.vip_path, unex.path, sizeof(info->pvi_cdir.vip_path) - 1);
-		else
-			strncpy(info->pvi_cdir.vip_path, target, sizeof(info->pvi_cdir.vip_path) - 1);
+		strncpy(info->pvi_cdir.vip_path, target, sizeof(info->pvi_cdir.vip_path) - 1);
 	}
 	else
 	{
@@ -2039,13 +2033,7 @@ static long _proc_pidinfo_vnodepathinfo(int32_t pid, void* buffer, int32_t bufsi
 	if (ret > 0)
 	{
 		target[ret] = '\0';
-		struct vchroot_unexpand_args unex;
-		strncpy(unex.path, target, sizeof(unex.path) - 1);
-		unex.path[sizeof(unex.path) - 1] = '\0';
-		if (vchroot_unexpand(&unex) == 0)
-			strncpy(info->pvi_rdir.vip_path, unex.path, sizeof(info->pvi_rdir.vip_path) - 1);
-		else
-			strncpy(info->pvi_rdir.vip_path, target, sizeof(info->pvi_rdir.vip_path) - 1);
+		strncpy(info->pvi_rdir.vip_path, target, sizeof(info->pvi_rdir.vip_path) - 1);
 	}
 	else
 	{
