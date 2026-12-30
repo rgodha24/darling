@@ -49,4 +49,22 @@ enum {
 	kAEContains = 'cont',
 };
 
+
+// The reason attribute of a quit Apple event and the reason codes.
+// Values: kAERestart and kAEShutDown are in Apple Technical Q&A QA1134 and
+// the archived Processes guide; kAEReallyLogOut is in QA1134; kAELogOut and
+// kAEQuitReason are four-character codes from AERegistry.h as listed in the
+// clean-room PureDarwin header (PureDarwin/PureDarwin src/Libraries/CoreServices/include/CoreServices/AppleEvents.h,
+// MPL-2.0) and Apple documentation (developer.apple.com/documentation/coreservices/kaequitreason).
+enum {
+	kAEQuitReason = 'why?',
+};
+
+enum {
+	kAELogOut = 'logo',
+	kAEReallyLogOut = 'rlgo',
+	kAERestart = 'rest',
+	kAEShutDown = 'shut',
+};
+
 #endif
