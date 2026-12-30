@@ -39,6 +39,8 @@ typedef enum {
 } CGSBackingType;
 
 extern void CGSInitialize(void);
+// Gives a process without DISPLAY or WAYLAND_DISPLAY its session's display, including XAUTHORITY.
+extern void DarlingDisplaySessionResolve(void);
 extern CGError CGSNewConnection(_Nullable CGSDictionaryObj attribs, CGSConnectionID* connId);
 extern CGError CGSReleaseConnection(CGSConnectionID connId);
 extern CGSConnectionID _CGSDefaultConnection(void);

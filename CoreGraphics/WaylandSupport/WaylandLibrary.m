@@ -101,7 +101,8 @@ bool WaylandBackendSelected(void) {
     // Nothing asked for either backend, so use Wayland when a compositor is advertised.
     // Whether the connection then succeeds is WaylandDisplay's problem to report, and it
     // falls back to X11.
-    return getenv("WAYLAND_DISPLAY") != NULL;
+    const char *wayland = getenv("WAYLAND_DISPLAY");
+    return wayland != NULL && wayland[0] != '\0';
 }
 
 bool WaylandLibraryLoad(void) {

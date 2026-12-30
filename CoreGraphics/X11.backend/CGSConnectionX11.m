@@ -3622,7 +3622,8 @@ static Time currentServerTime(Display* display)
 
 +(BOOL) isAvailable
 {
-	if (getenv("DISPLAY") != NULL)
+	const char *display = getenv("DISPLAY");
+	if (display != NULL && display[0] != '\0')
 		return YES;
 	// TODO: we could be a little smarter here
 	return NO;

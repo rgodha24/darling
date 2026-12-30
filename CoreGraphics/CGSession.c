@@ -16,14 +16,115 @@
 */
 
 #include <CoreGraphics/CGSession.h>
+#include <CoreGraphics/CoreGraphicsPrivate.h>
 
+#include <fcntl.h>
+#include <stdbool.h>
+#include <pthread.h>
 #include <pwd.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
+#include <elfcalls.h>
+
+extern struct elf_calls *_elfcalls;
+
+// Host libraries (Xlib, libwayland-client) run on the host C library, whose environment is
+// separate from the Darwin one: a setenv() here does not reach it.
+static void setHostEnvironment(const char *name, const char *value) {
+    if (_elfcalls == NULL || _elfcalls->dlsym == NULL)
+        return;
+    int (*hostSetenv)(const char *, const char *, int) =
+        (int (*)(const char *, const char *, int)) _elfcalls->dlsym(NULL, "setenv");
+    if (hostSetenv != NULL)
+        hostSetenv(name, value, 1);
+}
+
+static void setSessionEnvironment(const char *name, const char *value) {
+    setenv(name, value, 1);
+    setHostEnvironment(name, value);
+}
+
+// The display of the process' session, recorded by the session's owner: shellspawn writes
+// /private/var/run/.darling-display-<session id> for a `darling shell` session, and launchd
+// writes /private/var/run/.darling-display-launchd for the container's jobs. The records are
+// NUL-separated NAME=value entries. A shell session's record exists even without a display, so
+// it never falls back to launchd's display. A process that sets DISPLAY or WAYLAND_DISPLAY
+// itself (including an empty DISPLAY=) keeps its own display choice.
+static void applyDisplayRecord(const char *path) {
+    char buffer[4096];
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0)
+        return;
+    ssize_t total = read(fd, buffer, sizeof(buffer) - 1);
+    close(fd);
+    if (total <= 0)
+        return;
+    buffer[total] = '\0';
+
+    for (ssize_t offset = 0; offset < total;) {
+        const char *entry = buffer + offset;
+        size_t length = strnlen(entry, (size_t) (total - offset));
+        if (length == 0) {
+            offset++;
+            continue;
+        }
+        const char *equals = strchr(entry, '=');
+        if (equals != NULL) {
+            size_t name_length = (size_t) (equals - entry);
+            const char *value = equals + 1;
+            bool display_variable = (name_length == 7 && strncmp(entry, "DISPLAY", 7) == 0) ||
+                (name_length == 15 && strncmp(entry, "WAYLAND_DISPLAY", 15) == 0);
+            bool extra_variable = (name_length == 10 && strncmp(entry, "XAUTHORITY", 10) == 0) ||
+                (name_length == 15 && strncmp(entry, "XDG_RUNTIME_DIR", 15) == 0);
+            if (display_variable) {
+                char name[32];
+                memcpy(name, entry, name_length);
+                name[name_length] = '\0';
+                setSessionEnvironment(name, value);
+            } else if (extra_variable) {
+                char name[32];
+                memcpy(name, entry, name_length);
+                name[name_length] = '\0';
+                if (getenv(name) == NULL)
+                    setSessionEnvironment(name, value);
+            }
+        }
+        offset += (ssize_t) length + 1;
+    }
+}
+
+void DarlingDisplaySessionResolve(void) {
+    if (getenv("DISPLAY") != NULL || getenv("WAYLAND_DISPLAY") != NULL)
+        return;
+
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    pthread_mutex_lock(&lock);
+    if (getenv("DISPLAY") != NULL || getenv("WAYLAND_DISPLAY") != NULL) {
+        pthread_mutex_unlock(&lock);
+        return;
+    }
+
+    char path[128];
+    pid_t sid = getsid(0);
+    if (sid > 0) {
+        snprintf(path, sizeof(path), "/private/var/run/.darling-display-%d", (int) sid);
+        if (access(path, F_OK) == 0) {
+            applyDisplayRecord(path);
+            pthread_mutex_unlock(&lock);
+            return;
+        }
+    }
+
+    applyDisplayRecord("/private/var/run/.darling-display-launchd");
+    pthread_mutex_unlock(&lock);
+}
 
 // Whether the environment names a window server; the X11 and Wayland backends look at the same two
 // variables. Asking does not connect to it.
 static int inGUISession(void) {
+    DarlingDisplaySessionResolve();
     const char *x11 = getenv("DISPLAY"), *wayland = getenv("WAYLAND_DISPLAY");
     return (x11 != NULL && x11[0] != '\0') || (wayland != NULL && wayland[0] != '\0');
 }

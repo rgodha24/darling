@@ -141,6 +141,7 @@ static void displaysReconfigured(CGDirectDisplayID display, CGDisplayChangeSumma
             if (unavailable || _CGSWindowServerConnectionsDenied()) {
                 return nil;
             }
+            DarlingDisplaySessionResolve();
             processDisplay = [[NSDisplay alloc] init];
             if (processDisplay == nil) {
                 unavailable = YES;

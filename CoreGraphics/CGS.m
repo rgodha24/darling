@@ -170,6 +170,7 @@ CGError CGSNewConnection(CGSDictionaryObj attribs, CGSConnectionID* connId)
 	if (g_denyConnections)
 		return kCGErrorCannotComplete;
 
+	DarlingDisplaySessionResolve();
 	_CGSLoadBackendOnce();
 
 	if (!g_backendClass)
