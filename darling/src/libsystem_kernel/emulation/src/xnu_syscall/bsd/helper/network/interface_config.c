@@ -68,11 +68,6 @@ struct host_message
 		unsigned char bytes[300];
 	};
 };
-struct host_netlink_address
-{
-	uint16_t family, pad;
-	uint32_t port, groups;
-};
 LINUX_ABI_END
 
 void host_network_refused(const char* what)
@@ -93,7 +88,6 @@ static void add_attribute(struct host_message* message, int type, const void* da
 // Sends one request to the host's kernel and returns its answer, a BSD error or 0.
 static int host_request(struct host_message* message)
 {
-	const struct host_netlink_address kernel = { .family = HOST_AF_NETLINK };
 	struct host_message answer;
 	long ret = LINUX_SYSCALL(__NR_socket, HOST_AF_NETLINK, HOST_SOCK_RAW_CLOEXEC, 0);
 
@@ -101,7 +95,7 @@ static int host_request(struct host_message* message)
 		return errno_linux_to_bsd(ret);
 	const int fd = ret;
 	message->flags |= HOST_REQUEST | HOST_ACK;
-	ret = LINUX_SYSCALL(__NR_sendto, fd, message, message->length, 0, &kernel, sizeof(kernel));
+	ret = LINUX_SYSCALL(__NR_sendto, fd, message, message->length, 0, NULL, 0);
 	if (ret >= 0)
 	{
 		do
@@ -118,7 +112,6 @@ static int host_request(struct host_message* message)
 
 long host_addresses(int family, char* buffer, unsigned long capacity)
 {
-	const struct host_netlink_address kernel = { .family = HOST_AF_NETLINK };
 	struct host_message message = { .length = 24, .type = HOST_GETADDR, .flags = HOST_REQUEST | HOST_DUMP, .sequence = 1 };
 	unsigned long size = 0;
 	long ret = LINUX_SYSCALL(__NR_socket, HOST_AF_NETLINK, HOST_SOCK_RAW_CLOEXEC, 0);
@@ -127,7 +120,7 @@ long host_addresses(int family, char* buffer, unsigned long capacity)
 		return errno_linux_to_bsd(ret);
 	const int fd = ret;
 	message.address.family = family == AF_INET ? HOST_AF_INET : HOST_AF_INET6;
-	ret = LINUX_SYSCALL(__NR_sendto, fd, &message, message.length, 0, &kernel, sizeof(kernel));
+	ret = LINUX_SYSCALL(__NR_sendto, fd, &message, message.length, 0, NULL, 0);
 	while (ret >= 0)
 	{
 		ret = LINUX_SYSCALL(__NR_recvfrom, fd, buffer + size, capacity - size, HOST_MSG_TRUNC, NULL, NULL);
