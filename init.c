@@ -55,6 +55,7 @@
 #endif
 #include <_libkernel_init.h> // Must be after voucher_private.h
 #include <malloc_implementation.h>
+#include <fenv.h>
 
 #if TARGET_OS_DRIVERKIT
 #include <MallocStackLogging/MallocStackLogging.h>
@@ -548,6 +549,10 @@ libSystem_initializer(int argc,
 	 * to zero by any library function."
 	 */
 	errno = 0;
+
+	/* And in annex F.8.3: at program startup all floating-point exception flags are cleared. libdispatch divides 125 by 3
+	 * when it starts (the numbers of mach_timebase_info), which sets the one for inexact results. */
+	feclearexcept(FE_ALL_EXCEPT);
 }
 
 extern __attribute__((__visibility__("default")))
