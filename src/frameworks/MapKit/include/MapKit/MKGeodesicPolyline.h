@@ -17,8 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <MapKit/MKPolyline.h>
 
-@interface MKGeodesicPolyline : NSObject
+@interface MKGeodesicPolyline : MKPolyline
 
 @end
