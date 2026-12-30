@@ -22,6 +22,9 @@
 #include "IOInterestNotification.h"
 #include <algorithm>
 #include <cstring>
+#include <mach/mach_traps.h>
+#include <darling/emulation/linux_premigration/ext/for-sandbox.h>
+#include <darlingserver/sandbox-profile.h>
 #include <IOKit/IOKitKeys.h>
 #include <CoreFoundation/CFNumber.h>
 #import <Foundation/NSArray.h>
@@ -165,6 +168,18 @@ std::vector<IOInterestNotification*> IOService::interests(const char* type) cons
 	return result;
 }
 
+// Whether the sandbox of the task that a connection is for allows the connection. What published profiles name with
+// iokit-registry-entry-class is the class of the service for iokit-open-service, and that of the user client for
+// iokit-open-user-client (WebKit's com.apple.WebProcess.sb.in).
+static bool mayOpen(pid_t pid, IOObject* service, IOObject* client)
+{
+	auto allows = [pid](const char* operation, IOObject* object) {
+		bool denied = true;
+		return __darling_sandbox_check(pid, operation, dserver_sandbox_key_iokit_class, object->className(), 0, 0, &denied) == 0 && !denied;
+	};
+	return pid > 0 && allows("iokit-open-service", service) && allows("iokit-open-user-client", client);
+}
+
 kern_return_t is_io_service_open_extended
 (
 	mach_port_t service,
@@ -178,6 +193,10 @@ kern_return_t is_io_service_open_extended
 )
 {
 	*connection = MACH_PORT_NULL;
+
+	pid_t owner = 0;
+	if (MACH_PORT_VALID(owningTask))
+		pid_for_task(owningTask, &owner);
 
 	// The task right and the out-of-line properties in the request are
 	// ours once we return KERN_SUCCESS.
@@ -196,7 +215,12 @@ kern_return_t is_io_service_open_extended
 	IOUserClient* client = nullptr;
 	*result = s->newUserClient(connect_type, &client);
 
-	if (*result == kIOReturnSuccess && client)
+	if (*result == kIOReturnSuccess && client && !mayOpen(owner, s, client))
+	{
+		client->releaseLater();
+		*result = kIOReturnNotPermitted;
+	}
+	else if (*result == kIOReturnSuccess && client)
 	{
 		*connection = client->port();
 		// The reply carries a send right of its own; drop ours afterwards.
