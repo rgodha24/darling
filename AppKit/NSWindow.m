@@ -2870,10 +2870,17 @@ static NSArray *onScreenWindowDescriptions(void) {
 
 // Visible while the window is ordered in, not miniaturized, and the window system does not
 // report it as unseen (suspended or covered, see -[CGWindow isOccluded]).
+// QUIRK: a bit without a public name, 1 << 13, is set whether the window is visible or not, so the value is 8192 or
+// 8194. Not documented; the header says to test NSWindowOcclusionStateVisible. Evidence: independent observations on
+// macOS (github.com/phranck/Podlive-MacOS/issues/51, github.com/JeffreyJYZ/crust/pull/66,
+// github.com/benfriebe/kelpi/pull/502), and Electron's public shell/browser/native_window_mac.mm, whose IsVisible()
+// takes a window whose value equals NSWindowOcclusionStateVisible for an occluded one.
+static const NSWindowOcclusionState kOcclusionStateAlwaysSet = 1 << 13;
+
 - (NSWindowOcclusionState) occlusionState {
     if (![self isVisible] || [self isMiniaturized] || [_platformWindow isOccluded])
-        return 0;
-    return NSWindowOcclusionStateVisible;
+        return kOcclusionStateAlwaysSet;
+    return kOcclusionStateAlwaysSet | NSWindowOcclusionStateVisible;
 }
 
 // QUIRK: -isKeyWindow and -isMainWindow do not ask -[NSApplication keyWindow] and -mainWindow, so a subclass of
@@ -6067,7 +6074,7 @@ static const NSTimeInterval FullScreenConfirmationTimeout = 3.0;
 // Called wherever something -occlusionState depends on may have changed: posts the notification
 // when the state differs from the one last reported.
 - (void) _updateOcclusionState {
-    NSWindowOcclusionState state = [self occlusionState];
+    NSWindowOcclusionState state = [self occlusionState] & NSWindowOcclusionStateVisible;
     if (state == NS_EXTRA(NSWindow, self)->_occlusionState)
         return;
     NS_EXTRA(NSWindow, self)->_occlusionState = state;
