@@ -1239,6 +1239,7 @@ static BOOL _writerEmitCodePoint(_NSJSONWriter *w, uint32_t cp)
 static BOOL _writerWriteString(_NSJSONWriter *w, NSString *string)
 {
     static const char hex[] = "0123456789abcdef";
+    const BOOL escapeSlashes = (w->kind & NSJSONWritingWithoutEscapingSlashes) == 0;
     if (!_writerAppendByte(w, '"'))
     {
         return NO;
@@ -1278,7 +1279,7 @@ static BOOL _writerWriteString(_NSJSONWriter *w, NSString *string)
                 }
             }
 
-            if (c >= 0x20 && c < 0x80 && c != '"' && c != '\\')
+            if (c >= 0x20 && c < 0x80 && c != '"' && c != '\\' && (c != '/' || !escapeSlashes))
             {
                 ascii[asciiLen++] = (char)c;
                 continue;
@@ -1296,6 +1297,7 @@ static BOOL _writerWriteString(_NSJSONWriter *w, NSString *string)
             {
                 case '"':  if (!_writerAppendBytes(w, "\\\"", 2)) return NO; break;
                 case '\\': if (!_writerAppendBytes(w, "\\\\", 2)) return NO; break;
+                case '/':  if (!_writerAppendBytes(w, "\\/", 2)) return NO; break;
                 case '\b': if (!_writerAppendBytes(w, "\\b", 2)) return NO; break;
                 case '\f': if (!_writerAppendBytes(w, "\\f", 2)) return NO; break;
                 case '\n': if (!_writerAppendBytes(w, "\\n", 2)) return NO; break;
@@ -1341,42 +1343,62 @@ static BOOL _writerWriteString(_NSJSONWriter *w, NSString *string)
 
 static BOOL _writerWriteObject(_NSJSONWriter *w, id object, NSJSONWritingOptions opts, NSUInteger depth);
 
-static BOOL _writerWriteDictionary(_NSJSONWriter *w, NSDictionary *object, NSJSONWritingOptions opts, NSUInteger depth)
+// What comes before a member of a container `depth` levels deep, and before its closing bracket when pretty printing:
+// a new line and two spaces for every level (as swift-corelibs-foundation's JSONSerialization.swift).
+static BOOL _writerNewLine(_NSJSONWriter *w, NSUInteger depth)
 {
-    BOOL pretty = (opts & NSJSONWritingPrettyPrinted) != 0;
-    if (!_writerAppendBytes(w, pretty ? "{\n" : "{", pretty ? 2 : 1))
+    if (!_writerAppendByte(w, '\n'))
     {
         return NO;
     }
-    NSUInteger count = [object count];
-    NSUInteger idx = 0;
-    for (id key in object)
+    for (NSUInteger i = 0; i < depth; i++)
     {
-        id value = [object objectForKey:key];
-        if (pretty)
-        {
-            for (NSUInteger i = 0; i < depth; i++)
-            {
-                if (!_writerAppendByte(w, '\t')) return NO;
-            }
-        }
-        if (!_writerWriteString(w, (NSString *)key) || !_writerAppendByte(w, ':'))
+        if (!_writerAppendBytes(w, "  ", 2)) return NO;
+    }
+    return YES;
+}
+
+static BOOL _writerWriteDictionary(_NSJSONWriter *w, NSDictionary *object, NSJSONWritingOptions opts, NSUInteger depth)
+{
+    BOOL pretty = (opts & NSJSONWritingPrettyPrinted) != 0;
+    if (!_writerAppendByte(w, '{'))
+    {
+        return NO;
+    }
+    id<NSFastEnumeration> keys = object;
+    if ((opts & NSJSONWritingSortedKeys) != 0)
+    {
+        // the order of swift-corelibs-foundation's JSONSerialization.swift
+        NSLocale *locale = [NSLocale systemLocale];
+        keys = [[object allKeys] sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
+            return [(NSString *)a compare:b options:NSNumericSearch | NSCaseInsensitiveSearch | NSForcedOrderingSearch
+                range:NSMakeRange(0, [(NSString *)a length]) locale:locale];
+        }];
+    }
+    BOOL first = YES;
+    for (id key in keys)
+    {
+        if (!first && !_writerAppendByte(w, ','))
         {
             return NO;
         }
-        if (!_writerWriteObject(w, value, opts, depth))
+        first = NO;
+        if (pretty && !_writerNewLine(w, depth))
         {
             return NO;
         }
-        if (idx + 1 < count && !_writerAppendByte(w, ','))
+        if (!_writerWriteString(w, (NSString *)key) || !_writerAppendBytes(w, pretty ? " : " : ":", pretty ? 3 : 1))
         {
             return NO;
         }
-        if (pretty && !_writerAppendByte(w, '\n'))
+        if (!_writerWriteObject(w, [object objectForKey:key], opts, depth))
         {
             return NO;
         }
-        idx++;
+    }
+    if (pretty && ((first && !_writerAppendByte(w, '\n')) || !_writerNewLine(w, depth - 1)))
+    {
+        return NO;
     }
     return _writerAppendByte(w, '}');
 }
@@ -1384,34 +1406,30 @@ static BOOL _writerWriteDictionary(_NSJSONWriter *w, NSDictionary *object, NSJSO
 static BOOL _writerWriteArray(_NSJSONWriter *w, NSArray *object, NSJSONWritingOptions opts, NSUInteger depth)
 {
     BOOL pretty = (opts & NSJSONWritingPrettyPrinted) != 0;
-    if (!_writerAppendBytes(w, pretty ? "[\n" : "[", pretty ? 2 : 1))
+    if (!_writerAppendByte(w, '['))
     {
         return NO;
     }
-    NSUInteger count = [object count];
-    NSUInteger idx = 0;
+    BOOL first = YES;
     for (id value in object)
     {
-        if (pretty)
+        if (!first && !_writerAppendByte(w, ','))
         {
-            for (NSUInteger i = 0; i < depth; i++)
-            {
-                if (!_writerAppendByte(w, '\t')) return NO;
-            }
+            return NO;
+        }
+        first = NO;
+        if (pretty && !_writerNewLine(w, depth))
+        {
+            return NO;
         }
         if (!_writerWriteObject(w, value, opts, depth))
         {
             return NO;
         }
-        if (idx + 1 < count && !_writerAppendByte(w, ','))
-        {
-            return NO;
-        }
-        if (pretty && !_writerAppendByte(w, '\n'))
-        {
-            return NO;
-        }
-        idx++;
+    }
+    if (pretty && ((first && !_writerAppendByte(w, '\n')) || !_writerNewLine(w, depth - 1)))
+    {
+        return NO;
     }
     return _writerAppendByte(w, ']');
 }

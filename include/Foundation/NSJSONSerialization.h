@@ -13,6 +13,7 @@ typedef NS_OPTIONS(NSUInteger, NSJSONWritingOptions) {
     NSJSONWritingPrettyPrinted = (1UL << 0),
     NSJSONWritingSortedKeys = (1UL << 1),
     NSJSONWritingFragmentsAllowed = (1UL << 2),
+    NSJSONWritingWithoutEscapingSlashes = (1UL << 3),
 };
 
 @interface NSJSONSerialization : NSObject
