@@ -1,3 +1,5 @@
+#include <sys/errno.h>
+#include <mach/vm_page_size.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/msync.h>
 
 #include <darling/emulation/conversion/mman/duct_mman.h>
@@ -29,8 +31,11 @@ long sys_msync(void* addr, unsigned long len, int flags)
 
 long sys_msync_nocancel(void* addr, unsigned long len, int flags)
 {
+	const unsigned long page_mask = vm_page_size - 1;
 	int ret;
 
+	if (((unsigned long) addr & page_mask) != 0)
+		return -EINVAL;
 	ret = LINUX_SYSCALL(__NR_msync, addr, len, msync_flags_bsd_to_linux(flags));
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);

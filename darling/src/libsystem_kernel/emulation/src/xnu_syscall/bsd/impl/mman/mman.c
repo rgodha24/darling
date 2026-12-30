@@ -8,6 +8,7 @@
 #include <darling/emulation/conversion/mman/duct_mman.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/fcntl/fcntl.h>
+#include <darling/emulation/conversion/stat/common.h>
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
@@ -122,6 +123,21 @@ static unsigned long dc_page_size(void)
 {
 	/* the kernel's page size; 4096 until the system library has set it up */
 	return vm_page_size ? (unsigned long) vm_page_size : 4096UL;
+}
+
+unsigned long __darling_linux_page_size(void)
+{
+	static unsigned long page_size;
+	unsigned long size = __atomic_load_n(&page_size, __ATOMIC_RELAXED);
+	if (size == 0) {
+		/* Linux checks the alignment of the address before it returns 0 for an empty range */
+		for (size = 4096; size < 65536; size <<= 1) {
+			if (LINUX_SYSCALL(__NR_madvise, size, 0, 0) == 0)
+				break;
+		}
+		__atomic_store_n(&page_size, size, __ATOMIC_RELAXED);
+	}
+	return size;
 }
 
 /* The intersection of the maxima over [start, end); DC_MAXPROT_ALL where no
@@ -467,8 +483,65 @@ static void* mmap_low(unsigned long len, int prot, int flags, int fd, long pos)
 }
 #endif
 
+void* __darling_linux_mmap(void* start, unsigned long len, int prot, int flags, int fd, long long pos)
+{
+#ifdef __NR_mmap2
+	return (void*) LINUX_SYSCALL6(__NR_mmap2, start, len, prot, flags, fd, pos / 4096);
+#elif defined(__aarch64__) || defined(__arm64__)
+	const uintptr_t page_mask = dc_page_size() - 1;
+	const int fixed = (flags & (LINUX_MAP_FIXED | LINUX_MAP_FIXED_NOREPLACE)) != 0;
+	void* ret;
+
+	if (!fixed && start != NULL) {
+		/* Linux would grant a lower hint; vm_map_enter() (osfmk/vm/vm_map.c) raises it.
+		 * libmalloc gives such hints. Test: darling/tests/mmap-low-hints.c */
+		if ((uintptr_t)start < DARWIN_ARM64_MMAP_MIN)
+			start = (void*)DARWIN_ARM64_MMAP_MIN;
+		else if ((uintptr_t)start < DARWIN_ARM64_MMAP_LIMIT)
+			start = (void*)(((uintptr_t)start + page_mask) & ~page_mask);
+	}
+
+	ret = (void*) LINUX_SYSCALL6(__NR_mmap, start, len, prot, flags, fd, pos);
+	if (!fixed && (uintptr_t)ret < (uintptr_t)-4096 && (((uintptr_t)ret & page_mask) != 0 ||
+			(uintptr_t)ret >= DARWIN_ARM64_MMAP_LIMIT || len > DARWIN_ARM64_MMAP_LIMIT - (uintptr_t)ret)) {
+		LINUX_SYSCALL2(__NR_munmap, ret, len);
+		ret = mmap_low(len, prot, flags, fd, pos);
+	}
+	return ret;
+#else
+	return (void*) LINUX_SYSCALL6(__NR_mmap, start, len, prot, flags, fd, pos);
+#endif
+}
+
+/* A program that sees larger pages than Linux has can read a file's last page to its end: the bytes past the end of
+ * the file are zero (mmap(2)). Linux raises SIGBUS for the ones that are not in its own last page, so they get zero
+ * pages here. A mapping that goes on past the file's last page is left alone: its program may make the file longer,
+ * and has to see the new contents. */
+static void* zero_file_tail(void* addr, unsigned long len, int linux_prot, long long pos, long long file_size)
+{
+	const unsigned long long page_mask = dc_page_size() - 1;
+	const unsigned long long host_mask = __darling_linux_page_size() - 1;
+	const unsigned long long page_end = (file_size + page_mask) & ~page_mask;
+	unsigned long long tail = (file_size + host_mask) & ~host_mask;
+
+	if (tail < (unsigned long long)pos)
+		tail = pos;
+	if (page_end != pos + len || tail >= page_end)
+		return addr;
+	void* ret = (void*) LINUX_SYSCALL6(__NR_mmap, (char*)addr + (tail - pos), (unsigned long)(page_end - tail), linux_prot,
+		LINUX_MAP_PRIVATE | LINUX_MAP_ANONYMOUS | LINUX_MAP_FIXED | LINUX_MAP_NORESERVE, -1, 0);
+	if ((uintptr_t)ret < (uintptr_t)-4096)
+		return addr;
+	LINUX_SYSCALL2(__NR_munmap, addr, len);
+	return ret;
+}
+
 void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long long pos)
 {
+	const unsigned long page_mask = dc_page_size() - 1;
+	const int larger_pages = page_mask >= __darling_linux_page_size();
+	unsigned long page_offset = 0;
+	long long file_size = -1;
 	int linux_prot;
 	int linux_flags = 0;
 	int shared_anonymous_fd = -1;
@@ -484,8 +557,45 @@ void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long
 
 	linux_prot = prot_bsd_to_linux(prot);
 
+	/* As in XNU's mmap() (bsd/kern/kern_mman.c): whole pages are mapped, a file offset need not be page aligned
+	 * (the result has the same offset in its page), and a fixed address has to be.
+	 * Test: darling/tests/mman-guest-page-size.c */
+	if (len == 0)
+		return (void*)(long)-EINVAL;
+	if (!(flags & MAP_ANON))
+		page_offset = pos & page_mask;
+	if (!(flags & MAP_ANON) && (larger_pages || page_offset != 0)) {
+		struct linux_stat st;
+#ifdef __NR_fstat64
+		long status = LINUX_SYSCALL(__NR_fstat64, fd, &st);
+#else
+		long status = LINUX_SYSCALL(__NR_fstat, fd, &st);
+#endif
+		if (status < 0)
+			return (void*)(long)errno_linux_to_bsd(status);
+		if ((st.st_mode & 0170000) == 0100000)
+			file_size = st.st_size;
+		else
+			page_offset = 0;
+	}
+	/* a device maps the length it was asked for, or nothing */
+	if ((flags & MAP_ANON) || file_size >= 0) {
+		if (len > ~0ul - page_offset - page_mask)
+			return (void*)(long)-ENOMEM;
+		len = (len + page_offset + page_mask) & ~page_mask;
+		pos -= page_offset;
+	}
+	if (flags & (MAP_FIXED | MAP_FIXED_NOREPLACE)) {
+		start = (char*)start - page_offset;
+		if (((uintptr_t)start & page_mask) != 0)
+			return (void*)(long)-EINVAL;
+#if defined(__aarch64__) || defined(__arm64__)
+		if ((uintptr_t)start >= DARWIN_ARM64_MMAP_LIMIT || len > DARWIN_ARM64_MMAP_LIMIT - (uintptr_t)start)
+			return (void*)(long)-EINVAL;
+#endif
+	}
+
 	if ((flags & (MAP_ANON | MAP_SHARED)) == (MAP_ANON | MAP_SHARED)) {
-		unsigned long page_mask = dc_page_size() - 1;
 		long truncated;
 
 		if (len > ~0ul - page_mask)
@@ -535,35 +645,12 @@ void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long
 	// if (flags & MAP_STACK)
 	// 	linux_flags |= LINUX_MAP_STACK;
 
-#if defined(__aarch64__) || defined(__arm64__)
-	if ((linux_flags & (LINUX_MAP_FIXED | LINUX_MAP_FIXED_NOREPLACE)) &&
-			((uintptr_t)start >= DARWIN_ARM64_MMAP_LIMIT || len > DARWIN_ARM64_MMAP_LIMIT - (uintptr_t)start))
-		return (void*)(long)-EINVAL;
-
-	/* Linux would grant a lower hint; vm_map_enter() (osfmk/vm/vm_map.c) raises it.
-	 * libmalloc gives such hints. Test: darling/tests/mmap-low-hints.c */
-	if (!(linux_flags & (LINUX_MAP_FIXED | LINUX_MAP_FIXED_NOREPLACE)) &&
-			start != NULL && (uintptr_t)start < DARWIN_ARM64_MMAP_MIN)
-		start = (void*)DARWIN_ARM64_MMAP_MIN;
-#endif
-
-#ifdef __NR_mmap2
 #ifdef __i386__
 	linux_flags |= LINUX_MAP_32BIT;
 #endif
-	ret = (void*) LINUX_SYSCALL6(__NR_mmap2, start, len, linux_prot, linux_flags, fd, pos / 4096);
-#else
-	ret = (void*) LINUX_SYSCALL6(__NR_mmap, start, len, linux_prot, linux_flags, fd, pos);
-#endif
-
-#if defined(__aarch64__) || defined(__arm64__)
-	if (!(linux_flags & (LINUX_MAP_FIXED | LINUX_MAP_FIXED_NOREPLACE)) &&
-			(uintptr_t)ret < (uintptr_t)-4096 &&
-			((uintptr_t)ret >= DARWIN_ARM64_MMAP_LIMIT || len > DARWIN_ARM64_MMAP_LIMIT - (uintptr_t)ret)) {
-		LINUX_SYSCALL2(__NR_munmap, ret, len);
-		ret = mmap_low(len, linux_prot, linux_flags, fd, pos);
-	}
-#endif
+	ret = __darling_linux_mmap(start, len, linux_prot, linux_flags, fd, pos);
+	if (larger_pages && file_size > 0 && (uintptr_t)ret < (uintptr_t)-4096)
+		ret = zero_file_tail(ret, len, linux_prot, pos, file_size);
 
 	if ((unsigned long)ret > (unsigned long) -4096) {
 		if (shared_anonymous_fd >= 0)
@@ -586,15 +673,29 @@ void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long
 		if (flags & MAP_FIXED)
 			forget_shared_memory(ret, len);
 		__darling_maxprot_forget((unsigned long) ret, len); /* a new mapping has the full maximum */
+		ret = (char*)ret + page_offset;
 	}
 
 	return ret;
+}
+
+/* The whole pages of a range that has to start at one, as XNU's munmap() and mprotect() take it. */
+static int round_length(void* addr, unsigned long* len)
+{
+	const unsigned long page_mask = dc_page_size() - 1;
+
+	if (((uintptr_t)addr & page_mask) != 0 || *len > ~0ul - page_mask - (uintptr_t)addr)
+		return 0;
+	*len = (*len + page_mask) & ~page_mask;
+	return 1;
 }
 
 long sys_munmap(void* addr, unsigned long len)
 {
 	int ret;
 
+	if (!round_length(addr, &len))
+		return -EINVAL;
 	ret = LINUX_SYSCALL2(__NR_munmap, addr, len);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
@@ -617,6 +718,8 @@ long sys_mprotect(void* addr, unsigned long len, int prot)
 
 	linux_prot = prot_bsd_to_linux(prot);
 
+	if (!round_length(addr, &len))
+		return -EINVAL;
 	ret = LINUX_SYSCALL3(__NR_mprotect, addr, len, linux_prot);
 	if (ret < 0)
 		ret = errno_linux_to_bsd(ret);
@@ -626,6 +729,8 @@ long sys_mprotect(void* addr, unsigned long len, int prot)
 
 long sys_mincore(void* addr, unsigned long len, unsigned char* vec)
 {
+	const unsigned long page_size = dc_page_size();
+	const unsigned long host_page_size = __darling_linux_page_size();
 	unsigned long start = (unsigned long) addr;
 	unsigned long end = start + len;
 	int ret;
@@ -641,8 +746,34 @@ long sys_mincore(void* addr, unsigned long len, unsigned char* vec)
 		return 0;
 	if (end > start)
 	{
-		addr = (void*) (start & ~4095UL);
+		addr = (void*) (start & ~(page_size - 1));
 		len = end - (unsigned long) addr;
+	}
+
+	if (page_size > host_page_size)
+	{
+		// a page is resident (or referenced, or modified) if any of the Linux pages in it is
+		const unsigned long ratio = page_size / host_page_size;
+		unsigned char host_vec[256];
+
+		for (unsigned long done = 0; done < len; )
+		{
+			unsigned long chunk = sizeof(host_vec) / ratio * page_size;
+			if (chunk > len - done)
+				chunk = (len - done + page_size - 1) & ~(page_size - 1);
+			ret = LINUX_SYSCALL3(__NR_mincore, (char*) addr + done, chunk, host_vec);
+			if (ret < 0)
+				return errno_linux_to_bsd(ret);
+			for (unsigned long i = 0; i < chunk / page_size; i++)
+			{
+				unsigned char state = 0;
+				for (unsigned long j = 0; j < ratio; j++)
+					state |= host_vec[i * ratio + j];
+				*vec++ = state;
+			}
+			done += chunk;
+		}
+		return 0;
 	}
 
 	ret = LINUX_SYSCALL3(__NR_mincore, addr, len, vec);

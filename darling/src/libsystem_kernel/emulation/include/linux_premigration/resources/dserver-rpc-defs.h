@@ -279,7 +279,7 @@ retry:
 #ifdef __NR_mmap2
 					call_ret = (uintptr_t)LINUX_SYSCALL(__NR_mmap2, mmap_call->address, mmap_call->length, mmap_call->protection, mmap_call->flags, mmap_call->fd, mmap_call->offset / 4096);
 #else
-					call_ret = (uintptr_t)LINUX_SYSCALL(__NR_mmap, mmap_call->address, mmap_call->length, mmap_call->protection, mmap_call->flags, mmap_call->fd, mmap_call->offset);
+					call_ret = (uintptr_t)__darling_linux_mmap((void*)(uintptr_t)mmap_call->address, mmap_call->length, mmap_call->protection, mmap_call->flags, mmap_call->fd, mmap_call->offset);
 #endif
 
 					if (mmap_call->fd >= 0) {

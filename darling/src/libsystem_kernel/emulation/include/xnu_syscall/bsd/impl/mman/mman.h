@@ -2,6 +2,11 @@
 #define LINUX_MMAN_H
 
 void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long long pos);
+/* Linux's mmap(), at an address macOS could have chosen: page aligned for this program, below the end of its
+ * address space. Takes Linux protection and flags, returns the address or a negative Linux errno. */
+void* __darling_linux_mmap(void* start, unsigned long len, int prot, int flags, int fd, long long pos);
+/* Linux's page size: smaller than vm_page_size for an arm64 program on a kernel with 4 KB pages. */
+unsigned long __darling_linux_page_size(void);
 long sys_munmap(void* addr, unsigned long len);
 long sys_mprotect(void* addr, unsigned long len, int prot);
 long sys_mincore(void* addr, unsigned long len, unsigned char* vec);

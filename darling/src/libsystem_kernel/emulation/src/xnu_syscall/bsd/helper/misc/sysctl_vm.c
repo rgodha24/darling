@@ -1,3 +1,4 @@
+#include <mach/vm_page_size.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/sysctl_vm.h>
 
 #include <errno.h>
@@ -161,7 +162,7 @@ static sysctl_handler(handle_page_pageable_internal_count) {
 			actual_used_kib = used_kib - (meminfo.buffers + cached_kib);
 		}
 
-		result = (actual_used_kib * 1024) / native_sysconf(LINUX_SC_PAGESIZE);
+		result = (actual_used_kib * 1024) / vm_page_size;
 	}
 
 	if (old && oldlen && *oldlen >= sizeof(uint32_t)) {
@@ -185,7 +186,7 @@ static sysctl_handler(handle_swapusage) {
     usage.xsu_total = info.swap_total * 1024;
     usage.xsu_avail = info.swap_free * 1024;
     usage.xsu_used = usage.xsu_total - usage.xsu_avail;
-    usage.xsu_pagesize = native_sysconf(LINUX_SC_PAGESIZE);
+    usage.xsu_pagesize = vm_page_size;
     /* Linux /proc/meminfo does not report swap encryption. */
     usage.xsu_encrypted = 0;
     memcpy(old, &usage, sizeof(usage));

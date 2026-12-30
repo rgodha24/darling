@@ -508,7 +508,10 @@ kern_return_t _kernelrpc_mach_vm_deallocate_trap_impl(
 			return KERN_SUCCESS;
 		}
 
-		ret = munmap((void*)address, size);
+		// every page the range touches, as XNU's mach_vm_deallocate()
+		const mach_vm_address_t page_mask = (mach_vm_address_t) vm_page_size - 1;
+		const mach_vm_address_t first_page = address & ~page_mask;
+		ret = munmap((void*)first_page, address + size - first_page);
 
 		if (ret == -1)
 			return KERN_FAILURE;
@@ -666,8 +669,11 @@ kern_return_t _kernelrpc_mach_vm_map_trap_impl(
 	// XNU fails a fixed request over existing mappings (KERN_NO_SPACE) unless
 	// VM_FLAGS_OVERWRITE is given; callers such as libmalloc's nano region probe rely on that.
 	const int fixed_no_overwrite =!(flags & VM_FLAGS_ANYWHERE) && !(flags & VM_FLAGS_OVERWRITE);
-	if (!(flags & VM_FLAGS_ANYWHERE))
+	if (!(flags & VM_FLAGS_ANYWHERE)) {
 		posix_flags |= fixed_no_overwrite ? MAP_FIXED_NOREPLACE : MAP_FIXED;
+		// the page that holds the address, as XNU's mach_vm_map()
+		*address &= ~((mach_vm_offset_t) vm_page_size - 1);
+	}
 	if ((flags >> 24) == VM_MEMORY_REALLOC) {
 		// Grow the mapping ending at *address in place. Linux only expands in place
 		// when the old range ends at the vma end, and old_addr must be page-aligned.

@@ -1,3 +1,4 @@
+#include <mach/vm_page_size.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/madvise.h>
 
 #include <sys/errno.h>
@@ -257,12 +258,13 @@ static int round_to_pages(void** addr, unsigned long* len)
 {
 	unsigned long start = (unsigned long) *addr;
 	unsigned long end = start + *len;
-	unsigned long rounded_end = (end + 4095) & ~4095UL;
+	const unsigned long page_mask = vm_page_size - 1;
+	unsigned long rounded_end = (end + page_mask) & ~page_mask;
 
 	if (end < start || rounded_end < end)
 		return 0;
 
-	start &= ~4095UL;
+	start &= ~page_mask;
 	*addr = (void*) start;
 	*len = rounded_end - start;
 	return 1;
