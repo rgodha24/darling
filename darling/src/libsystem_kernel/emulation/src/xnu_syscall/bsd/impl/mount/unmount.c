@@ -131,6 +131,12 @@ long sys_unmount(const char* path, int flags)
 	if (unmount_is_guest_root(vc.path))
 		return sys_geteuid() == 0 ? -EBUSY : -EPERM;
 
+	// The file system of a disk image that is written to writes the image when this attribute of its root is read, and says
+	// whether it could. If not, the volume stays, as nothing else has its changes.
+	ret = LINUX_SYSCALL(__NR_lgetxattr, vc.path, "darling.volume.commit", NULL, 0);
+	if ((ret == -LINUX_EIO || ret == -LINUX_ENOSPC) && !(flags & BSD_MNT_FORCE))
+		return errno_linux_to_bsd(ret);
+
 	ret = LINUX_SYSCALL(__NR_umount2, vc.path, (flags & BSD_MNT_FORCE) ? LINUX_MNT_DETACH : 0);
 	if (ret == 0)
 		return 0;
