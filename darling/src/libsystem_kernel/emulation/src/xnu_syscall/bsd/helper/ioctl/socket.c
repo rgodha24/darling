@@ -15,10 +15,12 @@
 #include <sys/sockio.h>
 #include <netinet6/in6_var.h>
 #include <netinet6/nd6.h>
+#include <darling/emulation/conversion/network/ifname.h>
 #include <darling/emulation/conversion/network/ifreq.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/common/simple.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/readline.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/interface_config.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 
@@ -134,14 +136,19 @@ static int ifconf_from_linux(int fd, struct ifconf* ifc)
 	for (int i = 0; i + (int) sizeof(struct linux_ifreq) <= lifc.lifc_len; i += sizeof(struct linux_ifreq))
 	{
 		struct linux_ifreq* curr = &((struct linux_ifreq*) lifc.lifc_req)[i / sizeof(struct linux_ifreq)];
-		size_t name_len = ifconf_base_name_length(curr->lifr_name);
+		const size_t host_name_len = ifconf_base_name_length(curr->lifr_name);
+		char host_name[LINUX_IFNAMSIZ] = {0}, name[LINUX_IFNAMSIZ];
 		struct ifreq* ifr;
+
+		memcpy(host_name, curr->lifr_name, host_name_len);
+		interface_name_from_host(name, host_name);
+		const size_t name_len = strnlen(name, sizeof(name));
 
 		if (curr->lifr_addr.sa_family != LINUX_AF_INET)
 			continue;
 
 		// The link-level record comes once per interface, before its first address.
-		if (previous == NULL || previous_length != name_len || __builtin_memcmp(previous, curr->lifr_name, name_len) != 0)
+		if (previous == NULL || previous_length != host_name_len || __builtin_memcmp(previous, host_name, host_name_len) != 0)
 		{
 			struct linux_ifreq hw = {0};
 			struct linux_ifreq index = {0};
@@ -150,7 +157,7 @@ static int ifconf_from_linux(int fd, struct ifconf* ifc)
 			size_t record;
 			int ethernet;
 
-			memcpy(hw.lifr_name, curr->lifr_name, name_len);
+			memcpy(hw.lifr_name, host_name, host_name_len);
 			ethernet = __real_ioctl(fd, LINUX_SIOCGIFHWADDR, &hw) == 0 && hw.lifr_hwaddr.sa_family == LINUX_ARPHRD_ETHER;
 			if (ethernet)
 				dl_len += MAC_LENGTH;
@@ -164,20 +171,20 @@ static int ifconf_from_linux(int fd, struct ifconf* ifc)
 			if ((size_t) (space - written) < record)
 				break;
 
-			memcpy(index.lifr_name, curr->lifr_name, name_len);
+			memcpy(index.lifr_name, host_name, host_name_len);
 			if (__real_ioctl(fd, LINUX_SIOCGIFINDEX, &index) < 0)
 				index.lifr_ifindex = 0;
 
 			ifr = (struct ifreq*) (ifc->ifc_buf + written);
 			memset(ifr, 0, record);
-			memcpy(ifr->ifr_name, curr->lifr_name, name_len);
+			memcpy(ifr->ifr_name, name, name_len);
 
 			dl = (struct sockaddr_dl*) &ifr->ifr_addr;
 			dl->sdl_len = dl_len;
 			dl->sdl_family = AF_LINK;
 			dl->sdl_index = index.lifr_ifindex;
 			dl->sdl_nlen = name_len;
-			memcpy(dl->sdl_data, curr->lifr_name, name_len);
+			memcpy(dl->sdl_data, name, name_len);
 			if (ethernet)
 			{
 				dl->sdl_type = IFT_ETHER;
@@ -190,7 +197,7 @@ static int ifconf_from_linux(int fd, struct ifconf* ifc)
 			}
 			written += record;
 			previous = curr->lifr_name;
-			previous_length = name_len;
+			previous_length = host_name_len;
 		}
 
 		// QUIRK: an address record is listed only when more than its own length
@@ -204,7 +211,7 @@ static int ifconf_from_linux(int fd, struct ifconf* ifc)
 			break;
 		ifr = (struct ifreq*) (ifc->ifc_buf + written);
 		memset(ifr, 0, sizeof(struct ifreq));
-		memcpy(ifr->ifr_name, curr->lifr_name, name_len);
+		memcpy(ifr->ifr_name, name, name_len);
 		ifr->ifr_addr.sa_len = sizeof(struct sockaddr_in);
 		ifr->ifr_addr.sa_family = AF_INET;
 		memcpy(ifr->ifr_addr.sa_data, curr->lifr_addr.sa_data, sizeof(curr->lifr_addr.sa_data));
@@ -253,8 +260,7 @@ static int interface_is_wireless(const char* name)
 static int interface_property(int fd, unsigned int cmd, struct ifreq* request)
 {
 	struct linux_ifreq host_request = {0};
-	__builtin_memcpy(host_request.lifr_name, request->ifr_name, LINUX_IFNAMSIZ);
-	host_request.lifr_name[LINUX_IFNAMSIZ - 1] = '\0';
+	interface_name_to_host(host_request.lifr_name, request->ifr_name);
 	int status = __real_ioctl(fd, LINUX_SIOCGIFFLAGS, &host_request);
 	if (status < 0)
 		return status == -ENODEV ? -ENXIO : status;
@@ -295,8 +301,7 @@ static int ipv6_setting(const char* table, const char* name, const char* key)
 static int neighbour_discovery_info(int fd, struct in6_ondireq* request)
 {
 	struct linux_ifreq host_request = {0};
-	__builtin_memcpy(host_request.lifr_name, request->ifname, LINUX_IFNAMSIZ);
-	host_request.lifr_name[LINUX_IFNAMSIZ - 1] = '\0';
+	interface_name_to_host(host_request.lifr_name, request->ifname);
 	int status = __real_ioctl(fd, LINUX_SIOCGIFMTU, &host_request);
 	if (status < 0)
 		return status == -ENODEV ? -ENXIO : status;
@@ -341,8 +346,7 @@ static int ipv6_address_flags(int fd, struct in6_ifreq* request)
 	enum { HOST_TEMPORARY = 0x01, HOST_NODAD = 0x02, HOST_OPTIMISTIC = 0x04, HOST_DADFAILED = 0x08,
 		HOST_DEPRECATED = 0x20, HOST_TENTATIVE = 0x40, HOST_PERMANENT = 0x80 };
 	struct linux_ifreq host_request = {0};
-	__builtin_memcpy(host_request.lifr_name, request->ifr_name, LINUX_IFNAMSIZ);
-	host_request.lifr_name[LINUX_IFNAMSIZ - 1] = '\0';
+	interface_name_to_host(host_request.lifr_name, request->ifr_name);
 	int status = __real_ioctl(fd, LINUX_SIOCGIFFLAGS, &host_request);
 	if (status < 0)
 		return status == -ENODEV ? -ENXIO : status;
@@ -421,7 +425,7 @@ int handle_socket(int fd, unsigned int cmd, void* arg, int* retval)
             }
             struct ifreq* request = arg;
             struct linux_ifreq host_request = {0};
-            __builtin_memcpy(host_request.lifr_name, request->ifr_name, LINUX_IFNAMSIZ);
+            interface_name_to_host(host_request.lifr_name, request->ifr_name);
             *retval = __real_ioctl(fd, cmd == SIOCGIFFLAGS ? LINUX_SIOCGIFFLAGS : LINUX_SIOCGIFMTU, &host_request);
             if (*retval >= 0) {
                 if (cmd == SIOCGIFFLAGS)
@@ -457,7 +461,7 @@ int handle_socket(int fd, unsigned int cmd, void* arg, int* retval)
             }
             struct ifmediareq* request = arg;
             struct linux_ifreq host_request = {0};
-            __builtin_memcpy(host_request.lifr_name, request->ifm_name, LINUX_IFNAMSIZ);
+            interface_name_to_host(host_request.lifr_name, request->ifm_name);
             *retval = __real_ioctl(fd, LINUX_SIOCGIFFLAGS, &host_request);
             if (*retval < 0) {
                 // XNU's ifioctl returns ENXIO for an unknown interface; __real_ioctl mapped Linux ENODEV to ENODEV.
@@ -491,12 +495,6 @@ int handle_socket(int fd, unsigned int cmd, void* arg, int* retval)
             *retval = 0;
             return IOCTL_HANDLED;
         }
-        // Mutating network configuration remains unsupported.
-		case SIOCSIFFLAGS:
-		case SIOCAIFADDR: // set IPv4 address
-		case SIOCAIFADDR_IN6: // set IPv6 address
-			*retval = -ENOTSUP;
-			return IOCTL_HANDLED;
 	}
-	return IOCTL_PASS;
+	return interface_config_ioctl(fd, cmd, arg, retval) ? IOCTL_HANDLED : IOCTL_PASS;
 }

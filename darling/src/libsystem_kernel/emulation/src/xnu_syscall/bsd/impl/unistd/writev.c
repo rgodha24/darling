@@ -105,7 +105,9 @@ static long sys_writev_common(int fd, struct iovec* iovp, unsigned int len, bool
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	route_socket_written(fd);
+	const int refused = route_socket_written(fd);
+	if (refused < 0)
+		return refused;
 	if (ret > 0)
 		ret = iovec_write_rest(fd, iovp, len, ret, IOVEC_NO_SOCKET, cancelable, interruptions);
 	return ret;

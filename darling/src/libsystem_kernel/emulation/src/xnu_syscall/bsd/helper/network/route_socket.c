@@ -57,12 +57,15 @@ static void route_socket_track(int fd, int on)
 		__atomic_sub_fetch(&route_socket_fd_count, 1, __ATOMIC_RELAXED);
 }
 
-void route_socket_written(int fd)
+int route_socket_written(int fd)
 {
+	int error = 0;
 	if (__atomic_load_n(&route_socket_fd_count, __ATOMIC_RELAXED) == 0 || !route_socket_tracked(fd))
-		return;
+		return 0;
 	// Nothing to report if this fails: the answers then arrive later.
-	dserver_rpc_route_socket_sync(fd);
+	if (dserver_rpc_route_socket_sync(fd, &error) < 0)
+		return 0;
+	return -error;
 }
 
 void route_socket_close(int fd)

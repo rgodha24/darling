@@ -89,8 +89,11 @@ long sys_sendto_once(int fd, const void* buffer, unsigned long length,
 		ret = errno_linux_to_bsd(ret);
 		if (local_datagram && ret == -EAGAIN)
 			ret = -ENOBUFS;
-	} else
-		route_socket_written(fd);
+	} else {
+		const int refused = route_socket_written(fd);
+		if (refused < 0)
+			ret = refused;
+	}
 
 	return ret;
 }

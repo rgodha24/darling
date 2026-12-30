@@ -12,7 +12,7 @@ extern volatile int route_socket_fd_count;
 // sendmsg). If fd is a PF_ROUTE socket, returns once darlingserver has
 // answered everything written to it so far, so that the answer can be read
 // right away, as on macOS, where the kernel answers within write(2).
-void route_socket_written(int fd);
+int route_socket_written(int fd);
 
 // Descriptor bookkeeping: close (called before the descriptor is closed) and
 // dup/dup2/F_DUPFD (called after newfd was created).

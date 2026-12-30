@@ -35,8 +35,8 @@
 // and filters for them, being compiled for the DLT_NULL layout, always run in
 // the interpreter in bpf_program.c.
 //
-// Opening the socket needs CAP_NET_RAW. Without it open() fails with EACCES,
-// as it does on macOS for a user without access to /dev/bpf*.
+// Opening the socket needs CAP_NET_RAW, which the host's administrator gives (darlingserver.cpp). Without it, and for
+// a user who is not root in here, open() fails with EACCES, as on macOS for a user without access to /dev/bpf*.
 
 #include <darling/emulation/xnu_syscall/bsd/helper/bpf/bpf_device.h>
 
@@ -66,6 +66,7 @@
 #include <darling/emulation/conversion/fcntl/fcntl.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/conversion/network/duct.h>
+#include <darling/emulation/conversion/network/ifname.h>
 #include <darling/emulation/conversion/network/ifreq.h>
 #include <darling/emulation/conversion/network/recvmsg.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
@@ -73,7 +74,9 @@
 #include <darling/emulation/xnu_syscall/bsd/impl/ioctl/ioctl.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/mman/mman.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/close.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/interface_config.h>
 
 #include "bpf_program.h"
 
@@ -578,6 +581,9 @@ static int minor_in_use(int minor)
 
 long bpf_device_open(int minor, int bsd_flags)
 {
+	// the device nodes are root's, with mode 0600 (bsd/net/bpf.c)
+	if (sys_geteuid() != 0)
+		return -EACCES;
 	// A unit can be open only once; callers try the next unit on EBUSY.
 	// Only this process's units are known here, other processes' are not.
 	if (minor_in_use(minor))
@@ -596,7 +602,10 @@ long bpf_device_open(int minor, int bsd_flags)
 		// Packet sockets need CAP_NET_RAW; macOS denies access to the
 		// device nodes with EACCES.
 		if (fd == -LINUX_EPERM || fd == -LINUX_EACCES)
+		{
+			host_network_refused("bpf");
 			return -EACCES;
+		}
 		return errno_linux_to_bsd(fd);
 	}
 
@@ -745,7 +754,7 @@ static int lookup_interface(int fd, const char* name, int* ifindex, uint16_t* ha
 		return -ENXIO;
 
 	memset(&req, 0, sizeof(req));
-	memcpy(req.lifr_name, name, n);
+	interface_name_to_host(req.lifr_name, name);
 	// __real_ioctl returns Darwin errnos.
 	int rv = __real_ioctl(fd, LINUX_SIOCGIFINDEX, &req);
 	if (rv < 0)
@@ -755,7 +764,7 @@ static int lookup_interface(int fd, const char* name, int* ifindex, uint16_t* ha
 	if (hatype)
 	{
 		memset(&req, 0, sizeof(req));
-		memcpy(req.lifr_name, name, n);
+		interface_name_to_host(req.lifr_name, name);
 		rv = __real_ioctl(fd, LINUX_SIOCGIFHWADDR, &req);
 		if (rv < 0)
 			return (rv == -ENODEV) ? -ENXIO : rv;

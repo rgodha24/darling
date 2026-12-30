@@ -10,13 +10,16 @@
 #include <sys/sys_domain.h>
 
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/common_at.h>
 #include <darling/emulation/conversion/fcntl/open.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/nofile_limit.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/interface_config.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/network/nosigpipe.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/fcntl/fcntl.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
 #include <darlingserver/rpc.h>
 #include <string.h>
 
@@ -121,6 +124,9 @@ int kernel_control_connect(int fd, const void *address, int length)
         return errno_linux_to_bsd(dserver_rpc_kernel_control_attach_netsrc(fd));
     if (target.sc_id != utun_control_id)
         return -ENOENT;
+    // The utun control is CTL_FLAG_PRIVILEGED (bsd/net/if_utun.c): only root connects to it.
+    if (sys_geteuid() != 0)
+        return -EPERM;
 
     // The syscall uses the guest thread's Linux network namespace and
     // credentials. TUNSETIFF checks CAP_NET_ADMIN there. The daemon receives
@@ -148,6 +154,8 @@ int kernel_control_connect(int fd, const void *address, int length)
     if (status >= 0)
         status = dserver_rpc_kernel_control_attach_utun(fd, tun, &current);
     LINUX_SYSCALL(__NR_close, tun);
+    if (status == -LINUX_EPERM)
+        host_network_refused("utun");
     return errno_linux_to_bsd(status);
 }
 

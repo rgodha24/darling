@@ -137,8 +137,11 @@ static long sys_sendmsg_common(int socket, const struct bsd_msghdr* msg, int fla
 		ret = errno_linux_to_bsd(ret);
 		if (local_datagram && ret == -EAGAIN)
 			ret = -ENOBUFS;
-	} else
-		route_socket_written(socket);
+	} else {
+		const int refused = route_socket_written(socket);
+		if (refused < 0)
+			ret = refused;
+	}
 
 	// (the first part has carried the control data)
 	if (ret > 0)

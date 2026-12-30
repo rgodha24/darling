@@ -6,7 +6,9 @@
 #include <net/if.h>
 #include <net/if_dl.h>
 #include <net/if_types.h>
+#include <darling/emulation/conversion/network/ifname.h>
 #include <darling/emulation/conversion/network/ifreq.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/network/interface_config.h>
 #include <netinet/in.h>
 #include <net/if_var.h>
 #include <sys/mman.h>
@@ -34,8 +36,6 @@ static sysctl_handler(handle_route);
 static sysctl_handler(handle_udp_maxdgram);
 static int do_iflist(void* old, unsigned long* oldlen, int modern, unsigned int index);
 
-#define IFC_MAX_BYTES (1024 * 1024)
-
 enum {
 	_NET_ROUTE = 17,
 };
@@ -44,11 +44,15 @@ enum {
 	_NET_RT_DUMP = 1,
 	_NET_RT_IFLIST = 3,
 	_NET_RT_IFLIST2 = 6,
+	_NET_RT_DUMP2 = 7,
 };
 
 // UDPCTL_MAXDGRAM of <netinet/udp_var.h>, and its default on macOS
 #define _UDPCTL_MAXDGRAM 3
 #define UDP_MAXDGRAM_DEFAULT 9216
+
+_Static_assert(offsetof(struct rt_msghdr2, rtm_flags) == offsetof(struct rt_msghdr, rtm_flags) &&
+	offsetof(struct rt_msghdr2, rtm_addrs) == offsetof(struct rt_msghdr, rtm_addrs), "routing message headers");
 
 static const struct known_sysctl sysctls_net_inet_udp[] = {
 	{ .oid = _UDPCTL_MAXDGRAM, .type = CTLTYPE_INT, .exttype = "I", .name = "maxdgram", .handler = handle_udp_maxdgram },
@@ -161,7 +165,9 @@ static int ipv6_bytes(const char** input, unsigned char* bytes) {
     *input = p; return 0;
 }
 
-static int append_route(int socket, const char* name, int family, uint64_t flags,
+// `modern` is the NET_RT_DUMP2 message, a struct rt_msghdr2; its addresses, flags and lengths are where they are in
+// a struct rt_msghdr.
+static int append_route(int socket, int modern, const char* name, int family, uint64_t flags,
     const unsigned char* destination, const unsigned char* gateway, const unsigned char* mask,
     void* output, unsigned long capacity, unsigned long* total) {
     struct linux_ifreq request = {0};
@@ -170,13 +176,14 @@ static int append_route(int socket, const char* name, int family, uint64_t flags
     if (status < 0) return status;
     if (request.lifr_ifindex <= 0 || request.lifr_ifindex > UINT16_MAX) return -EOVERFLOW;
     size_t address_length = family == AF_INET ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6);
-    size_t length = sizeof(struct rt_msghdr) + 3 * address_length;
+    size_t header_length = modern ? sizeof(struct rt_msghdr2) : sizeof(struct rt_msghdr);
+    size_t length = header_length + 3 * address_length;
     if (*total > ULONG_MAX - length) return -EOVERFLOW;
     if (output && capacity >= *total + length) {
         struct rt_msghdr* header = (void*)((char*)output + *total);
         memset(header, 0, length);
         header->rtm_msglen = length; header->rtm_version = RTM_VERSION;
-        header->rtm_type = RTM_GET; header->rtm_index = request.lifr_ifindex;
+        header->rtm_type = modern ? RTM_GET2 : RTM_GET; header->rtm_index = request.lifr_ifindex;
         header->rtm_addrs = RTA_DST | RTA_GATEWAY | RTA_NETMASK;
         if (flags & 1) header->rtm_flags |= RTF_UP;
         if (flags & 2) header->rtm_flags |= RTF_GATEWAY;
@@ -186,7 +193,7 @@ static int append_route(int socket, const char* name, int family, uint64_t flags
         if (flags & 0x200) header->rtm_flags |= RTF_REJECT;
         const unsigned char* values[] = {destination, gateway, mask};
         for (unsigned i = 0; i < 3; i++) {
-            char* address = (char*)(header + 1) + i * address_length;
+            char* address = (char*)header + header_length + i * address_length;
             if (family == AF_INET) {
                 struct sockaddr_in* ipv4 = (void*)address;
                 ipv4->sin_len = address_length; ipv4->sin_family = AF_INET;
@@ -204,7 +211,7 @@ static int append_route(int socket, const char* name, int family, uint64_t flags
     return 0;
 }
 
-static int route_file(int socket, int family, void* output, unsigned long capacity, unsigned long* total) {
+static int route_file(int socket, int modern, int family, void* output, unsigned long capacity, unsigned long* total) {
     int fd = sys_open_nocancel(family == AF_INET ? "/proc/net/route" : "/proc/net/ipv6_route", BSD_O_RDONLY, 0);
     if (fd < 0) return family == AF_INET6 && fd == -ENOENT ? 0 : fd;
     struct rdline_buffer buffer; _readline_init(&buffer);
@@ -240,20 +247,20 @@ static int route_file(int socket, int family, void* output, unsigned long capaci
             if (source_prefix) continue;
             for (unsigned bit = 0; bit < prefix; bit++) mask[bit / 8] |= 0x80 >> (bit % 8);
         }
-        status = append_route(socket, name, family, flags, destination, gateway, mask, output, capacity, total);
+        status = append_route(socket, modern, name, family, flags, destination, gateway, mask, output, capacity, total);
         if (status) break;
     }
     close_internal(fd); return status;
 }
 
-static int do_routes(int family, void* output, unsigned long* length) {
+static int do_routes(int family, int modern, void* output, unsigned long* length) {
     if (family != 0 && family != AF_INET && family != AF_INET6) return -EAFNOSUPPORT;
     int socket = sys_socket(AF_INET, SOCK_DGRAM, 0);
     if (socket < 0) return socket;
     unsigned long capacity = *length, total = 0;
     int status = 0;
-    if (family == 0 || family == AF_INET) status = route_file(socket, AF_INET, output, capacity, &total);
-    if (!status && (family == 0 || family == AF_INET6)) status = route_file(socket, AF_INET6, output, capacity, &total);
+    if (family == 0 || family == AF_INET) status = route_file(socket, modern, AF_INET, output, capacity, &total);
+    if (!status && (family == 0 || family == AF_INET6)) status = route_file(socket, modern, AF_INET6, output, capacity, &total);
     close_internal(socket); *length = total;
     if (!status && output && capacity < total) status = -ENOMEM;
     return status;
@@ -264,7 +271,9 @@ static int iflist_link(int sock, const char* name, unsigned int index, int moder
 	size_t header_length = modern ? sizeof(struct if_msghdr2) : sizeof(struct if_msghdr);
 	struct if_msghdr* ifm = (void*)out;
 	struct sockaddr_dl* dl = (void*)(out + header_length);
-	size_t name_len = strnlen(name, LINUX_IFNAMSIZ);
+	char guest_name[LINUX_IFNAMSIZ];
+	interface_name_from_host(guest_name, name);
+	size_t name_len = strnlen(guest_name, LINUX_IFNAMSIZ);
 	struct linux_ifreq tmp;
 	int status;
 
@@ -280,8 +289,7 @@ static int iflist_link(int sock, const char* name, unsigned int index, int moder
 	dl->sdl_index = index;
 	dl->sdl_type = IFT_OTHER;
 	dl->sdl_nlen = name_len;
-	dl->sdl_alen = MAC_LENGTH;
-	memcpy(dl->sdl_data, name, name_len);
+	memcpy(dl->sdl_data, guest_name, name_len);
 
 	// Translate Linux interface flags rather than leaving every interface down.
 	memset(&tmp, 0, sizeof(tmp));
@@ -295,13 +303,14 @@ static int iflist_link(int sock, const char* name, unsigned int index, int moder
 	if ((status = __real_ioctl(sock, LINUX_SIOCGIFHWADDR, &tmp)) < 0)
 		return status;
 	// Linux returns an ARPHRD_* type with the link-layer address.
-	if (tmp.lifr_hwaddr.sa_family == 1) // ARPHRD_ETHER
+	if (tmp.lifr_hwaddr.sa_family == 1) { // ARPHRD_ETHER
 		dl->sdl_type = IFT_ETHER;
-	else if (tmp.lifr_hwaddr.sa_family == 772) // ARPHRD_LOOPBACK
+		dl->sdl_alen = MAC_LENGTH;
+		memcpy(LLADDR(dl), tmp.lifr_hwaddr.sa_data, MAC_LENGTH);
+	} else if (tmp.lifr_hwaddr.sa_family == 772) // ARPHRD_LOOPBACK
 		dl->sdl_type = IFT_LOOP;
 	else if (tmp.lifr_hwaddr.sa_family == 512) // ARPHRD_PPP
 		dl->sdl_type = IFT_PPP;
-	memcpy(LLADDR(dl), tmp.lifr_hwaddr.sa_data, MAC_LENGTH);
 
 	memset(&tmp, 0, sizeof(tmp));
 	strlcpy(tmp.lifr_name, name, LINUX_IFNAMSIZ);
@@ -322,36 +331,34 @@ static int iflist_link(int sock, const char* name, unsigned int index, int moder
 	return 0;
 }
 
-// Fills one RTM_NEWADDR message for the IPv4 address of SIOCGIFCONF entry
-// `entry`: netmask, address and broadcast address.
-static int iflist_ipv4(int sock, const struct linux_ifreq* entry, unsigned int index, char* out, size_t length) {
+static void put_ipv4(char* at, const unsigned char* bytes) {
+	struct sockaddr_in* address = (void*)at;
+	address->sin_len = sizeof(*address);
+	address->sin_family = AF_INET;
+	memcpy(&address->sin_addr, bytes, 4);
+}
+
+// Fills one RTM_NEWADDR message for an IPv4 address: netmask, address, and
+// broadcast address or, where there is none, the other end of the interface.
+static void iflist_ipv4(const struct host_address* address, char* out, size_t length) {
 	struct ifa_msghdr* ifam = (void*)out;
 	size_t slot = round_up_sizeof_u32(sizeof(struct sockaddr));
-	struct sockaddr* netmask = (void*)(out + sizeof(struct ifa_msghdr));
-	struct sockaddr* address = (void*)(out + sizeof(struct ifa_msghdr) + slot);
-	struct sockaddr* broadcast = (void*)(out + sizeof(struct ifa_msghdr) + slot * 2);
-	struct linux_ifreq tmp;
-	int status;
+	static const unsigned char none[4];
+	unsigned char mask[4] = { 0 };
 
 	memset(out, 0, length);
 	ifam->ifam_msglen = length;
-	ifam->ifam_index = index;
+	ifam->ifam_index = address->index;
 	ifam->ifam_type = RTM_NEWADDR;
 	ifam->ifam_version = RTM_VERSION;
 	ifam->ifam_addrs = RTA_NETMASK | RTA_IFA | RTA_BRD;
 
-	sockaddr_fixup_from_linux((struct sockaddr_fixup*)address, &entry->lifr_addr, sizeof(struct linux_sockaddr), sizeof(struct linux_sockaddr));
-
-	memcpy(tmp.lifr_name, entry->lifr_name, sizeof(entry->lifr_name));
-	if ((status = __real_ioctl(sock, LINUX_SIOCGIFNETMASK, &tmp)) < 0)
-		return status;
-	sockaddr_fixup_from_linux((struct sockaddr_fixup*)netmask, &tmp.lifr_netmask, sizeof(struct linux_sockaddr), sizeof(struct linux_sockaddr));
-
-	memcpy(tmp.lifr_name, entry->lifr_name, sizeof(entry->lifr_name));
-	if ((status = __real_ioctl(sock, LINUX_SIOCGIFBRDADDR, &tmp)) < 0)
-		return status;
-	sockaddr_fixup_from_linux((struct sockaddr_fixup*)broadcast, &tmp.lifr_broadaddr, sizeof(struct linux_sockaddr), sizeof(struct linux_sockaddr));
-	return 0;
+	for (unsigned int bit = 0; bit < address->prefix && bit < 32; bit++)
+		mask[bit / 8] |= 0x80 >> (bit % 8);
+	out += sizeof(struct ifa_msghdr);
+	put_ipv4(out, mask);
+	put_ipv4(out + slot, address->local);
+	put_ipv4(out + 2 * slot, __builtin_memcmp(address->broadcast, none, 4) ? address->broadcast : address->other);
 }
 
 // Fills one RTM_NEWADDR message for an IPv6 address: netmask and address. As
@@ -394,38 +401,22 @@ static char* iflist_reserve(char* old, unsigned long capacity, unsigned long* to
 
 static int do_iflist(void* old, unsigned long* oldlen, int modern, unsigned int wanted_index) {
 	// Every interface (/proc/net/dev lists them all, with or without
-	// addresses), each followed by its IPv4 addresses (SIOCGIFCONF, which
-	// also lists labelled aliases such as "eth0:1") and its IPv6 addresses
+	// addresses), each followed by its IPv4 addresses and its IPv6 addresses
 	// (/proc/net/if_inet6).
 	int tmp_sock = -1, dev = -1;
 	char* buf = NULL;
-	int bytes = 0;
 	unsigned long capacity = *oldlen;
-	struct linux_ifconf lifc = {
-		.lifc_len = 0,
-		.lifc_buf = NULL,
-	};
 	int status = 0;
 	unsigned long total_len = 0;
 
 	if ((status = tmp_sock = sys_socket(AF_INET, SOCK_DGRAM, 0)) < 0)
 		goto out;
 
-	// Linux first reports the required buffer size; retry if interfaces grow.
-	if ((status = __real_ioctl(tmp_sock, LINUX_SIOCGIFCONF, &lifc)) < 0) goto out;
-	if (lifc.lifc_len < 0 || lifc.lifc_len > IFC_MAX_BYTES - 2 * (int)sizeof(struct linux_ifreq)) { status = -EOVERFLOW; goto out; }
-	bytes = lifc.lifc_len + 2 * sizeof(struct linux_ifreq);
-	for (;;) {
-		if (bytes <= 0 || bytes > IFC_MAX_BYTES) { status = -EOVERFLOW; goto out; }
-		// Mapped rather than allocated: libsystem_kernel sits below malloc.
-		buf = sys_mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
-		if ((unsigned long) buf > -4096ul) { buf = NULL; status = -ENOMEM; goto out; }
-		lifc.lifc_buf = buf; lifc.lifc_len = bytes;
-		if ((status = __real_ioctl(tmp_sock, LINUX_SIOCGIFCONF, &lifc)) < 0) goto out;
-		if (lifc.lifc_len <= bytes - (int)sizeof(struct linux_ifreq)) break;
-		sys_munmap(buf, bytes); buf = NULL; bytes *= 2;
-	}
-	if (lifc.lifc_len < 0 || lifc.lifc_len % sizeof(struct linux_ifreq)) { status = -EIO; goto out; }
+	// Mapped rather than allocated: libsystem_kernel sits below malloc.
+	buf = sys_mmap(NULL, HOST_ADDRESSES_MAX, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+	if ((unsigned long) buf > -4096ul) { buf = NULL; status = -ENOMEM; goto out; }
+	const long ipv4_size = host_addresses(AF_INET, buf, HOST_ADDRESSES_MAX);
+	if (ipv4_size < 0) { status = ipv4_size; goto out; }
 
 	if ((status = dev = sys_open_nocancel("/proc/net/dev", BSD_O_RDONLY, 0)) < 0)
 		goto out;
@@ -451,7 +442,9 @@ static int do_iflist(void* old, unsigned long* oldlen, int modern, unsigned int 
 		if (!iface_idx || iface_idx > UINT16_MAX) { status = -EOVERFLOW; goto out; }
 		if (wanted_index && iface_idx != wanted_index) continue;
 
-		size_t additional_sockaddr_len = name_len + MAC_LENGTH;
+		char guest_name[LINUX_IFNAMSIZ];
+		interface_name_from_host(guest_name, name);
+		size_t additional_sockaddr_len = strnlen(guest_name, sizeof(guest_name)) + MAC_LENGTH;
 		additional_sockaddr_len = (additional_sockaddr_len <= sizeof(((struct sockaddr_dl*)NULL)->sdl_data)) ? 0 : (additional_sockaddr_len - sizeof(((struct sockaddr_dl*)NULL)->sdl_data));
 		size_t header_length = modern ? sizeof(struct if_msghdr2) : sizeof(struct if_msghdr);
 		size_t ifm_length = header_length + round_up_sizeof_u32(sizeof(struct sockaddr_dl) + additional_sockaddr_len);
@@ -459,17 +452,14 @@ static int do_iflist(void* old, unsigned long* oldlen, int modern, unsigned int 
 		if (at && (status = iflist_link(tmp_sock, name, iface_idx, modern, at, ifm_length)) < 0)
 			goto out;
 
-		for (int i = 0; i < lifc.lifc_len; i += sizeof(struct linux_ifreq)) {
-			const struct linux_ifreq* entry = &((struct linux_ifreq*) lifc.lifc_req)[i / sizeof(struct linux_ifreq)];
-			size_t entry_len = strnlen(entry->lifr_name, LINUX_IFNAMSIZ);
-			// An alias label is the interface name, a colon and a suffix.
-			if (entry_len < name_len || memcmp(entry->lifr_name, name, name_len) != 0 ||
-					(entry_len > name_len && entry->lifr_name[name_len] != ':'))
+		struct host_address ipv4;
+		for (long next = 0; host_next_address(buf, ipv4_size, &next, &ipv4);) {
+			if (ipv4.index != iface_idx)
 				continue;
 			size_t ifam_length = sizeof(struct ifa_msghdr) + round_up_sizeof_u32(sizeof(struct sockaddr)) * 3;
 			at = iflist_reserve(old, capacity, &total_len, ifam_length);
-			if (at && (status = iflist_ipv4(tmp_sock, entry, iface_idx, at, ifam_length)) < 0)
-				goto out;
+			if (at)
+				iflist_ipv4(&ipv4, at, ifam_length);
 		}
 
 		int inet6 = sys_open_nocancel("/proc/net/if_inet6", BSD_O_RDONLY, 0);
@@ -503,7 +493,7 @@ out:
 	if (dev >= 0)
 		close_internal(dev);
 	if (buf)
-		sys_munmap(buf, bytes);
+		sys_munmap(buf, HOST_ADDRESSES_MAX);
 	if (tmp_sock >= 0) {
 		// ignore errors while closing
 		close_internal(tmp_sock);
@@ -525,7 +515,8 @@ static sysctl_handler(handle_route) {
 	// name[4] is the desired operation
 	switch (name[4]) {
         case _NET_RT_DUMP:
-            status = do_routes(name[3], old, oldlen);
+        case _NET_RT_DUMP2:
+            status = do_routes(name[3], name[4] == _NET_RT_DUMP2, old, oldlen);
             break;
 		case _NET_RT_IFLIST:
         case _NET_RT_IFLIST2:

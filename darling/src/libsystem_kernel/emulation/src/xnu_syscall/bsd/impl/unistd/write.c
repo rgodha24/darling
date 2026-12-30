@@ -76,6 +76,6 @@ long sys_write_once(int fd, const void* mem, int len, bool cancelable)
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	route_socket_written(fd);
-	return ret;
+	const int refused = route_socket_written(fd);
+	return refused < 0 ? refused : ret;
 }
