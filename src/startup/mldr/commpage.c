@@ -178,7 +178,15 @@ void commpage_setup_arch(bool _64bit, bool emulated_x86)
 		user_page_shift = (uint8_t*)CGET(_64bit ? _COMM_PAGE_USER_PAGE_SHIFT_64 : _COMM_PAGE_USER_PAGE_SHIFT_32);
 		kernel_page_shift = (uint8_t*)CGET(_COMM_PAGE_KERNEL_PAGE_SHIFT);
 	}
-	*kernel_page_shift = *user_page_shift = (uint8_t)__builtin_ctzl(sysconf(_SC_PAGESIZE));
+	int page_shift = __builtin_ctzl(sysconf(_SC_PAGESIZE));
+#if __aarch64__
+	// Apple silicon has 16 KB pages, and arm64 programs are built with that number in them (WebKit's
+	// CeilingOnPageSize, jemalloc's LG_PAGE), so they see 16 KB pages on a 4 KB kernel too: mman.c in
+	// libsystem_kernel and darlingserver keep their mappings to multiples of it.
+	if (_64bit && !emulated_x86 && page_shift < 14)
+		page_shift = 14;
+#endif
+	*kernel_page_shift = *user_page_shift = (uint8_t)page_shift;
 
 #if MLDR_EMU_X86_GUEST
 	if (emulated_x86)
