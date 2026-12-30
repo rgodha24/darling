@@ -23,6 +23,10 @@ NS_SWIFT_SENDABLE
 - (void)getIndexes:(NSUInteger *)indexes;
 - (NSComparisonResult)compare:(NSIndexPath *)otherObject;
 
++ (instancetype)indexPathForItem:(NSInteger)item inSection:(NSInteger)section API_AVAILABLE(macos(10.11));
+@property (readonly) NSInteger item API_AVAILABLE(macos(10.11));
+@property (readonly) NSInteger section API_AVAILABLE(macos(10.11));
+
 @end
 
 @interface NSIndexPath (NSIndexPathRangeAccess)
