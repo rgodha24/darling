@@ -135,6 +135,12 @@ void mirrorBelow(int lowerFd, int upperFd, const std::string& path) {
 		if (fstatat(lower.fd(), name, &from, AT_SYMLINK_NOFOLLOW) != 0 || !S_ISDIR(from.st_mode)) {
 			continue;
 		}
+		if (from.st_uid == 0 && (from.st_mode & (S_ISVTX | S_IWOTH)) == (S_ISVTX | S_IWOTH)) {
+			// Every user can create files in a shared directory of the image as it is, and it stays
+			// root's: programs refuse a temporary directory that others can write to and an ordinary
+			// user owns. An owner that a user namespace doesn't map could not be copied up.
+			continue;
+		}
 
 		bool created = mkdirat(upperFd, name, 0700) == 0;
 		if (!created && (errno == EACCES || errno == EPERM)) {
