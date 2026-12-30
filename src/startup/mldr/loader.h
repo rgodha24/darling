@@ -341,6 +341,9 @@ struct load_results {
 	char executable_cdhash[MLDR_EXECUTABLE_HASH_STRING_SIZE];
 	char executable_boothash[MLDR_EXECUTABLE_HASH_STRING_SIZE];
 
+	// The path the program was started with, as the guest spelled it. NULL if the guest did not start it.
+	const char* exec_name;
+
 	// the main executable is arm64e (signs and authenticates pointers with the arm64e ABI)
 	bool arm64e;
 

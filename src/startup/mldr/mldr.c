@@ -216,6 +216,7 @@ static const char* const skip_env_vars[] = {
 	"__mldr_sockpath=",
 	"__mldr_lifetime_pipe",
 	"__mldr_nofile=",
+	"__mldr_exec_name=",
 };
 
 void* __mldr_main_stack_top = NULL;
@@ -352,6 +353,7 @@ int main(int argc, char** argv, char** envp)
 			ENV_VAR_MATCHES("__mldr_bprefs=")   ||
 			ENV_VAR_MATCHES("__mldr_sockpath=") ||
 			ENV_VAR_MATCHES("__mldr_nofile=")   ||
+			ENV_VAR_MATCHES("__mldr_exec_name=") ||
 			ENV_VAR_MATCHES("__mldr_layout_retry=")
 		) {
 			size_t len_after = 0;
@@ -987,6 +989,7 @@ static int pass_nofile_on_reexec(void) {
 static void process_special_env(struct load_results* lr) {
 	const char* str;
 	static char root_path[4096];
+	static char exec_name[4096];
 
 	lr->bprefs[0] = lr->bprefs[1] = lr->bprefs[2] = lr->bprefs[3] = 0;
 	str = getenv("__mldr_bprefs");
@@ -1030,6 +1033,13 @@ static void process_special_env(struct load_results* lr) {
 
 	reserve_descriptor_space();
 
+	str = getenv("__mldr_exec_name");
+
+	if (str != NULL && str[0] != '\0' && strlen(str) < sizeof(exec_name)) {
+		strcpy(exec_name, str);
+		lr->exec_name = exec_name;
+	}
+
 	str = getenv("__mldr_DYLD_ROOT_PATH");
 
 	if (str != NULL && lr->root_path == NULL) {
@@ -1048,6 +1058,7 @@ static void unset_special_env() {
 	unsetenv("__mldr_sockpath");
 	unsetenv("__mldr_lifetime_pipe");
 	unsetenv("__mldr_nofile");
+	unsetenv("__mldr_exec_name");
 	unsetenv(LAYOUT_RETRY_ENV);
 	unsetenv(EMU_EXTERNAL_GUEST_ENV);
 	unsetenv(EMU_EXTERNAL_EXEC_PATH_ENV);

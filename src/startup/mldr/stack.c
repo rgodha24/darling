@@ -237,9 +237,9 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 		}
 	}
 
-	// Produce executable_path=... for applep
+	// Produce executable_path=... for applep: the path the program was started with. dyld makes a relative one absolute.
 	executable_buf[sizeof(executable_buf) - 1] = '\0';
-	strncpy(executable_buf, filepath, 4096);
+	strncpy(executable_buf, lr->exec_name ? lr->exec_name : filepath, 4096);
 	if (executable_buf[sizeof(executable_buf) - 1] != '\0')
 	{
 		fprintf(stderr, "File path was too big\n");
@@ -248,7 +248,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 
 	executable_path = executable_buf;
 
-	if (lr->root_path)
+	if (lr->root_path && !lr->exec_name)
 	{
 		exepath_len = strlen(executable_path);
 
