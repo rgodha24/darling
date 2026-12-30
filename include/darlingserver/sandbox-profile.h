@@ -112,6 +112,9 @@ enum {
 	dserver_sandbox_key_preference_domain,
 	dserver_sandbox_key_mac_policy_name,
 	dserver_sandbox_key_right_name,
+	dserver_sandbox_key_control_name,
+	dserver_sandbox_key_iokit_connection,
+	dserver_sandbox_key_system_attribute,
 	dserver_sandbox_string_key_count,
 
 	dserver_sandbox_key_vnode_type = 32,
@@ -244,7 +247,7 @@ enum {
 	X("ipc-sysv-shm", 0) \
 	X("job-creation", 0) \
 	X("pseudo-tty", 0) \
-	X("iokit-get-properties", DSERVER_SANDBOX_OP_EXPLICIT | DSERVER_SANDBOX_OP_UNENFORCEABLE) \
+	X("iokit-get-properties", DSERVER_SANDBOX_OP_EXPLICIT) \
 	X("iokit-open", 0) \
 	X("iokit-open-service", 0) \
 	X("iokit-open-user-client", 0) \
