@@ -34,7 +34,8 @@ typedef NSString *NSTouchBarCustomizationIdentifier;
     NSString *_customizationIdentifier;
     NSArray *_customizationAllowedItemIdentifiers;
     NSArray *_customizationRequiredItemIdentifiers;
-    NS_LEGACY_IVAR_PAD(_NSTouchBarReserved, 24)
+    NSString *_principalItemIdentifier;
+    NS_LEGACY_IVAR_PAD(_NSTouchBarReserved, 20)
 }
 
 @property(assign) id<NSTouchBarDelegate> delegate;
@@ -42,6 +43,7 @@ typedef NSString *NSTouchBarCustomizationIdentifier;
 @property(copy) NSTouchBarCustomizationIdentifier customizationIdentifier;
 @property(nonatomic, copy) NSArray *customizationAllowedItemIdentifiers;
 @property(copy) NSArray *customizationRequiredItemIdentifiers;
+@property(copy, nullable) NSTouchBarItemIdentifier principalItemIdentifier;
 @property(readonly, copy) NSArray *itemIdentifiers;
 
 - (NSTouchBarItem *) itemForIdentifier: (NSTouchBarItemIdentifier) identifier;

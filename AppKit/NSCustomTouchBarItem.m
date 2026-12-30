@@ -18,17 +18,32 @@
 */
 
 #import <AppKit/NSCustomTouchBarItem.h>
+#import <AppKit/NSViewController.h>
 #import "NSStubForwarding-Private.h"
 
 @implementation NSCustomTouchBarItem
 
 @synthesize view = _view;
+@synthesize viewController = _viewController;
 @synthesize customizationLabel = _customizationLabel;
 
 NS_STUB_FORWARDING
 
+// By default this is the view of the view controller.
+// https://developer.apple.com/documentation/appkit/nscustomtouchbaritem/view
+- (NSView *) view {
+    return _view != nil ? _view : [_viewController view];
+}
+
+- (void) setView: (NSView *) view {
+    [view retain];
+    [_view release];
+    _view = view;
+}
+
 - (void) dealloc {
     [_view release];
+    [_viewController release];
     [_customizationLabel release];
     [super dealloc];
 }

@@ -24,12 +24,16 @@
 
 @class NSView;
 
+@class NSViewController;
+
 @interface NSCustomTouchBarItem : NSTouchBarItem {
     NSView *_view;
     NSString *_customizationLabel;
-    NS_LEGACY_IVAR_PAD(_NSCustomTouchBarItemReserved, 28)
+    NSViewController *_viewController;
+    NS_LEGACY_IVAR_PAD(_NSCustomTouchBarItemReserved, 24)
 }
 @property(retain) NSView *view;
+@property(strong, nullable) NSViewController *viewController;
 @property(copy) NSString *customizationLabel;
 @end
 

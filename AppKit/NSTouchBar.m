@@ -48,6 +48,8 @@
 @synthesize delegate = _delegate;
 @synthesize defaultItemIdentifiers = _defaultItemIdentifiers;
 @synthesize customizationIdentifier = _customizationIdentifier;
+// Known difference: there is no Touch Bar to center the item in.
+@synthesize principalItemIdentifier = _principalItemIdentifier;
 @synthesize customizationAllowedItemIdentifiers = _customizationAllowedItemIdentifiers;
 @synthesize customizationRequiredItemIdentifiers = _customizationRequiredItemIdentifiers;
 
@@ -148,6 +150,7 @@ NS_STUB_FORWARDING
 
 - (void) dealloc {
     [_customizationIdentifier release];
+    [_principalItemIdentifier release];
     [_customizationAllowedItemIdentifiers release];
     [_customizationRequiredItemIdentifiers release];
     [_defaultItemIdentifiers release];
