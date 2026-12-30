@@ -372,14 +372,12 @@ namespace DarlingServer {
 
 		void pushCallReply(std::shared_ptr<Call> expectedCall, Message&& reply);
 
-		RunState getRunState() const;
-
 		/**
-		 * Reads the thread's user and system CPU time (in nanoseconds) from Linux.
+		 * Reads the thread's user and system CPU time (in nanoseconds) and its state from Linux.
 		 *
 		 * @returns `true` if the thread's information could be read; `false` if the thread is gone.
 		 */
-		bool getStats(uint64_t& userTimeNs, uint64_t& systemTimeNs) const;
+		bool getStats(uint64_t& userTimeNs, uint64_t& systemTimeNs, RunState& runState) const;
 
 		void waitWhileUserSuspended(dserver_rpc_architecture_t callerArchitecture, uintptr_t threadStateAddress, uintptr_t floatStateAddress);
 		void sendSignal(int signal) const;
@@ -420,6 +418,12 @@ namespace DarlingServer {
 		static void syscallReturn(int resultCode);
 
 		static std::shared_ptr<Thread> currentThread();
+
+		/**
+		 * The thread the current thread impersonates, or the current thread. Every duct-taped lock asks for it, so it
+		 * takes no reference: use the result only in the current microthread, and not after impersonate().
+		 */
+		static Thread* currentThreadOrImpersonated();
 
 		/**
 		 * Returns the Thread that corresponds to the given thread port in the current port space.

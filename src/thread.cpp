@@ -32,6 +32,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <exception>
+#include <fcntl.h>
 #include <unistd.h>
 
 #include <sys/mman.h>
@@ -1019,6 +1020,14 @@ void DarlingServer::Thread::terminate() {
 // address computation and reusing that address after a microthread migrates.
 [[gnu::noinline]] std::shared_ptr<DarlingServer::Thread> DarlingServer::Thread::currentThread() {
 	return currentThreadVar;
+};
+
+// Not inlined for the same reason as currentThread(): a microthread can go on in another thread of the server, where the
+// address of a thread-local variable is another one.
+[[gnu::noinline]] DarlingServer::Thread* DarlingServer::Thread::currentThreadOrImpersonated() {
+	Thread* thread = currentThreadVar.get();
+	// only the current thread itself sets _impersonating, so it can read it without the lock
+	return thread && thread->_impersonating ? thread->_impersonating.get() : thread;
 };
 
 void DarlingServer::Thread::setupKernelThread(std::function<void()> startupCallback) {
@@ -2194,50 +2203,42 @@ void DarlingServer::Thread::pushCallReply(std::shared_ptr<Call> expectedCall, Me
 	}
 };
 
-bool DarlingServer::Thread::getStats(uint64_t& userTimeNs, uint64_t& systemTimeNs) const {
+bool DarlingServer::Thread::getStats(uint64_t& userTimeNs, uint64_t& systemTimeNs, RunState& runState) const {
 	auto process = this->process();
 	if (!process || isDead()) {
 		return false;
 	}
 
 	// the threads of the kernel task are not threads of Linux, so Linux has no times for them
-	// (the CPU time of the server is accounted to the task, see Process::cpuTimes())
+	// (the CPU time of the server is accounted to the task, see Process::cpuTimes()).
+	// they run when the server has work for them
 	if (process == Process::kernelProcess()) {
 		userTimeNs = 0;
 		systemTimeNs = 0;
+		runState = RunState::Interruptible;
 		return true;
 	}
 
-	std::string base = "/proc/" + std::to_string(process->id()) + "/task/" + std::to_string(id());
-	std::string line;
-
-	{
-		std::ifstream file(base + "/stat");
-		if (!std::getline(file, line)) {
-			return false;
-		}
+	char buffer[1024];
+	snprintf(buffer, sizeof(buffer), "/proc/%d/task/%d/stat", process->id(), id());
+	int fd = open(buffer, O_RDONLY | O_CLOEXEC);
+	if (fd < 0) {
+		return false;
 	}
+	ssize_t length = read(fd, buffer, sizeof(buffer) - 1);
+	close(fd);
+	if (length <= 0) {
+		return false;
+	}
+	buffer[length] = '\0';
 
 	// the command name is parenthesized and may itself contain spaces and parentheses, so parse after the last ')'.
 	// the fields after it start with the state (field 3); utime and stime are fields 14 and 15, in clock ticks.
-	auto endOfComm = line.rfind(')');
-	if (endOfComm == std::string::npos) {
+	char state;
+	unsigned long long utime, stime;
+	const char* fields = strrchr(buffer, ')');
+	if (!fields || sscanf(fields + 1, " %c %*s %*s %*s %*s %*s %*s %*s %*s %*s %*s %llu %llu", &state, &utime, &stime) != 3) {
 		return false;
-	}
-
-	std::istringstream fields(line.substr(endOfComm + 1));
-	std::string field;
-	unsigned long long utime = 0;
-	unsigned long long stime = 0;
-	for (int index = 3; index <= 15; ++index) {
-		if (!(fields >> field)) {
-			return false;
-		}
-		if (index == 14) {
-			utime = std::strtoull(field.c_str(), nullptr, 10);
-		} else if (index == 15) {
-			stime = std::strtoull(field.c_str(), nullptr, 10);
-		}
 	}
 
 	long ticksPerSecond = sysconf(_SC_CLK_TCK);
@@ -2247,47 +2248,23 @@ bool DarlingServer::Thread::getStats(uint64_t& userTimeNs, uint64_t& systemTimeN
 	userTimeNs = utime * (1000000000ULL / ticksPerSecond);
 	systemTimeNs = stime * (1000000000ULL / ticksPerSecond);
 
-	return true;
-};
-
-DarlingServer::Thread::RunState DarlingServer::Thread::getRunState() const {
-	auto process = this->process();
-	if (!process || isDead()) {
-		return RunState::Dead;
-	}
-
-	// the threads of the kernel task are not threads of Linux: they run when the server has work for them
-	if (process == Process::kernelProcess()) {
-		return RunState::Interruptible;
-	}
-
-	std::ifstream file("/proc/" + std::to_string(process->id()) + "/task/" + std::to_string(id()) + "/stat");
-	std::string line;
-	if (!std::getline(file, line)) {
-		return RunState::Dead;
-	}
-
-	auto endOfComm = line.find(')');
-	if (endOfComm == std::string::npos) {
-		return RunState::Dead;
-	}
-
-	if (line.size() <= endOfComm + 2) {
-		return RunState::Dead;
-	}
-
-	switch (line[endOfComm + 2]) {
+	switch (state) {
 		case 'R':
-			return RunState::Running;
+			runState = RunState::Running;
+			break;
 		case 'S':
-			return RunState::Interruptible;
+			runState = RunState::Interruptible;
+			break;
 		case 'D':
-			return RunState::Uninterruptible;
+			runState = RunState::Uninterruptible;
+			break;
 		case 'T':
-			return RunState::Stopped;
+			runState = RunState::Stopped;
+			break;
 		default:
-			return RunState::Dead;
+			runState = RunState::Dead;
 	}
+	return true;
 };
 
 void DarlingServer::Thread::waitWhileUserSuspended(dserver_rpc_architecture_t callerArchitecture, uintptr_t threadStateAddress, uintptr_t floatStateAddress) {

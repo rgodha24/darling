@@ -2689,7 +2689,7 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 			*thread_info_count = THREAD_BASIC_INFO_COUNT;
 
 			thread_basic_info_t info = (thread_basic_info_t) thread_info_out;
-			dtape_thread_state_t thread_state = -1;
+			dtape_thread_state_t thread_state;
 
 			thread_lock(xthread);
 
@@ -2712,7 +2712,7 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 				uint64_t user_ns;
 				uint64_t system_ns;
 
-				if (dtape_hooks->thread_get_stats(thread->context, &user_ns, &system_ns)) {
+				if (dtape_hooks->thread_get_stats(thread->context, &user_ns, &system_ns, &thread_state)) {
 					info->user_time.seconds = user_ns / NSEC_PER_SEC;
 					info->user_time.microseconds = (user_ns % NSEC_PER_SEC) / NSEC_PER_USEC;
 					info->system_time.seconds = system_ns / NSEC_PER_SEC;
@@ -2720,23 +2720,17 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 				}
 			}
 
-			// check if the thread is currently waiting suspended; in that case, the `thread_get_state` hook will
-			// report that it is waiting interruptibly (because that's what Linux sees), but we know that it's
+			// check if the thread is currently waiting suspended; in that case, the `thread_get_stats` hook
+			// reports that it is waiting interruptibly (because that's what Linux sees), but we know that it's
 			// actually "stopped" waiting for us to resume it.
 			dtape_mutex_lock(&thread->suspension_mutex);
 			if (thread->waiting_suspended) {
 				thread_state = dtape_thread_state_stopped;
-			}
-			dtape_mutex_unlock(&thread->suspension_mutex);
-
-			if (thread_state == -1 && xthread == current_thread()) {
+			} else if (xthread == current_thread()) {
 				// the calling thread is running, even though Linux sees it blocked in its call to the server
 				thread_state = dtape_thread_state_running;
 			}
-
-			if (thread_state == -1) {
-				thread_state = dtape_hooks->thread_get_state(thread->context);
-			}
+			dtape_mutex_unlock(&thread->suspension_mutex);
 
 			switch (thread_state) {
 				case dtape_thread_state_dead:
@@ -2769,11 +2763,12 @@ kern_return_t thread_info(thread_t xthread, thread_flavor_t flavor, thread_info_
 			thread_extended_info_t info = (thread_extended_info_t)thread_info_out;
 			uint64_t user_ns = 0;
 			uint64_t system_ns = 0;
+			dtape_thread_state_t thread_state;
 
 			memset(info, 0, sizeof(*info));
 
 			// the CPU times of the thread come from Linux; the thread's state is derived the same way as for THREAD_BASIC_INFO
-			if (!dtape_hooks->thread_get_stats(thread->context, &user_ns, &system_ns)) {
+			if (!dtape_hooks->thread_get_stats(thread->context, &user_ns, &system_ns, &thread_state)) {
 				// the thread has already exited
 				return KERN_TERMINATED;
 			}
@@ -3046,7 +3041,8 @@ void bank_swap_thread_bank_ledger(thread_t thread, ledger_t new_ledger) {
 
 	dtape_thread_t* dtape_thread = dtape_thread_for_xnu_thread(thread);
 	uint64_t user_ns, system_ns;
-	bool sampled = dtape_hooks->thread_get_stats(dtape_thread->context, &user_ns, &system_ns);
+	dtape_thread_state_t state;
+	bool sampled = dtape_hooks->thread_get_stats(dtape_thread->context, &user_ns, &system_ns, &state);
 	uint64_t elapsed = sampled ? user_ns + system_ns : 0;
 
 	thread_lock(thread);

@@ -12,6 +12,7 @@ struct ipc_voucher { int refs = 1; ledger bill; };
 typedef ipc_voucher* ipc_voucher_t;
 struct thread { ipc_voucher_t ith_voucher; mach_port_name_t ith_voucher_name; ledger_t t_bankledger; uint64_t t_deduct_bank_ledger_time; };
 typedef thread* thread_t;
+typedef int dtape_thread_state_t;
 struct dtape_thread_t { thread xnu_thread; void* context; bool bank_cpu_sample_valid; };
 
 #define KERN_SUCCESS 0
@@ -35,9 +36,10 @@ static uint64_t cpuTime = 0;
 static bool billedDead = false;
 static struct { int cpu_time; } bank_ledgers;
 
-static bool threadStats(void*, uint64_t* user, uint64_t* system) {
+static bool threadStats(void*, uint64_t* user, uint64_t* system, dtape_thread_state_t* state) {
 	*user = cpuTime;
 	*system = 0;
+	*state = 0;
 	return true;
 }
 static struct { decltype(&threadStats) thread_get_stats; } hooks { threadStats }, *dtape_hooks = &hooks;

@@ -75,29 +75,13 @@ struct DTapeHooks {
 	};
 
 	static dtape_task_t* dtape_hook_current_task(void) {
-		auto thread = DarlingServer::Thread::currentThread();
-		if (!thread) {
-			return NULL;
-		}
-		if (auto fakeThread = thread->impersonatingThread()) {
-			thread = fakeThread;
-		}
-		auto process = thread->process();
-		if (!process) {
-			return NULL;
-		}
-		return process->_dtapeTask;
+		auto thread = DarlingServer::Thread::currentThreadOrImpersonated();
+		return thread && thread->_process ? thread->_process->_dtapeTask : NULL;
 	};
 
 	static dtape_thread_t* dtape_hook_current_thread(void) {
-		auto thread = DarlingServer::Thread::currentThread();
-		if (!thread) {
-			return NULL;
-		}
-		if (auto fakeThread = thread->impersonatingThread()) {
-			thread = fakeThread;
-		}
-		return thread->_dtapeThread;
+		auto thread = DarlingServer::Thread::currentThreadOrImpersonated();
+		return thread ? thread->_dtapeThread : NULL;
 	};
 
 	static void dtape_hook_timer_arm(uint64_t deadline_ns, bool override) {
@@ -225,12 +209,11 @@ struct DTapeHooks {
 		return thread->_dtapeThread;
 	};
 
-	static dtape_thread_state_t dtape_hook_thread_get_state(void* thread_context) {
-		return static_cast<dtape_thread_state_t>(static_cast<DarlingServer::Thread*>(thread_context)->getRunState());
-	};
-
-	static bool dtape_hook_thread_get_stats(void* thread_context, uint64_t* user_time_ns, uint64_t* system_time_ns) {
-		return static_cast<DarlingServer::Thread*>(thread_context)->getStats(*user_time_ns, *system_time_ns);
+	static bool dtape_hook_thread_get_stats(void* thread_context, uint64_t* user_time_ns, uint64_t* system_time_ns, dtape_thread_state_t* state) {
+		auto runState = DarlingServer::Thread::RunState::Dead;
+		bool alive = static_cast<DarlingServer::Thread*>(thread_context)->getStats(*user_time_ns, *system_time_ns, runState);
+		*state = static_cast<dtape_thread_state_t>(runState);
+		return alive;
 	};
 
 	static int dtape_hook_thread_send_signal(void* thread_context, int signal) {
@@ -604,7 +587,6 @@ struct DTapeHooks {
 		.thread_set_pending_call_override = dtape_hook_thread_set_pending_call_override,
 		.thread_lookup = dtape_hook_thread_lookup,
 		.thread_lookup_eternal = dtape_hook_thread_lookup_eternal,
-		.thread_get_state = dtape_hook_thread_get_state,
 		.thread_get_stats = dtape_hook_thread_get_stats,
 		.thread_send_signal = dtape_hook_thread_send_signal,
 		.thread_context_dispose = dtape_hook_thread_context_dispose,
