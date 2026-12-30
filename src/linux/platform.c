@@ -614,3 +614,47 @@ linux_fd_to_path(char *buf, size_t bufsz, int fd)
 #endif
 }
 
+/* The epoll registration of a knote that waits for `events`. */
+int
+linux_socket_events(const struct knote *kn, int events)
+{
+    if (kn->kev.flags & (EV_ONESHOT | EV_DISPATCH))
+        events |= EPOLLONESHOT;
+    if (kn->kev.flags & EV_CLEAR)
+        events |= EPOLLET;
+    return (events);
+}
+
+/*
+ * epoll reports a stream socket that has no connection yet as hung up, and
+ * goes on doing so. To xnu nothing has ended there and there is nothing to
+ * read or write (filt_soread_common, filt_sowrite_common): the event is held
+ * back, and the registration is edge-triggered until there is one to deliver.
+ */
+int
+linux_socket_held_back(struct knote *kn, const struct epoll_event *ev, int events)
+{
+    struct epoll_event change;
+    int held_back;
+
+    if (!(kn->kn_flags & KNFL_SOCKET))
+        return (0);
+
+    events = linux_socket_events(kn, events);
+    held_back = (ev->events & EPOLLHUP) && _socket_unconnected_4libkqueue(kn->kdata.kn_dupfd);
+    if (held_back)
+        events = (events & ~EPOLLONESHOT) | EPOLLET;
+    if (kn->data.events == events)
+        return (held_back);
+
+    kn->data.events = events;
+    /* the common code is about to remove or disable a delivered one-shot */
+    if (events & EPOLLONESHOT)
+        return (held_back);
+    memset(&change, 0, sizeof(change));
+    change.events = events;
+    change.data.ptr = kn;
+    if (epoll_ctl(kn->kn_epollfd, EPOLL_CTL_MOD, kn->kdata.kn_dupfd, &change) < 0)
+        dbg_printf("epoll_ctl(2): %s", strerror(errno));
+    return (held_back);
+}

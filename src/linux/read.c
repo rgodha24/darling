@@ -32,6 +32,12 @@
 
 #include "private.h"
 
+#if defined(HAVE_EPOLLRDHUP)
+#define READ_EVENTS (EPOLLIN | EPOLLRDHUP)
+#else
+#define READ_EVENTS EPOLLIN
+#endif
+
 /*
  * Return the offset from the current position to end of file.
  *
@@ -115,6 +121,10 @@ evfilt_read_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
 
     dbg_printf("epoll: %s", epoll_event_dump(ev));
     kevent_int_to_64(&src->kev, dst);
+    if (linux_socket_held_back(src, ev, READ_EVENTS)) {
+        dst->filter = EVFILT_DROP;
+        return (0);
+    }
 #if defined(HAVE_EPOLLRDHUP)
     if (ev->events & EPOLLRDHUP || ev->events & EPOLLHUP)
         dst->flags |= EV_EOF;
@@ -163,15 +173,7 @@ evfilt_read_knote_create(struct filter *filt, struct knote *kn)
         return (-1);
 
     /* Convert the kevent into an epoll_event */
-#if defined(HAVE_EPOLLRDHUP)
-    kn->data.events = EPOLLIN | EPOLLRDHUP;
-#else
-    kn->data.events = EPOLLIN;
-#endif
-    if (kn->kev.flags & EV_ONESHOT || kn->kev.flags & EV_DISPATCH)
-        kn->data.events |= EPOLLONESHOT;
-    if (kn->kev.flags & EV_CLEAR)
-        kn->data.events |= EPOLLET;
+    kn->data.events = linux_socket_events(kn, READ_EVENTS);
 
     memset(&ev, 0, sizeof(ev));
     ev.events = kn->data.events;
@@ -222,15 +224,7 @@ evfilt_read_knote_modify(struct filter *filt, struct knote *kn,
     struct epoll_event ev;
 
     /* Convert the kevent into an epoll_event */
-#if defined(HAVE_EPOLLRDHUP)
-    kn->data.events = EPOLLIN | EPOLLRDHUP;
-#else
-    kn->data.events = EPOLLIN;
-#endif
-    if (kn->kev.flags & EV_ONESHOT || kn->kev.flags & EV_DISPATCH)
-        kn->data.events |= EPOLLONESHOT;
-    if (kn->kev.flags & EV_CLEAR)
-        kn->data.events |= EPOLLET;
+    kn->data.events = linux_socket_events(kn, READ_EVENTS);
 
     /* A disabled registration is absent from epoll. Its enable callback
      * will add it after the update has been applied. */

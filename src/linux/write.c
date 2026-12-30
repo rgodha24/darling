@@ -90,6 +90,10 @@ evfilt_socket_copyout(struct kevent64_s *dst, struct knote *src, void *ptr)
     struct stat sb;
 
     kevent_int_to_64(&src->kev, dst);
+    if (linux_socket_held_back(src, ev, EPOLLOUT)) {
+        dst->filter = EVFILT_DROP;
+        return (0);
+    }
 #if defined(HAVE_EPOLLRDHUP)
     if (ev->events & EPOLLRDHUP || ev->events & EPOLLHUP)
         dst->flags |= EV_EOF;
@@ -132,11 +136,7 @@ evfilt_socket_knote_create(struct filter *filt, struct knote *kn)
 #endif
 
     /* Convert the kevent into an epoll_event */
-    kn->data.events = EPOLLOUT;
-    if (kn->kev.flags & EV_ONESHOT || kn->kev.flags & EV_DISPATCH)
-        kn->data.events |= EPOLLONESHOT;
-    if (kn->kev.flags & EV_CLEAR)
-        kn->data.events |= EPOLLET;
+    kn->data.events = linux_socket_events(kn, EPOLLOUT);
 	kn->kn_epollfd = filter_epfd(filt);
 
     memset(&ev, 0, sizeof(ev));
@@ -171,11 +171,7 @@ evfilt_socket_knote_modify(struct filter *filt, struct knote *kn,
     struct epoll_event ev;
 
     /* Convert the kevent into an epoll_event */
-    kn->data.events = EPOLLOUT;
-    if (kn->kev.flags & EV_ONESHOT || kn->kev.flags & EV_DISPATCH)
-        kn->data.events |= EPOLLONESHOT;
-    if (kn->kev.flags & EV_CLEAR)
-        kn->data.events |= EPOLLET;
+    kn->data.events = linux_socket_events(kn, EPOLLOUT);
 	kn->kn_epollfd = filter_epfd(filt);
 
     /* Disabled registrations are added by the enable callback, not MOD. */

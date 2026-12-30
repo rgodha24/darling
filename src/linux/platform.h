@@ -180,6 +180,8 @@ int     linux_eventfd_descriptor(struct eventfd *);
 /* utility functions */
 
 int     linux_get_descriptor_type(struct knote *);
+int     linux_socket_events(const struct knote *kn, int events);
+int     linux_socket_held_back(struct knote *kn, const struct epoll_event *ev, int events);
 int     linux_fd_to_path(char *, size_t, int);
 
 /* epoll-related functions */
