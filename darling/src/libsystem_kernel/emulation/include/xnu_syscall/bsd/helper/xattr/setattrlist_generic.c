@@ -13,7 +13,9 @@
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/filesec_store.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/xattr_store.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/xattr/xattr_utils.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/opath_fd.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/misc/ownership.h>
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchmod.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 extern char *strcpy(char *dest, const char *src);
@@ -271,7 +273,7 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 #if HAS_PATH
 		rv = LINUX_SYSCALL(__NR_utimensat, LINUX_AT_FDCWD, vc.path, times, linux_at_flag);
 #else
-		rv = LINUX_SYSCALL(__NR_utimensat, fd, 0, times, linux_at_flag);
+		rv = darling_fd_set_times(fd, times);
 #endif
 		if (rv < 0)
 			return errno_linux_to_bsd(rv);
@@ -292,7 +294,7 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 #if HAS_PATH
 		rv = LINUX_SYSCALL(__NR_utimensat, LINUX_AT_FDCWD, vc.path, times, linux_at_flag);
 #else
-		rv = LINUX_SYSCALL(__NR_utimensat, fd, 0, times, linux_at_flag);
+		rv = darling_fd_set_times(fd, times);
 #endif
 		if (rv < 0)
 			return errno_linux_to_bsd(rv);
@@ -360,13 +362,13 @@ struct xnu_attrlist* alist, void *attributeBuffer, __SIZE_TYPE__ bufferSize, uns
 		int perms = *((int*) next);
 #if HAS_PATH
 		rv = do_linux_fchmodat(LINUX_AT_FDCWD, vc.path, perms, linux_at_flag);
-#else
-		rv = ownership_chmod(fd, -1, NULL, 0, perms);
-		if (rv == 0)
-			rv = LINUX_SYSCALL(__NR_fchmod, fd, perms);
-#endif
 		if (rv < 0)
 			return errno_linux_to_bsd(rv);
+#else
+		rv = sys_fchmod(fd, perms);
+		if (rv < 0)
+			return rv;
+#endif
 		next += 4;
 	}
 	if (alist->commonattr & ATTR_CMN_FLAGS)

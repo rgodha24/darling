@@ -10,6 +10,7 @@
 #include <darling/emulation/conversion/errno.h>
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/opath_fd.h>
 
 // Linux UAPI constants. The emulation is compiled against the target's
 // headers, so host kernel header values cannot be used here.
@@ -154,7 +155,7 @@ static long set_readahead(int fd, long enable)
 
 static long full_sync(int fd, bool data_only)
 {
-	long ret = LINUX_SYSCALL1(data_only ? __NR_fdatasync : __NR_fsync, fd);
+	long ret = darling_fd_sync(fd, data_only);
 
 	return ret < 0 ? host_error(ret) : 0;
 }

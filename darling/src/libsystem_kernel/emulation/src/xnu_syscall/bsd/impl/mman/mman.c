@@ -12,6 +12,7 @@
 #include <darling/emulation/conversion/duct_errno.h>
 #include <darling/emulation/common/base.h>
 #include <darling/emulation/linux_premigration/linux-syscalls/linux.h>
+#include <darling/emulation/xnu_syscall/bsd/helper/misc/opath_fd.h>
 #include <darlingserver/rpc.h>
 
 /* maximum protection, as XNU keeps it per map entry.
@@ -653,6 +654,9 @@ void* sys_mmap(void* start, unsigned long len, int prot, int flags, int fd, long
 		ret = zero_file_tail(ret, len, linux_prot, pos, file_size);
 
 	if ((unsigned long)ret > (unsigned long) -4096) {
+		char path[32];
+		if (ret == (void*)-LINUX_EBADF && (prot & PROT_READ) && darling_opath_proc_path(fd, path, sizeof(path)))
+			ret = (void*)-LINUX_EACCES; // a file that is not open for reading
 		if (shared_anonymous_fd >= 0)
 			LINUX_SYSCALL(__NR_close, shared_anonymous_fd);
 		ret = (void*)(long) errno_linux_to_bsd((int) ret);
