@@ -85,6 +85,26 @@ set(SECURITY_EXP_IN_DEPENDS
 set (security_objects "")
 set (generate-security-exp-depends "")
 
+# The text of the error numbers, for SecCopyErrorMessageString. Xcode's build makes it from the same headers.
+set(SECURITY_ERROR_HEADERS
+	${CMAKE_CURRENT_SOURCE_DIR}/libsecurity_ssl/lib/SecureTransport.h
+	${CMAKE_CURRENT_SOURCE_DIR}/../base/SecBase.h
+	${CMAKE_CURRENT_SOURCE_DIR}/libsecurity_codesigning/lib/CSCommon.h
+)
+string(REPLACE ";" "," security_error_headers "${SECURITY_ERROR_HEADERS}")
+add_custom_command(
+	OUTPUT
+		${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings
+	DEPENDS
+		${SECURITY_ERROR_HEADERS}
+		${CMAKE_CURRENT_SOURCE_DIR}/../darling/cmake/error-strings.cmake
+	COMMAND
+		${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings -DHEADERS=${security_error_headers}
+			-P ${CMAKE_CURRENT_SOURCE_DIR}/../darling/cmake/error-strings.cmake
+	VERBATIM
+)
+add_custom_target(security_error_strings ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings)
+
 # The export list of each slice, preprocessed for its architecture
 foreach (arch IN LISTS DARLING_ARCHS)
 	darling_arch_triple(${arch} security_triple)
@@ -285,6 +305,8 @@ add_separated_framework(Security
 		coretls_cfhelpers
 
 	RESOURCES
+		Info.plist			../darling/Info.plist
+		en.lproj/SecErrorMessages.strings	${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings
 		cssm.mdsinfo			libsecurity_cssm/mds/cssm.mdsinfo
 		sd_cspdl_common.mdsinfo		libsecurity_sd_cspdl/mds/sd_cspdl_common.mdsinfo
 		tp_primary.mdsinfo		libsecurity_apple_x509_tp/mds/tp_primary.mdsinfo
