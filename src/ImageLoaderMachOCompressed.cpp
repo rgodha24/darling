@@ -136,8 +136,17 @@ ImageLoaderMachOCompressed* ImageLoaderMachOCompressed::instantiateFromFile(cons
 		
 		// if path happens to be same as in LC_DYLIB_ID load command use that, otherwise malloc a copy of the path
 		const char* installName = image->getInstallPath();
-		if ( (installName != NULL) && (strcmp(installName, path) == 0) && (path[0] == '/') )
-			image->setPathUnowned(installName);
+		if ( (installName != NULL) && (strcmp(installName, path) == 0) && (path[0] == '/') ) {
+			// An install name can go through symlinks. The image is known by its real path all the same, as in dyld4
+			// (JustInTimeLoader::makeJustInTimeLoaderDisk()). The system's libraries come from the shared cache there and
+			// are known by their install names.
+			char realPath[MAXPATHLEN];
+			if ( (strncmp(path, "/usr/lib/", 9) != 0) && (strncmp(path, "/System/Library/", 16) != 0)
+				&& (fcntl(fd, F_GETPATH, realPath) == 0) && (strcmp(path, realPath) != 0) )
+				image->setPaths(path, realPath);
+			else
+				image->setPathUnowned(installName);
+		}
 #if TARGET_OS_OSX
 		// <rdar://problem/6563887> app crashes when libSystem cannot be found
 		else if ( (installName != NULL) && (strcmp(path, "/usr/lib/libgcc_s.1.dylib") == 0) && (strcmp(installName, "/usr/lib/libSystem.B.dylib") == 0) )
