@@ -52,11 +52,16 @@ enum {
 	_KERN_MEMORYSTATUS_VM_PRESSURE_LEVEL,
 
 	_KERN_SEMMNS = 1000,
+	// bsd/sys/sysctl.h
+	_KIPC_MAXSOCKBUF = 1,
+	_KIPC_SOMAXCONN = 3,
 };
 
 static sysctl_handler(handle_msgbuf);
 static sysctl_handler(handle_proc);
 static sysctl_handler(handle_procargs32);
+static sysctl_handler(handle_ipc_maxsockbuf);
+static sysctl_handler(handle_ipc_somaxconn);
 static sysctl_handler(handle_argmax);
 static sysctl_handler(handle_boottime);
 static sysctl_handler(handle_ostype);
@@ -101,6 +106,12 @@ const struct known_sysctl sysctls_kern_sysv[] = {
 	{ .oid = -1 }
 };
 
+const struct known_sysctl sysctls_kern_ipc[] = {
+	{ .oid = _KIPC_MAXSOCKBUF, .type = CTLTYPE_INT, .exttype = "I", .name = "maxsockbuf", .handler = handle_ipc_maxsockbuf },
+	{ .oid = _KIPC_SOMAXCONN, .type = CTLTYPE_INT, .exttype = "I", .name = "somaxconn", .handler = handle_ipc_somaxconn },
+	{ .oid = -1 }
+};
+
 const struct known_sysctl sysctls_kern[] = {
 	{ .oid = _KERN_MEMORYSTATUS_LEVEL, .type = CTLTYPE_INT, .exttype = "I", .name = "memorystatus_level", .handler = handle_memorystatus_level },
 	{ .oid = _KERN_MEMORYSTATUS_VM_PRESSURE_LEVEL, .type = CTLTYPE_INT, .exttype = "I", .name = "memorystatus_vm_pressure_level", .handler = handle_memorystatus_vm_pressure_level },
@@ -137,6 +148,7 @@ const struct known_sysctl sysctls_kern[] = {
 	{ .oid = _KERN_BOOTARGS, .type = CTLTYPE_STRING, .exttype = "S", .name = "bootargs", .handler = handle_bootargs },
 	{ .oid = _KERN_BOOTSESSIONUUID, .type = CTLTYPE_STRING, .exttype = "S", .name = "bootsessionuuid", .handler = handle_bootsessionuuid },
 	{ .oid = _KERN_SECURE_KERNEL, .type = CTLTYPE_INT, .exttype = "I", .name = "secure_kernel", .handler = handle_secure_kernel },
+	{ .oid = KERN_IPC, .type = CTLTYPE_NODE, .exttype = "", .name = "ipc", .subctls = sysctls_kern_ipc },
 	{ .oid = KERN_SYSV, .type = CTLTYPE_NODE, .exttype = "", .name = "sysv", .subctls = sysctls_kern_sysv },
 	{ .oid = -1 }
 };
@@ -654,6 +666,45 @@ static sysctl_handler(handle_maxfiles) {
 static sysctl_handler(handle_maxfilesperproc) {
 	sysctl_handle_size(sizeof(int));
 	*((int*) old) = DARWIN_OPEN_MAX;
+	return 0;
+}
+
+static bool read_net_limit(const char* path, int* value)
+{
+	char buf[32];
+
+	if (!read_string(path, buf, sizeof(buf)))
+		return false;
+	*value = (int) __simple_atoi(buf, NULL);
+	return true;
+}
+
+// The largest size SO_SNDBUF and SO_RCVBUF take. Programs give the options no more than this; Linux cuts a larger one
+// without an error, so it is Linux's limit and not XNU's SB_MAX.
+static sysctl_handler(handle_ipc_maxsockbuf)
+{
+	int send, receive;
+
+	if (_new != NULL || newlen != 0)
+		return -EPERM;
+	sysctl_handle_size(sizeof(int));
+	if (!read_net_limit("/proc/sys/net/core/wmem_max", &send) || !read_net_limit("/proc/sys/net/core/rmem_max", &receive))
+		return -ENOENT;
+	*(int*) old = send < receive ? send : receive;
+	return 0;
+}
+
+// The longest queue listen() makes.
+static sysctl_handler(handle_ipc_somaxconn)
+{
+	int value;
+
+	if (_new != NULL || newlen != 0)
+		return -EPERM;
+	sysctl_handle_size(sizeof(int));
+	if (!read_net_limit("/proc/sys/net/core/somaxconn", &value))
+		return -ENOENT;
+	*(int*) old = value;
 	return 0;
 }
 
