@@ -62,6 +62,7 @@ enum
     kAudioHardwarePropertyUserSessionIsActiveOrHeadless         = 'user',
     kAudioHardwarePropertyServiceRestarted                      = 'srst',
     kAudioHardwarePropertyPowerHint                             = 'powh',
+    kAudioHardwarePropertyProcessObjectList                     = 'prs#',
     kAudioHardwarePropertyTapList                               = 'tps#',
     kAudioHardwarePropertyTranslateUIDToTap                     = 'uidt'
 
@@ -80,6 +81,30 @@ enum
     kAudioTapPropertyDescription    = 'tdsc',
     kAudioTapPropertyFormat         = 'tfmt'
 };
+
+// Process objects and aggregate device composition (macOS 14). Values from open source applications
+// that define them themselves: sbetko/catap (process selectors), highercomve/Oriel and makepad
+// (aggregate device keys), and tlahitte/ElevenApps' public Core Audio notes (the clock key).
+enum
+{
+    kAudioProcessPropertyPID                     = 'ppid',
+    kAudioProcessPropertyBundleID                = 'pbid',
+    kAudioProcessPropertyIsRunning               = 'pir?',
+    kAudioProcessPropertyIsRunningInput          = 'piri',
+    kAudioProcessPropertyIsRunningOutput         = 'piro'
+};
+
+#define kAudioAggregateDeviceNameKey          "name"
+#define kAudioAggregateDeviceUIDKey           "uid"
+#define kAudioAggregateDeviceSubDeviceListKey "subdevices"
+#define kAudioAggregateDeviceMainSubDeviceKey "master"
+#define kAudioAggregateDeviceClockDeviceKey   "clock"
+#define kAudioAggregateDeviceIsPrivateKey     "private"
+#define kAudioAggregateDeviceIsStackedKey     "stacked"
+#define kAudioAggregateDeviceTapListKey       "taps"
+#define kAudioAggregateDeviceTapAutoStartKey  "tapautostart"
+#define kAudioSubDeviceUIDKey                 "uid"
+#define kAudioSubTapUIDKey                    "uid"
 
 enum
 {
