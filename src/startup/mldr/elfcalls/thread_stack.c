@@ -28,13 +28,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "../emu/emu_guest_alloc32.h"
 #endif
 
-size_t dthread_guard_size(void)
-{
-	// The guard must be a whole page: mprotect rounds its length up to one, so a
-	// smaller reserve protects into the stack instead of sitting below it.
-	return (size_t) sysconf(_SC_PAGESIZE);
-}
-
 void dthread_structure_init(dthread_t dthread, dthread_t guest_object, size_t guard_size,
 	void* stack_addr, size_t stack_size, void* base_addr, size_t total_size)
 {
@@ -74,15 +67,20 @@ dthread_t dthread_structure_allocate(size_t stack_size, size_t guard_size, void*
 		errno = ENOMEM;
 		return NULL;
 	}
-	size_t total_size = guard_size + stack_size + sizeof(struct _dthread);
+	size_t total_size = (guard_size + stack_size + sizeof(struct _dthread) + guard_size - 1) & ~(guard_size - 1);
 
-	// allocate our stack, guard page, and dthread structure
-	void* base_addr = mmap(NULL, total_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	// allocate our stack, guard page, and dthread structure; one more guest page leaves room to align them to one
+	char* mapping = mmap(NULL, total_size + guard_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
-	if (base_addr == MAP_FAILED) {
+	if (mapping == MAP_FAILED) {
 		fprintf(stderr, "Failed to allocate a thread stack: %s\n", strerror(errno));
 		return NULL;
 	}
+	size_t below = -(uintptr_t)mapping & (guard_size - 1);
+	void* base_addr = mapping + below;
+	if (below != 0)
+		munmap(mapping, below);
+	munmap(mapping + below + total_size, guard_size - below);
 
 	// protect our guard page
 	if (mprotect(base_addr, guard_size, PROT_NONE) != 0) {

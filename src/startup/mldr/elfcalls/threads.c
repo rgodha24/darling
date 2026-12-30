@@ -48,6 +48,7 @@ extern struct load_results mldr_load_results;
 #include "../emu/emu_compat32.h"
 #endif
 #include "thread_stack.h"
+#include "../commpage.h"
 #if DARLING_EMU_GUEST_ARM64
 #include "../emu/arm64/emu_arm64.h"
 #endif
@@ -182,10 +183,10 @@ static void* darling_thread_create(unsigned long stack_size, unsigned long pth_o
 	if (allocated_stack) {
 #if DARLING_EMU_GUEST_I386
 		if (mldr_load_results.emulated_i386)
-			pth = dthread32_structure_allocate(stack_size, dthread_guard_size(), (void**)&args.stack_addr);
+			pth = dthread32_structure_allocate(stack_size, commpage_guest_page_size(), (void**)&args.stack_addr);
 		else
 #endif
-			pth = dthread_structure_allocate(stack_size, dthread_guard_size(), (void**)&args.stack_addr);
+			pth = dthread_structure_allocate(stack_size, commpage_guest_page_size(), (void**)&args.stack_addr);
 		if (pth == NULL) {
 			// no stack to run the thread on (errno is set by the allocation)
 			pthread_attr_destroy(&attr);

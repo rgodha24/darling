@@ -1,10 +1,9 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// Host-side test of the guard below the thread stacks mldr allocates: it is one
-// whole host page, it is inaccessible, and it ends exactly where the stack
-// begins, so no part of the stack is inaccessible. (With a guard smaller than a
-// page, mprotect rounds the length up and protects the start of the stack; that
-// only shows on hosts with pages larger than 4 KiB.)
+// Host-side test of the thread stacks mldr allocates. The guard below the stack is
+// one guest page, it is inaccessible, and it ends exactly where the stack begins.
+// The block is what libpthread frees when the thread ends, no more and no less,
+// also where the guest's pages (16 KiB) are larger than the host's (4 KiB).
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -57,19 +56,38 @@ static int mapping_of(uintptr_t addr, uintptr_t* start, uintptr_t* end, int* rea
 	return found;
 }
 
-int main(void)
+// libpthread's PTHREAD_ALLOCADDR and PTHREAD_ALLOCSIZE (src/pthread.c)
+static void check_guest_free(size_t page, size_t stack_size)
 {
-	size_t page = (size_t) sysconf(_SC_PAGESIZE);
-	size_t guard = dthread_guard_size();
-	size_t stack_size = 8 * page;
+	void* stack_top = NULL;
+	for (int i = 0; i < 8; i++) {
+		// what the host maps next to it is not always aligned to a guest page
+		mmap(NULL, sysconf(_SC_PAGESIZE), PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+		dthread_t dthread = dthread_structure_allocate(stack_size, page, &stack_top);
+		uintptr_t top = (uintptr_t) stack_top;
+		uintptr_t start = top - stack_size - page;
+		uintptr_t end = ((top + page - 1) & -page) + ((sizeof(struct _dthread) + page - 1) & -page);
+
+		if (!dthread || start != (uintptr_t) dthread->freeaddr || end != start + dthread->freesize) {
+			check(0, "libpthread frees exactly what was allocated");
+			return;
+		}
+	}
+	check(1, "libpthread frees exactly what was allocated");
+}
+
+static void check_guard(size_t guard)
+{
+	size_t stack_size = 8 * guard;
 	void* stack_top = NULL;
 
-	check(guard >= page && guard % page == 0, "the guard is a whole number of pages");
+	printf("guest page %zu\n", guard);
+	check_guest_free(guard, stack_size);
 
 	dthread_t dthread = dthread_structure_allocate(stack_size, guard, &stack_top);
 	check(dthread != NULL, "allocation succeeds");
 	if (!dthread)
-		return 1;
+		return;
 
 	uintptr_t base = (uintptr_t) dthread->freeaddr;
 	uintptr_t stack_bottom = (uintptr_t) stack_top - stack_size;
@@ -107,6 +125,15 @@ int main(void)
 		emu_guest32_host_munmap((void*)(uintptr_t)d32->freeaddr, d32->freesize);
 	}
 #endif
+}
+
+int main(void)
+{
+	size_t page = (size_t) sysconf(_SC_PAGESIZE);
+
+	check_guard(page);
+	if (page < 16384)
+		check_guard(16384);
 
 	if (failures)
 	{

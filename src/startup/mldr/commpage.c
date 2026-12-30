@@ -83,6 +83,13 @@ static uint8_t active_cpu_count(void)
 
 #define CGET(p) (commpage + ((p)-_COMM_PAGE_START_ADDRESS))
 
+static size_t guest_page_size;
+
+size_t commpage_guest_page_size(void)
+{
+	return guest_page_size;
+}
+
 void commpage_setup(bool _64bit)
 {
 	commpage_setup_arch(_64bit, false);
@@ -187,6 +194,7 @@ void commpage_setup_arch(bool _64bit, bool emulated_x86)
 		page_shift = 14;
 #endif
 	*kernel_page_shift = *user_page_shift = (uint8_t)page_shift;
+	guest_page_size = (size_t)1 << page_shift;
 
 #if MLDR_EMU_X86_GUEST
 	if (emulated_x86)
