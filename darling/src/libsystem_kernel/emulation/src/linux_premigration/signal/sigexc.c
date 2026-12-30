@@ -383,8 +383,12 @@ static void debug_registers_after_app_handler(struct linux_ucontext* ctxt, unsig
 #endif
 
 void sigexc_run_app_handler(int linux_signum, struct linux_siginfo* info, struct linux_ucontext* ctxt,
-		const linux_sigset_t* mask)
+		const linux_sigset_t* handler_mask)
 {
+	// what the interrupted code had blocked stays blocked: without it two signals could interrupt each other's handlers
+	// without end. Darling's own signals stay as they are.
+	const linux_sigset_t mask = *handler_mask | (ctxt ? ctxt->uc_sigmask & 0x7fffffff : 0);
+
 	// On another stack, the mask is applied there (run_app_handler_off_altstack()); until then every
 	// signal stays blocked, and so it stays after that handler (the rest of the caller,
 	// dserver_rpc_interrupt_exit() included, runs with it until sigreturn restores the interrupted
@@ -398,11 +402,11 @@ void sigexc_run_app_handler(int linux_signum, struct linux_siginfo* info, struct
 	uintptr_t stack = ctxt ? app_handler_stack(linux_signum, ctxt) : 0;
 	const linux_sigset_t all = ~0ull;
 	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */,
-		stack != 0 ? &all : mask, NULL, sizeof(linux_sigset_t));
+		stack != 0 ? &all : &mask, NULL, sizeof(linux_sigset_t));
 
 	if (stack != 0)
 	{
-		struct app_handler_call call = { linux_signum, info, ctxt, *mask, stack };
+		struct app_handler_call call = { linux_signum, info, ctxt, mask, stack };
 		sigexc_call_on_stack(link_to_interrupted(stack, ctxt), run_app_handler_off_altstack, &call);
 	}
 	else
