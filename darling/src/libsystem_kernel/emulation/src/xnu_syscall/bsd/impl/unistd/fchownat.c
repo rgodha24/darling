@@ -1,3 +1,4 @@
+#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/unistd/fchownat.h>
 
 #include <sys/errno.h>
@@ -12,33 +13,37 @@
 
 extern char* strcpy(char* dst, const char* src);
 
+// The user ID of the guest is Darling's own (see getuid.c): its superuser is an ordinary user to the host, which refuses
+// to give files away. The guest's superuser may, so for it such a change is accepted; the file keeps the owner the
+// host has for it. For everybody else the host's refusal is what chown(2) documents: EPERM.
+long chown_result(long ret)
+{
+	if (ret == -LINUX_EPERM && sys_geteuid() == 0)
+		return 0;
+	return ret < 0 ? errno_linux_to_bsd(ret) : 0;
+}
+
 long sys_fchownat(int fd, const char* path, int uid, int gid, int flag)
 {
-#if 0
 	int ret;
 	struct vchroot_expand_args vc;
 	int linux_flags;
 
-	vc.flags = VCHROOT_FOLLOW;
+	if (!path)
+		return -EFAULT;
+
+	linux_flags = atflags_bsd_to_linux(flag);
+	if (linux_flags == LINUX_AT_INVALID)
+		return -EINVAL;
+
+	vc.flags = (linux_flags & LINUX_AT_SYMLINK_NOFOLLOW) ? 0 : VCHROOT_FOLLOW;
 	vc.dfd = atfd(fd);
-	
+
 	strcpy(vc.path, path);
 
 	ret = vchroot_expand(&vc);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);
 
-	linux_flags = atflags_bsd_to_linux(flag);
-	if (linux_flags == LINUX_AT_INVALID)
-		return -EINVAL;
-
-	ret = LINUX_SYSCALL(__NR_fchownat, vc.dfd, vc.path, uid, gid, linux_flags);
-
-	if (ret < 0)
-		ret = errno_linux_to_bsd(ret);
-
-	return ret;
-#else
-	return 0;
-#endif
+	return chown_result(LINUX_SYSCALL(__NR_fchownat, vc.dfd, vc.path, uid, gid, linux_flags));
 }
