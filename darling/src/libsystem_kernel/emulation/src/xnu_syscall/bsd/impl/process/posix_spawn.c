@@ -16,6 +16,7 @@
 
 #include <darling/emulation/xnu_syscall/bsd/impl/process/execve.h>
 #include <darling/emulation/common/base.h>
+#include <darling/emulation/common/internal_fd.h>
 #include <darling/emulation/linux_premigration/elfcalls_wrapper.h>
 #include <darling/emulation/common/bsdthread/per_thread_wd.h>
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
@@ -575,14 +576,26 @@ no_fork:
 
 				act = &desc->file_actions->psfa_act_acts[i];
 
-				if (act->psfaa_filedes == pipe[1] || ((act->psfaa_type == PSFA_DUP2 || act->psfaa_type == PSFA_FILEPORT_DUP2) && act->psfaa_dup2args.psfad_newfiledes == pipe[1]))
+				// The exec pipe makes way for a number the action uses. A chdir action has none: libc leaves its
+				// psfaa_filedes unset. The pipe has to stay close-on-exec, or the parent waits for the program to end.
+				const bool dup2_action = act->psfaa_type == PSFA_DUP2 || act->psfaa_type == PSFA_FILEPORT_DUP2;
+				const bool has_filedes = act->psfaa_type != PSFA_CHDIR && act->psfaa_type != PSFA_FILEPORT_DUP2;
+				if (pipe[1] >= 0 && ((has_filedes && act->psfaa_filedes == pipe[1]) ||
+					(dup2_action && act->psfaa_dup2args.psfad_newfiledes == pipe[1])))
 				{
-					ret = sys_dup(pipe[1]);
-					if (ret < 0)
-						goto fail;
-
-					close_internal(pipe[1]);
-					pipe[1] = ret;
+					int moved = darling_internal_fd(pipe[1]);
+					if (moved == pipe[1])
+					{
+						// the descriptor limit is below the internal range
+						moved = LINUX_SYSCALL(__NR_fcntl, pipe[1], DARLING_LINUX_F_DUPFD_CLOEXEC, 3);
+						if (moved < 0)
+						{
+							ret = errno_linux_to_bsd(moved);
+							goto fail;
+						}
+						close_internal(pipe[1]);
+					}
+					pipe[1] = moved;
 				}
 
 				// a descriptor from a later fileport action must survive the actions before it
