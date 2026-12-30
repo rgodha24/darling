@@ -20,9 +20,7 @@ typedef NS_ENUM(NSInteger, NSOperationQueuePriority) {
     NSOperationQueuePriorityVeryHigh = 8
 };
 
-enum {
-    NSOperationQueueDefaultMaxConcurrentOperationCount = -1
-};
+static const NSInteger NSOperationQueueDefaultMaxConcurrentOperationCount = -1;
 
 FOUNDATION_EXPORT NSString * const NSInvocationOperationVoidResultException;
 FOUNDATION_EXPORT NSString * const NSInvocationOperationCancelledException;
@@ -144,7 +142,7 @@ NS_SWIFT_SENDABLE
 // The dispatch queue the operations run on (the main queue's for the main
 // operation queue); it can be set only while the queue has no operations.
 #if !DARLING_NO_LIBDISPATCH
-@property (assign) dispatch_queue_t underlyingQueue;
+@property (nullable, assign) dispatch_queue_t underlyingQueue;
 #endif /* !DARLING_NO_LIBDISPATCH */
 - (void)cancelAllOperations;
 - (void)waitUntilAllOperationsAreFinished;

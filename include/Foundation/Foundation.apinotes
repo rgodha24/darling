@@ -1080,6 +1080,8 @@ Classes:
     SwiftName: set(_:forKey:)
     MethodKind: Instance
 Protocols:
+- Name: NSURLSessionWebSocketDelegate
+  SwiftName: URLSessionWebSocketDelegate
 - Name: NSNetServiceBrowserDelegate
   SwiftName: NetServiceBrowserDelegate
 - Name: NSNetServiceDelegate
@@ -1131,6 +1133,8 @@ Protocols:
 - Name: NSURLSessionTaskDelegate
   SwiftName: URLSessionTaskDelegate
 Tags:
+- Name: NSURLSessionWebSocketCloseCode
+  SwiftName: URLSessionWebSocketTask.CloseCode
 - Name: NSRoundingMode
   SwiftName: NSDecimalNumber.RoundingMode
 - Name: NSProcessInfoThermalState
