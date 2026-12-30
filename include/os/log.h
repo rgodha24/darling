@@ -66,7 +66,7 @@ bool os_log_is_debug_enabled(os_log_t log);
 #define os_log_info_enabled(log)  os_log_type_enabled(log, OS_LOG_TYPE_INFO)
 #define os_log_debug_enabled(log) os_log_type_enabled(log, OS_LOG_TYPE_DEBUG)
 
-#define os_log_with_type_impl(impl, log, type, format, ...) ({ \
+#define os_log_with_type_impl(impl, log, type, format, ...) __extension__ ({ \
 			os_log_t _log_tmp = (log); \
 			os_log_type_t _type_tmp = (type); \
 			if (os_log_type_enabled(_log_tmp, _type_tmp)) { \
