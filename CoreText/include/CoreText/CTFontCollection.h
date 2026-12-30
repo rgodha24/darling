@@ -2,7 +2,7 @@
 #import <CoreText/CoreTextExport.h>
 #import <CoreText/CTFontDescriptor.h>
 
-typedef struct __CTFontCollection* CTFontCollectionRef;
+typedef const struct __CTFontCollection* CTFontCollectionRef;
 typedef struct __CTFontCollection* CTMutableFontCollectionRef;
 
 typedef CFComparisonResult (*CTFontCollectionSortDescriptorsCallback)(CTFontDescriptorRef first, CTFontDescriptorRef second, void *refCon);
