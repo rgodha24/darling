@@ -12,6 +12,7 @@
 @interface NSUserDefaultsControllerProxy : NSObject {
     NSUserDefaultsController *_controller;
     NSMutableDictionary *_cachedValues;
+    NSMutableSet *_observedKeys;
 }
 - (id) initWithController: (NSUserDefaultsController *) controller;
 - (void) save;
