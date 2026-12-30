@@ -163,7 +163,7 @@ void NSDetermineBindingDebugLoggingLevel(void) {
 }
 
 - (id) _replacementKeyPathForBinding: (id) binding {
-    if ([binding isEqual: @"value"]) {
+    if ([binding isEqual: @"value"] && [self respondsToSelector: @selector(setObjectValue:)]) {
         return @"objectValue";
     }
     // FIX: actually try and detect these
