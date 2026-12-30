@@ -70,4 +70,25 @@ DBN_HIDDEN void dbn_divrem(cc_size na, cc_unit *q, cc_size nm, cc_unit *r,
 DBN_HIDDEN int dbn_modexp(cc_size n, cc_unit *r, const cc_unit *b,
                           cc_size ne, const cc_unit *e, const cc_unit *m);
 
+/* r = a + b mod m and r = a - b mod m, for a, b < m (n units each). r may alias a or b, not m. */
+DBN_HIDDEN void dbn_add_mod(cc_size n, cc_unit *r, const cc_unit *a, const cc_unit *b, const cc_unit *m);
+DBN_HIDDEN void dbn_sub_mod(cc_size n, cc_unit *r, const cc_unit *a, const cc_unit *b, const cc_unit *m);
+
+/* Montgomery arithmetic modulo an odd m of n units, with R = 2^(n * CCN_UNIT_BITS). */
+struct dbn_mont {
+	cc_size n;
+	const cc_unit *m;
+	cc_unit m_neg_inv; /* -m^-1 mod 2^CCN_UNIT_BITS */
+	cc_unit *rr;       /* R^2 mod m: the product with it takes a number to a * R */
+	cc_unit *scratch;
+};
+
+/* the units of storage dbn_mont_init needs; they hold rr and the scratch space, so the products of one struct take turns */
+#define DBN_MONT_UNITS(n) (3 * (n) + 2)
+
+DBN_HIDDEN void dbn_mont_init(struct dbn_mont *mont, cc_size n, const cc_unit *m, cc_unit *storage);
+
+/* r = a * b / R mod m, for a * b < m * R (in particular a < R and b < m). r may alias a or b. */
+DBN_HIDDEN void dbn_mont_mul(const struct dbn_mont *mont, cc_unit *r, const cc_unit *a, const cc_unit *b);
+
 #endif /* CC_PRIVATE_DBN_H */

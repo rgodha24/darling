@@ -175,18 +175,11 @@ static cc_unit negated_unit_inverse(cc_unit m0)
 }
 
 struct modexp_state {
-	cc_size n;
-	const cc_unit *m;
-	int montgomery;     /* m is odd */
-	cc_unit m_neg_inv;  /* -m^-1 mod 2^w, Montgomery only */
-	cc_unit *scratch;   /* 2n + 2 units */
+	int montgomery;       /* m is odd */
+	struct dbn_mont mont; /* rr only when m is odd */
 };
 
-/*
- * Montgomery product r = a * b / 2^(n*w) mod m, for a * b < m * 2^(n*w)
- * (in particular a < 2^(n*w) and b < m). r may alias a or b.
- */
-static void mont_mul(const struct modexp_state *st, cc_unit *r, const cc_unit *a, const cc_unit *b)
+void dbn_mont_mul(const struct dbn_mont *st, cc_unit *r, const cc_unit *a, const cc_unit *b)
 {
 	const cc_size n = st->n;
 	const cc_unit *m = st->m;
@@ -228,7 +221,7 @@ static void mont_mul(const struct modexp_state *st, cc_unit *r, const cc_unit *a
 }
 
 /* plain product r = a * b mod m for a, b < m (even moduli). r may alias a or b. */
-static void plain_mul(const struct modexp_state *st, cc_unit *r, const cc_unit *a, const cc_unit *b)
+static void plain_mul(const struct dbn_mont *st, cc_unit *r, const cc_unit *a, const cc_unit *b)
 {
 	const cc_size n = st->n;
 	cc_unit *product = st->scratch; /* 2n units */
@@ -249,9 +242,44 @@ static void plain_mul(const struct modexp_state *st, cc_unit *r, const cc_unit *
 static void mod_mul(const struct modexp_state *st, cc_unit *r, const cc_unit *a, const cc_unit *b)
 {
 	if (st->montgomery) /* the parity of the modulus is public */
-		mont_mul(st, r, a, b);
+		dbn_mont_mul(&st->mont, r, a, b);
 	else
-		plain_mul(st, r, a, b);
+		plain_mul(&st->mont, r, a, b);
+}
+
+void dbn_mont_init(struct dbn_mont *mont, cc_size n, const cc_unit *m, cc_unit *storage)
+{
+	mont->n = n;
+	mont->m = m;
+	mont->m_neg_inv = negated_unit_inverse(m[0]);
+	mont->rr = storage;
+	mont->scratch = storage + n;
+
+	/* 2^(2nw) mod m by doubling 1 (reduced first, for m == 1) */
+	memset(mont->rr, 0, ccn_sizeof_n(n));
+	mont->rr[0] = 1;
+	subtract_if_not_below(n, mont->rr, 0, m, mont->scratch);
+	for (cc_size i = 0; i < 2 * n * UNIT_BITS; i++) {
+		cc_unit top = double_plus_bit(n, mont->rr, 0);
+		subtract_if_not_below(n, mont->rr, top, m, mont->scratch);
+	}
+}
+
+void dbn_add_mod(cc_size n, cc_unit *r, const cc_unit *a, const cc_unit *b, const cc_unit *m)
+{
+	cc_unit scratch[n];
+	cc_unit top = dbn_add(n, r, a, b);
+	subtract_if_not_below(n, r, top, m, scratch);
+}
+
+void dbn_sub_mod(cc_size n, cc_unit *r, const cc_unit *a, const cc_unit *b, const cc_unit *m)
+{
+	cc_unit back = mask_of(dbn_sub(n, r, a, b)), carry = 0;
+	for (cc_size i = 0; i < n; i++) {
+		dbn_wide sum = (dbn_wide)r[i] + (m[i] & back) + carry;
+		r[i] = (cc_unit)sum;
+		carry = (cc_unit)(sum >> UNIT_BITS);
+	}
 }
 
 /* copy table entry idx to out, reading every entry */
@@ -276,8 +304,8 @@ int dbn_modexp(cc_size n, cc_unit *r, const cc_unit *b,
 		return -1;
 	}
 
-	/* table | acc | pick | one | scratch */
-	const cc_size total = WINDOW_SIZE * n + 3 * n + (2 * n + 2);
+	/* table | acc | pick | one | storage */
+	const cc_size total = WINDOW_SIZE * n + 3 * n + DBN_MONT_UNITS(n);
 	cc_unit *ws = malloc(ccn_sizeof_n(total));
 	if (!ws) {
 		memset(r, 0, ccn_sizeof_n(n));
@@ -289,33 +317,19 @@ int dbn_modexp(cc_size n, cc_unit *r, const cc_unit *b,
 	cc_unit *pick = acc + n;
 	cc_unit *one = pick + n;
 
-	struct modexp_state st = {
-		.n = n,
-		.m = m,
-		.montgomery = (int)(m[0] & 1),
-		.scratch = one + n,
-	};
+	struct modexp_state st = { .montgomery = (int)(m[0] & 1) };
 
 	memset(one, 0, ccn_sizeof_n(n));
 	one[0] = 1;
 
 	if (st.montgomery) {
-		st.m_neg_inv = negated_unit_inverse(m[0]);
-
-		/* pick = 2^(2nw) mod m by doubling 1 (reduced first, for m == 1) */
-		cc_unit *rr = pick;
-		memset(rr, 0, ccn_sizeof_n(n));
-		rr[0] = 1;
-		subtract_if_not_below(n, rr, 0, m, st.scratch);
-		for (cc_size i = 0; i < 2 * n * UNIT_BITS; i++) {
-			cc_unit top = double_plus_bit(n, rr, 0);
-			subtract_if_not_below(n, rr, top, m, st.scratch);
-		}
+		dbn_mont_init(&st.mont, n, m, one + n);
 
 		/* table[0] = 1 * R mod m, table[1] = b * R mod m */
-		mont_mul(&st, table, rr, one);
-		mont_mul(&st, table + n, b, rr);
+		dbn_mont_mul(&st.mont, table, st.mont.rr, one);
+		dbn_mont_mul(&st.mont, table + n, b, st.mont.rr);
 	} else {
+		st.mont = (struct dbn_mont) { .n = n, .m = m, .scratch = one + n };
 		dbn_divrem(n, NULL, n, table, one, m);
 		dbn_divrem(n, NULL, n, table + n, b, m);
 	}
@@ -335,7 +349,7 @@ int dbn_modexp(cc_size n, cc_unit *r, const cc_unit *b,
 	}
 
 	if (st.montgomery)
-		mont_mul(&st, r, acc, one); /* leave the Montgomery domain */
+		dbn_mont_mul(&st.mont, r, acc, one); /* leave the Montgomery domain */
 	else
 		memcpy(r, acc, ccn_sizeof_n(n));
 

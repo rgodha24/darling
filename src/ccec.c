@@ -4,17 +4,13 @@
 #include <stdio.h>
 #include <corecrypto/cc_debug.h>
 #include <corecrypto/ccder.h>
-#include <corecrypto/private/ccec_points.h>
 #include <corecrypto/private/ccec_extra.h>
+#include <corecrypto/private/ccec_multiply.h>
 #include <corecrypto/private/ccn_extra.h>
 #include <corecrypto/private/cczp_extra.h>
 #include <corecrypto/private/ccstubs.h>
 
 // essential reading: http://www.secg.org/sec1-v2.pdf
-
-size_t ccec_compact_import_pub_size(size_t in_len) {
-	CC_STUB(0);
-}
 
 #define k_ccec_cp_t_null ((ccec_const_cp_t)((const struct cczp_prime*)(NULL)))
 
@@ -34,14 +30,6 @@ ccec_const_cp_t ccec_get_cp(size_t keysize) {
 			break;
 	}
 	return k_ccec_cp_t_null;
-}
-
-void ccec_x963_export(const int fullkey, void *out, ccec_full_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-}
-int ccec_generate_key_legacy(ccec_const_cp_t cp,  struct ccrng_state *rng,
-                             ccec_full_ctx_t key) {
-	CC_STUB_ERR();
 }
 
 size_t ccec_rfc6637_wrap_key_size(ccec_pub_ctx_t public_key,
@@ -652,19 +640,6 @@ CC_CONST ccec_const_cp_t ccec_cp_521(void) {
 	return (ccec_const_cp_t)((const struct cczp_prime*)(&k_ccec_cp_521));
 };
 
-int ccec_compact_generate_key(ccec_const_cp_t cp,  struct ccrng_state *rng,
-                              ccec_full_ctx_t key) {
-	CC_STUB_ERR();
-}
-
-void ccec_compact_export(const int fullkey, void *out, ccec_full_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-}
-
-void ccec_compact_export_pub(void* out, ccec_pub_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-};
-
 // X9.63 parts are as wide as the prime in bytes; bytes * 8 would give 528 for
 // P-521, which no curve has. 0 when no supported curve fits.
 static size_t ccec_x963_keysize(size_t in_len, size_t parts) {
@@ -748,16 +723,6 @@ int ccec_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_p
 	return 0;
 };
 
-size_t
-ccec_signature_r_s_size(ccec_full_ctx_t key) {
-	CC_STUB(0);
-}
-
-int ccec_verify_composite(ccec_pub_ctx_t key, size_t digest_len, const uint8_t *digest,
-                          uint8_t *sig_r, uint8_t *sig_s, bool *valid) {
-	CC_STUB_ERR();
-}
-
 // True iff 0 < x < order. (ccn_is_zero is not usable here: ccn_n never returns 0.)
 static bool ccec_verify_component_in_range(cc_size n, const cc_unit* x, const cc_unit* order) {
 	cc_unit any = 0;
@@ -791,230 +756,287 @@ static bool ccec_verify_der_integer_is_canonical(const uint8_t* tlv, const uint8
 	return true;
 }
 
+// ---- arithmetic modulo the order of the curve ---------------------------------------------------------------------------
+
+// Constant time in the operands, which have to be below the order.
+struct ccec_order {
+	cc_size n;
+	const cc_unit* order;
+	struct dbn_mont mont;
+	cc_unit storage[DBN_MONT_UNITS(ccn_nof(521))];
+};
+
+static void ccec_order_init(struct ccec_order* o, ccec_const_cp_t cp) {
+	o->n = ccec_cp_n(cp);
+	o->order = ccec_cp_o(cp);
+	dbn_mont_init(&o->mont, o->n, o->order, o->storage);
+}
+
+static void ccec_order_mul(const struct ccec_order* o, cc_unit* r, const cc_unit* a, const cc_unit* b) {
+	dbn_mont_mul(&o->mont, r, a, b);
+	dbn_mont_mul(&o->mont, r, r, o->mont.rr);
+}
+
+// The order is a prime, so 1 / a = a^(order - 2).
+static int ccec_order_invert(const struct ccec_order* o, cc_unit* r, const cc_unit* a) {
+	cc_unit exponent[o->n];
+	ccn_sub1(o->n, exponent, o->order, 2);
+	return dbn_modexp(o->n, r, a, o->n, exponent, o->order) == 0 ? CCERR_OK : CCERR_MEMORY;
+}
+
+// A private scalar in [1, order - 1], uniform up to 2^-64: 64 bits more than the order, reduced (FIPS 186-4 B.4.1).
+static int ccec_random_scalar(ccec_const_cp_t cp, cc_unit* k, struct ccrng_state* rng) {
+	const cc_size n = ccec_cp_n(cp);
+	const cc_unit* const order = ccec_cp_o(cp);
+	cc_unit wide[2 * n];
+	int status = CCERR_INTERNAL;
+
+	// the reduction can give 0, so draw again then
+	for (unsigned attempt = 0; attempt < 16 && status != CCERR_OK; ++attempt) {
+		ccn_zero(2 * n, wide);
+		if (ccn_random_bits(ccn_bitlen(n, order) + 64, wide, rng) != 0)
+			break;
+		dbn_divrem(2 * n, NULL, n, k, wide, order);
+		if (!dbn_is_zero(n, k))
+			status = CCERR_OK;
+	}
+	cc_clear(sizeof wide, wide);
+	if (status != CCERR_OK)
+		ccn_zero(n, k);
+	return status;
+}
+
+// ---- ECDSA (FIPS 186-4 section 6, SEC 1 version 2 section 4.1) ----------------------------------------------------------
+
+// e is the leftmost bitlen(order) bits of the digest, reduced
+static void ccec_digest_to_scalar(ccec_const_cp_t cp, cc_unit* e, size_t digest_len, const uint8_t* digest) {
+	const cc_size n = ccec_cp_n(cp);
+	const cc_unit* const order = ccec_cp_o(cp);
+	const size_t order_bits = ccn_bitlen(n, order);
+	cc_unit bits[n];
+
+	const size_t use_len = 8 * digest_len > order_bits ? (order_bits + 7) / 8 : digest_len;
+	ccn_zero(n, bits);
+	ccn_read_uint(n, bits, use_len, digest);
+	if (8 * use_len > order_bits)
+		ccn_shift_right(n, bits, bits, 8 * use_len - order_bits);
+	dbn_divrem(n, NULL, n, e, bits, order);
+}
+
+// everything here is public, so the branches do not matter
+static bool ccec_verify_numbers(ccec_pub_ctx_t key, size_t digest_len, const uint8_t* digest, const cc_unit* r, const cc_unit* s) {
+	const ccec_const_cp_t cp = ccec_ctx_cp(key);
+	const cc_size n = ccec_cp_n(cp);
+	const cc_unit* const order = ccec_cp_o(cp);
+	if (!ccec_verify_component_in_range(n, r, order) || !ccec_verify_component_in_range(n, s, order))
+		return false;
+
+	struct ccec_order o;
+	ccec_order_init(&o, cp);
+	cc_unit e[n], s_inv[n], u1[n], u2[n], x[n], y[n], v[n];
+	ccec_digest_to_scalar(cp, e, digest_len, digest);
+	if (ccec_order_invert(&o, s_inv, s) != CCERR_OK)
+		return false;
+	ccec_order_mul(&o, u1, e, s_inv);
+	ccec_order_mul(&o, u2, r, s_inv);
+
+	const struct ccec_term terms[2] = {
+		{u1, ccec_cp_x(cp), ccec_cp_y(cp)},
+		{u2, ccec_ctx_x(key), ccec_ctx_y(key)},
+	};
+	if (ccec_multiply(cp, x, y, 2, terms) != CCERR_OK)
+		return false;
+	dbn_divrem(n, NULL, n, v, x, order);
+	return dbn_equal(n, v, r) != 0;
+}
+
+// s = (e + r * d) / k mod order, for a fresh k and r = x(k * G) mod order
+static int ccec_sign_numbers(ccec_full_ctx_t key, size_t digest_len, const uint8_t* digest, cc_unit* r, cc_unit* s, struct ccrng_state* rng) {
+	const ccec_const_cp_t cp = ccec_ctx_cp(key);
+	const cc_size n = ccec_cp_n(cp);
+	const cc_unit* const order = ccec_cp_o(cp);
+	struct ccec_order o;
+	cc_unit e[n], k[n], k_inv[n], sum[n], x[n], y[n];
+	int status = CCERR_INTERNAL;
+
+	ccec_order_init(&o, cp);
+	ccec_digest_to_scalar(cp, e, digest_len, digest);
+	for (unsigned attempt = 0; attempt < 32; ++attempt) {
+		if ((status = ccec_random_scalar(cp, k, rng)) != CCERR_OK)
+			break;
+		const struct ccec_term term = {k, ccec_cp_x(cp), ccec_cp_y(cp)};
+		if ((status = ccec_multiply(cp, x, y, 1, &term)) != CCERR_OK || (status = ccec_order_invert(&o, k_inv, k)) != CCERR_OK)
+			break;
+		dbn_divrem(n, NULL, n, r, x, order);
+		ccec_order_mul(&o, sum, r, ccec_ctx_k(key));
+		dbn_add_mod(n, sum, sum, e, order);
+		ccec_order_mul(&o, s, sum, k_inv);
+		if (!dbn_is_zero(n, r) && !dbn_is_zero(n, s))
+			break;
+		status = CCERR_INTERNAL;
+	}
+	cc_clear(sizeof k, k);
+	cc_clear(sizeof k_inv, k_inv);
+	cc_clear(sizeof sum, sum);
+	cc_clear(sizeof o, &o);
+	return status;
+}
+
+// r and s as octet strings, each as wide as the order
+size_t ccec_signature_r_s_size(ccec_full_ctx_t key) {
+	const ccec_const_cp_t cp = ccec_ctx_cp(key);
+	return (ccn_bitlen(ccec_cp_n(cp), ccec_cp_o(cp)) + 7) / 8;
+}
+
+int ccec_verify_composite(ccec_pub_ctx_t key, size_t digest_len, const uint8_t* digest, uint8_t* sig_r, uint8_t* sig_s, bool* valid) {
+	const cc_size n = ccec_ctx_n(key);
+	const size_t size = ccec_signature_r_s_size((ccec_full_ctx_t)CCEC_PUB_CTX_HDR(key));
+	cc_unit r[n], s[n];
+
+	ccn_read_uint(n, r, size, sig_r);
+	ccn_read_uint(n, s, size, sig_s);
+	*valid = ccec_verify_numbers(key, digest_len, digest, r, s);
+	return CCERR_OK;
+}
+
 int ccec_verify(ccec_pub_ctx_t key, size_t digest_len, const uint8_t* digest, size_t sig_len, const uint8_t* sig, bool* valid) {
 	const cc_size n = ccec_ctx_n(key);
-	const ccec_const_cp_t curve = ccec_ctx_cp(key);
-	const cc_unit* const order = ccec_cp_o(curve);
-	const size_t log_2_n = ccn_bitlen(n, order);
-
-	uint8_t zp_bytes[cczp_size(ccn_sizeof_n(n))];
-	memset(zp_bytes, 0, sizeof zp_bytes);
-	// casts necessary to shut some compiler warnings up
-	cczp_t zp = (cczp_t)(struct cczp*)zp_bytes;
-	CCZP_N(zp) = n;
-	memcpy(CCZP_PRIME(zp), order, ccn_sizeof_n((2 * n) + 1));
-	zp.zp->mod_prime = cczp_mod;
-
-	cc_unit e[n];
-	memset(e, 0, sizeof e);
-
-	{
-		// ANSI X9.62: e is the leftmost bitlen(order) bits of the digest
-		size_t use_len = digest_len;
-		if (8 * use_len > log_2_n)
-			use_len = (log_2_n + 7) / 8;
-
-		ccn_read_uint(n, e, use_len, digest);
-
-		if (8 * use_len > log_2_n) {
-			// excess_bits is below 8, so a single pass over the units suffices
-			const size_t excess_bits = 8 * use_len - log_2_n;
-			for (cc_size i = 0; i < n; ++i) {
-				e[i] >>= excess_bits;
-				if (i + 1 < n)
-					e[i] |= e[i + 1] << (CCN_UNIT_BITS - excess_bits);
-			}
-		}
-	}
-
-	cc_unit r[n];
-	cc_unit s[n];
-	memset(r, 0, sizeof r);
-	memset(s, 0, sizeof s);
+	cc_unit r[n], s[n];
+	*valid = false;
 
 	const uint8_t* const der_end = sig + sig_len;
 	const uint8_t* seq_end = NULL;
 	const uint8_t* const seq_start = ccder_decode_sequence_tl(&seq_end, sig, der_end);
-	if (seq_start == NULL) {
-		*valid = false;
+	if (seq_start == NULL)
 		return CCERR_OK;
-	}
-	// Read the two components inside the SEQUENCE body, and reject a signature whose
-	// DER does not decode rather than verifying with the zeroed r and s above.
 	const uint8_t* const s_start = ccder_decode_uint(n, r, seq_start, seq_end);
 	const uint8_t* const s_end = (s_start == NULL) ? NULL : ccder_decode_uint(n, s, s_start, seq_end);
 	// The SEQUENCE must hold exactly the two INTEGERs and end exactly at the end of
 	// the signature; anything else is a malformed (or malleated) signature.
-	if (s_end == NULL || s_end != seq_end || seq_end != der_end) {
-		*valid = false;
+	if (s_end == NULL || s_end != seq_end || seq_end != der_end)
 		return CCERR_OK;
-	}
-
 	if (!ccec_verify_der_header_is_minimal(sig, seq_start, (size_t)(seq_end - seq_start)) ||
 	    !ccec_verify_der_integer_is_canonical(seq_start, s_start) ||
-	    !ccec_verify_der_integer_is_canonical(s_start, s_end)) {
-		*valid = false;
+	    !ccec_verify_der_integer_is_canonical(s_start, s_end))
 		return CCERR_OK;
-	}
 
-	// FIPS 186-4 6.4 / X9.62 7.4.1: both components must lie in [1, n-1]. r and s
-	// are public here, so these branches do not depend on secrets.
-	if (!ccec_verify_component_in_range(n, r, order) || !ccec_verify_component_in_range(n, s, order)) {
-		*valid = false;
-		return CCERR_OK;
-	}
+	*valid = ccec_verify_numbers(key, digest_len, digest, r, s);
+	return CCERR_OK;
+}
 
-	cc_unit s_inv[n];
-	memset(s_inv, 0, sizeof s_inv);
+int ccec_sign_composite(ccec_full_ctx_t key, size_t digest_len, const uint8_t* digest, uint8_t* sig_r, uint8_t* sig_s, struct ccrng_state* rng) {
+	const cc_size n = ccec_cp_n(ccec_ctx_cp(key));
+	const size_t size = ccec_signature_r_s_size(key);
+	cc_unit r[n], s[n];
 
-	if (ccn_modular_multiplicative_inverse(n, s_inv, s, order) != 0) {
-		*valid = false;
-		return CCERR_OK;
-	}
+	const int status = ccec_sign_numbers(key, digest_len, digest, r, s, rng);
+	if (status != CCERR_OK)
+		return status;
+	ccn_write_uint_padded(n, r, size, sig_r);
+	ccn_write_uint_padded(n, s, size, sig_s);
+	return CCERR_OK;
+}
 
-	// double-sized so that we can use `cczp_mod` on it later
-	cc_unit rx[2 * n];
-	cc_unit ry[n];
-	cc_unit rz[n];
+int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t* digest, size_t* sig_len, uint8_t* sig, struct ccrng_state* rng) {
+	const cc_size n = ccec_cp_n(ccec_ctx_cp(key));
+	cc_unit r[n], s[n];
 
-	memset(rx, 0, sizeof rx);
-	memset(ry, 0, sizeof ry);
-	memset(rz, 0, sizeof rz);
+	const int status = ccec_sign_numbers(key, digest_len, digest, r, s, rng);
+	if (status != CCERR_OK)
+		return status;
 
-	ccec_projective_point_container_t R = {
-		.n = n,
-		.x = rx,
-		.y = ry,
-		.z = rz,
-	};
+	// The encoding is made in place from the end of the buffer: check it fits first, so that a buffer
+	// that is too small is left as it was.
+	const size_t body_len = ccder_sizeof_integer(n, r) + ccder_sizeof_integer(n, s);
+	const size_t size = ccder_sizeof_tag(CCDER_CONSTRUCTED_SEQUENCE) + ccder_sizeof_len(body_len) + body_len;
+	if (size > *sig_len)
+		return CCERR_PARAMETER;
 
-	{
-		cc_unit u1[n];
-		cc_unit u2[n];
-		memset(u1, 0, sizeof u1);
-		memset(u2, 0, sizeof u2);
+	uint8_t* p = ccder_encode_integer(n, s, sig, sig + size);
+	p = ccder_encode_integer(n, r, sig, p);
+	p = ccder_encode_constructed_tl(CCDER_CONSTRUCTED_SEQUENCE, sig + size, sig, p);
+	if (p != sig)
+		return CCERR_INTERNAL;
+	*sig_len = size;
+	return CCERR_OK;
+}
 
-		cczp_mul_mod(zp, u1, e, s_inv);
-		cczp_mul_mod(zp, u2, r, s_inv);
-
-		cc_unit u1gx[n];
-		cc_unit u1gy[n];
-		cc_unit u1gz[n];
-
-		memset(u1gx, 0, sizeof u1gx);
-		memset(u1gy, 0, sizeof u1gy);
-		memset(u1gz, 0, sizeof u1gz);
-
-		ccec_projective_point_container_t u1g = {
-			.n = n,
-			.x = u1gx,
-			.y = u1gy,
-			.z = u1gz,
-		};
-
-		cc_unit u2qx[n];
-		cc_unit u2qy[n];
-		cc_unit u2qz[n];
-
-		memset(u2qx, 0, sizeof u2qx);
-		memset(u2qy, 0, sizeof u2qy);
-		memset(u2qz, 0, sizeof u2qz);
-
-		ccec_projective_point_container_t u2q = {
-			.n = n,
-			.x = u2qx,
-			.y = u2qy,
-			.z = u2qz,
-		};
-
-		cc_unit tmp_z[n];
-		memset(tmp_z, 0, sizeof tmp_z);
-		tmp_z[0] = 1;
-
-		ccec_projective_multiply(curve, u1g, (ccec_const_projective_point_container_t) {
-			.n = n,
-			.x = ccec_cp_x(curve),
-			.y = ccec_cp_y(curve),
-			.z = tmp_z,
-		}, n, u1);
-
-		ccec_projective_multiply(curve, u2q, (ccec_const_projective_point_container_t) {
-			.n = n,
-			.x = ccec_ctx_x(key),
-			.y = ccec_ctx_y(key),
-			.z = ccec_ctx_z(key),
-		}, n, u2);
-
-		ccec_projective_add_points(curve, R, ccec_projective_point_container_constify(u1g), ccec_projective_point_container_constify(u2q));
-	};
-
-	ccec_affine_point_container_from_projective_point(curve, (ccec_affine_point_container_t) {
-		.n = n,
-		.x = rx,
-		.y = ry,
-	}, ccec_projective_point_container_constify(R));
-
-	cc_unit v[n];
-	memset(v, 0, sizeof v);
-
-	cczp_mod(zp, v, rx, NULL);
-
-	*valid = !memcmp(v, r, sizeof v);
-
-	return 0;
-};
+// ---- keys ---------------------------------------------------------------------------------------------------------------
 
 void ccec_export_pub(ccec_pub_ctx_t key, void* out) {
 	const cc_size n = ccec_ctx_n(key);
-	const cc_size total_size = ccec_export_pub_size(key);
-	const cc_size int_size = (total_size - 1) / 2;
-
+	const size_t size = ccec_ctx_size(key);
 	uint8_t* data = out;
 
 	data[0] = 0x04;
-
-	ccn_write_uint_padded(n, ccec_ctx_x(key), int_size, data + 1);
-	ccn_write_uint_padded(n, ccec_ctx_y(key), int_size, data + 1 + int_size);
-};
-
-// Sets the public point of the key to k * G.
-static void ccec_make_public_key(ccec_const_cp_t cp, ccec_full_ctx_t key) {
-	const cc_size n = ccec_cp_n(cp);
-
-	cc_unit* x = ccec_ctx_x(key);
-	cc_unit* y = ccec_ctx_y(key);
-	cc_unit* z = ccec_ctx_z(key);
-
-	ccec_projective_point_container_t result = {
-		.n = n,
-		.x = x,
-		.y = y,
-		.z = z,
-	};
-
-	ccec_projective_point_container_init_at_infinity(n, result);
-
-	cc_unit tmpz[n];
-	memset(tmpz, 0, sizeof tmpz);
-	tmpz[0] = 1;
-	ccec_projective_multiply(cp, result, (ccec_const_projective_point_container_t) {
-		.n = n,
-		.x = ccec_cp_x(cp),
-		.y = ccec_cp_y(cp),
-		.z = tmpz,
-	}, n, ccec_ctx_k(key));
-
-	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
-		.n = n,
-		.x = x,
-		.y = y,
-	}, ccec_projective_point_container_constify(result));
-
-	ccn_zero(n, z);
-	z[0] = 1;
+	ccn_write_uint_padded(n, ccec_ctx_x(key), size, data + 1);
+	ccn_write_uint_padded(n, ccec_ctx_y(key), size, data + 1 + size);
 }
 
-int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t *data, ccec_full_ctx_t full_key) {
+// X9.63: the public key, followed by the private one if fullkey is set
+void ccec_x963_export(const int fullkey, void* out, ccec_full_ctx_t key) {
+	ccec_export_pub(ccec_ctx_pub(key), out);
+	if (fullkey) {
+		const size_t size = ccec_ctx_size(key);
+		ccn_write_uint_padded(ccec_ctx_n(key), ccec_ctx_k(key), size, (uint8_t*)out + 1 + 2 * size);
+	}
+}
+
+static void ccec_set_affine(ccec_full_ctx_t key) {
+	const cc_size n = ccec_ctx_n(key);
+	ccn_zero(n, ccec_ctx_z(key));
+	ccec_ctx_z(key)[0] = 1;
+}
+
+// Sets the public point of the key to k * G.
+static int ccec_make_public_key(ccec_const_cp_t cp, ccec_full_ctx_t key) {
+	const struct ccec_term term = {ccec_ctx_k(key), ccec_cp_x(cp), ccec_cp_y(cp)};
+	const int status = ccec_multiply(cp, ccec_ctx_x(key), ccec_ctx_y(key), 1, &term);
+	ccec_set_affine(key);
+	return status;
+}
+
+// Reads a private scalar, which has to be in [1, order - 1] (SEC 1 v2 3.2.1).
+static int ccec_read_private(ccec_const_cp_t cp, ccec_full_ctx_t key, size_t len, const uint8_t* bytes) {
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit* const k = ccec_ctx_k(key);
+	if (ccn_read_uint(n, k, len, bytes) != 0 || dbn_is_zero(n, k) || !dbn_less(n, k, ccec_cp_o(cp))) {
+		ccn_zero(n, k);
+		return CCERR_PARAMETER;
+	}
+	return CCERR_OK;
+}
+
+// Reads a private scalar whose public point the caller has put in the key, and checks that they belong together.
+static int ccec_read_matching_private(ccec_const_cp_t cp, ccec_full_ctx_t key, size_t len, const uint8_t* bytes) {
+	const cc_size n = ccec_cp_n(cp);
+	cc_unit x[n], y[n];
+	int status = ccec_read_private(cp, key, len, bytes);
+	if (status != CCERR_OK)
+		return status;
+
+	const struct ccec_term term = {ccec_ctx_k(key), ccec_cp_x(cp), ccec_cp_y(cp)};
+	status = ccec_multiply(cp, x, y, 1, &term);
+	if (status == CCERR_OK && (!dbn_equal(n, x, ccec_ctx_x(key)) || !dbn_equal(n, y, ccec_ctx_y(key))))
+		status = CCERR_PARAMETER;
+	if (status != CCERR_OK)
+		ccn_zero(n, ccec_ctx_k(key));
+	return status;
+}
+
+int ccec_x963_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_pub_ctx_t key) {
+	return ccec_import_pub(cp, in_len, in, key);
+}
+
+int ccec_x963_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_full_ctx_t key) {
+	const size_t size = ccec_cp_prime_size(cp);
+	if (in_len != 1 + 3 * size)
+		return CCERR_PARAMETER;
+	const int status = ccec_import_pub(cp, 1 + 2 * size, in, ccec_ctx_pub(key));
+	return status != 0 ? status : ccec_read_matching_private(cp, key, size, in + 1 + 2 * size);
+}
+
+int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t* data, ccec_full_ctx_t full_key) {
 	uint64_t version = 0;
 	size_t priv_size = 0, pub_size = 0;
 	const uint8_t *priv_key = NULL, *pub_key = NULL;
@@ -1025,152 +1047,251 @@ int ccec_der_import_priv(ccec_const_cp_t cp, size_t length, const uint8_t *data,
 
 	// first, because ccec_ctx_k() finds the private key from the curve
 	ccec_ctx_cp(full_key) = cp;
-
-	const cc_size n = ccec_cp_n(cp);
-	cc_unit* k = ccec_ctx_k(full_key);
-
-	// SEC 1 v2 3.2.1: the private key is in [1, order - 1]
-	if (ccn_read_uint(n, k, priv_size, priv_key) != 0 || ccn_is_zero(n, k) || ccn_cmp(n, k, ccec_cp_o(cp)) >= 0)
-		goto fail;
+	if (ccec_read_private(cp, full_key, priv_size, priv_key) != CCERR_OK)
+		return -1;
 
 	// the public key is optional
-	if (pub_key != NULL) {
-		if (ccec_import_pub(cp, pub_size, pub_key, full_key) != 0)
-			goto fail;
-	} else {
-		ccec_make_public_key(cp, full_key);
+	if (pub_key != NULL ? ccec_import_pub(cp, pub_size, pub_key, full_key) != 0 : ccec_make_public_key(cp, full_key) != CCERR_OK) {
+		ccn_zero(ccec_cp_n(cp), ccec_ctx_k(full_key));
+		return -1;
 	}
 	return 0;
-
-fail:
-	ccn_zero(n, k);
-	return -1;
 }
 
-int ccec_generate_key_fips(ccec_const_cp_t cp,  struct ccrng_state *rng,
-                           ccec_full_ctx_t key) {
-	CC_STUB_ERR();
+int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t key) {
+	// The curve is recorded first so the context stays consistent when generation fails.
+	ccec_ctx_cp(key) = cp;
+	const int status = ccec_random_scalar(cp, ccec_ctx_k(key), rng);
+	return status != CCERR_OK ? status : ccec_make_public_key(cp, key);
 }
 
-int ccec_sign_composite(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest,
-                        uint8_t *sig_r, uint8_t *sig_s, struct ccrng_state *rng) {
-	CC_STUB_ERR();
+// What differs between these is how the scalar comes from the random numbers. Any key is as good as another when those
+// are random; a caller with a repeatable source gets repeatable keys, but not the ones macOS makes from it.
+int ccec_generate_key_fips(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t key) {
+	return ccec_generate_key(cp, rng, key);
 }
 
-int ccec_sign(ccec_full_ctx_t key, size_t digest_len, const uint8_t *digest,
-              size_t *sig_len, uint8_t *sig, struct ccrng_state *rng) {
-	const ccec_const_cp_t cp = ccec_ctx_cp(key);
+int ccec_generate_key_legacy(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t key) {
+	return ccec_generate_key(cp, rng, key);
+}
+
+/*
+ * Compact keys: draft-jivsov-ecc-compact. A point is only its x, and y is the smaller of the two square roots, so a key
+ * whose y is the larger one is not compact; its negative is. SP 800-186 has p = 3 mod 4 for the curves this supports,
+ * where a square root of a is a^((p + 1) / 4). P-224 is the exception.
+ */
+static bool ccec_has_simple_roots(ccec_const_cp_t cp) {
+	return (ccec_cp_p(cp)[0] & 3) == 3;
+}
+
+static size_t ccec_compact_keysize(size_t in_len, size_t parts) {
+	static const size_t sizes[] = {192, 256, 384, 521};
+	for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+		if ((sizes[i] + 7) / 8 * parts == in_len)
+			return sizes[i];
+	return 0;
+}
+
+size_t ccec_compact_import_pub_size(size_t in_len) {
+	return ccec_compact_keysize(in_len, 1);
+}
+
+size_t ccec_compact_import_priv_size(size_t in_len) {
+	return ccec_compact_keysize(in_len, 2);
+}
+
+// r = min(a, p - a), and whether that is not a
+static cc_unit ccec_smaller_root(ccec_const_cp_t cp, cc_unit* r, const cc_unit* a) {
 	const cc_size n = ccec_cp_n(cp);
-	const cc_unit *const order = ccec_cp_o(cp);
-	const size_t log_2_n = ccn_bitlen(n, order);
+	cc_unit negative[n];
+	dbn_sub(n, negative, ccec_cp_p(cp), a);
+	const cc_unit swap = dbn_less(n, negative, a);
+	for (cc_size i = 0; i < n; ++i)
+		r[i] = (negative[i] & (0 - swap)) | (a[i] & (swap - 1));
+	cc_clear(sizeof negative, negative);
+	return swap;
+}
 
-	uint8_t zp_bytes[cczp_size(ccn_sizeof_n(n))];
-	memset(zp_bytes, 0, sizeof zp_bytes);
-	cczp_t zp = (cczp_t)(struct cczp *)zp_bytes;
-	CCZP_N(zp) = n;
-	memcpy(CCZP_PRIME(zp), order, ccn_sizeof_n((2 * n) + 1));
-	zp.zp->mod_prime = cczp_mod;
+int ccec_compact_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_pub_ctx_t key) {
+	const cc_size n = ccec_cp_n(cp);
+	const cc_unit* const p = ccec_cp_p(cp);
+	if (in_len != ccec_cp_prime_size(cp) || !ccec_has_simple_roots(cp))
+		return CCERR_PARAMETER;
 
-	cc_unit e_2n[2 * n];
-	memset(e_2n, 0, sizeof e_2n);
-	{
-		size_t use_len = digest_len;
-		if (8 * use_len > log_2_n)
-			use_len = (log_2_n + 7) / 8;
-		ccn_read_uint(n, e_2n, use_len, digest);
-		if (8 * use_len > log_2_n) {
-			const size_t excess_bits = 8 * use_len - log_2_n;
-			for (cc_size i = 0; i < n; ++i) {
-				e_2n[i] >>= excess_bits;
-				if (i + 1 < n)
-					e_2n[i] |= e_2n[i + 1] << (CCN_UNIT_BITS - excess_bits);
-			}
-		}
+	cc_unit x[n], rhs[n], root[n], exponent[n];
+	ccn_read_uint(n, x, in_len, in);
+	if (!dbn_less(n, x, p))
+		return CCERR_PARAMETER;
+
+	// (x^2 + a) x + b
+	struct dbn_mont mont;
+	cc_unit storage[DBN_MONT_UNITS(n)];
+	dbn_mont_init(&mont, n, p, storage);
+	dbn_mont_mul(&mont, root, x, mont.rr);
+	dbn_mont_mul(&mont, rhs, root, x);
+	dbn_add_mod(n, rhs, rhs, ccec_cp_a(cp), p);
+	dbn_mont_mul(&mont, rhs, root, rhs);
+	dbn_add_mod(n, rhs, rhs, ccec_cp_b(cp), p);
+
+	// (p + 1) / 4 = floor(p / 4) + 1
+	ccn_shift_right(n, exponent, p, 2);
+	ccn_add1(n, exponent, exponent, 1);
+	if (dbn_modexp(n, root, rhs, n, exponent, p) != 0)
+		return CCERR_MEMORY;
+
+	ccec_ctx_cp(key) = cp;
+	ccn_set(n, ccec_ctx_x(key), x);
+	ccec_smaller_root(cp, ccec_ctx_y(key), root);
+	ccn_zero(n, ccec_ctx_z(key));
+	ccec_ctx_z(key)[0] = 1;
+	// the root is not one when there is no point with this x
+	return ccec_validate_pub(key) ? CCERR_OK : CCERR_PARAMETER;
+}
+
+int ccec_compact_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t* in, ccec_full_ctx_t key) {
+	const size_t size = ccec_cp_prime_size(cp);
+	if (in_len != 2 * size)
+		return CCERR_PARAMETER;
+	const int status = ccec_compact_import_pub(cp, size, in, ccec_ctx_pub(key));
+	return status != CCERR_OK ? status : ccec_read_matching_private(cp, key, size, in + size);
+}
+
+int ccec_compact_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t key) {
+	const cc_size n = ccec_cp_n(cp);
+	if (!ccec_has_simple_roots(cp))
+		return CCERR_PARAMETER;
+	const int status = ccec_generate_key(cp, rng, key);
+	if (status != CCERR_OK)
+		return status;
+
+	// (order - k) * G = -(k * G)
+	const cc_unit swap = ccec_smaller_root(cp, ccec_ctx_y(key), ccec_ctx_y(key));
+	cc_unit* const k = ccec_ctx_k(key);
+	cc_unit negative[n];
+	dbn_sub(n, negative, ccec_cp_o(cp), k);
+	for (cc_size i = 0; i < n; ++i)
+		k[i] = (negative[i] & (0 - swap)) | (k[i] & (swap - 1));
+	cc_clear(sizeof negative, negative);
+	return CCERR_OK;
+}
+
+void ccec_compact_export_pub(void* out, ccec_pub_ctx_t key) {
+	ccn_write_uint_padded(ccec_ctx_n(key), ccec_ctx_x(key), ccec_ctx_size(key), out);
+}
+
+void ccec_compact_export(const int fullkey, void* out, ccec_full_ctx_t key) {
+	const size_t size = ccec_ctx_size(key);
+	ccec_compact_export_pub(out, ccec_ctx_pub(key));
+	if (fullkey)
+		ccn_write_uint_padded(ccec_ctx_n(key), ccec_ctx_k(key), size, (uint8_t*)out + size);
+}
+
+// Copies out a coordinate or the scalar, as wide as the prime. *size is the room there is, and then the size used.
+static int ccec_get_component(ccec_pub_ctx_t key, const cc_unit* number, uint8_t* out, size_t* size) {
+	const size_t needed = ccec_ctx_size(key);
+	if (out == NULL || size == NULL)
+		return CCERR_OK;
+	if (*size < needed)
+		return CCERR_PARAMETER;
+	*size = needed;
+	ccn_write_uint_padded(ccec_ctx_n(key), number, needed, out);
+	return CCERR_OK;
+}
+
+int ccec_get_pubkey_components(ccec_pub_ctx_t key, size_t* nbits, uint8_t* x, size_t* xsize, uint8_t* y, size_t* ysize) {
+	*nbits = ccec_ctx_bitlen(key);
+	const int status = ccec_get_component(key, ccec_ctx_x(key), x, xsize);
+	return status != CCERR_OK ? status : ccec_get_component(key, ccec_ctx_y(key), y, ysize);
+}
+
+int ccec_get_fullkey_components(ccec_full_ctx_t key, size_t* nbits, uint8_t* x, size_t* xsize, uint8_t* y, size_t* ysize, uint8_t* d, size_t* dsize) {
+	const int status = ccec_get_pubkey_components(ccec_ctx_pub(key), nbits, x, xsize, y, ysize);
+	return status != CCERR_OK ? status : ccec_get_component(ccec_ctx_pub(key), ccec_ctx_k(key), d, dsize);
+}
+
+int ccec_make_pub(size_t nbits, size_t xlength, uint8_t* x, size_t ylength, uint8_t* y, ccec_pub_ctx_t key) {
+	const ccec_const_cp_t cp = ccec_get_cp(nbits);
+	if (CCEC_CONST_CP_T_ZP(cp) == NULL)
+		return CCERR_PARAMETER;
+	const cc_size n = ccec_cp_n(cp);
+
+	ccec_ctx_cp(key) = cp;
+	if (ccn_read_uint(n, ccec_ctx_x(key), xlength, x) != 0 || ccn_read_uint(n, ccec_ctx_y(key), ylength, y) != 0)
+		return CCERR_PARAMETER;
+	ccn_zero(n, ccec_ctx_z(key));
+	ccec_ctx_z(key)[0] = 1;
+	return ccec_validate_pub(key) ? CCERR_OK : CCERR_PARAMETER;
+}
+
+int ccec_make_priv(size_t nbits, size_t xlength, uint8_t* x, size_t ylength, uint8_t* y, size_t klength, uint8_t* k, ccec_full_ctx_t key) {
+	const int status = ccec_make_pub(nbits, xlength, x, ylength, y, ccec_ctx_pub(key));
+	return status != CCERR_OK ? status : ccec_read_matching_private(ccec_ctx_cp(key), key, klength, k);
+}
+
+// ---- ECDH (SEC 1 version 2 section 3.3.1) -------------------------------------------------------------------------------
+
+int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key, size_t* computed_shared_secret_len, uint8_t* computed_shared_secret, struct ccrng_state* masking_rng) {
+	const ccec_const_cp_t cp = ccec_ctx_cp(public_key);
+
+	// SP 800-56A: both keys of an exchange use the same domain parameters.
+	if (CCEC_CONST_CP_T_ZP(ccec_ctx_cp(private_key)) != CCEC_CONST_CP_T_ZP(cp))
+		return CCERR_PARAMETER;
+
+	// The secret is the x coordinate at field size, leading zeros included (RFC 8422 5.10).
+	const size_t secret_len = ccec_cp_prime_size(cp);
+	if (*computed_shared_secret_len < secret_len)
+		return -1;
+
+	const cc_size n = ccec_cp_n(cp);
+	const struct ccec_term term = {ccec_ctx_k(private_key), ccec_ctx_x(public_key), ccec_ctx_y(public_key)};
+	cc_unit x[n], y[n];
+	const int status = ccec_multiply(cp, x, y, 1, &term);
+	memset(computed_shared_secret, 0, *computed_shared_secret_len);
+	if (status == CCERR_OK) {
+		*computed_shared_secret_len = secret_len;
+		ccn_write_uint_padded(n, x, secret_len, computed_shared_secret);
 	}
-	cc_unit e[n];
-	cczp_mod(zp, e, e_2n, NULL);
+	cc_clear(sizeof x, x);
+	cc_clear(sizeof y, y);
+	return status;
+}
 
-	cc_unit k[n], k_inv[n], r[n], s[n];
-	cc_unit rx[n], ry[n], rz[n], rx_2n[2 * n];
-	cc_unit tmp_k[2 * n], prod[2 * n], rd[n], sum_2n[2 * n];
-	bool ok = false;
+int ccec_compute_key(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key, size_t* computed_key_len, uint8_t* computed_key) {
+	return ccecdh_compute_shared_secret(private_key, public_key, computed_key_len, computed_key, NULL);
+}
 
-	for (unsigned attempt = 0; attempt < 32 && !ok; ++attempt) {
-		memset(tmp_k, 0, sizeof tmp_k);
-		if (ccn_random_bits(log_2_n + 64, tmp_k, rng) != 0)
-			break;
-		cczp_mod(zp, k, tmp_k, NULL);
-		if (ccn_is_zero(n, k))
-			continue;
+// ---- blinding: a public key times a random k, and back with 1 / k --------------------------------------------------------
 
-		cc_unit tmpz[n];
-		memset(tmpz, 0, sizeof tmpz);
-		tmpz[0] = 1;
-		ccec_projective_point_container_t R = { .n = n, .x = rx, .y = ry, .z = rz };
-		ccec_projective_multiply(cp, R, (ccec_const_projective_point_container_t) {
-			.n = n, .x = ccec_cp_x(cp), .y = ccec_cp_y(cp), .z = tmpz,
-		}, n, k);
-		ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t) {
-			.n = n, .x = rx, .y = ry,
-		}, ccec_projective_point_container_constify(R));
+int ccec_generate_blinding_keys(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t k, ccec_full_ctx_t k_inverse) {
+	int status = ccec_generate_key(cp, rng, k);
+	if (status != CCERR_OK)
+		return status;
 
-		memset(rx_2n, 0, sizeof rx_2n);
-		ccn_set(n, rx_2n, rx);
-		cczp_mod(zp, r, rx_2n, NULL);
-		if (ccn_is_zero(n, r))
-			continue;
+	struct ccec_order o;
+	ccec_order_init(&o, cp);
+	ccec_ctx_cp(k_inverse) = cp;
+	status = ccec_order_invert(&o, ccec_ctx_k(k_inverse), ccec_ctx_k(k));
+	return status != CCERR_OK ? status : ccec_make_public_key(cp, k_inverse);
+}
 
-		if (ccn_modular_multiplicative_inverse(n, k_inv, k, order) != 0)
-			continue;
+static int ccec_times(ccec_full_ctx_t scalar, ccec_pub_ctx_t point, ccec_pub_ctx_t result) {
+	const ccec_const_cp_t cp = ccec_ctx_cp(point);
+	if (CCEC_CONST_CP_T_ZP(ccec_ctx_cp(scalar)) != CCEC_CONST_CP_T_ZP(cp))
+		return CCERR_PARAMETER;
 
-		ccn_mul(n, prod, r, ccec_ctx_k(key));
-		cczp_mod(zp, rd, prod, NULL);
+	const struct ccec_term term = {ccec_ctx_k(scalar), ccec_ctx_x(point), ccec_ctx_y(point)};
+	ccec_ctx_cp(result) = cp;
+	ccn_zero(ccec_cp_n(cp), ccec_ctx_z(result));
+	ccec_ctx_z(result)[0] = 1;
+	return ccec_multiply(cp, ccec_ctx_x(result), ccec_ctx_y(result), 1, &term);
+}
 
-		memset(sum_2n, 0, sizeof sum_2n);
-		sum_2n[n] = ccn_add(n, sum_2n, e, rd);
-		cc_unit e_plus_rd[n];
-		cczp_mod(zp, e_plus_rd, sum_2n, NULL);
+int ccec_blind(struct ccrng_state* rng, ccec_full_ctx_t k, ccec_pub_ctx_t key, ccec_pub_ctx_t blinded) {
+	return ccec_times(k, key, blinded);
+}
 
-		ccn_mul(n, prod, k_inv, e_plus_rd);
-		cczp_mod(zp, s, prod, NULL);
-		if (ccn_is_zero(n, s))
-			continue;
-
-		ok = true;
-	}
-
-	cc_clear(sizeof k, k);
-	cc_clear(sizeof k_inv, k_inv);
-	cc_clear(sizeof tmp_k, tmp_k);
-	cc_clear(sizeof prod, prod);
-	cc_clear(sizeof rd, rd);
-	cc_clear(sizeof sum_2n, sum_2n);
-
-	if (!ok)
-		return -1;
-
-	// The encoding is made in place from the end of the buffer: check it fits first, so that a buffer
-	// that is too small is left as it was.
-	const size_t body_len = ccder_sizeof_integer(n, r) + ccder_sizeof_integer(n, s);
-	if (ccder_sizeof_tag(CCDER_CONSTRUCTED_SEQUENCE) + ccder_sizeof_len(body_len) + body_len > *sig_len)
-		return -1;
-
-	uint8_t *der_end = sig + *sig_len;
-	uint8_t *p = ccder_encode_integer(n, s, sig, der_end);
-	if (!p)
-		return -1;
-	p = ccder_encode_integer(n, r, sig, p);
-	if (!p)
-		return -1;
-	p = ccder_encode_constructed_tl(CCDER_CONSTRUCTED_SEQUENCE, der_end, sig, p);
-	if (!p)
-		return -1;
-
-	size_t out_len = (size_t)(der_end - p);
-	if (p > sig)
-		memmove(sig, p, out_len);
-	*sig_len = out_len;
-	return 0;
+int ccec_unblind(struct ccrng_state* rng, ccec_full_ctx_t k_inverse, ccec_pub_ctx_t blinded, ccec_pub_ctx_t key) {
+	return ccec_times(k_inverse, blinded, key);
 }
 
 int ccec_der_import_priv_keytype(size_t len, const uint8_t * data, ccoid_t *oid, size_t *n) {
@@ -1196,178 +1317,6 @@ const ccec_const_cp_t ccec_curve_for_length_lookup(size_t keylen, ...) {
 	return cp;
 }
 
-int ccec_compact_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
-	CC_STUB_ERR();
-}
-
-int ccec_compute_key(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key,
-                     size_t *computed_key_len, uint8_t *computed_key) {
-	CC_STUB_ERR();
-}
-
-int ccec_generate_key(ccec_const_cp_t cp, struct ccrng_state* rng, ccec_full_ctx_t key) {
-	// The curve is recorded first so the context stays consistent when generation fails.
-	ccec_ctx_cp(key) = cp;
-
-	const cc_size n = ccec_cp_n(cp);
-
-	cc_unit* k = ccec_ctx_k(key);
-
-	ccn_zero(n, k);
-
-	{
-		cc_unit tmp_k[2 * n];
-
-		uint8_t tmp_zp_bytes[cczp_size(ccn_sizeof_n(n))];
-		memset(tmp_zp_bytes, 0, sizeof tmp_zp_bytes);
-		// casts necessary to shut some compiler warnings up
-		cczp_t tmp_zp = (cczp_t)(struct cczp*)tmp_zp_bytes;
-
-		CCZP_N(tmp_zp) = n;
-		memcpy(CCZP_PRIME(tmp_zp), ccec_cp_o(cp), ccn_sizeof_n((2 * n) + 1));
-		tmp_zp.zp->mod_prime = cczp_mod;
-
-		// A private scalar must lie in [1, order - 1]. Reduction can yield 0 (with
-		// negligible probability), so draw again rather than return the point at infinity.
-		bool have_k = false;
-		for (unsigned attempt = 0; attempt < 16 && !have_k; ++attempt) {
-			memset(tmp_k, 0, sizeof tmp_k);
-
-			// 64 bits more than the order, so the reduction below is uniform up to 2^-64 (FIPS 186-4 B.4.1)
-			if (ccn_random_bits(ccn_bitlen(n, ccec_cp_o(cp)) + 64, tmp_k, rng) != 0) {
-				cc_clear(sizeof tmp_k, tmp_k);
-				return -1;
-			}
-
-			cczp_mod(tmp_zp, k, tmp_k, NULL);
-
-			cc_unit any = 0;
-			for (cc_size i = 0; i < n; ++i)
-				any |= k[i];
-			have_k = any != 0;
-		}
-
-		// the unreduced draw determines the private scalar
-		cc_clear(sizeof tmp_k, tmp_k);
-
-		if (!have_k) {
-			ccn_zero(n, k);
-			return -1;
-		}
-	}
-
-	ccec_make_public_key(cp, key);
-
-	return 0;
-};
-
-int ccecdh_compute_shared_secret(ccec_full_ctx_t private_key, ccec_pub_ctx_t public_key, size_t* computed_shared_secret_len, uint8_t* computed_shared_secret, struct ccrng_state* masking_rng) {
-	ccec_const_cp_t pub_curve = ccec_ctx_cp(public_key);
-
-	// SP 800-56A: both keys of an exchange use the same domain parameters.
-	if (CCEC_CONST_CP_T_ZP(ccec_ctx_cp(private_key)) != CCEC_CONST_CP_T_ZP(pub_curve))
-		return CCERR_PARAMETER;
-
-	// The secret is the x coordinate at field size, leading zeros included (RFC 8422 5.10).
-	const size_t secret_len = ccec_cp_prime_size(pub_curve);
-	if (*computed_shared_secret_len < secret_len)
-		return -1;
-
-	const cc_size n = ccec_ctx_n(public_key);
-	const cc_size size = ccn_sizeof_n(n);
-
-	const cc_unit* k = ccec_ctx_k(private_key);
-
-	ccec_const_projective_point_container_t pub_point = {
-		.n = n,
-		.x = ccec_ctx_x(public_key),
-		.y = ccec_ctx_y(public_key),
-		.z = ccec_ctx_z(public_key),
-	};
-
-	cc_unit product_x[n];
-	cc_unit product_y[n];
-	cc_unit product_z[n];
-
-	memset(product_x, 0, sizeof product_x);
-	memset(product_y, 0, sizeof product_y);
-	memset(product_z, 0, sizeof product_z);
-
-	ccec_projective_point_container_t product = {
-		.n = n,
-		.x = product_x,
-		.y = product_y,
-		.z = product_z,
-	};
-
-	ccec_projective_multiply(pub_curve, product, pub_point, n, k);
-
-	cc_unit final_x[n];
-	cc_unit final_y[n];
-
-	memset(final_x, 0, sizeof final_x);
-	memset(final_y, 0, sizeof final_y);
-
-	ccec_affine_point_container_from_projective_point(pub_curve, (ccec_affine_point_container_t) {
-		.n = n,
-		.x = final_x,
-		.y = final_y,
-	}, ccec_projective_point_container_constify(product));
-
-	memset(computed_shared_secret, 0, *computed_shared_secret_len);
-
-	*computed_shared_secret_len = secret_len;
-
-	ccn_write_uint_padded(n, final_x, secret_len, computed_shared_secret);
-
-	return 0;
-};
-
-int ccec_get_pubkey_components(ccec_pub_ctx_t key, size_t *nbits,
-                           uint8_t *x, size_t *xsize,
-                           uint8_t *y, size_t *ysize) {
-	CC_STUB_ERR();
-}
-
-int ccec_get_fullkey_components(ccec_full_ctx_t key, size_t *nbits,
-                            uint8_t *x, size_t *xsize,
-                            uint8_t *y, size_t *ysize,
-                            uint8_t *d, size_t *dsize) {
-	CC_STUB_ERR();
-}
-
-int ccec_make_pub(size_t nbits,
-                  size_t xlength, uint8_t *x,
-                  size_t ylength, uint8_t *y,
-                  ccec_pub_ctx_t key) {
-	CC_STUB_ERR();
-}
-
-int ccec_make_priv(size_t nbits,
-                   size_t xlength, uint8_t *x,
-                   size_t ylength, uint8_t *y,
-                   size_t klength, uint8_t *k,
-                   ccec_full_ctx_t key) {
-	CC_STUB_ERR();
-}
-
-int ccec_x963_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_full_ctx_t key) {
-	CC_STUB_ERR();
-}
-
-int ccec_x963_import_pub(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_pub_ctx_t key) {
-	return ccec_import_pub(cp, in_len, in, key);
-}
-
-size_t ccec_compact_import_priv_size(size_t in_len) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return 1;
-}
-
-int ccec_compact_import_priv(ccec_const_cp_t cp, size_t in_len, const uint8_t *in, ccec_full_ctx_t key) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
  
 // Guessed
 int ccec_generate_key_deterministic(ccec_const_cp_t arg0, int arg1, unsigned char *arg2, struct ccrng_state *arg3, int arg4, struct ccec_full_ctx* arg5) {
@@ -1420,21 +1369,6 @@ int ccec_validate_pub(ccec_pub_ctx_t pub) {
 
 	return ccn_cmp(n, lhs, rhs) == 0;
 };
-
-int ccec_blind(struct ccrng_state *rng_state, ccec_full_ctx_t cc_eckey_private, ccec_pub_ctx_t ccec_cryptor_eckey_public, ccec_pub_ctx_t ccec_blinded_eckey_public) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
-
-int ccec_unblind(struct ccrng_state *rng_state, ccec_full_ctx_t cc_eckey_private, ccec_pub_ctx_t ccec_cryptor_eckey_public, ccec_pub_ctx_t ccec_unblinded_eckey_public) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
-
-int ccec_generate_blinding_keys(ccec_const_cp_t cp, struct ccrng_state *rng_state, ccec_full_ctx_t cc_k_eckey_private, ccec_full_ctx_t cc_kinv_eckey_private) {
-	printf("DARLING CRYPTO STUB: %s\n", __PRETTY_FUNCTION__);
-	return -1;
-}
 
 struct ccec_rfc6637_wrap
 {

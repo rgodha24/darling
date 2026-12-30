@@ -68,8 +68,7 @@ set(corecrypto_sources
 		src/ccansikdf.c
 		src/ccecies.c
 		src/ccrng_pbkdf2.c
-		src/ccec_projective_point.c
-		src/ccec_points.c
+		src/ccec_multiply.c
 		src/ccn_extra.c
 		src/dbn.c
 		src/cczp_extra.c

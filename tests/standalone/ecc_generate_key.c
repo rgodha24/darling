@@ -14,7 +14,7 @@
 #include <corecrypto/ccec.h>
 #include <corecrypto/ccrng.h>
 #include <corecrypto/private/ccec_extra.h>
-#include <corecrypto/private/ccec_points.h>
+#include <corecrypto/private/ccec_multiply.h>
 #include <corecrypto/private/ccn_extra.h>
 #include <corecrypto/private/cczp_extra.h>
 #include <stdbool.h>
@@ -62,15 +62,12 @@ static size_t sign(ccec_const_cp_t cp, const cc_unit* d, const cc_unit* kk, cons
 	const size_t order_len = (ccn_bitlen(n, order) + 7) / 8; /* P-224: the leftmost bytes of the digest */
 	ccn_read_uint(n, e, digest_len < order_len ? digest_len : order_len, digest);
 
-	cc_unit px[2 * n], py[n], pz[n], tz[n];
+	cc_unit px[2 * n], py[n];
 	memset(px, 0, sizeof px);
 	memset(py, 0, sizeof py);
-	memset(pz, 0, sizeof pz);
-	memset(tz, 0, sizeof tz);
-	tz[0] = 1;
-	ccec_projective_point_container_t P = {.n = n, .x = px, .y = py, .z = pz};
-	ccec_projective_multiply(cp, P, (ccec_const_projective_point_container_t){.n = n, .x = ccec_cp_x(cp), .y = ccec_cp_y(cp), .z = tz}, n, kk);
-	ccec_affine_point_container_from_projective_point(cp, (ccec_affine_point_container_t){.n = n, .x = px, .y = py}, ccec_projective_point_container_constify(P));
+	const struct ccec_term term = {kk, ccec_cp_x(cp), ccec_cp_y(cp)};
+	if (ccec_multiply(cp, px, py, 1, &term) != 0)
+		return 0;
 	memset(r, 0, sizeof r);
 	cczp_mod(zp, r, px, NULL);
 
