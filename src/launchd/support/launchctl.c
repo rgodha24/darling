@@ -151,7 +151,7 @@ static void readpath(const char *, struct load_unload_state *);
 static void readfile(const char *, struct load_unload_state *);
 static int _fd(int);
 static int demux_cmd(int argc, char *const argv[]);
-static void submit_job_pass(launch_data_t jobs);
+static int submit_job_pass(launch_data_t jobs);
 static void do_mgroup_join(int fd, int family, int socktype, int protocol, const char *mgroup);
 static mach_port_t str2bsport(const char *s);
 static void print_jobs(launch_data_t j, const char *key, void *context);
@@ -160,7 +160,10 @@ static bool str2lim(const char *buf, rlim_t *res);
 static const char *lim2str(rlim_t val, char *buf);
 static const char *num2name(int n);
 static ssize_t name2num(const char *n);
-static void unloadjob(launch_data_t job);
+static bool unloadjob(launch_data_t job);
+static int open_overrides_db(void);
+static void close_overrides_db(int dbfd);
+static void override_disabled(CFStringRef label, bool disabled);
 static void print_key_value(launch_data_t obj, const char *key, void *context);
 static void print_launchd_env(launch_data_t obj, const char *key, void *context);
 static void loopback_setup_ipv4(void);
@@ -198,6 +201,8 @@ typedef enum {
 static void do_BootCache_magic(BootCache_action_t what);
 
 static int bootstrap_cmd(int argc, char *const argv[]);
+static int domain_cmd(int argc, char *const argv[]);
+static int enable_disable_cmd(int argc, char *const argv[]);
 static int load_and_unload_cmd(int argc, char *const argv[]);
 //static int reload_cmd(int argc, char *const argv[]);
 static int start_stop_remove_cmd(int argc, char *const argv[]);
@@ -239,7 +244,10 @@ static const struct {
 	{ "stop",			start_stop_remove_cmd,	"Stop specified job" },
 	{ "submit",			submit_cmd,				"Submit a job from the command line" },
 	{ "remove",			start_stop_remove_cmd,	"Remove specified job" },
-	{ "bootstrap",		bootstrap_cmd,			"Bootstrap launchd" },
+	{ "bootstrap",		bootstrap_cmd,			"Bootstrap launchd, or services into a domain" },
+	{ "bootout",		domain_cmd,				"Remove services from a domain" },
+	{ "enable",			enable_disable_cmd,		"Allow a service to be loaded" },
+	{ "disable",		enable_disable_cmd,		"Keep a service from being loaded" },
 	{ "list",			list_cmd,				"List jobs and information about jobs" },
 	{ "setenv",			setenv_cmd,				"Set an environmental variable in launchd" },
 	{ "unsetenv",		unsetenv_cmd,			"Unset an environmental variable in launchd" },
@@ -683,7 +691,7 @@ wait4debugger_cmd(int argc, char * const argv[])
 	return result;
 }
 
-void
+bool
 unloadjob(launch_data_t job)
 {
 	launch_data_t tmps;
@@ -692,12 +700,14 @@ unloadjob(launch_data_t job)
 
 	if (!tmps) {
 		launchctl_log(LOG_ERR, "%s: Error: Missing Key: %s", getprogname(), LAUNCH_JOBKEY_LABEL);
-		return;
+		return false;
 	}
 
 	if (_vproc_send_signal_by_label(launch_data_get_string(tmps), VPROC_MAGIC_UNLOAD_SIGNAL) != NULL) {
 		launchctl_log(LOG_ERR, "%s: Error unloading: %s", getprogname(), launch_data_get_string(tmps));
+		return false;
 	}
+	return true;
 }
 
 #if READ_JETSAM_DEFAULTS
@@ -949,16 +959,8 @@ read_plist_file(const char *file, bool editondisk, bool load)
 
 	if (editondisk) {
 		if (_launchctl_overrides_db) {
-			CFMutableDictionaryRef job = (CFMutableDictionaryRef)CFDictionaryGetValue(_launchctl_overrides_db, label);
-			if (!job || !CFTypeCheck(job, CFDictionary)) {
-				job = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-				CFDictionarySetValue(_launchctl_overrides_db, label, job);
-				CFRelease(job);
-			}
-
-			CFDictionarySetValue(job, CFSTR(LAUNCH_JOBKEY_DISABLED), load ? kCFBooleanFalse : kCFBooleanTrue);
+			override_disabled(label, !load);
 			CFDictionarySetValue((CFMutableDictionaryRef)plist, CFSTR(LAUNCH_JOBKEY_DISABLED), load ? kCFBooleanFalse : kCFBooleanTrue);
-			_launchctl_overrides_db_changed = true;
 		} else {
 			if (load) {
 				CFDictionaryRemoveValue((CFMutableDictionaryRef)plist, CFSTR(LAUNCH_JOBKEY_DISABLED));
@@ -2663,6 +2665,10 @@ bootstrap_cmd(int argc, char *const argv[])
 	bool sflag = false;
 	int ch;
 
+	if (argc > 1 && argv[1][0] != '-') {
+		return domain_cmd(argc, argv);
+	}
+
 	while ((ch = getopt(argc, argv, "sS:")) != -1) {
 		switch (ch) {
 		case 's':
@@ -2768,6 +2774,235 @@ bootstrap_cmd(int argc, char *const argv[])
 }
 
 int
+open_overrides_db(void)
+{
+	int dbfd = -1;
+	vproc_err_t verr = vproc_swap_string(NULL, VPROC_GSK_JOB_OVERRIDES_DB, NULL, &_launchctl_job_overrides_db_path);
+	if (verr) {
+		if (bootstrap_port) {
+			launchctl_log(LOG_ERR, "Could not get location of job overrides database: ppid/bootstrap: %d/0x%x", getppid(), bootstrap_port);
+		}
+	} else {
+		dbfd = open(_launchctl_job_overrides_db_path, O_RDONLY | O_EXLOCK | O_CREAT, S_IRUSR | S_IWUSR);
+		if (dbfd != -1) {
+			_launchctl_overrides_db = (CFMutableDictionaryRef)CreateMyPropertyListFromFile(_launchctl_job_overrides_db_path);
+			if (!_launchctl_overrides_db) {
+				_launchctl_overrides_db = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+			}
+		} else if (errno != EROFS) {
+			launchctl_log(LOG_ERR, "Could not open job overrides database at: %s: %d: %s", _launchctl_job_overrides_db_path, errno, strerror(errno));
+		}
+	}
+
+	return dbfd;
+}
+
+void
+close_overrides_db(int dbfd)
+{
+	if (_launchctl_overrides_db_changed) {
+		WriteMyPropertyListToFile(_launchctl_overrides_db, _launchctl_job_overrides_db_path);
+	}
+
+	if (dbfd != -1) {
+		flock(dbfd, LOCK_UN);
+		close(dbfd);
+	}
+}
+
+void
+override_disabled(CFStringRef label, bool disabled)
+{
+	CFMutableDictionaryRef job = (CFMutableDictionaryRef)CFDictionaryGetValue(_launchctl_overrides_db, label);
+	if (!job || !CFTypeCheck(job, CFDictionary)) {
+		job = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+		CFDictionarySetValue(_launchctl_overrides_db, label, job);
+		CFRelease(job);
+	}
+
+	CFDictionarySetValue(job, CFSTR(LAUNCH_JOBKEY_DISABLED), disabled ? kCFBooleanTrue : kCFBooleanFalse);
+	_launchctl_overrides_db_changed = true;
+}
+
+/* A target is system[/service], user/<uid>[/service] or gui/<uid>[/service], see launchctl(1). Darling's one launchd
+ * is the System, Background and Aqua session at once (see darling_session_is_hosted()), so a domain only says who
+ * asks and which session the jobs are for. Returns 0, or the exit status after a message. */
+static int
+parse_target(const char *target, char **session, const char **service)
+{
+	static const struct {
+		const char *name;
+		char *session;
+	} user_domains[] = { { "user/", VPROCMGR_SESSION_BACKGROUND }, { "gui/", VPROCMGR_SESSION_AQUA } };
+	const char *rest = NULL;
+
+	*session = NULL;
+	*service = NULL;
+
+	if (strncmp(target, "system", 6) == 0 && (target[6] == '/' || !target[6])) {
+		if (getuid() != 0) {
+			launchctl_log(LOG_ERR, "%s: the system domain needs root", getprogname());
+			return EPERM;
+		}
+		rest = target + 6;
+	} else for (size_t i = 0; i < sizeof(user_domains) / sizeof(user_domains[0]); i++) {
+		const size_t length = strlen(user_domains[i].name);
+		char *end;
+
+		if (strncmp(target, user_domains[i].name, length) != 0) {
+			continue;
+		}
+		const unsigned long uid = strtoul(target + length, &end, 10);
+		if (end == target + length || (*end && *end != '/')) {
+			break;
+		}
+		if (uid != getuid()) {
+			/* the jobs would run as the caller */
+			launchctl_log(LOG_ERR, "%s: the domain of user %lu can only be used by that user", getprogname(), uid);
+			return EPERM;
+		}
+		*session = user_domains[i].session;
+		rest = end;
+	}
+
+	if (!rest) {
+		launchctl_log(LOG_ERR, "%s: Unrecognized target specifier: %s", getprogname(), target);
+		return EX_USAGE;
+	}
+	if (rest[0] == '/' && rest[1]) {
+		*service = rest + 1;
+	}
+	return 0;
+}
+
+int
+enable_disable_cmd(int argc, char *const argv[])
+{
+	char *session;
+	const char *service;
+	int r;
+
+	if (argc != 2) {
+		launchctl_log(LOG_ERR, "usage: %s %s <service-target>", getprogname(), argv[0]);
+		return EX_USAGE;
+	}
+	if ((r = parse_target(argv[1], &session, &service))) {
+		return r;
+	}
+	if (!service) {
+		launchctl_log(LOG_ERR, "usage: %s %s <service-target>", getprogname(), argv[0]);
+		return EX_USAGE;
+	}
+
+	int dbfd = open_overrides_db();
+	if (!_launchctl_overrides_db) {
+		return EIO;
+	}
+
+	CFStringRef label = CFStringCreateWithCString(NULL, service, kCFStringEncodingUTF8);
+	if (label) {
+		override_disabled(label, strcmp(argv[0], "disable") == 0);
+		CFRelease(label);
+	} else {
+		r = EINVAL;
+	}
+	close_overrides_db(dbfd);
+	return r;
+}
+
+static bool
+service_is_loaded(const char *label)
+{
+	launch_data_t msg = launch_data_alloc(LAUNCH_DATA_DICTIONARY);
+	launch_data_dict_insert(msg, launch_data_new_string(label), LAUNCH_KEY_GETJOB);
+	launch_data_t resp = launch_msg(msg);
+	launch_data_free(msg);
+
+	const bool loaded = resp && launch_data_get_type(resp) == LAUNCH_DATA_DICTIONARY;
+	if (resp) {
+		launch_data_free(resp);
+	}
+	return loaded;
+}
+
+static int
+bootout_service(const char *label)
+{
+	if (!service_is_loaded(label)) {
+		launchctl_log(LOG_ERR, "Boot-out failed: %d: %s", ESRCH, strerror(ESRCH));
+		return ESRCH;
+	}
+
+	char *remove[] = { "remove", (char *)label, NULL };
+	int r = start_stop_remove_cmd(2, remove);
+
+	/* launchd keeps the job until its process has exited */
+	for (int i = 0; !r && service_is_loaded(label); i++) {
+		if (i == 50) {
+			launchctl_log(LOG_ERR, "Boot-out failed: %d: %s", EINPROGRESS, strerror(EINPROGRESS));
+			return EINPROGRESS;
+		}
+		usleep(100000);
+	}
+	return r;
+}
+
+/* bootstrap <domain-target> <service-path ...>
+ * bootout <domain-target> <service-path ...> | <service-target> */
+int
+domain_cmd(int argc, char *const argv[])
+{
+	struct load_unload_state lus;
+	const char *service;
+	int r;
+
+	memset(&lus, 0, sizeof(lus));
+	lus.load = strcmp(argv[0], "bootstrap") == 0;
+
+	if (argc >= 2) {
+		if ((r = parse_target(argv[1], &lus.session_type, &service))) {
+			return r;
+		}
+		if (service && !lus.load && argc == 2) {
+			return bootout_service(service);
+		}
+	}
+	if (argc < 3 || service) {
+		launchctl_log(LOG_ERR, "usage: %s %s <domain-target> <service-path ...>%s", getprogname(), argv[0],
+			lus.load ? "" : " | <service-target>");
+		return EX_USAGE;
+	}
+
+	int dbfd = open_overrides_db();
+	lus.pass1 = launch_data_alloc(LAUNCH_DATA_ARRAY);
+	for (int i = 2; i < argc; i++) {
+		const size_t before = launch_data_array_get_count(lus.pass1);
+
+		readpath(argv[i], &lus);
+		if (launch_data_array_get_count(lus.pass1) == before) {
+			/* missing, malformed or disabled */
+			r = EIO;
+		}
+	}
+
+	if (lus.load) {
+		distill_jobs(lus.pass1);
+		const int submitted = submit_job_pass(lus.pass1);
+		r = submitted ? submitted : r;
+	} else for (size_t i = 0; i < launch_data_array_get_count(lus.pass1); i++) {
+		if (!unloadjob(launch_data_array_get_index(lus.pass1, i))) {
+			r = ESRCH;
+		}
+	}
+	close_overrides_db(dbfd);
+
+	if (r) {
+		launchctl_log(LOG_ERR, "%s failed: %d: %s", lus.load ? "Bootstrap" : "Boot-out", r, strerror(r));
+	}
+	return r;
+}
+
+int
 load_and_unload_cmd(int argc, char *const argv[])
 {
 	NSSearchPathEnumerationState es = 0;
@@ -2831,23 +3066,7 @@ load_and_unload_cmd(int argc, char *const argv[])
 		return 1;
 	}
 
-	int dbfd = -1;
-	vproc_err_t verr = vproc_swap_string(NULL, VPROC_GSK_JOB_OVERRIDES_DB, NULL, &_launchctl_job_overrides_db_path);
-	if (verr) {
-		if (bootstrap_port) {
-			launchctl_log(LOG_ERR, "Could not get location of job overrides database: ppid/bootstrap: %d/0x%x", getppid(), bootstrap_port);
-		}
-	} else {
-		dbfd = open(_launchctl_job_overrides_db_path, O_RDONLY | O_EXLOCK | O_CREAT, S_IRUSR | S_IWUSR);
-		if (dbfd != -1) {
-			_launchctl_overrides_db = (CFMutableDictionaryRef)CreateMyPropertyListFromFile(_launchctl_job_overrides_db_path);
-			if (!_launchctl_overrides_db) {
-				_launchctl_overrides_db = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-			}
-		} else if (errno != EROFS) {
-			launchctl_log(LOG_ERR, "Could not open job overrides database at: %s: %d: %s", _launchctl_job_overrides_db_path, errno, strerror(errno));
-		}
-	}
+	int dbfd = open_overrides_db();
 
 #if READ_JETSAM_DEFAULTS
 	if (!read_jetsam_defaults()) {
@@ -2949,24 +3168,19 @@ load_and_unload_cmd(int argc, char *const argv[])
 		}
 	}
 
-	if (_launchctl_overrides_db_changed) {
-		WriteMyPropertyListToFile(_launchctl_overrides_db, _launchctl_job_overrides_db_path);
-	}
-
-	flock(dbfd, LOCK_UN);
-	close(dbfd);
+	close_overrides_db(dbfd);
 	return 0;
 }
 
-void
+int
 submit_job_pass(launch_data_t jobs)
 {
 	launch_data_t msg, resp;
 	size_t i;
-	int e;
+	int e, r = 0;
 
 	if (launch_data_array_get_count(jobs) == 0)
-		return;
+		return 0;
 
 	msg = launch_data_alloc(LAUNCH_DATA_DICTIONARY);
 
@@ -2977,8 +3191,10 @@ submit_job_pass(launch_data_t jobs)
 	if (resp) {
 		switch (launch_data_get_type(resp)) {
 		case LAUNCH_DATA_ERRNO:
-			if ((e = launch_data_get_errno(resp)))
+			if ((e = launch_data_get_errno(resp))) {
 				launchctl_log(LOG_ERR, "%s", strerror(e));
+				r = e;
+			}
 			break;
 		case LAUNCH_DATA_ARRAY:
 			for (i = 0; i < launch_data_array_get_count(jobs); i++) {
@@ -2987,6 +3203,7 @@ submit_job_pass(launch_data_t jobs)
 				const char *lab4job = launch_data_get_string(launch_data_dict_lookup(jatind, LAUNCH_JOBKEY_LABEL));
 				if (LAUNCH_DATA_ERRNO == launch_data_get_type(obatind)) {
 					e = launch_data_get_errno(obatind);
+					r = e ? e : r;
 					switch (e) {
 					case EEXIST:
 						launchctl_log(LOG_ERR, "%s: %s", lab4job, "Already loaded");
@@ -3006,14 +3223,17 @@ submit_job_pass(launch_data_t jobs)
 			break;
 		default:
 			launchctl_log(LOG_ERR, "unknown respose from launchd!");
+			r = EIO;
 			break;
 		}
 		launch_data_free(resp);
 	} else {
-		launchctl_log(LOG_ERR, "launch_msg(): %s", strerror(errno));
+		r = errno;
+		launchctl_log(LOG_ERR, "launch_msg(): %s", strerror(r));
 	}
 
 	launch_data_free(msg);
+	return r;
 }
 
 int

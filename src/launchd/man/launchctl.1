@@ -61,6 +61,20 @@ domain is available for use called "user." For example, without a session type g
 "-D system" would load from property list files from /System/Library/LaunchDaemons.
 With a session type passed, it would load from /System/Library/LaunchAgents.
 .El
+.It Xo Ar bootstrap Ar domain-target
+.Ar service-path ...
+.Xc
+Load the configuration files into a domain. A domain target is "system",
+"user/<uid>" or "gui/<uid>".
+.It Xo Ar bootout Ar domain-target
+.Ar service-path ...
+| Ar service-target
+.Xc
+Stop and remove services from a domain. A service target is a domain target
+followed by a slash and the label of the service.
+.It Ar enable | disable Ar service-target
+Allow a service to be loaded, or keep it from being loaded. The state is kept
+across restarts and overrides the Disabled key.
 .It Xo Ar unload Op Fl w
 .Op Fl S Ar sessiontype
 .Op Fl D Ar domain
