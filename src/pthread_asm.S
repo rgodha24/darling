@@ -322,7 +322,7 @@ Ldarling_end:
 	ldr     x11, [x10]
 	ldp     x10, x11, [sp], #16
 	ret
-#endif
+#else
 
 	stp     x10, x11, [sp, #-16]
 
@@ -383,6 +383,7 @@ Lend:
 	sub     x10, x10, x9
 	ldr     x11, [x10]
 	b       Lexit
+#endif
 
 #endif
 
