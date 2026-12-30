@@ -1,16 +1,22 @@
 # Makes SecErrorMessages.strings from the comments behind the error numbers in Security's headers, as lib/generateErrStrings.pl
-# does with a program that it compiles for the Mac it runs on. Usage: cmake -DOUTPUT=<file> -DHEADERS=<header,...> -P <this file>
+# does with a program that it compiles for the Mac it runs on, or, with -DNAMES=ON, SecDebugErrorMessages.strings, where the text of
+# an error is its name. Usage: cmake -DOUTPUT=<file> -DHEADERS=<header,...> [-DNAMES=ON] -P <this file>
 string(REPLACE "," ";" HEADERS "${HEADERS}")
 set(table "")
 set(known "")
 foreach (header IN LISTS HEADERS)
 	file(READ "${header}" content)
-	string(REGEX MATCHALL "[ \t,{\n](errSec|errSSL)[A-Za-z0-9]+[ \t]*=[ \t]*-?[0-9]+[ \t]*,?[ \t]*/\\*[^\n]*\\*/" lines "${content}")
+	if (NAMES)
+		# every number, with its name where the other table has the comment
+		string(REGEX REPLACE "/\\*[^\n]*" "" content "${content}")
+		string(REGEX REPLACE "((CSSM|errSec|errSSL)[A-Za-z0-9_]+)([ \t]*=[ \t]*-?[0-9]+)[ \t]*,?" "\\1\\3 /* \\1 */" content "${content}")
+	endif ()
+	string(REGEX MATCHALL "[ \t,{\n](CSSM|errSec|errSSL)[A-Za-z0-9_]+[ \t]*=[ \t]*-?[0-9]+[ \t]*,?[ \t]*/\\*[^\n]*\\*/" lines "${content}")
 	foreach (line IN LISTS lines)
-		if (line MATCHES "(err[A-Za-z0-9]+)[ \t]*=[ \t]*(-?[0-9]+)[ \t]*,?[ \t]*/\\*+[ \t]*(.*[^ \t])[ \t]*\\*/")
+		if (line MATCHES "((CSSM|err)[A-Za-z0-9_]+)[ \t]*=[ \t]*(-?[0-9]+)[ \t]*,?[ \t]*/\\*+[ \t]*(.*[^ \t])[ \t]*\\*/")
 			set(name "${CMAKE_MATCH_1}")
-			set(number "${CMAKE_MATCH_2}")
-			string(REPLACE "\\" "\\\\" text "${CMAKE_MATCH_3}")
+			set(number "${CMAKE_MATCH_3}")
+			string(REPLACE "\\" "\\\\" text "${CMAKE_MATCH_4}")
 			string(REPLACE "\"" "\\\"" text "${text}")
 			if (NOT number IN_LIST known)
 				list(APPEND known "${number}")

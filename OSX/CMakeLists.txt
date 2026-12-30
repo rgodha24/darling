@@ -103,7 +103,21 @@ add_custom_command(
 			-P ${CMAKE_CURRENT_SOURCE_DIR}/../darling/cmake/error-strings.cmake
 	VERBATIM
 )
-add_custom_target(security_error_strings ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings)
+add_custom_command(
+	OUTPUT
+		${CMAKE_CURRENT_BINARY_DIR}/SecDebugErrorMessages.strings
+	DEPENDS
+		${CMAKE_CURRENT_SOURCE_DIR}/libsecurity_cssm/lib/cssmerr.h
+		${CMAKE_CURRENT_SOURCE_DIR}/../darling/cmake/error-strings.cmake
+	COMMAND
+		${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/SecDebugErrorMessages.strings -DNAMES=ON
+			-DHEADERS=${CMAKE_CURRENT_SOURCE_DIR}/libsecurity_cssm/lib/cssmerr.h -P ${CMAKE_CURRENT_SOURCE_DIR}/../darling/cmake/error-strings.cmake
+	VERBATIM
+)
+add_custom_target(security_error_strings ALL DEPENDS
+	${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings
+	${CMAKE_CURRENT_BINARY_DIR}/SecDebugErrorMessages.strings
+)
 
 # The export list of each slice, preprocessed for its architecture
 foreach (arch IN LISTS DARLING_ARCHS)
@@ -307,6 +321,7 @@ add_separated_framework(Security
 	RESOURCES
 		Info.plist			../darling/Info.plist
 		en.lproj/SecErrorMessages.strings	${CMAKE_CURRENT_BINARY_DIR}/SecErrorMessages.strings
+		en.lproj/SecDebugErrorMessages.strings	${CMAKE_CURRENT_BINARY_DIR}/SecDebugErrorMessages.strings
 		cssm.mdsinfo			libsecurity_cssm/mds/cssm.mdsinfo
 		sd_cspdl_common.mdsinfo		libsecurity_sd_cspdl/mds/sd_cspdl_common.mdsinfo
 		tp_primary.mdsinfo		libsecurity_apple_x509_tp/mds/tp_primary.mdsinfo
