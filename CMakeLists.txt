@@ -109,6 +109,9 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The version of macOS we're si
 
 project(darling)
 
+# The modes of the guest's directories do not depend on the umask of whoever installs or packages them
+set(CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+
 # Most of Darling is built for Darwin. Without this, a toolchain file that sets it to FALSE (as
 # distributions' build tools do) makes custom commands such as `true` resolve to the Darwin
 # executable targets of the same name, which cannot run on the host.
@@ -501,6 +504,11 @@ if (DARLING_BUILD_MACHO)
 	verify_sdk_header_include()
 endif()
 
+# Standard directories with nothing of ours in them; owners aside, as in hierarchy.osx and hierarchy.not_sim of
+# Apple's files project.
+foreach (dir "Application Support" Caches Extensions Fonts Frameworks "Input Methods" "Internet Plug-Ins" Keychains Logs PreferencePanes Printers)
+	install(DIRECTORY DESTINATION "libexec/darling/Library/${dir}")
+endforeach()
 install(DIRECTORY DESTINATION libexec/darling/private)
 install(DIRECTORY DESTINATION libexec/darling/private/etc)
 install(DIRECTORY DESTINATION libexec/darling/private/var)
@@ -509,7 +517,7 @@ install(DIRECTORY DESTINATION libexec/darling/private/var/tmp)
 # As on macOS, the shared temporary directories are world-writable with the sticky bit (the install
 # command has no way to name the sticky bit, so it is set afterwards).
 install(CODE "
-	foreach (tmpdir private/tmp private/var/tmp)
+	foreach (tmpdir private/tmp private/var/tmp Library/Caches)
 		execute_process(COMMAND chmod 1777 \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/libexec/darling/\${tmpdir}\")
 	endforeach ()
 ")
@@ -533,7 +541,8 @@ InstallSymlink(/ ${CMAKE_INSTALL_PREFIX}/libexec/darling/Volumes/DarlingEmulated
 
 install(DIRECTORY DESTINATION libexec/darling/proc)
 
-install(DIRECTORY DESTINATION libexec/darling/var/root)
+install(DIRECTORY DESTINATION libexec/darling/private/var/root/Library/Caches)
+install(DIRECTORY DESTINATION libexec/darling/private/var/root/Library/Preferences)
 install(DIRECTORY DESTINATION libexec/darling/var/run)
 InstallSymlink(/dev/log ${CMAKE_INSTALL_PREFIX}/libexec/darling/var/run/syslog)
 

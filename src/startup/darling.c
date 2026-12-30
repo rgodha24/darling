@@ -2859,6 +2859,14 @@ char* defaultPrefixPath(void)
 	return buf;
 }
 
+// mkdir() for a standard directory of the guest: mode 0755, as on macOS, whatever the user's umask is.
+static int makeSystemDir(const char* path)
+{
+	if (mkdir(path, 0755) != 0)
+		return -1;
+	return chmod(path, 0755);
+}
+
 void createDir(const char* path)
 {
 	struct stat st;
@@ -2875,7 +2883,7 @@ void createDir(const char* path)
 	{
 		if (errno == ENOENT)
 		{
-			if (mkdir(path, 0755) != 0)
+			if (makeSystemDir(path) != 0)
 			{
 				fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
 				exit(1);
@@ -3384,7 +3392,7 @@ void ensureZoneinfoLink()
 	for (size_t i = 0; i < sizeof(dirs)/sizeof(dirs[0]); i++)
 	{
 		snprintf(path, sizeof(path), "%s%s", prefix, dirs[i]);
-		if (mkdir(path, 0755) != 0 && errno != EEXIST)
+		if (makeSystemDir(path) != 0 && errno != EEXIST)
 		{
 			fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
 			restoreRootIds();
@@ -3421,7 +3429,7 @@ void ensureLocaltimeLink()
 	for (size_t i = 0; i < sizeof(dirs)/sizeof(dirs[0]); i++)
 	{
 		snprintf(path, sizeof(path), "%s%s", prefix, dirs[i]);
-		if (mkdir(path, 0755) != 0 && errno != EEXIST)
+		if (makeSystemDir(path) != 0 && errno != EEXIST)
 		{
 			fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
 			restoreRootIds();
@@ -3461,7 +3469,7 @@ void ensureGlobalPreferences()
 	for (size_t i = 0; i < sizeof(dirs)/sizeof(dirs[0]); i++)
 	{
 		snprintf(path, sizeof(path), "%s%s", prefix, dirs[i]);
-		if (mkdir(path, 0755) != 0 && errno != EEXIST)
+		if (makeSystemDir(path) != 0 && errno != EEXIST)
 		{
 			fprintf(stderr, "Cannot create %s: %s\n", path, strerror(errno));
 			restoreRootIds();
