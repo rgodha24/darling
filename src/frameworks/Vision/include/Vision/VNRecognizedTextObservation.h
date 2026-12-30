@@ -18,7 +18,16 @@
 */
 
 #include <Foundation/Foundation.h>
+#include <Vision/VNRectangleObservation.h>
 
-@interface VNRecognizedTextObservation : NSObject
+@class VNRecognizedText;
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface VNRecognizedTextObservation : VNRectangleObservation
+
+- (nullable NSArray<VNRecognizedText *> *)topCandidates:(NSUInteger)maxCandidateCount;
 
 @end
+
+NS_ASSUME_NONNULL_END

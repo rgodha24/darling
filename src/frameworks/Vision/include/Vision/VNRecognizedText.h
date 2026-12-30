@@ -18,7 +18,18 @@
 */
 
 #include <Foundation/Foundation.h>
+#include <Vision/VNObservation.h>
+
+@class VNRectangleObservation;
+
+NS_ASSUME_NONNULL_BEGIN
 
 @interface VNRecognizedText : NSObject
 
+@property (nonatomic, readonly, copy) NSString *string;
+@property (nonatomic, readonly) VNConfidence confidence;
+- (nullable VNRectangleObservation *)boundingBoxForRange:(NSRange)range error:(NSError **)error;
+
 @end
+
+NS_ASSUME_NONNULL_END

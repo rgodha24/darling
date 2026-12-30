@@ -17,8 +17,27 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <Vision/VNImageBasedRequest.h>
 
-@interface VNRecognizeTextRequest : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+// Cases and their meaning are Apple documentation (developer.apple.com/documentation/vision/vnrequesttextrecognitionlevel).
+// Apple does not publish their raw values; accurate is first, so it is 0 and fast is 1.
+typedef NS_ENUM(NSInteger, VNRequestTextRecognitionLevel) {
+    VNRequestTextRecognitionLevelAccurate,
+    VNRequestTextRecognitionLevelFast,
+};
+
+@interface VNRecognizeTextRequest : VNImageBasedRequest
+
+// Apple documentation: VNRecognizeTextRequest customizes the text-recognition request.
+@property (nonatomic, assign) VNRequestTextRecognitionLevel recognitionLevel;
+@property (nonatomic, assign) BOOL usesLanguageCorrection;
+@property (nonatomic, copy) NSArray<NSString *> *recognitionLanguages;
+@property (nonatomic, assign) float minimumTextHeight;
+
+- (nullable NSArray<NSString *> *)supportedRecognitionLanguagesAndReturnError:(NSError **)error;
 
 @end
+
+NS_ASSUME_NONNULL_END

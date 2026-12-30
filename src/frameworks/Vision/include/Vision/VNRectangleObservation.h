@@ -18,7 +18,19 @@
 */
 
 #include <Foundation/Foundation.h>
+#include <CoreGraphics/CoreGraphics.h>
+#include <Vision/VNObservation.h>
 
-@interface VNRectangleObservation : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface VNRectangleObservation : VNObservation
+
+@property (nonatomic, readonly) CGPoint topLeft;
+@property (nonatomic, readonly) CGPoint topRight;
+@property (nonatomic, readonly) CGPoint bottomLeft;
+@property (nonatomic, readonly) CGPoint bottomRight;
+@property (nonatomic, readonly) CGRect boundingBox;
 
 @end
+
+NS_ASSUME_NONNULL_END
