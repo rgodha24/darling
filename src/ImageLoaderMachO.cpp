@@ -316,8 +316,11 @@ void ImageLoaderMachO::sniffLoadCommands(const macho_header* mh, const char* pat
 					const struct macho_section* const sectionsStart = (struct macho_section*)((char*)segCmd + sizeof(struct macho_segment_command));
 					const struct macho_section* const sectionsEnd = &sectionsStart[segCmd->nsects];
 					for (const struct macho_section* sect=sectionsStart; sect < sectionsEnd; ++sect) {
-						if (!inCache && sect->offset != 0 && ((sect->offset + sect->size) > (segCmd->fileoff + segCmd->filesize)))
-							dyld::throwf("malformed mach-o image: section %s,%s of '%s' exceeds segment %s booundary", sect->segname, sect->sectname, path, segCmd->segname);
+						const uint8_t sectionType = sect->flags & SECTION_TYPE;
+						if (!inCache && sect->offset != 0 &&
+							sectionType != S_ZEROFILL && sectionType != S_GB_ZEROFILL && sectionType != S_THREAD_LOCAL_ZEROFILL &&
+							((sect->offset + sect->size) > (segCmd->fileoff + segCmd->filesize)))
+							dyld::throwf("malformed mach-o image: section %s,%s of '%s' exceeds segment %s boundary", sect->segname, sect->sectname, path, segCmd->segname);
 					}
 				}
 				break;
