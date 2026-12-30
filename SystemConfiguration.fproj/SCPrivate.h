@@ -483,6 +483,10 @@ void		SCLog				(Boolean		condition,
 	@param __string The format string
 	@result The specified message will be written to the unified logging system.
  */
+#ifndef os_log_pack_decl
+#define os_log_pack_decl(name, size) uint8_t name[(size)]
+#endif
+
 #ifndef SC_log
   #ifdef	SC_LOG_HANDLE
     #ifndef	SC_LOG_HANDLE_TYPE

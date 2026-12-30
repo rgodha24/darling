@@ -38,6 +38,7 @@
  */
 
 #include <sys/types.h>
+#include <uuid/uuid.h>
 #include <netinet/in.h>
 #include <unistd.h>
 #include <sys/socket.h>

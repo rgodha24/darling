@@ -367,9 +367,17 @@ SCPreferencesCommitChanges(SCPreferencesRef prefs)
 	/* post notification */
 	ok = SCDynamicStoreNotifyValue(NULL, prefsPrivate->sessionKeyCommit);
 	if (!ok) {
-		SC_log(LOG_INFO, "SCDynamicStoreNotifyValue() failed");
-		_SCErrorSet(kSCStatusFailed);
-		goto done;
+#ifdef DARLING
+		if (SCError() == kSCStatusNoStoreServer) {
+			// no configd to post notifications through; the preferences file is written
+			ok = TRUE;
+		} else
+#endif
+		{
+			SC_log(LOG_INFO, "SCDynamicStoreNotifyValue() failed");
+			_SCErrorSet(kSCStatusFailed);
+			goto done;
+		}
 	}
 
 	prefsPrivate->changed = FALSE;

@@ -47,16 +47,18 @@
 #define kIOSupportsVMNETBridgedModeKey	"SupportsVMNETBridgedMode"
 #define kIOSelfNamedKey 		"SelfNamed"
 
-#if	!TARGET_OS_IPHONE
+#if	!TARGET_OS_IPHONE && __has_include(<EAP8021X/EAPClientProperties.h>)
 #include <EAP8021X/EAPClientProperties.h>
-#else	// !TARGET_OS_IPHONE
+#endif
 #ifndef	kEAPClientPropUserName
 #define kEAPClientPropUserName CFSTR("UserName")
 #endif
 #ifndef	kEAPClientPropUserPasswordKeychainItemID
 #define kEAPClientPropUserPasswordKeychainItemID CFSTR("UserPasswordKeychainItemID")
 #endif
-#endif	// !TARGET_OS_IPHONE
+#ifndef	kSCNetworkInterfaceTypeCellular
+#define kSCNetworkInterfaceTypeCellular CFSTR("Cellular")
+#endif
 
 #include <IOKit/IOKitLib.h>
 #include <IOKit/IOCFBundle.h>
@@ -4801,12 +4803,111 @@ _SCNetworkInterfaceCreateWithEntity(CFAllocatorRef	allocator,
 #pragma mark SCNetworkInterface APIs
 
 
+static void add_interfaces(CFMutableArrayRef all_interfaces, CFArrayRef new_interfaces);
+
+static Boolean
+interfaceArrayHasBSDName(CFArrayRef interfaces, CFStringRef bsdName)
+{
+	CFIndex	i;
+
+	for (i = 0; i < CFArrayGetCount(interfaces); i++) {
+		SCNetworkInterfaceRef	interface	= CFArrayGetValueAtIndex(interfaces, i);
+		CFStringRef		name		= SCNetworkInterfaceGetBSDName(interface);
+
+		if ((name != NULL) && CFEqual(name, bsdName)) {
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
+
+static void
+addGetifaddrsInterfaces(CFMutableArrayRef interfaces)
+{
+	struct ifaddrs	*addrs	= NULL;
+
+	if (getifaddrs(&addrs) != 0) {
+		return;
+	}
+
+	for (struct ifaddrs *ifa = addrs; ifa != NULL; ifa = ifa->ifa_next) {
+		CFStringRef			bsdName;
+		CFStringRef			entityType	= NULL;
+		CFStringRef			interfaceType	= NULL;
+		struct sockaddr_dl		*sdl;
+		SCNetworkInterfacePrivateRef	interfacePrivate;
+		uint32_t			sortOrder	= kSortUnknown;
+
+		if ((ifa->ifa_addr == NULL) || (ifa->ifa_addr->sa_family != AF_LINK))
+			continue;
+		if ((ifa->ifa_flags & IFF_LOOPBACK) != 0)
+			continue;
+
+		sdl = (struct sockaddr_dl *)(void *)ifa->ifa_addr;
+		if ((sdl->sdl_type == IFT_LOOP) || (sdl->sdl_nlen == 0) || (sdl->sdl_nlen >= IFNAMSIZ))
+			continue;
+
+		switch (sdl->sdl_type) {
+			case IFT_ETHER:
+				interfaceType	= kSCNetworkInterfaceTypeEthernet;
+				entityType	= kSCValNetInterfaceTypeEthernet;
+				sortOrder	= kSortEthernet;
+				break;
+			case IFT_PPP:
+				interfaceType	= kSCNetworkInterfaceTypePPP;
+				entityType	= kSCValNetInterfaceTypePPP;
+				break;
+			case IFT_IEEE1394:
+				interfaceType	= kSCNetworkInterfaceTypeFireWire;
+				entityType	= kSCValNetInterfaceTypeFireWire;
+				sortOrder	= kSortFireWire;
+				break;
+			case IFT_L2VLAN:
+				interfaceType	= kSCNetworkInterfaceTypeVLAN;
+				entityType	= kSCValNetInterfaceTypeEthernet;
+				sortOrder	= kSortVLAN;
+				break;
+			default:
+				continue;
+		}
+
+		bsdName = CFStringCreateWithCString(NULL, ifa->ifa_name, kCFStringEncodingUTF8);
+		if (bsdName == NULL)
+			continue;
+		if (!interfaceArrayHasBSDName(interfaces, bsdName)) {
+			interfacePrivate = __SCNetworkInterfaceCreatePrivate(NULL, NULL, NULL, NULL);
+			if (interfacePrivate != NULL) {
+				interfacePrivate->interface_type = CFRetain(interfaceType);
+				interfacePrivate->entity_type = CFRetain(entityType);
+				interfacePrivate->entity_device = CFRetain(bsdName);
+				interfacePrivate->name = CFRetain(interfaceType);
+				interfacePrivate->localized_name = CFRetain(interfaceType);
+				interfacePrivate->sort_order = sortOrder;
+				if ((sdl->sdl_alen > 0) &&
+				    ((size_t)offsetof(struct sockaddr_dl, sdl_data) + sdl->sdl_nlen + sdl->sdl_alen <= (size_t)sdl->sdl_len)) {
+					const UInt8	*addr = (const UInt8 *)(sdl->sdl_data + sdl->sdl_nlen);
+					interfacePrivate->address = CFDataCreate(NULL, addr, sdl->sdl_alen);
+				}
+				CFArrayAppendValue(interfaces, interfacePrivate);
+				CFRelease(interfacePrivate);
+			}
+		}
+		CFRelease(bsdName);
+	}
+
+	freeifaddrs(addrs);
+}
+
+
 __private_extern__
 CFArrayRef
 __SCNetworkInterfaceCopyAll_IONetworkInterface(Boolean keep_pre_configured)
 {
 	CFDictionaryRef		matching;
 	CFArrayRef		new_interfaces;
+	CFMutableArrayRef	all_interfaces;
 
 	// get Ethernet, Firewire, Thunderbolt, and AirPort interfaces
 
@@ -4817,6 +4918,16 @@ __SCNetworkInterfaceCopyAll_IONetworkInterface(Boolean keep_pre_configured)
 						FALSE,
 						keep_pre_configured);
 	CFRelease(matching);
+
+	all_interfaces = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+	if (all_interfaces != NULL) {
+		if (new_interfaces != NULL) {
+			add_interfaces(all_interfaces, new_interfaces);
+			CFRelease(new_interfaces);
+		}
+		addGetifaddrsInterfaces(all_interfaces);
+		return all_interfaces;
+	}
 
 	return new_interfaces;
 }
@@ -7669,18 +7780,28 @@ update_ift_family(SCNetworkInterfaceRef interface)
 
 	if ((interfacePrivate->family == NULL) && (interfacePrivate->subfamily == NULL)) {
 		CFStringRef	bsdName	= SCNetworkInterfaceGetBSDName(interface);
-		struct ifreq	ifr;
+		union {
+			struct ifreq ifr;
+			struct {
+				char name[IFNAMSIZ];
+				struct {
+					uint32_t ift_type;
+					uint32_t ift_family;
+					uint32_t ift_subfamily;
+				} ifr_type;
+			} typed;
+		} req;
 
-		memset(&ifr, 0, sizeof(ifr));
+		memset(&req, 0, sizeof(req));
 		if ((bsdName != NULL) &&
-		    _SC_cfstring_to_cstring(bsdName, ifr.ifr_name, sizeof(ifr.ifr_name), kCFStringEncodingASCII) != NULL) {
+		    _SC_cfstring_to_cstring(bsdName, req.ifr.ifr_name, sizeof(req.ifr.ifr_name), kCFStringEncodingASCII) != NULL) {
 			int	s;
 
 			s = socket(AF_INET, SOCK_DGRAM, 0);
 			if (s != -1) {
-				if (ioctl(s, SIOCGIFTYPE, (caddr_t)&ifr) == -1) {
-					ifr.ifr_type.ift_family = 0;
-					ifr.ifr_type.ift_subfamily = 0;
+				if (ioctl(s, SIOCGIFTYPE, (caddr_t)&req.ifr) == -1) {
+					req.typed.ifr_type.ift_family = 0;
+					req.typed.ifr_type.ift_subfamily = 0;
 				}
 				close(s);
 			}
@@ -7688,10 +7809,10 @@ update_ift_family(SCNetworkInterfaceRef interface)
 
 		interfacePrivate->family = CFNumberCreate(NULL,
 							  kCFNumberSInt32Type,
-							  &ifr.ifr_type.ift_family);
+							  &req.typed.ifr_type.ift_family);
 		interfacePrivate->subfamily = CFNumberCreate(NULL,
 							     kCFNumberSInt32Type,
-							     &ifr.ifr_type.ift_subfamily);
+							     &req.typed.ifr_type.ift_subfamily);
 	}
 }
 

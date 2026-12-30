@@ -39,6 +39,67 @@
 
 #include "SCPreferencesInternal.h"
 
+#include <dlfcn.h>
+
+static void *
+SCSecurityImage(void)
+{
+	static void *image;
+	static dispatch_once_t once;
+
+	dispatch_once(&once, ^{
+		image = _SC_dlopen("/System/Library/Frameworks/Security.framework/Versions/A/Security");
+	});
+	return image;
+}
+
+static void *
+SCSecuritySymbol(const char *name)
+{
+	void *image = SCSecurityImage();
+	return (image != NULL) ? dlsym(image, name) : NULL;
+}
+
+static CFStringRef
+SCSecurityString(const char *name)
+{
+	const CFStringRef *value = (const CFStringRef *)SCSecuritySymbol(name);
+	return (value != NULL) ? *value : NULL;
+}
+
+#define SC_SECURITY_FUNCTION(ret, name, params, args, fail) \
+static ret sc_##name params \
+{ \
+	ret (*fn) params = (ret (*) params)SCSecuritySymbol(#name); \
+	return (fn != NULL) ? fn args : (fail); \
+}
+
+SC_SECURITY_FUNCTION(OSStatus, SecAccessCreate, (CFStringRef descriptor, CFArrayRef trustedlist, SecAccessRef *accessRef), (descriptor, trustedlist, accessRef), -4)
+SC_SECURITY_FUNCTION(SecAccessRef, SecAccessCreateWithOwnerAndACL, (uid_t userId, gid_t groupId, SecAccessOwnerType ownerType, CFArrayRef acls, CFErrorRef *error), (userId, groupId, ownerType, acls, error), NULL)
+SC_SECURITY_FUNCTION(OSStatus, SecItemCopyMatching, (CFDictionaryRef query, CFTypeRef *result), (query, result), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainCopyDomainDefault, (SecPreferencesDomain domain, SecKeychainRef *keychain), (domain, keychain), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainItemCopyContent, (SecKeychainItemRef itemRef, SecItemClass *itemClass, SecKeychainAttributeList *attrList, UInt32 *length, void **outData), (itemRef, itemClass, attrList, length, outData), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainItemCreateFromContent, (SecItemClass itemClass, SecKeychainAttributeList *attrList, UInt32 length, const void *data, SecKeychainRef keychainRef, SecAccessRef initialAccess, SecKeychainItemRef *itemRef), (itemClass, attrList, length, data, keychainRef, initialAccess, itemRef), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainItemDelete, (SecKeychainItemRef itemRef), (itemRef), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainItemFreeContent, (SecKeychainAttributeList *attrList, void *data), (attrList, data), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecKeychainItemModifyContent, (SecKeychainItemRef itemRef, const SecKeychainAttributeList *attrList, UInt32 length, const void *data), (itemRef, attrList, length, data), -4)
+SC_SECURITY_FUNCTION(OSStatus, SecTrustedApplicationCreateFromPath, (const char *path, SecTrustedApplicationRef *app), (path, app), -4)
+
+#define SecAccessCreate sc_SecAccessCreate
+#define SecAccessCreateWithOwnerAndACL sc_SecAccessCreateWithOwnerAndACL
+#define SecItemCopyMatching sc_SecItemCopyMatching
+#define SecKeychainCopyDomainDefault sc_SecKeychainCopyDomainDefault
+#define SecKeychainItemCopyContent sc_SecKeychainItemCopyContent
+#define SecKeychainItemCreateFromContent sc_SecKeychainItemCreateFromContent
+#define SecKeychainItemDelete sc_SecKeychainItemDelete
+#define SecKeychainItemFreeContent sc_SecKeychainItemFreeContent
+#define SecKeychainItemModifyContent sc_SecKeychainItemModifyContent
+#define SecTrustedApplicationCreateFromPath sc_SecTrustedApplicationCreateFromPath
+#define kSecAttrService SCSecurityString("kSecAttrService")
+#define kSecClass SCSecurityString("kSecClass")
+#define kSecClassGenericPassword SCSecurityString("kSecClassGenericPassword")
+#define kSecMatchSearchList SCSecurityString("kSecMatchSearchList")
+#define kSecReturnRef SCSecurityString("kSecReturnRef")
 
 #if	!TARGET_OS_IPHONE
 static CFDataRef

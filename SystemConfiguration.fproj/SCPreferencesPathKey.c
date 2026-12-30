@@ -29,7 +29,7 @@
  */
 
 #include <SystemConfiguration/SystemConfiguration.h>
-#include <SystemConfiguration/SCPreferencesPathKey.h>
+#include "SCPreferencesPathKey.h"
 #include <SystemConfiguration/SCSchemaDefinitionsPrivate.h>
 
 #include <stdarg.h>

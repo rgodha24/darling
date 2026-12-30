@@ -48,6 +48,28 @@
 #include "SCD.h"
 #include "SCHelper_client.h"
 
+#include <dlfcn.h>
+
+static int
+SCAuthorizationMakeExternalForm(void *authorization, void *externalForm)
+{
+	void	*image;
+	int	(*fn)(void *, void *);
+
+	image = _SC_dlopen("/System/Library/Frameworks/Security.framework/Versions/A/Security");
+	if (image == NULL)
+		return -60008;
+	fn = (int (*)(void *, void *))dlsym(image, "AuthorizationMakeExternalForm");
+	if (fn == NULL)
+		return -60008;
+	return fn(authorization, externalForm);
+}
+#define AuthorizationMakeExternalForm SCAuthorizationMakeExternalForm
+
+#ifndef MAX_STATEDUMP_SIZE
+#define MAX_STATEDUMP_SIZE 2048
+#endif
+
 
 const AuthorizationRef	kSCPreferencesUseEntitlementAuthorization	= (AuthorizationRef)CFSTR("UseEntitlement");
 

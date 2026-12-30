@@ -32,13 +32,14 @@
 #include <SystemConfiguration/SystemConfiguration.h>
 #include <SystemConfiguration/SCValidation.h>
 #include <SystemConfiguration/SCPrivate.h>
-#include <SystemConfiguration/VPNAppLayerPrivate.h>
+#include "VPNAppLayerPrivate.h"
 
 #include <netdb.h>
 #if	!TARGET_OS_SIMULATOR
-#include <ne_session.h>
+/* ne_session.h is included by SCNetworkConnectionPrivate.h */
 #endif	// !TARGET_OS_SIMULATOR
 
+#ifndef DARLING
 CFStringRef
 SCDynamicStoreKeyCreateProxies(CFAllocatorRef allocator)
 {
@@ -46,6 +47,7 @@ SCDynamicStoreKeyCreateProxies(CFAllocatorRef allocator)
 							  kSCDynamicStoreDomainState,
 							  kSCEntNetProxies);
 }
+#endif
 
 static void
 filter_unsupported_proxies(CFMutableDictionaryRef proxies)
@@ -444,6 +446,7 @@ normalize_supplemental_proxy(const void *value, void *context)
 	return;
 }
 
+#ifndef DARLING
 CFDictionaryRef
 SCDynamicStoreCopyProxies(SCDynamicStoreRef store)
 {
@@ -515,7 +518,7 @@ SCDynamicStoreCopyProxiesWithOptions(SCDynamicStoreRef store, CFDictionaryRef op
 
 	return proxies;
 }
-
+#endif
 
 static CFArrayRef
 _SCNetworkProxiesCopyMatchingInternal(CFDictionaryRef	globalConfiguration,

@@ -1,6 +1,6 @@
 project(SystemConfiguration)
 
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -nostdinc -Wno-gcc-compat -Wno-ignored-attributes")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -nostdinc -Wno-gcc-compat -Wno-ignored-attributes -DMODULES_SUPPORTED=1")
 set(CMAKE_CXX_STANDARD 11)
 
 include(darling_framework)
@@ -8,6 +8,8 @@ include(darling_exe)
 
 include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}
+	${CMAKE_CURRENT_SOURCE_DIR}/../IPMonitorControl
+	${CMAKE_CURRENT_SOURCE_DIR}/../common
 	${CMAKE_CURRENT_SOURCE_DIR}/helper
 	${CMAKE_CURRENT_BINARY_DIR}
 	${CMAKE_CURRENT_BINARY_DIR}/helper
@@ -19,85 +21,49 @@ add_definitions(-DPRIVATE)
 mig(config.defs)
 mig(helper/helper.defs)
 
-# SystemConfiguration is a framework that is intended to allow an application access to a device’s
-# network configuration setting. For the time being, we are sticking with a stub implementation until we
-# have a better understanding of which code we can use from Apple V.S. code that would need to be
-# re-implemented from scratch or kept as a stub.
-
 set(sc_sources
 	../darling/src/configd/read-store.c
-	../darling/src/SystemConfiguration.fproj/network-interface.c
 	../darling/src/SystemConfiguration.fproj/stubs.c
 	../darling/src/SystemConfiguration.fproj/stubs.cpp
-	#helper/SCHelper_client.c
-	#BondConfiguration.c
-	#BridgeConfiguration.c
-	#CaptiveNetwork.c
-	#DHCP.c
+	SCP.c
+	SCPAdd.c
+	SCPApply.c
+	SCPCommit.c
+	SCPGet.c
+	SCPList.c
+	SCPLock.c
+	SCPOpen.c
+	SCPPath.c
+	SCPRemove.c
+	SCPSet.c
+	SCPUnlock.c
+	SCPreferencesKeychainPrivate.c
+	SCNetworkConfigurationInternal.c
+	SCNetworkConfigurationPrivate.c
+	SCNetworkProtocol.c
+	SCNetworkService.c
+	SCNetworkSet.c
+	SCNetworkInterface.c
+	SCPreferencesPathKey.c
+	SCD.c
+	SCDPrivate.c
+	../IPMonitorControl/IPMonitorControl.c
+	helper/SCHelper_client.c
+	BondConfiguration.c
+	BridgeConfiguration.c
+	VLANConfiguration.c
+	CaptiveNetwork.c
+	DHCP.c
+	LinkConfiguration.c
+	SCNetwork.c
+	SCNetworkMigration.c
+	VPNService.c
+	SCNetworkConnectionPrivate.c
+	SCProxies.c
 	${CMAKE_CURRENT_BINARY_DIR}/configUser.c
 	${CMAKE_CURRENT_BINARY_DIR}/helper/helperUser.c
-	#dy_framework.c
-	#genSCPreferences.c
-	#LinkConfiguration.c
-	#SCDAdd.c
-	#SCD.c
-	#SCDConsoleUser.c
-	#SCDGet.c
-	#SCDHostName.c
 	SCDKeys.c
-	#SCDList.c
-	#SCDNotifierAdd.c
-	#SCDNotifierCancel.c
-	#SCDNotifierGetChanges.c
-	#SCDNotifierInformViaCallback.c
-	#SCDNotifierInformViaFD.c
-	#SCDNotifierRemove.c
-	#SCDNotifierSetKeys.c
-	#SCDNotifierWait.c
-	#SCDNotify.c
-	#SCDOpen.c
-	#SCDPlugin.c
-	#SCDPrivate.c
-	#SCDRemove.c
-	#SCDSet.c
-	#SCDSnapshot.c
-	#SCLocation.c
-	#SCNetwork.c
-	#SCNetworkConfigurationInternal.c
-	#SCNetworkConnection.c
-	#SCNetworkConnectionPrivate.c
-	#SCNetworkInterface.c
-	#SCNetworkMigration.c
-	#SCNetworkProtocol.c
-	#SCNetworkReachability.c
-	#SCNetworkService.c
-	#SCNetworkSet.c
-	#SCNetworkSignature.c
-	#SCPAdd.c
-	#SCPApply.c
-	#SCP.c
-	#SCPCommit.c
-	#SCPGet.c
-	#SCPList.c
-	#SCPLock.c
-	#SCPOpen.c
-	#SCPPath.c
-	#SCPreferencesKeychainPrivate.c
-	#SCPreferencesPathKey.c
-	#scprefs_observer.c
-	#SCPRemove.c
-	#SCProxies.c
-	#SCPSet.c
-	#SCPUnlock.c
 	SCSchemaDefinitions.c
-	#SNHelper.c
-	#VLANConfiguration.c
-	#VPNAppLayer.c
-	#VPNConfiguration.c
-	#VPNFlow.c
-	#VPNPrivate.c
-	#VPNService.c
-	#VPNTunnel.c
 )
 
 set(FRAMEWORK_VERSION "A")
@@ -119,6 +85,8 @@ add_framework(SystemConfiguration
 		system
 		CoreFoundation
 		cxx
+		IOKit
+		xpc
 )
 
 # The ppc slice (Mac OS X 10.5 code): the same sources, without the MIG clients, which have no server in

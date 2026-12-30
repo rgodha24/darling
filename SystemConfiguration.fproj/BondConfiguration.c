@@ -46,7 +46,7 @@
 #include <sys/socket.h>
 #include <sys/sysctl.h>
 #include <net/ethernet.h>
-#define	KERNEL_PRIVATE
+#define KERNEL_PRIVATE 1
 #include <net/if.h>
 #include <net/if_var.h>
 #undef	KERNEL_PRIVATE

@@ -6,6 +6,44 @@
 #include <Security/Security.h>
 #include <Security/SecTask.h>
 
+#include <dlfcn.h>
+
+static void *
+SCSecurityImage(void)
+{
+	static void *image;
+	static dispatch_once_t once;
+
+	dispatch_once(&once, ^{
+		image = _SC_dlopen("/System/Library/Frameworks/Security.framework/Versions/A/Security");
+	});
+	return image;
+}
+
+static void *
+SCSecuritySymbol(const char *name)
+{
+	void *image = SCSecurityImage();
+	return (image != NULL) ? dlsym(image, name) : NULL;
+}
+
+static void *
+sc_SecTaskCreateFromSelf(CFAllocatorRef allocator)
+{
+	void *(*fn)(CFAllocatorRef) = (void *(*)(CFAllocatorRef))SCSecuritySymbol("SecTaskCreateFromSelf");
+	return (fn != NULL) ? fn(allocator) : NULL;
+}
+
+static CFTypeRef
+sc_SecTaskCopyValueForEntitlement(void *task, CFStringRef entitlement, CFErrorRef *error)
+{
+	CFTypeRef (*fn)(void *, CFStringRef, CFErrorRef *) = (CFTypeRef (*)(void *, CFStringRef, CFErrorRef *))SCSecuritySymbol("SecTaskCopyValueForEntitlement");
+	return (fn != NULL) ? fn(task, entitlement, error) : NULL;
+}
+
+#define SecTaskCreateFromSelf sc_SecTaskCreateFromSelf
+#define SecTaskCopyValueForEntitlement sc_SecTaskCopyValueForEntitlement
+
 static CFStringRef g_apple_app_prefix = CFSTR("com.apple.");
 
 static struct {
