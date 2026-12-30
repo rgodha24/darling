@@ -3879,7 +3879,9 @@ void DarlingServer::Call::RouteSocketOpen::processCall() {
 		status = -EPERM;
 	} else if (process) {
 		try {
-			status = RouteSocket::openSocket(client, process->nsid());
+			int uid = -1;
+			dtape_task_uidgid(process->_dtapeTask, -1, -1, &uid, nullptr);
+			status = RouteSocket::openSocket(client, process->nsid(), uid == 0);
 		} catch (const std::bad_alloc&) {
 			status = -ENOMEM;
 		}
@@ -3890,8 +3892,9 @@ void DarlingServer::Call::RouteSocketOpen::processCall() {
 void DarlingServer::Call::RouteSocketSync::processCall() {
 	auto thread = _thread.lock();
 	auto process = thread ? thread->process() : nullptr;
-	int status = process ? RouteSocket::sync(_body.socket) : -ESRCH;
-	_sendReply(status);
+	int32_t error = 0;
+	int status = process ? RouteSocket::sync(_body.socket, error) : -ESRCH;
+	_sendReply(status, error);
 }
 
 void DarlingServer::Call::KernelControlAttachNetsrc::processCall() {

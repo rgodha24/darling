@@ -1269,7 +1269,9 @@ calls = [
 	# existing call numbers stay stable.
 	('route_socket_sync', [
 		('socket', '@fd'),
-	], []),
+	], [
+		('error', 'int32_t'),
+	]),
 
 	# NECP client and session descriptors. Appended so existing call numbers
 	# stay stable.

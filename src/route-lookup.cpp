@@ -80,10 +80,14 @@ namespace DarlingServer::RouteLookup {
             return true;
         }
 
-        // Linux takes 0.0.0.0 (and ::) as a destination for this host, while a
-        // BSD routing table lookup of it finds the default route. The default
-        // route of the main table with the lowest metric is that route.
-        int lookupDefault(int family, unsigned scope, Route& route) {
+        // The metric that keeps a scoped entry behind the others.
+        constexpr uint32_t scopedPriority = 1u << 30;
+
+        // The entry of the main table for exactly the network of `wanted`, the one with the lowest metric; `usable`
+        // chooses among them.
+        template <typename Usable>
+        int findEntry(const Address& destination, unsigned prefix, Route& route, uint32_t& best, Usable usable) {
+            const int family = destination.family;
             FD netlink(socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE));
             if (netlink.fd() < 0)
                 return -errno;
@@ -105,7 +109,6 @@ namespace DarlingServer::RouteLookup {
                 return -errno;
 
             bool found = false;
-            uint32_t best = 0;
             for (;;) {
                 alignas(struct nlmsghdr) char buffer[16384];
                 ssize_t size = recv(netlink.fd(), buffer, sizeof buffer, 0);
@@ -123,12 +126,13 @@ namespace DarlingServer::RouteLookup {
                         continue;
                     auto message = static_cast<struct rtmsg*>(NLMSG_DATA(header));
                     if (message->rtm_family != family || message->rtm_table != RT_TABLE_MAIN ||
-                            message->rtm_dst_len != 0 || message->rtm_type != RTN_UNICAST)
+                            message->rtm_dst_len != prefix)
                         continue;
                     Route candidate;
                     uint32_t priority = 0;
                     parseRoute(header, candidate, &priority);
-                    if (scope && candidate.interface != scope)
+                    if ((prefix && std::memcmp(candidate.destination.bytes, destination.bytes, destination.size()) != 0) ||
+                            !usable(candidate, priority))
                         continue;
                     if (!found || priority < best) {
                         route = candidate;
@@ -138,6 +142,98 @@ namespace DarlingServer::RouteLookup {
                 }
             }
         }
+    }
+
+    namespace {
+        // Linux takes 0.0.0.0 (and ::) as a destination for this host, while a
+        // BSD routing table lookup of it finds the default route. The default
+        // route of the main table with the lowest metric is that route.
+        int lookupDefault(int family, unsigned scope, Route& route) {
+            Address any;
+            any.family = family;
+            uint32_t priority;
+            return findEntry(any, 0, route, priority, [scope](const Route& candidate, uint32_t) {
+                return candidate.type == RTN_UNICAST && (!scope || candidate.interface == scope);
+            });
+        }
+
+        int request(unsigned short type, unsigned short flags, const Route& route, uint32_t priority) {
+            FD netlink(socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE));
+            if (netlink.fd() < 0)
+                return -errno;
+            struct {
+                struct nlmsghdr header;
+                struct rtmsg message;
+                char attributes[256];
+            } request = {};
+            request.header.nlmsg_len = NLMSG_LENGTH(sizeof request.message);
+            request.header.nlmsg_type = type;
+            request.header.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK | flags;
+            request.header.nlmsg_seq = 1;
+            request.message.rtm_family = route.destination.family;
+            request.message.rtm_dst_len = route.prefix;
+            request.message.rtm_table = RT_TABLE_MAIN;
+            request.message.rtm_protocol = type == RTM_DELROUTE ? RTPROT_UNSPEC : RTPROT_STATIC;
+            request.message.rtm_type = route.type;
+            request.message.rtm_scope = type == RTM_DELROUTE ? RT_SCOPE_NOWHERE :
+                route.gateway.family || route.type != RTN_UNICAST || route.destination.family == AF_INET6 ?
+                    RT_SCOPE_UNIVERSE : RT_SCOPE_LINK;
+            const uint32_t interface = route.interface, mtu = route.mtu;
+            if (route.prefix)
+                appendAttribute(request.header, sizeof request, RTA_DST, route.destination.bytes, route.destination.size());
+            if (route.gateway.family)
+                appendAttribute(request.header, sizeof request, RTA_GATEWAY, route.gateway.bytes, route.gateway.size());
+            if (route.source.family && type != RTM_DELROUTE)
+                appendAttribute(request.header, sizeof request, RTA_PREFSRC, route.source.bytes, route.source.size());
+            if (interface)
+                appendAttribute(request.header, sizeof request, RTA_OIF, &interface, sizeof interface);
+            if (priority)
+                appendAttribute(request.header, sizeof request, RTA_PRIORITY, &priority, sizeof priority);
+            if (mtu && type != RTM_DELROUTE) {
+                struct { struct rtattr header; uint32_t value; } metric = {};
+                metric.header.rta_type = RTAX_MTU;
+                metric.header.rta_len = RTA_LENGTH(sizeof metric.value);
+                metric.value = mtu;
+                appendAttribute(request.header, sizeof request, RTA_METRICS, &metric, sizeof metric);
+            }
+
+            struct sockaddr_nl kernel = {};
+            kernel.nl_family = AF_NETLINK;
+            if (sendto(netlink.fd(), &request, request.header.nlmsg_len, 0,
+                    reinterpret_cast<struct sockaddr*>(&kernel), sizeof kernel) < 0)
+                return -errno;
+            struct {
+                struct nlmsghdr header;
+                struct nlmsgerr error;
+                char rest[1024];
+            } answer;
+            ssize_t size = recv(netlink.fd(), &answer, sizeof answer, 0);
+            if (size < 0)
+                return -errno;
+            return size >= ssize_t(NLMSG_LENGTH(sizeof(int))) && answer.header.nlmsg_type == NLMSG_ERROR ? answer.error.error : -EIO;
+        }
+    }
+
+    int change(Change operation, const Route& route, bool scoped) {
+        Route existing;
+        uint32_t priority = 0;
+        const unsigned interface = route.interface;
+        int status = findEntry(route.destination, route.prefix, existing, priority,
+            [scoped, interface](const Route& candidate, uint32_t metric) {
+                return (metric == scopedPriority) == scoped && (!scoped || candidate.interface == interface);
+            });
+        if (status < 0 && status != -ESRCH)
+            return status;
+        if (operation == Change::Add) {
+            if (status == 0)
+                return -EEXIST;
+            return request(RTM_NEWROUTE, NLM_F_CREATE | NLM_F_EXCL, route, scoped ? scopedPriority : 0);
+        }
+        if (status < 0)
+            return status;
+        if (operation == Change::Delete)
+            return request(RTM_DELROUTE, 0, existing, priority);
+        return request(RTM_NEWROUTE, NLM_F_CREATE | NLM_F_REPLACE, route, priority);
     }
 
     int lookup(const Address& destination, unsigned scope, bool entry, Route& route) {
@@ -204,14 +300,24 @@ namespace DarlingServer::RouteLookup {
         return -EIO;
     }
 
+    std::string interfaceNameFromHost(const std::string& name) {
+        return name == "lo" ? "lo0" : name;
+    }
+
+    unsigned interfaceIndex(const std::string& name) {
+        return name == "lo" ? 0 : if_nametoindex(name == "lo0" ? "lo" : name.c_str());
+    }
+
     bool describeInterface(unsigned index, Interface& interface) {
-        if (!if_indextoname(index, interface.name))
+        char hostName[IFNAMSIZ] = {};
+        if (!if_indextoname(index, hostName))
             return false;
+        std::strncpy(interface.name, interfaceNameFromHost(hostName).c_str(), IFNAMSIZ - 1);
         FD probe(socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
         if (probe.fd() < 0)
             return true;
         struct ifreq request = {};
-        std::memcpy(request.ifr_name, interface.name, IFNAMSIZ);
+        std::memcpy(request.ifr_name, hostName, IFNAMSIZ);
         if (ioctl(probe.fd(), SIOCGIFMTU, &request) == 0)
             interface.mtu = request.ifr_mtu;
         if (ioctl(probe.fd(), SIOCGIFHWADDR, &request) == 0) {

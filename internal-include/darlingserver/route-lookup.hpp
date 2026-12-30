@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <net/if.h>
+#include <string>
 #include <sys/socket.h>
 
 // Routing table queries for the guest's routing interfaces (PF_ROUTE sockets
@@ -36,8 +37,19 @@ namespace DarlingServer::RouteLookup {
     // Returns 0 or a negative Linux errno.
     int lookup(const Address& destination, unsigned scope, bool entry, Route& route);
 
+    enum class Change { Add, Delete, Replace };
+
+    // Changes the table entry of the network `route.destination`/`route.prefix`. Of `route`, a deletion uses only that
+    // and, for a scoped entry, the interface. A scoped entry (RTF_IFSCOPE) is one for sockets bound to its interface; the
+    // others prefer any entry that is not. Returns 0 or a negative Linux errno: -EEXIST, -ESRCH.
+    int change(Change operation, const Route& route, bool scoped);
+
+    // macOS calls the loopback interface lo0, Linux calls it lo; the others keep their names.
+    std::string interfaceNameFromHost(const std::string& name);
+    unsigned interfaceIndex(const std::string& name);
+
     struct Interface {
-        char name[IFNAMSIZ] = {};
+        char name[IFNAMSIZ] = {}; // as the guest calls it
         unsigned short hardwareType = 0; // ARPHRD_*
         uint8_t hardware[6] = {};
         uint8_t hardwareLength = 0;

@@ -244,6 +244,7 @@ namespace {
                 if (RouteLookup::describeInterface(index, details)) {
                     interface.mtu = details.mtu;
                     interface.functionalType = functionalType(interface.name, details.hardwareType, interface.loopback);
+                    interface.name = RouteLookup::interfaceNameFromHost(interface.name);
                 } else {
                     interface.functionalType = interface.loopback ? functionalLoopback : functionalUnknown;
                 }
