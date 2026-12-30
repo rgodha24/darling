@@ -463,7 +463,6 @@ static bool jobmgr_label_test(jobmgr_t jm, const char *str);
 static void jobmgr_reap_bulk(jobmgr_t jm, struct kevent *kev);
 #ifdef DARLING
 static void jobmgr_reap_orphans(void);
-static int orphan_reap_timer;
 #endif
 static void jobmgr_log_stray_children(jobmgr_t jm, bool kill_strays);
 static void jobmgr_kill_stray_children(jobmgr_t jm, pid_t *p, size_t np);
@@ -4498,6 +4497,10 @@ jobmgr_callback(void *obj, struct kevent *kev)
 		break;
 	case EVFILT_SIGNAL:
 		switch (kev->ident) {
+#ifdef DARLING
+		case SIGCHLD:
+			return jobmgr_reap_orphans();
+#endif
 		case SIGTERM:			
 			jobmgr_log(jm, LOG_DEBUG, "Got SIGTERM. Shutting down.");
 			return launchd_shutdown();
@@ -4544,10 +4547,6 @@ jobmgr_callback(void *obj, struct kevent *kev)
 			if (jobmgr_assumes_zero(jm, runtime_busy_cnt) == 0) {
 				return launchd_shutdown();
 			}
-#ifdef DARLING
-		} else if (kev->ident == (uintptr_t)&orphan_reap_timer) {
-			jobmgr_reap_orphans();
-#endif
 #if HAVE_SYSTEMSTATS
 		} else if (kev->ident == (uintptr_t)systemstats_timer_callback) {
 			systemstats_timer_callback();
@@ -7163,7 +7162,7 @@ jobmgr_new(jobmgr_t jm, mach_port_t requestorport, mach_port_t transfer_port, bo
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGUSR2, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGINFO, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
 #ifdef DARLING
-		(void)jobmgr_assumes_zero_p(jmr, kevent_mod((uintptr_t)&orphan_reap_timer, EVFILT_TIMER, EV_ADD, NOTE_SECONDS, 5, jmr));
+		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGCHLD, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
 #endif
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(0, EVFILT_FS, EV_ADD, VQ_MOUNT|VQ_UNMOUNT|VQ_UPDATE, 0, jmr));
 	}
