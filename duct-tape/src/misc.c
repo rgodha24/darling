@@ -178,7 +178,7 @@ fls(unsigned int mask)
 
 // PAGE_SHIFT_CONST is extern on ARM64 (variable page size support in XNU).
 // It is duct-tape's own allocation granularity, not the page size guests see: that comes
-// from the commpage, which mldr fills in from the host and which is 16K on some of them.
+// from the commpage, which mldr fills in (see also dtape_vm_map_create()).
 // The VMAPPLE board configuration (__ARM_16K_PG__) gives every other translation unit a
 // compile-time PAGE_SHIFT of ARM_PGSHIFT; the few that read this variable must agree with
 // them, whatever the host's page size.

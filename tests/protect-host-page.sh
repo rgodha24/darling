@@ -54,7 +54,7 @@ static uint64_t xnu_page_size(void) { return 4 * page_size(); }
 #define VM_MAP_PAGE_MASK(map) (page_size() - 1)
 #define vm_map_round_page(x, mask) (((x) + (mask)) & ~(mask))
 #define vm_map_trunc_page(x, mask) ((x) & ~(mask))
-static uint64_t dtape_byte_count_to_page_count_round_up(uint64_t bytes) { return (bytes + page_size() - 1) / page_size(); }
+static uint64_t dtape_map_page_count_round_up(vm_map_t map, uint64_t bytes) { (void)map; return (bytes + page_size() - 1) / page_size(); }
 
 /* The task is this process, and the caller is another task (a debugger's call, say). The hook changes this
    process's protection as the task's own thread does for darlingserver. */

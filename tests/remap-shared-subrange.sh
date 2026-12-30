@@ -77,7 +77,7 @@ static uint64_t page_size(void) { return (uint64_t)sysconf(_SC_PAGESIZE); }
 #define VM_MAP_PAGE_MASK(map) (page_size() - 1)
 #define vm_map_round_page(x, mask) (((x) + (mask)) & ~(mask))
 #define vm_map_trunc_page(x, mask) ((x) & ~(mask))
-static uint64_t dtape_byte_count_to_page_count_round_up(uint64_t bytes) { return (bytes + page_size() - 1) / page_size(); }
+static uint64_t dtape_map_page_count_round_up(vm_map_t map, uint64_t bytes) { (void)map; return (bytes + page_size() - 1) / page_size(); }
 
 static dtape_map_shared_descriptor_t* dtape_map_shared_descriptor_create(int memfd, uint64_t size) {
     dtape_map_shared_descriptor_t* desc = malloc(sizeof(*desc));

@@ -110,8 +110,16 @@ void dtape_memory_init(void) {
 	dtape_mutex_init(&dtape_descriptor_identity_lock);
 };
 
-static uint64_t dtape_byte_count_to_page_count_round_up(uint64_t byte_count) {
-	return (byte_count + (sysconf(_SC_PAGESIZE) - 1)) / sysconf(_SC_PAGESIZE);
+// The host pages that `byte_count` bytes take in the map. A task gets whole pages of its own size, which can be larger
+// than the host's: it frees them by that size.
+static uint64_t dtape_map_page_count_round_up(vm_map_t map, uint64_t byte_count) {
+	return vm_map_round_page(byte_count, VM_MAP_PAGE_MASK(map)) / sysconf(_SC_PAGESIZE);
+};
+
+// host pages as pages of the map's size, for counts that a task reads
+static unsigned int dtape_map_pages_from_host_pages(vm_map_t map, uint64_t host_pages) {
+	const uint64_t ratio = (VM_MAP_PAGE_MASK(map) + 1) / sysconf(_SC_PAGESIZE);
+	return (unsigned int)((host_pages + ratio - 1) / ratio);
 };
 
 static uint64_t dtape_byte_count_to_page_count_round_down(uint64_t byte_count) {
@@ -141,6 +149,13 @@ vm_map_t dtape_vm_map_create(struct dtape_task* task) {
 
 	map->max_offset = MACH_VM_MAX_ADDRESS;
 	map->dtape_page_shift = __builtin_ctzl(sysconf(_SC_PAGESIZE));
+#if __aarch64__
+	// an arm64 task sees the 16 KB pages of Apple silicon on any host (mldr puts the size in its commpage);
+	// the server's own map has the host's
+	if (task->context && task->architecture == dserver_rpc_architecture_arm64 && map->dtape_page_shift < PAGE_SHIFT) {
+		map->dtape_page_shift = PAGE_SHIFT;
+	}
+#endif
 
 	map->dtape_task = task;
 
@@ -848,7 +863,7 @@ static kern_return_t vm_map_copyout_kernel_buffer(vm_map_t map, vm_map_address_t
 			// a message being received may have had its region mapped already (see dtape_kmsg_reserve_out_of_line())
 			*addr = dtape_thread_take_reserved_region(copy);
 			if (*addr == 0) {
-				*addr = dtape_hooks->task_allocate_pages(map->dtape_task->context, dtape_byte_count_to_page_count_round_up(copy_size), PROT_READ | PROT_WRITE, 0, 0);
+				*addr = dtape_hooks->task_allocate_pages(map->dtape_task->context, dtape_map_page_count_round_up(map, copy_size), PROT_READ | PROT_WRITE, 0, 0);
 			}
 			if (*addr == 0) {
 				return KERN_RESOURCE_SHORTAGE;
@@ -934,7 +949,7 @@ kern_return_t mach_vm_allocate_kernel(vm_map_t map, mach_vm_offset_t* addr, mach
 		return kr;
 	} else {
 		// mach_vm_allocate_kernel allocates with default protection
-		uintptr_t tmp = dtape_hooks->task_allocate_pages(map->dtape_task->context, dtape_byte_count_to_page_count_round_up(size), PROT_READ | PROT_WRITE, 0, 0);
+		uintptr_t tmp = dtape_hooks->task_allocate_pages(map->dtape_task->context, dtape_map_page_count_round_up(map, size), PROT_READ | PROT_WRITE, 0, 0);
 		if (tmp == 0) {
 			return KERN_RESOURCE_SHORTAGE;
 		}
@@ -1325,7 +1340,8 @@ static int dtape_linux_protection(vm_prot_t protection) {
  * see the same pages. Submaps, pagers and caching modes are not supported.
  */
 kern_return_t _mach_make_memory_entry(vm_map_t target_map, memory_object_size_t* size, memory_object_offset_t offset, vm_prot_t permission, ipc_port_t* object_handle, ipc_port_t parent_handle) {
-	const uint64_t page_mask = sysconf(_SC_PAGESIZE) - 1;
+	const uint64_t host_page_size = sysconf(_SC_PAGESIZE);
+	const uint64_t page_mask = VM_MAP_PAGE_MASK(target_map);
 	kern_return_t kr = KERN_SUCCESS;
 	dtape_map_shared_descriptor_t* descriptor = NULL;
 	vm_named_entry_t parent_entry = dtape_memory_entry_from_port(parent_handle);
@@ -1441,7 +1457,7 @@ kern_return_t _mach_make_memory_entry(vm_map_t target_map, memory_object_size_t*
 		    region_info.start_address > map_start) {
 			return KERN_INVALID_ADDRESS;
 		}
-		if (region_info.start_address + region_info.page_count * (page_mask + 1) < map_start + map_size) {
+		if (region_info.start_address + region_info.page_count * host_page_size < map_start + map_size) {
 			// a range spanning several host mappings is not supported
 			return KERN_NOT_SUPPORTED;
 		}
@@ -1510,7 +1526,7 @@ kern_return_t _mach_make_memory_entry(vm_map_t target_map, memory_object_size_t*
 				if (candidate->address <= map_start && candidate->address + candidate->size >= map_start + map_size) {
 					descriptor = candidate->descriptor;
 					dtape_map_shared_descriptor_retain(descriptor);
-					entry_offset = candidate->page_offset * (page_mask + 1) + (map_start - candidate->address);
+					entry_offset = candidate->page_offset * host_page_size + (map_start - candidate->address);
 				} else {
 					kr = KERN_NOT_SUPPORTED;
 				}
@@ -1549,7 +1565,7 @@ kern_return_t _mach_make_memory_entry(vm_map_t target_map, memory_object_size_t*
 				// A range that is already a shared host mapping (a file, or a mapping of another
 				// named entry) keeps its mapping, and the entry gets a snapshot of its contents
 				// (unless the task holds a descriptor for the file: see above).
-				if (dtape_hooks->task_map_file(target_map->dtape_task->context, descriptor->memfd, map_size / (page_mask + 1), dtape_linux_protection(region_protection), map_start, 0, dtape_memory_flag_fixed | dtape_memory_flag_overwrite) != map_start) {
+				if (dtape_hooks->task_map_file(target_map->dtape_task->context, descriptor->memfd, map_size / host_page_size, dtape_linux_protection(region_protection), map_start, 0, dtape_memory_flag_fixed | dtape_memory_flag_overwrite) != map_start) {
 					// The mapping may still have been made (e.g. when the call to map it was interrupted by a signal
 					// and the request is restarted after it). Keep the object until this thread's next message is sent,
 					// so that a new request for the range finds it through that mapping (see above)
@@ -1624,7 +1640,7 @@ kern_return_t dtape_thread_reserve_region(vm_map_t map, const void* key, vm_size
 
 	// an earlier attempt to receive this message may have been interrupted while the memory was being mapped.
 	// the client still mapped it; take that memory, so that every attempt gets further even if each one is interrupted
-	size_t page_count = dtape_byte_count_to_page_count_round_up(size);
+	size_t page_count = dtape_map_page_count_round_up(map, size);
 	uintptr_t address = 0;
 	if (map->dtape_task == dtape_task_for_thread(thread)) {
 		address = dtape_hooks->current_thread_take_stale_mapping(page_count * sysconf(_SC_PAGESIZE));
@@ -1853,7 +1869,7 @@ static uintptr_t dtape_task_map_pages(vm_map_t map, dtape_map_shared_descriptor_
 
 kern_return_t mach_vm_map_external(vm_map_t target_map, mach_vm_offset_t* address, mach_vm_size_t initial_size, mach_vm_offset_t mask, int flags, ipc_port_t port, vm_object_offset_t offset, boolean_t copy, vm_prot_t cur_protection, vm_prot_t max_protection, vm_inherit_t inheritance) {
 	const uint64_t page_size = sysconf(_SC_PAGESIZE);
-	const uint64_t page_mask = page_size - 1;
+	const uint64_t page_mask = VM_MAP_PAGE_MASK(target_map);
 	bool mask_cur_protection = (cur_protection & VM_PROT_IS_MASK) != 0;
 	bool mask_max_protection = (max_protection & VM_PROT_IS_MASK) != 0;
 	dtape_map_shared_descriptor_t* descriptor = NULL;
@@ -1932,8 +1948,8 @@ kern_return_t mach_vm_map_external(vm_map_t target_map, mach_vm_offset_t* addres
 		}
 		return KERN_INVALID_ARGUMENT;
 	}
-	uint64_t page_count = (offset_in_page + initial_size + page_mask) / page_size;
-	uint64_t page_offset = object_offset / page_size;
+	uint64_t page_count = dtape_map_page_count_round_up(target_map, offset_in_page + initial_size);
+	uint64_t page_offset = (object_offset - offset_in_page) / page_size;
 	int prot = dtape_linux_protection(cur_protection);
 	uintptr_t mapped = 0;
 
@@ -2133,7 +2149,7 @@ kern_return_t mach_vm_protect(vm_map_t map, mach_vm_offset_t start, mach_vm_size
 
 	int prot = 0;
 
-	// the task's pages are the host's (the map's page size), which on arm64 can be smaller than XNU's (PAGE_SIZE):
+	// the task's pages are the map's, which can be smaller than XNU's (PAGE_SIZE):
 	// rounding to XNU's would change the protection of the task's neighbouring pages as well
 	uintptr_t end_memaddr = vm_map_round_page(start + size, VM_MAP_PAGE_MASK(map));
 	uintptr_t start_memaddr = vm_map_trunc_page(start, VM_MAP_PAGE_MASK(map));
@@ -2156,7 +2172,7 @@ kern_return_t mach_vm_protect(vm_map_t map, mach_vm_offset_t start, mach_vm_size
 	// pages of another task that are executable now stay executable; the write permission is what the debugger needs.
 	const bool keep_executable = map != current_map();
 
-	int error = dtape_hooks->task_change_protection(map->dtape_task->context, start_memaddr, dtape_byte_count_to_page_count_round_up(protect_size), prot, keep_executable);
+	int error = dtape_hooks->task_change_protection(map->dtape_task->context, start_memaddr, dtape_map_page_count_round_up(map, protect_size), prot, keep_executable);
 	if (error == 3 /* Linux ESRCH */) {
 		// the task died (also while the call was under way): what a message to a dead task's port gets on macOS
 		return MACH_SEND_INVALID_DEST;
@@ -2367,13 +2383,13 @@ region_info_out:
 				// shared memory (a mapped memory entry or file mapped shared): all its resident pages count as shared
 				out->share_mode = SM_SHARED;
 				out->ref_count = 2;
-				out->shared_pages_resident = (unsigned int)(private_pages + shared_pages);
+				out->shared_pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
 			} else if (region_info.inode != 0) {
 				// a private file mapping: copy-on-write of the file's pages
 				out->share_mode = SM_COW;
 				out->ref_count = 2;
-				out->private_pages_resident = (unsigned int)private_pages;
-				out->shared_pages_resident = (unsigned int)shared_pages;
+				out->private_pages_resident = dtape_map_pages_from_host_pages(map, private_pages);
+				out->shared_pages_resident = dtape_map_pages_from_host_pages(map, shared_pages);
 			} else if (private_pages + shared_pages == 0) {
 				// anonymous memory that was never touched has no memory object yet
 				out->share_mode = SM_EMPTY;
@@ -2381,7 +2397,7 @@ region_info_out:
 			} else {
 				out->share_mode = SM_PRIVATE;
 				out->ref_count = 1;
-				out->private_pages_resident = (unsigned int)(private_pages + shared_pages);
+				out->private_pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
 			}
 			return KERN_SUCCESS;
 		};
@@ -2458,7 +2474,7 @@ kern_return_t mach_vm_region_recurse(vm_map_t map, mach_vm_address_t* address, m
 		out->max_protection = VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE;
 
 		if (dtape_hooks->task_get_region_residency(map->dtape_task->context, region_info.start_address, &private_pages, &shared_pages)) {
-			out->pages_resident = (unsigned int)(private_pages + shared_pages);
+			out->pages_resident = dtape_map_pages_from_host_pages(map, private_pages + shared_pages);
 			if (region_info.inode == 0) {
 				// no file to read them back from: gcore drops the contents of a region with no dirty pages
 				out->pages_dirtied = out->pages_resident;
@@ -2673,7 +2689,7 @@ static kern_return_t mach_vm_remap_external_shared(vm_map_t target_map, mach_vm_
 	dtape_map_shared_entry_t* src_existing_entries[8];
 	size_t src_existing_entry_count = 0;
 
-	// the task's pages are the host's (the map's page size), which on arm64 can be smaller than XNU's (PAGE_SIZE):
+	// the task's pages are the map's, which can be smaller than XNU's (PAGE_SIZE):
 	// rounding to XNU's would share, and replace, the task's neighbouring pages as well
 	if (size == 0 || memory_address > UINTPTR_MAX - VM_MAP_PAGE_MASK(src_map) ||
 			size > UINTPTR_MAX - VM_MAP_PAGE_MASK(src_map) - memory_address)
@@ -2785,7 +2801,7 @@ static kern_return_t mach_vm_remap_external_shared(vm_map_t target_map, mach_vm_
 		vm_prot = dtape_prot_from_region(now.protection);
 	}
 
-	if (dtape_hooks->task_map_file(src_map->dtape_task->context, descriptor->memfd, dtape_byte_count_to_page_count_round_up(map_size), prot, start_memaddr, 0, dtape_memory_flag_fixed | dtape_memory_flag_overwrite) != start_memaddr) {
+	if (dtape_hooks->task_map_file(src_map->dtape_task->context, descriptor->memfd, dtape_map_page_count_round_up(src_map, map_size), prot, start_memaddr, 0, dtape_memory_flag_fixed | dtape_memory_flag_overwrite) != start_memaddr) {
 		kr = KERN_FAILURE;
 		goto out;
 	}
@@ -2811,7 +2827,7 @@ src_setup_done:
 			}
 		}
 		target_addr = dtape_task_map_pages(target_map, descriptor,
-			dtape_byte_count_to_page_count_round_up(map_size), prot, req_addr,
+			dtape_map_page_count_round_up(target_map, map_size), prot, req_addr,
 			byte_offset / sysconf(_SC_PAGESIZE), target_flags);
 	}
 	if (!target_addr) {
@@ -2914,7 +2930,7 @@ kern_return_t mach_vm_remap_external(vm_map_t target_map, mach_vm_offset_t* addr
 	//       for now, we just always make it executable for compatibility with libobjc's trampolines
 	prot |= PROT_EXEC;
 
-	addr = dtape_hooks->task_allocate_pages(target_map->dtape_task->context, dtape_byte_count_to_page_count_round_up(size), prot, (flags & VM_FLAGS_ANYWHERE) ? 0 : *address, memflags);
+	addr = dtape_hooks->task_allocate_pages(target_map->dtape_task->context, dtape_map_page_count_round_up(target_map, size), prot, (flags & VM_FLAGS_ANYWHERE) ? 0 : *address, memflags);
 	if (!addr) {
 		kr = KERN_RESOURCE_SHORTAGE;
 		goto out;
@@ -2944,7 +2960,7 @@ kern_return_t mach_vm_remap_external(vm_map_t target_map, mach_vm_offset_t* addr
 	// (a split source, an unreadable region, a failed change) keeps the old
 	// behaviour: left rwx, reported rw.
 	{
-		const size_t dest_pages = dtape_byte_count_to_page_count_round_up(size);
+		const size_t dest_pages = dtape_map_page_count_round_up(target_map, size);
 		bool uniform = src_uniform;
 		if (uniform) {
 			int linux_prot = ((src_prot & VM_PROT_READ) ? PROT_READ : 0) |
@@ -2964,7 +2980,7 @@ out:
 		vm_map_copy_discard(mem_copy);
 	}
 	if (dealloc) {
-		dtape_hooks->task_free_pages(target_map->dtape_task->context, addr, dtape_byte_count_to_page_count_round_up(size));
+		dtape_hooks->task_free_pages(target_map->dtape_task->context, addr, dtape_map_page_count_round_up(target_map, size));
 	}
 	return kr;
 };

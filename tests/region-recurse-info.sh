@@ -58,6 +58,8 @@ typedef struct { uintptr_t start_address; uint64_t page_count, map_offset, devic
 struct dtape_task { void* context; };
 typedef struct dtape_map { struct dtape_task* dtape_task; } dtape_map_t, *vm_map_t;
 #define VM_MAP_NULL ((vm_map_t)0)
+// the task sees the pages of the host here
+static unsigned int dtape_map_pages_from_host_pages(vm_map_t map, uint64_t host_pages) { (void)map; return (unsigned int)host_pages; }
 #define dtape_stub_safe(...) ((void)0)
 
 /* one region, at 16 pages, of 3 pages */

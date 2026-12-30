@@ -1278,7 +1278,7 @@ kern_return_t task_info(task_t xtask, task_flavor_t flavor, task_info_t task_inf
 				return KERN_INVALID_ARGUMENT;
 			}
 
-			info->page_size = meminfo.page_size;
+			info->page_size = VM_MAP_PAGE_MASK(task->xnu_task.map) + 1;
 			info->resident_size = meminfo.resident_size;
 			info->resident_size_peak = meminfo.resident_size_peak;
 			info->virtual_size = meminfo.virtual_size;

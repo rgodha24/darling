@@ -456,7 +456,7 @@ kern_return_t host_virtual_physical_table_info(host_t host, hash_info_bucket_arr
 };
 
 // The page counts of vm_statistics(64) that Linux can tell us, in pages of the size guests see
-// (mldr publishes the host's page size in the commpage, which vm_page_size comes from).
+// (the page size of the calling task's map, which its vm_page_size agrees with).
 // Linux has no count of wired memory; its buffer memory (kernel block-device buffers) is the
 // nearest thing and is reported as wired. Everything that is neither free nor buffers, page cache
 // included, is reported as active. The inactive, speculative and compressor counts stay 0.
@@ -467,7 +467,7 @@ static void linux_vm_page_counts(natural_t* free_count, natural_t* active_count,
 	}
 
 	uint64_t mem_unit = si.mem_unit ? si.mem_unit : 1;
-	uint64_t page_size = sysconf(_SC_PAGESIZE);
+	uint64_t page_size = VM_MAP_PAGE_MASK(current_map()) + 1;
 	uint64_t used = si.totalram - si.freeram;
 	uint64_t buffers = si.bufferram < used ? si.bufferram : used;
 
