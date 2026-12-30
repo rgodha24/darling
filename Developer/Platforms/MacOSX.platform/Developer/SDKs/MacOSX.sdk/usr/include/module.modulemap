@@ -3209,3 +3209,8 @@ module CommonCrypto [system] [extern_c] {
   umbrella header "CommonCrypto/CommonCrypto.h"
   export *
 }
+
+module MachO [system] [extern_c] {
+  header "_DarlingMachO.h"
+  export *
+}
