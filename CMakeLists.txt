@@ -70,7 +70,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	endif()
 	add_darling_swift_library(Darwin
 		SOURCES ${DARWIN_SOURCES}
-		FLAGS ${overlay_shims})
+		FLAGS ${overlay_shims} -DSWIFT_STDLIB_HAS_ENVIRON -Xcc -DSWIFT_STDLIB_HAS_ENVIRON)
 	unset(DARLING_SWIFT_WMO)
 	unset(DARLING_SWIFT_PARALLEL_MIN_SOURCES)
 	unset(DARLING_SWIFT_JOBS)
