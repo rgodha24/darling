@@ -12,6 +12,7 @@
 #include <darling/emulation/common/guarded/table.h>
 #include <darling/emulation/other/mach/lkm.h>
 #include <darling/emulation/xnu_syscall/bsd/impl/psynch/psynch_inproc.h>
+#include <darling/emulation/linux_premigration/signal/sigexc.h>
 
 int bsdthread_terminate_trap(
                 uintptr_t stackaddr,
@@ -26,6 +27,7 @@ long sys_bsdthread_terminate(void* stackaddr, unsigned long freesize, int port,
 		int join_sem)
 {
 #ifndef VARIANT_DYLD
+	sigexc_free_thread_svc_stack();
 #ifdef BSDTHREAD_WRAP_LINUX_PTHREAD
 	// Implemented in libdyld
 	extern int __darling_thread_terminate(void* stackaddr,

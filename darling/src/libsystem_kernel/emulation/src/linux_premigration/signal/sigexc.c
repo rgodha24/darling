@@ -67,6 +67,17 @@ void sigrt_handler(int signum, struct linux_siginfo* info, struct linux_ucontext
 	#define SIGALTSTACK_GUARD 1
 #endif
 
+#define SIGEXC_SVC_STACK_SLOT (128UL * 1024UL)
+#define SIGEXC_SVC_STACK_DEPTH 8U
+
+struct sigexc_svc_alt
+{
+	struct linux_stack saved;
+	struct linux_stack lowered;
+	struct linux_stack logical;
+	int changed;
+};
+
 // Each thread's state for running handlers off Darling's alternate stack. It sits right below that
 // stack (in memory the stack's allocation reserves for it) and is found through the thread's
 // __PTK_DARLING_SIGEXC_SIGNAL slot, which it shares with the fault guard's signal number.
@@ -78,8 +89,14 @@ struct sigexc_thread_state
 	// (LINUX_SS_DISABLE in ss_flags when none is), and where that handler's stack started
 	struct linux_stack parked;
 	uintptr_t handler_sp;
+	// per-thread stack for trapped system calls (svc_trap.c), made at the first one
+	void* svc_stack;
+	unsigned int svc_depth;
+	// one entry per nested trapped call; while a call runs the application's alternate stack is
+	// lowered so a signal delivered to it lands below the trapped call's signal frame
+	struct sigexc_svc_alt svc_alt[SIGEXC_SVC_STACK_DEPTH];
 };
-#define SIGEXC_STATE_SIZE 64
+#define SIGEXC_STATE_SIZE 1024
 _Static_assert(sizeof(struct sigexc_thread_state) <= SIGEXC_STATE_SIZE, "state must fit its reserve");
 // the low bits of the slot hold the guard's signal number (1-31), the rest the state's address
 #define SIGEXC_SLOT_SIGNAL_MASK ((uintptr_t) 31)
@@ -157,8 +174,21 @@ static struct sigexc_thread_state* thread_state(void)
 	state->darling.ss_flags = 0;
 	state->parked.ss_flags = LINUX_SS_DISABLE;
 	state->handler_sp = 0;
+	state->svc_stack = NULL;
+	state->svc_depth = 0;
+	for (unsigned int i = 0; i < SIGEXC_SVC_STACK_DEPTH; i++)
+		state->svc_alt[i].changed = 0;
 	record_state(state);
 	return state;
+}
+
+static bool stack_matches(const struct linux_stack* a, const struct linux_stack* b)
+{
+	bool a_disabled = (a->ss_flags & LINUX_SS_DISABLE) != 0;
+	bool b_disabled = (b->ss_flags & LINUX_SS_DISABLE) != 0;
+	if (a_disabled || b_disabled)
+		return a_disabled && b_disabled;
+	return a->ss_sp == b->ss_sp && a->ss_size == b->ss_size;
 }
 
 void sigexc_altstack_will_change(void)
@@ -169,13 +199,36 @@ void sigexc_altstack_will_change(void)
 		state->parked.ss_flags = LINUX_SS_DISABLE;
 }
 
+static bool svc_alt_translate(struct sigexc_thread_state* state, struct linux_stack* stack)
+{
+	unsigned int depth = state->svc_depth;
+	if (depth > SIGEXC_SVC_STACK_DEPTH)
+		depth = SIGEXC_SVC_STACK_DEPTH;
+	while (depth-- > 0)
+	{
+		struct sigexc_svc_alt* ctx = &state->svc_alt[depth];
+		if (ctx->changed == 1 && stack_matches(stack, &ctx->lowered))
+		{
+			*stack = ctx->logical;
+			return true;
+		}
+	}
+	return false;
+}
+
 void sigexc_altstack_app_view(struct linux_stack* stack)
 {
 	struct sigexc_thread_state* state = thread_state();
 	if (state == NULL)
 		return;
-	if ((stack->ss_flags & LINUX_SS_DISABLE) && !(state->parked.ss_flags & LINUX_SS_DISABLE))
-		*stack = state->parked;
+	if (!svc_alt_translate(state, stack)
+			&& (stack->ss_flags & LINUX_SS_DISABLE)
+			&& !(state->parked.ss_flags & LINUX_SS_DISABLE))
+	{
+		struct linux_stack parked = state->parked;
+		svc_alt_translate(state, &parked);
+		*stack = parked;
+	}
 	if (!(stack->ss_flags & LINUX_SS_DISABLE) && stack->ss_sp == state->darling.ss_sp)
 	{
 		stack->ss_sp = NULL;
@@ -290,6 +343,299 @@ static uintptr_t link_to_interrupted(uintptr_t sp, const struct linux_ucontext* 
 #endif
 	return (uintptr_t) record;
 }
+
+#if defined(__aarch64__) || defined(__arm64__)
+static uintptr_t svc_current_sp(void)
+{
+	uintptr_t sp;
+	__asm__ volatile("mov %0, sp" : "=r"(sp));
+	return sp;
+}
+
+static bool svc_stack_contains(const struct sigexc_thread_state* state, uintptr_t sp)
+{
+	if (state->svc_stack == NULL)
+		return false;
+	uintptr_t base = (uintptr_t) state->svc_stack + vm_page_size;
+	uintptr_t top = base + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH;
+	return sp >= base && sp < top;
+}
+
+static bool altstack_contains(const struct linux_stack* stack, uintptr_t sp)
+{
+	if ((stack->ss_flags & LINUX_SS_DISABLE) || stack->ss_sp == NULL)
+		return false;
+	uintptr_t base = (uintptr_t) stack->ss_sp;
+	return sp >= base && sp < base + stack->ss_size;
+}
+
+static char* svc_stack_top(struct sigexc_thread_state* state)
+{
+	if (state->svc_stack == NULL)
+	{
+		size_t guard = vm_page_size;
+		size_t length = guard + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH;
+		char* mapping = (char*) sys_mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
+		if (((intptr_t) mapping) < 0 && ((intptr_t) mapping) >= -4095)
+			return NULL;
+		if (sys_mprotect(mapping, guard, PROT_NONE) < 0)
+		{
+			sys_munmap(mapping, length);
+			return NULL;
+		}
+		state->svc_stack = mapping;
+	}
+	return (char*) state->svc_stack + vm_page_size + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH;
+}
+
+// Finds the alternate stack as it was before any of the active trapped calls lowered it.
+static bool svc_alt_unwind(struct sigexc_thread_state* state, const struct linux_stack* current, struct linux_stack* saved)
+{
+	struct linux_stack stack = *current;
+	unsigned int depth = state->svc_depth;
+	if (depth > SIGEXC_SVC_STACK_DEPTH)
+		depth = SIGEXC_SVC_STACK_DEPTH;
+	bool translated = false;
+	while (depth-- > 0)
+	{
+		struct sigexc_svc_alt* ctx = &state->svc_alt[depth];
+		if (ctx->changed == 1 && stack_matches(&stack, &ctx->lowered))
+		{
+			stack = ctx->saved;
+			translated = true;
+		}
+	}
+	if (translated)
+		*saved = stack;
+	return translated;
+}
+
+static void svc_alt_prepare(struct sigexc_thread_state* state, unsigned int depth,
+		bool have_override, const struct linux_stack* override_saved, const struct linux_stack* override_logical)
+{
+	struct sigexc_svc_alt* ctx = &state->svc_alt[depth];
+	*ctx = (struct sigexc_svc_alt){0};
+	if (have_override)
+	{
+		if (override_saved->ss_flags & LINUX_SS_DISABLE)
+			return;
+		ctx->saved = *override_saved;
+		ctx->logical = *override_logical;
+		ctx->changed = 2;
+		return;
+	}
+	struct linux_stack cur;
+	if (LINUX_SYSCALL(__NR_sigaltstack, NULL, &cur) != 0)
+		return;
+	if ((cur.ss_flags & LINUX_SS_DISABLE) || !(cur.ss_flags & LINUX_SS_ONSTACK))
+		return;
+	ctx->saved = cur;
+	ctx->logical = cur;
+	sigexc_altstack_app_view(&ctx->logical);
+	ctx->changed = 2;
+}
+
+// Called on the per-thread system call stack with every signal blocked. Linux refuses to change the
+// alternate stack while the thread is running on it, so the change waits until the stack has moved.
+static void svc_alt_lower(struct sigexc_thread_state* state, unsigned int depth, uintptr_t handler_sp)
+{
+	struct sigexc_svc_alt* ctx = &state->svc_alt[depth];
+	if (ctx->changed != 2)
+		return;
+	ctx->changed = 0;
+	if (!altstack_contains(&ctx->saved, handler_sp))
+	{
+		// The signal was delivered on an ordinary stack (the altstack was parked and then
+		// given back): nothing of this handler lives on the altstack, so restore it whole.
+		struct linux_stack restore = ctx->saved;
+		restore.ss_flags = (ctx->saved.ss_flags & LINUX_SS_DISABLE) ? LINUX_SS_DISABLE : 0;
+		LINUX_SYSCALL(__NR_sigaltstack, &restore, NULL);
+		return;
+	}
+	uintptr_t top = (handler_sp - SIGEXC_RED_ZONE) & ~(uintptr_t) 15;
+	struct linux_stack lower;
+	if (top > (uintptr_t) ctx->saved.ss_sp + 2048)
+	{
+		lower.ss_sp = ctx->saved.ss_sp;
+		lower.ss_flags = 0;
+		lower.ss_size = top - (uintptr_t) ctx->saved.ss_sp;
+	}
+	else
+	{
+		lower.ss_sp = NULL;
+		lower.ss_flags = LINUX_SS_DISABLE;
+		lower.ss_size = 0;
+	}
+	if (LINUX_SYSCALL(__NR_sigaltstack, &lower, NULL) == 0)
+	{
+		ctx->lowered = lower;
+		ctx->changed = 1;
+	}
+}
+
+static void svc_alt_restore(struct sigexc_thread_state* state, unsigned int depth)
+{
+	struct sigexc_svc_alt* ctx = &state->svc_alt[depth];
+	if (ctx->changed != 1)
+	{
+		ctx->changed = 0;
+		return;
+	}
+	struct linux_stack now;
+	if (LINUX_SYSCALL(__NR_sigaltstack, NULL, &now) == 0 && stack_matches(&now, &ctx->lowered))
+	{
+		struct linux_stack restore = ctx->saved;
+		restore.ss_flags = (ctx->saved.ss_flags & LINUX_SS_DISABLE) ? LINUX_SS_DISABLE : 0;
+		LINUX_SYSCALL(__NR_sigaltstack, &restore, NULL);
+	}
+	ctx->changed = 0;
+}
+
+struct svc_trap_wrap
+{
+	struct linux_ucontext* ctxt;
+	void (*fn)(void*);
+	void* arg;
+	unsigned int depth;
+	uintptr_t handler_sp;
+};
+
+static void svc_run_wrapped(void* p)
+{
+	struct svc_trap_wrap* wrap = (struct svc_trap_wrap*) p;
+	struct sigexc_thread_state* state = thread_state();
+	if (state != NULL)
+		svc_alt_lower(state, wrap->depth, wrap->handler_sp);
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */,
+		&wrap->ctxt->uc_sigmask, NULL, sizeof(linux_sigset_t));
+	wrap->fn(wrap->arg);
+	const linux_sigset_t all = ~0ull;
+	linux_sigset_t mask;
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, &mask, sizeof(linux_sigset_t));
+	wrap->ctxt->uc_sigmask = mask;
+	if (state != NULL)
+		svc_alt_restore(state, wrap->depth);
+}
+
+static void svc_finish_call(struct linux_ucontext* ctxt)
+{
+	struct linux_stack current;
+	if (LINUX_SYSCALL(__NR_sigaltstack, NULL, &current) == 0)
+	{
+		current.ss_flags &= ~LINUX_SS_ONSTACK;
+		ctxt->uc_stack = current;
+	}
+}
+
+void sigexc_run_trapped_syscall(struct linux_ucontext* ctxt, void (*fn)(void*), void* arg, bool exits_thread)
+{
+	struct sigexc_thread_state* state = thread_state();
+	const linux_sigset_t all = ~0ull;
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, NULL, sizeof(linux_sigset_t));
+
+	bool have_override = false;
+	struct linux_stack override_saved = {0};
+	struct linux_stack override_logical = {0};
+	if (state != NULL && state->svc_depth > 0 && !exits_thread)
+	{
+		struct linux_stack current_alt;
+		bool have_alt = LINUX_SYSCALL(__NR_sigaltstack, NULL, &current_alt) == 0;
+		uintptr_t app_sp = interrupted_sp(ctxt);
+		bool active = svc_stack_contains(state, app_sp)
+			|| (have_alt && altstack_contains(&current_alt, app_sp));
+		if (!active)
+		{
+			// A longjmp left the previous trapped call's frames behind; its alternate stack was
+			// left lowered too. Unwind that before reusing the thread state.
+			if (have_alt)
+			{
+				struct linux_stack saved;
+				if (svc_alt_unwind(state, &current_alt, &saved))
+				{
+					struct linux_stack logical = current_alt;
+					sigexc_altstack_app_view(&logical);
+					override_saved = saved;
+					override_logical = logical;
+					have_override = true;
+				}
+			}
+			unsigned int depth = state->svc_depth;
+			if (depth > SIGEXC_SVC_STACK_DEPTH)
+				depth = SIGEXC_SVC_STACK_DEPTH;
+			for (unsigned int i = 0; i < depth; i++)
+				state->svc_alt[i].changed = 0;
+			state->svc_depth = 0;
+		}
+	}
+
+	if (exits_thread)
+	{
+		if (state != NULL)
+		{
+			if (state->svc_stack != NULL && !svc_stack_contains(state, svc_current_sp()))
+			{
+				sys_munmap(state->svc_stack, vm_page_size + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH);
+				state->svc_stack = NULL;
+			}
+			unsigned int depth = state->svc_depth;
+			if (depth > SIGEXC_SVC_STACK_DEPTH)
+				depth = SIGEXC_SVC_STACK_DEPTH;
+			for (unsigned int i = 0; i < depth; i++)
+				state->svc_alt[i].changed = 0;
+			state->svc_depth = 0;
+		}
+		LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */,
+			&ctxt->uc_sigmask, NULL, sizeof(linux_sigset_t));
+		fn(arg);
+		linux_sigset_t mask;
+		LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, &mask, sizeof(linux_sigset_t));
+		ctxt->uc_sigmask = mask;
+		svc_finish_call(ctxt);
+		return;
+	}
+
+	char* top = (state != NULL) ? svc_stack_top(state) : NULL;
+	if (top == NULL || state->svc_depth >= SIGEXC_SVC_STACK_DEPTH)
+	{
+		// no per-thread state or too deeply nested: the old way, on the current stack
+		LINUX_SYSCALL(__NR_rt_sigprocmask, 2, &ctxt->uc_sigmask, NULL, sizeof(linux_sigset_t));
+		fn(arg);
+		linux_sigset_t mask;
+		LINUX_SYSCALL(__NR_rt_sigprocmask, 2, &all, &mask, sizeof(linux_sigset_t));
+		ctxt->uc_sigmask = mask;
+		svc_finish_call(ctxt);
+		return;
+	}
+
+	const unsigned int depth = state->svc_depth;
+	uintptr_t sp = (uintptr_t) (top - depth * SIGEXC_SVC_STACK_SLOT);
+	sp &= ~(uintptr_t) 15;
+	uintptr_t frame = sp - 16;
+	uintptr_t* record = (uintptr_t*) frame;
+	record[0] = (uintptr_t) ctxt->uc_mcontext.gregs.regs[29];
+	record[1] = (uintptr_t) ctxt->uc_mcontext.gregs.pc;
+
+	svc_alt_prepare(state, depth, have_override, &override_saved, &override_logical);
+	state->svc_depth = depth + 1;
+	struct svc_trap_wrap wrap = { ctxt, fn, arg, depth, svc_current_sp() };
+	sigexc_call_on_stack(frame, svc_run_wrapped, &wrap);
+	state->svc_depth = depth;
+	svc_finish_call(ctxt);
+}
+
+#else
+void sigexc_run_trapped_syscall(struct linux_ucontext* ctxt, void (*fn)(void*), void* arg, bool exits_thread)
+{
+	(void) exits_thread;
+	const linux_sigset_t all = ~0ull;
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, NULL, sizeof(linux_sigset_t));
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &ctxt->uc_sigmask, NULL, sizeof(linux_sigset_t));
+	fn(arg);
+	linux_sigset_t mask;
+	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, &mask, sizeof(linux_sigset_t));
+	ctxt->uc_sigmask = mask;
+}
+#endif
 
 // Where the application's handler for the signal of ctxt runs: 0 for right here, on the stack the
 // kernel gave sigexc_handler, or the stack pointer to run it at on the interrupted stack. The kernel
@@ -1966,6 +2312,30 @@ void sigexc_thread_setup(void)
 	LINUX_SYSCALL(__NR_sigaltstack, &newstack, NULL);
 }
 
+#if defined(__aarch64__) || defined(__arm64__)
+void sigexc_free_thread_svc_stack(void)
+{
+	struct sigexc_thread_state* state = recorded_state();
+	if (state == NULL || state == &sigexc_no_altstack)
+		return;
+	if (state->svc_stack != NULL && !svc_stack_contains(state, svc_current_sp()))
+	{
+		sys_munmap(state->svc_stack, vm_page_size + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH);
+		state->svc_stack = NULL;
+	}
+	unsigned int depth = state->svc_depth;
+	if (depth > SIGEXC_SVC_STACK_DEPTH)
+		depth = SIGEXC_SVC_STACK_DEPTH;
+	for (unsigned int i = 0; i < depth; i++)
+		state->svc_alt[i].changed = 0;
+	state->svc_depth = 0;
+}
+#else
+void sigexc_free_thread_svc_stack(void)
+{
+}
+#endif
+
 // Not called at the moment.
 void sigexc_thread_exit(void)
 {
@@ -1978,6 +2348,11 @@ void sigexc_thread_exit(void)
 	if (LINUX_SYSCALL(__NR_sigaltstack, NULL, &current) == 0 && current.ss_sp == state->darling.ss_sp)
 		LINUX_SYSCALL(__NR_sigaltstack, &off, NULL);
 
+	if (state->svc_stack != NULL && state->svc_depth == 0)
+	{
+		sys_munmap(state->svc_stack, vm_page_size + SIGEXC_SVC_STACK_SLOT * SIGEXC_SVC_STACK_DEPTH);
+		state->svc_stack = NULL;
+	}
 	size_t size = state->darling.ss_size;
 	char* mapping = (char*) state->darling.ss_sp - SIGEXC_STATE_SIZE - SIGEXC_THREAD_GUARD;
 	_pthread_setspecific_direct(__PTK_DARLING_SIGEXC_SIGNAL, (void*) (sigexc_slot() & SIGEXC_SLOT_SIGILL_BLOCKED));

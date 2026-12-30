@@ -122,26 +122,28 @@ static void bsd_call(struct linux_gregset* regs, struct svc_registers* call, uns
 	regs->pstate &= ~PSTATE_C;
 }
 
-void darling_svc_trap(struct linux_ucontext* ctxt)
+struct svc_trap_work
 {
-	struct linux_gregset* regs = &ctxt->uc_mcontext.gregs;
-	struct svc_registers call;
-	for (int i = 0; i < 8; i++)
-		call.x[i] = regs->regs[i];
-	const int number = (int) regs->regs[16];
+	struct linux_gregset* regs;
+	struct svc_registers* call;
+	int number;
+};
 
-	// The call runs with the caller's signal mask, so that a signal can interrupt it, and may change that mask.
-	regs->pc += sizeof(uint32_t);
-	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &ctxt->uc_sigmask, NULL, sizeof(linux_sigset_t));
+static void svc_trap_execute(void* arg)
+{
+	struct svc_trap_work* work = (struct svc_trap_work*) arg;
+	struct linux_gregset* regs = work->regs;
+	struct svc_registers* call = work->call;
+	const int number = work->number;
 
 	if (number == PLATFORM_SYSCALL_TRAP_NO)
 	{
 		if (regs->regs[3] < PLATFORM_SYSCALL_CODES)
 		{
-			call.number = regs->regs[3];
-			call.entry = __darling_machdep_syscall_entry_point;
-			svc_trap_dispatch(&call);
-			regs->regs[0] = call.x[0];
+			call->number = regs->regs[3];
+			call->entry = __darling_machdep_syscall_entry_point;
+			svc_trap_dispatch(call);
+			regs->regs[0] = call->x[0];
 		}
 	}
 	else if (number == MACH_ARM_TRAP_ABSTIME)
@@ -153,19 +155,29 @@ void darling_svc_trap(struct linux_ucontext* ctxt)
 		regs->regs[0] = 4; // KERN_INVALID_ARGUMENT, XNU's kern_invalid()
 		if (number > -MACH_TRAP_TABLE_SIZE)
 		{
-			call.number = (uint64_t) (int64_t) number;
-			call.entry = __darling_mach_syscall_entry_point;
-			svc_trap_dispatch(&call);
-			regs->regs[0] = call.x[0];
+			call->number = (uint64_t) (int64_t) number;
+			call->entry = __darling_mach_syscall_entry_point;
+			svc_trap_dispatch(call);
+			regs->regs[0] = call->x[0];
 		}
 	}
 	else
-		bsd_call(regs, &call, (unsigned short) number);
+		bsd_call(regs, call, (unsigned short) number);
+}
 
-	const linux_sigset_t all = ~0ull;
-	linux_sigset_t mask;
-	LINUX_SYSCALL(__NR_rt_sigprocmask, 2 /* LINUX_SIG_SETMASK */, &all, &mask, sizeof(linux_sigset_t));
-	ctxt->uc_sigmask = mask;
+void darling_svc_trap(struct linux_ucontext* ctxt)
+{
+	struct linux_gregset* regs = &ctxt->uc_mcontext.gregs;
+	struct svc_registers call;
+	for (int i = 0; i < 8; i++)
+		call.x[i] = regs->regs[i];
+	const int number = (int) regs->regs[16];
+
+	regs->pc += sizeof(uint32_t);
+	struct svc_trap_work work = { regs, &call, number };
+	int dispatched = number == 0 ? (int) call.x[0] : number;
+	bool exits_thread = dispatched == SYS_bsdthread_terminate;
+	sigexc_run_trapped_syscall(ctxt, svc_trap_execute, &work, exits_thread);
 }
 
 #endif

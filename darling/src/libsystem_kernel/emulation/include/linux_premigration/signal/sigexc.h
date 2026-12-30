@@ -102,6 +102,12 @@ void restart_if_in_restartable_range(struct linux_ucontext* ctxt);
 
 void sigexc_thread_setup(void);
 void sigexc_thread_exit(void);
+void sigexc_free_thread_svc_stack(void);
+
+// Runs a trapped `svc #0x80` system call on a per-thread stack owned by Darling and restores
+// the caller's / blocked signal mask around fn(arg), matching a Darwin kernel system call.
+struct linux_ucontext;
+void sigexc_run_trapped_syscall(struct linux_ucontext* ctxt, void (*fn)(void*), void* arg, bool exits_thread);
 
 // The application's SIGILL block bit. Linux never keeps SIGILL blocked because Darling emulates trapped
 // Darwin instructions (tsd_trap.h) from the SIGILL handler, which a blocked signal cannot reach.
