@@ -55,7 +55,7 @@
    NSMutableSet *				_viewStorage;
    BOOL							_isPackaged;
 @private
-   int                     _running;
+   int                     _loopRunning;
 }
 
 - (void)runOnce;

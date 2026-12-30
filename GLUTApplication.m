@@ -164,7 +164,7 @@ void __glutStartIdleFuncTimer(void)
       XXX       this for us. Neither is there any public API
       XXX       which would give us a way to mark the app as
       XXX       running... */
-   _running = 1;
+   _loopRunning = 1;
    
    while([self isRunning]) {
       __glutProcessWorkEvents();
@@ -199,10 +199,10 @@ void __glutStartIdleFuncTimer(void)
    NSAutoreleasePool *	pool = [[NSAutoreleasePool alloc] init];
    NSRunLoop *				runLoop = [[NSRunLoop currentRunLoop] retain];
    
-   if(_running != 1) {
+   if(_loopRunning != 1) {
       [self finishLaunching];
       __glutEnableVisibilityUpdates();
-      _running = 1;
+      _loopRunning = 1;
    }
    
    __glutProcessWorkEvents();
