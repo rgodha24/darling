@@ -15,7 +15,8 @@ typedef NS_ENUM(NSUInteger, NSNumberFormatterStyle) {
     NSNumberFormatterCurrencyStyle = kCFNumberFormatterCurrencyStyle,
     NSNumberFormatterPercentStyle = kCFNumberFormatterPercentStyle,
     NSNumberFormatterScientificStyle = kCFNumberFormatterScientificStyle,
-    NSNumberFormatterSpellOutStyle = kCFNumberFormatterSpellOutStyle
+    NSNumberFormatterSpellOutStyle = kCFNumberFormatterSpellOutStyle,
+    NSNumberFormatterOrdinalStyle = kCFNumberFormatterOrdinalStyle,
 };
 
 typedef NS_ENUM(NSUInteger, NSNumberFormatterBehavior) {
