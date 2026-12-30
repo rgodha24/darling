@@ -1,5 +1,5 @@
 // While a signal handler runs, the signals blocked before it, its sa_mask and its own signal are blocked (sigaction(2),
-// POSIX), also when another handler was interrupted. Run inside Darling: cc handler-mask.c -o t && ./t
+// POSIX), also when another handler was interrupted. Run inside Darling: cc signal-handler-mask.c -o t && ./t
 #include <signal.h>
 #include <stdio.h>
 

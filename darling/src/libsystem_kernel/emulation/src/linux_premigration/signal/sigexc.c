@@ -529,7 +529,9 @@ static void handle_rt_signal(int signum)
 	struct linux_sigaction sa;
 
 	sa.sa_sigaction = (linux_sig_handler*)sigrt_handler;
-	sa.sa_mask = (1ull << (SIGNAL_SIGEXC_SUSPEND-1)) | (1ull << (signum-1));
+	// This handler runs on Darling's alternate stack, which is too small for the application's handlers. They wait until
+	// it returns, as in XNU, where a thread takes its signals on the way out of the kernel, and a suspended one takes none.
+	sa.sa_mask = 0x7fffffff | (1ull << (SIGNAL_SIGEXC_SUSPEND-1)) | (1ull << (signum-1));
 	sa.sa_flags = LINUX_SA_RESTORER | LINUX_SA_SIGINFO | LINUX_SA_RESTART | LINUX_SA_ONSTACK;
 	sa.sa_restorer = sig_restorer;
 
