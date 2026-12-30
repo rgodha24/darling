@@ -23,12 +23,14 @@
 #	define LC_C_LOCALE vch_c_locale()
 #	define LINUX_ENOENT ENOENT
 #	define LINUX_EBADF EBADF
+#	define LINUX_ENOTDIR ENOTDIR
 #	define LINUX_ELOOP ELOOP
 #	define LINUX_EXDEV EXDEV
 #	define LINUX_ENAMETOOLONG ENAMETOOLONG
 
 #	define LINUX_S_IFMT S_IFMT
 #	define LINUX_S_IFLNK S_IFLNK
+#	define LINUX_S_IFDIR S_IFDIR
 
 #	define LINUX_O_RDONLY O_RDONLY
 
@@ -87,6 +89,7 @@ extern void* memset(void* dest, int c, __SIZE_TYPE__ n);
 
 #define LINUX_S_IFMT 00170000
 #define LINUX_S_IFLNK 0120000
+#define LINUX_S_IFDIR 0040000
 
 #endif
 
@@ -678,6 +681,7 @@ struct context
 
 	int symlinks_followed;
 	bool unknown_component;
+	int not_dir;         // why nothing can be looked up in current_path: 0, or a negative Linux errno
 	bool follow;
 
 	unsigned int strict; // VCHROOT_STRICT bits of the request
@@ -1019,6 +1023,7 @@ static int vchroot_expand_ex(struct vchroot_expand_args* args, bool allow_fast, 
 #endif
 
 	ctxt.unknown_component = false;
+	ctxt.not_dir = 0;
 	ctxt.symlinks_followed = 0;
 	ctxt.current_root = prefix_path;
 	ctxt.current_root_len = prefix_path_len;
@@ -1148,7 +1153,9 @@ static int vchroot_run(const char* input_path, struct context* ctxt)
 
 		if ((len == 1 && input_path[0] == '.') || len == 0) // . or nothing (//)
 		{
-			// nothing to do
+			// "." is a lookup in the directory before it, which must be there
+			if (ctxt->not_dir)
+				return ctxt->not_dir;
 		}
 		else
 		{
@@ -1158,15 +1165,12 @@ static int vchroot_run(const char* input_path, struct context* ctxt)
 
 			if (len == 2 && input_path[0] == '.' && input_path[1] == '.') // ..
 			{
-				if (ctxt->strict)
-				{
-					// The components after a missing one are not looked at, so popping back over it would let
-					// symlinks behind it through. macOS fails such a path with ENOENT anyway.
-					if (ctxt->unknown_component)
-						return -LINUX_ENOENT;
-					if ((ctxt->strict & VCHROOT_RESOLVE_BENEATH) && ctxt->depth-- == 0)
-						return -LINUX_EXDEV;
-				}
+				// ".." is looked up in the directory before it: "missing/.." and "file/.." name nothing
+				if (ctxt->not_dir)
+					return ctxt->not_dir;
+
+				if ((ctxt->strict & VCHROOT_RESOLVE_BENEATH) && ctxt->depth-- == 0)
+					return -LINUX_EXDEV;
 
 				// Returning back into the vchrooted area
 				if (ctxt->current_path_len <= 1)
@@ -1289,7 +1293,13 @@ after_icase:
 							status = vch_lstat(ctxt->current_path, &st);
 #endif
 					}
-					if (status == 0 && (st.st_mode & LINUX_S_IFMT) == LINUX_S_IFLNK)
+					const bool is_link = status == 0 && (st.st_mode & LINUX_S_IFMT) == LINUX_S_IFLNK;
+					if (status != 0)
+						ctxt->not_dir = status;
+					else if (!is_link && (st.st_mode & LINUX_S_IFMT) != LINUX_S_IFDIR)
+						ctxt->not_dir = -LINUX_ENOTDIR;
+
+					if (is_link)
 					{
 						// Follow symlink if follow is true or if we haven't reached the end of the input path yet
 						// /dev is a mounted file system on macOS: no lookup sees the link that stands for it here.
@@ -1427,6 +1437,7 @@ ignore_symlink:
 						ctxt->current_root = "";
 						ctxt->current_root_len = 0;
 						ctxt->start_len = -1;
+						ctxt->not_dir = 0;
 					}
 				}
 			}
@@ -1436,6 +1447,10 @@ ignore_symlink:
 		input_path = end;
 		while (*input_path == '/')
 			input_path++;
+
+		// A trailing slash asks for a directory. What is not there yet may still be made by the caller (mkdir).
+		if (*end && !*input_path && ctxt->not_dir == -LINUX_ENOTDIR)
+			return ctxt->not_dir;
 	}
 
 	return 0;
