@@ -54,6 +54,7 @@ extern "C" {
 #define GL_GLEXT_VERSION 20190911
 
 #ifdef __APPLE__ // __DARLING__
+#include <OpenGL/gltypes.h>
 #include <OpenGL/internal/khrplatform.h>
 #else
 #include <KHR/khrplatform.h>
