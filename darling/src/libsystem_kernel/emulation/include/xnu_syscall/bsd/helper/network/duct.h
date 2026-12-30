@@ -59,6 +59,11 @@ bool socket_is_local_datagram(int fd);
  * the end of the file after that. XNU has only the end of the file (unp_disconnect() in bsd/kern/uipc_usrreq.c). */
 bool local_stream_was_reset(int fd, long ret);
 
+/* Whether a read that Linux refused with `ret` is at the end instead: nothing more is received by a datagram socket after
+ * shutdown(SHUT_RD). XNU returns 0 then, also without blocking (SS_CANTRCVMORE in soreceive(), bsd/kern/uipc_socket.c);
+ * Linux does so only for a read that may block. */
+bool datagram_read_side_is_shut(int fd, long ret);
+
 unsigned long sockaddr_fixup_size_from_bsd(const void* bsd_sockaddr, int bsd_sockaddr_len);
 int sockaddr_fixup_from_bsd(struct sockaddr_fixup* out, const void* bsd_sockaddr, int bsd_sockaddr_len);
 

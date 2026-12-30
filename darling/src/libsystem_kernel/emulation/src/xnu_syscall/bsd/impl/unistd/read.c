@@ -55,6 +55,8 @@ static long sys_read_common(int fd, void* mem, size_t len, bool cancelable)
 	do
 		ret = LINUX_SYSCALL_C(cancelable, __NR_read, fd, mem, len);
 	while (local_stream_was_reset(fd, ret));
+	if (datagram_read_side_is_shut(fd, ret))
+		ret = 0;
 	if (ret < 0)
 	{
 		if (ret == -LINUX_EIO && eio_means_eof(fd))

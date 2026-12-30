@@ -34,6 +34,8 @@ static long sys_readv_common(int fd, struct iovec* iovp, unsigned int len, bool 
 	do
 		ret = LINUX_SYSCALL_C(cancelable, __NR_readv, fd, liov, len);
 	while (local_stream_was_reset(fd, ret));
+	if (datagram_read_side_is_shut(fd, ret))
+		ret = 0;
 	iovec_linux_release(&copy);
 	if (ret < 0)
 		return errno_linux_to_bsd(ret);

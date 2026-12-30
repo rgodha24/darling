@@ -37,6 +37,8 @@ static int linux_socket_option(int fd, int option)
 	return result == 0 && size == sizeof(value) ? value : -1;
 }
 
+#define LINUX_POLLRDHUP 0x2000
+
 bool socket_is_local_datagram(int fd)
 {
 	return linux_socket_option(fd, LINUX_SO_TYPE) == LINUX_SOCK_DGRAM &&
@@ -47,6 +49,15 @@ bool local_stream_was_reset(int fd, long ret)
 {
 	return ret == -LINUX_ECONNRESET && linux_socket_option(fd, LINUX_SO_TYPE) == LINUX_SOCK_STREAM &&
 		linux_socket_option(fd, LINUX_SO_DOMAIN) == LINUX_PF_LOCAL;
+}
+
+bool datagram_read_side_is_shut(int fd, long ret)
+{
+	struct { int fd; short events; short revents; } poll = { fd, LINUX_POLLRDHUP, 0 };
+	struct { long seconds; long nanoseconds; } now = { 0, 0 };
+
+	return ret == -LINUX_EAGAIN && LINUX_SYSCALL(__NR_ppoll, &poll, 1, &now, NULL, 0) == 1 &&
+		(poll.revents & LINUX_POLLRDHUP) && linux_socket_option(fd, LINUX_SO_TYPE) == LINUX_SOCK_DGRAM;
 }
 
 unsigned long sockaddr_fixup_size_from_bsd(const void* bsd_sockaddr, int bsd_sockaddr_len) {

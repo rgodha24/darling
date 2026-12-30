@@ -96,6 +96,12 @@ long recvmsg_plain(int socket, struct bsd_msghdr* msg, int flags, bool cancelabl
 		ret = LINUX_SYSCALL_C(cancelable, __NR_recvmsg, socket, &lmsg, linux_flags);
 #endif
 	while (local_stream_was_reset(socket, ret));
+	if (datagram_read_side_is_shut(socket, ret))
+	{
+		ret = lmsg.msg_flags = 0;
+		lmsg.msg_namelen = 0;
+		lmsg.msg_controllen = 0;
+	}
 	iovec_linux_release(&iov_copy);
 
 	if (ret < 0)
