@@ -28,6 +28,11 @@ void ccecies_encrypt_gcm_setup(ccecies_gcm_t ecies, const struct ccdigest_info* 
 	ecies->options = options;
 }
 
+void ccecies_decrypt_gcm_setup(ccecies_gcm_t ecies, const struct ccdigest_info* di, const struct ccmode_gcm* aes_gcm_dec, uint32_t cipher_key_size,
+                               uint32_t mac_tag_size, uint32_t options) {
+	ccecies_encrypt_gcm_setup(ecies, di, NULL, aes_gcm_dec, cipher_key_size, mac_tag_size, options);
+}
+
 size_t ccecies_encrypt_gcm_ciphertext_size(ccec_pub_ctx_t public_key, ccecies_gcm_t ecies, size_t plaintext_len) {
 	return ephemeral_size(public_key, ecies->options) + plaintext_len + ecies->mac_length;
 }
@@ -49,7 +54,7 @@ static int seal(const ccecies_gcm_t ecies, ccec_full_ctx_t own, ccec_pub_ctx_t p
 	size_t secret_len = sizeof secret;
 	int status = ccecdh_compute_shared_secret(own, peer, &secret_len, secret, ecies->rng);
 
-	const bool with_ephemeral = (ecies->options & ECIES_EPH_PUBKEY_IN_SHAREDINFO1) != 0;
+	const bool with_ephemeral = (ecies->options & (ECIES_EPH_PUBKEY_IN_SHAREDINFO1 | ECIES_EPH_PUBKEY_AND_SHAREDINFO1)) != 0;
 	const bool zero_iv = (ecies->options & ECIES_LEGACY_IV) != 0;
 	const size_t info_len = info1_len + (with_ephemeral ? ephemeral_len : 0);
 	uint8_t info[info_len + 1];

@@ -692,3 +692,4 @@ _cckem_mlkem768
 _cckem_xwing_mlkem768x25519
 _ccmldsa65
 _ccmldsa87
+_ccecies_decrypt_gcm_setup

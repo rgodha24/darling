@@ -9,7 +9,8 @@
 #define ECIES_EPH_PUBKEY_IN_SHAREDINFO1      1
 #define ECIES_EXPORT_PUB_STANDARD            2
 #define ECIES_EXPORT_PUB_COMPACT             4
-#define ECIES_LEGACY_IV                      8 // is this right? someone please check
+#define ECIES_LEGACY_IV                      8 // an IV of zeroes, not one from the KDF
+#define ECIES_EPH_PUBKEY_AND_SHAREDINFO1     16 // the KDF gets the ephemeral public key and then sharedinfo_1
 
 typedef struct ccecies_gcm {
 	const struct ccdigest_info *di;
@@ -55,6 +56,15 @@ size_t
 ccecies_decrypt_gcm_plaintext_size(ccec_full_ctx_t full_key,
 		ccecies_gcm_t ecies,
 		size_t ciphertext_len);
+
+CC_NONNULL((1, 2, 3))
+void
+ccecies_decrypt_gcm_setup(ccecies_gcm_t ecies,
+		const struct ccdigest_info *di,
+		const struct ccmode_gcm *aes_gcm_dec,
+		uint32_t cipher_key_size,
+		uint32_t mac_tag_size,
+		uint32_t options);
 
 CC_NONNULL((1, 2, 3, 4))
 void

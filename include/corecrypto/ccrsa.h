@@ -77,6 +77,8 @@ typedef ccrsa_pub_ctx* ccrsa_pub_ctx_t;
 
 #define ccrsa_priv_ctx_decl(_size_, _name_)  cc_ctx_decl(ccrsa_priv_ctx, ccrsa_priv_ctx_size(_size_), _name_)
 
+#define ccrsa_pub_ctx_decl(_size_, _name_)  cc_ctx_decl(ccrsa_pub_ctx, ccrsa_pub_ctx_size(_size_), _name_)
+
 #define ccrsa_full_ctx_decl(_size_, _name_)  cc_ctx_decl(ccrsa_full_ctx, ccrsa_full_ctx_size(_size_), _name_)
 
 // Functions
