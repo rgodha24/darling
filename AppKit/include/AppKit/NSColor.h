@@ -63,6 +63,7 @@ typedef NS_ENUM(NSInteger, NSColorSystemEffect) {
 // concrete subclasses (NSColor_CGColor, NSColor_catalog, NSColor_dynamic),
 // which declare their share of it themselves on that ABI. Never add an ivar
 // to NSColor itself.
+NS_SWIFT_SENDABLE
 @interface NSColor : NSObject <NSCopying, NSSecureCoding, NSPasteboardWriting, NSPasteboardReading> {
 #if __OBJC2__
     NSColorListName _catalogName;
@@ -195,7 +196,7 @@ typedef NS_ENUM(NSInteger, NSColorSystemEffect) {
 
 @property(class) BOOL ignoresAlpha;
 @property(copy, readonly) NSColorSpaceName colorSpaceName;
-- (NSColorSpace *) colorSpace;
+@property (readonly) NSColorSpace *colorSpace;
 
 + (NSColor *) highlightColor;
 + (NSColor *) shadowColor;
@@ -369,10 +370,10 @@ typedef NS_ENUM(NSInteger, NSColorSystemEffect) {
 
 - (NSColor *) colorWithAlphaComponent: (CGFloat) alpha;
 
-- (NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace;
-- (NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace
+- (nullable NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace;
+- (nullable NSColor *) colorUsingColorSpaceName: (NSString *) colorSpace
                                 device: (NSDictionary *) device;
-- (NSColor *) colorUsingColorSpace: (NSColorSpace *) space;
+- (nullable NSColor *) colorUsingColorSpace: (NSColorSpace *) space;
 
 - (NSColor *) blendedColorWithFraction: (CGFloat) fraction
                                ofColor: (NSColor *) color;

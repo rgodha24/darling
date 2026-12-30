@@ -111,6 +111,7 @@ APPKIT_EXPORT NSDefinitionPresentationType const NSDefinitionPresentationTypeDic
 // Legacy ObjC ABI (i386): instance size must stay 0x50, Apple's; the ivars
 // before the extras sit at Apple's offsets. Add new state to the extra
 // struct, never as an ivar.
+NS_SWIFT_UI_ACTOR
 @interface NSView : NSResponder <NSAnimatablePropertyContainer, NSUserInterfaceItemIdentification, NSAppearanceCustomization, NSDraggingDestination> {
     NSRect _frame;
     NSRect _bounds;

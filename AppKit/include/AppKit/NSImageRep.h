@@ -102,7 +102,8 @@ typedef NS_ENUM(NSInteger, NSImageLayoutDirection) {
 
 - (nullable CGImageRef) CGImageForProposedRect: (nullable NSRect *) proposedDestRect
                                        context: (nullable NSGraphicsContext *) context
-                                         hints: (nullable NSDictionary<NSString *, id> *) hints;
+                                         hints: (nullable NSDictionary<NSString *, id> *) hints
+    CF_RETURNS_NOT_RETAINED;
 
 @end
 

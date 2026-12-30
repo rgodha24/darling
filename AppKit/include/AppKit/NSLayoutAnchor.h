@@ -24,6 +24,8 @@
 
 // An anchor names one layout attribute (NSLayoutAttribute value) of an item. Constraints made from anchors
 // are NSLayoutConstraint objects.
+NS_ASSUME_NONNULL_BEGIN
+
 @interface NSLayoutAnchor : NSObject {
     id _item;
     NSInteger _attribute;
@@ -86,3 +88,5 @@
 - (NSLayoutConstraint *) constraintGreaterThanOrEqualToAnchor: (NSLayoutDimension *) anchor multiplier: (CGFloat) m constant: (CGFloat) c;
 - (NSLayoutConstraint *) constraintLessThanOrEqualToAnchor: (NSLayoutDimension *) anchor multiplier: (CGFloat) m constant: (CGFloat) c;
 @end
+
+NS_ASSUME_NONNULL_END
