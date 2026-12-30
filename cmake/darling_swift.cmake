@@ -66,6 +66,8 @@ else()
 endif()
 set(DARLING_SWIFT_DEPLOYMENT_TARGET "26.0" CACHE INTERNAL "macOS version the Swift overlays are built for")
 set(DARLING_SWIFT_SDK "${DARLING_TOP_DIRECTORY}/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk")
+# Where that SDK is installed for compilers that run in the prefix.
+set(DARLING_SWIFT_SDK_DESTINATION "libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk")
 # Foundation's headers include <AE/AE.h>, which the SDK ships as a subframework of CoreServices.
 set(DARLING_SWIFT_SDK_SUBFRAMEWORKS -Xcc -iframework -Xcc "${DARLING_SWIFT_SDK}/System/Library/Frameworks/CoreServices.framework/Frameworks")
 set(DARLING_SWIFT_MODULE_DIR "${CMAKE_BINARY_DIR}/swift-overlay-modules")
@@ -176,15 +178,34 @@ function(_darling_swift_depfile depfile target)
 	set(_darling_swift_depfile_args DEPFILE "${depfile}" PARENT_SCOPE)
 endfunction()
 
+# INTERFACE on a library or an object: the SDK gets the module's textual interface, which any compiler of the same or a
+# later version can build, as the macOS SDK does. A swiftmodule can only be read by the compiler that wrote it.
+function(_darling_swift_interface out module arch)
+	set(dir "${CMAKE_CURRENT_BINARY_DIR}/swift-interfaces/${module}.swiftmodule")
+	file(MAKE_DIRECTORY "${dir}")
+	set(${out} INTERFACE "${dir}/${arch}-apple-macos.swiftinterface" PARENT_SCOPE)
+endfunction()
+
+function(_darling_swift_install_interface module destination)
+	install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/swift-interfaces/${module}.swiftmodule"
+		DESTINATION "${DARLING_SWIFT_SDK_DESTINATION}${destination}")
+endfunction()
+
 # _darling_swift_compile(<name> <out var for the objects>
 #     OBJECT <object path used by the whole-module job> SOURCES <abs paths> COMMON <swiftc flags> MODULE <swiftmodule>
-#     DEPENDS <files> COMMENT <text>)
+#     DEPENDS <files> COMMENT <text> [INTERFACE <swiftinterface>])
 #
 # Adds the command that compiles the sources and emits the module. Whole-module: one object (OBJECT); parallel: one
 # object per source in <binary dir>/swift-objects/<name>/, listed in the out variable in the order of the sources.
 # <name> is <Module>.<arch>. PER_SOURCE asks for the second however the build is configured.
 function(_darling_swift_compile name out_var)
-	cmake_parse_arguments(C "PER_SOURCE" "OBJECT;MODULE;COMMENT" "SOURCES;COMMON;DEPENDS" ${ARGN})
+	cmake_parse_arguments(C "PER_SOURCE" "OBJECT;MODULE;INTERFACE;COMMENT" "SOURCES;COMMON;DEPENDS" ${ARGN})
+	set(interface_flags)
+	set(interface_outputs)
+	if (C_INTERFACE)
+		set(interface_outputs "${C_INTERFACE}")
+		set(interface_flags -emit-module-interface-path "${C_INTERFACE}")
+	endif()
 	list(LENGTH C_SOURCES source_count)
 	# The depfile's paths are absolute; NEW is for the rewriting of them that CMake 3.20 does.
 	if (POLICY CMP0116)
@@ -220,10 +241,10 @@ function(_darling_swift_compile name out_var)
 		list(GET objects 0 first_object)
 		_darling_swift_depfile("${object_dir}.d" "${first_object}" ${dependency_files})
 		add_custom_command(
-			OUTPUT ${objects} "${C_MODULE}"
+			OUTPUT ${objects} "${C_MODULE}" ${interface_outputs}
 			COMMAND "${SWIFT_COMPILER}" -c -no-whole-module-optimization -enable-batch-mode
 				-j "${DARLING_SWIFT_JOBS}" -output-file-map "${map}"
-				@${source_list} ${C_COMMON} -emit-module -emit-module-path "${C_MODULE}"
+				@${source_list} ${C_COMMON} -emit-module -emit-module-path "${C_MODULE}" ${interface_flags}
 				-emit-dependencies -track-system-dependencies
 			${_darling_swift_depfile_command}
 			${_darling_swift_depfile_args}
@@ -250,10 +271,10 @@ function(_darling_swift_compile name out_var)
 		endif()
 		_darling_swift_depfile("${C_OBJECT}.d" "${C_OBJECT}" "${C_OBJECT}.swiftdeps.d")
 		add_custom_command(
-			OUTPUT "${C_OBJECT}" "${C_MODULE}" ${abi_output}
+			OUTPUT "${C_OBJECT}" "${C_MODULE}" ${abi_output} ${interface_outputs}
 			COMMAND "${SWIFT_COMPILER}" -frontend -c ${C_SOURCES} ${frontend_flags}
 				-plugin-path "${SWIFT_TOOLCHAIN_USR}/lib/swift/host/plugins"
-				-emit-module-path "${C_MODULE}" ${abi_flags} -o "${C_OBJECT}"
+				-emit-module-path "${C_MODULE}" ${abi_flags} ${interface_flags} -o "${C_OBJECT}"
 				-emit-dependencies-path "${C_OBJECT}.swiftdeps.d" -track-system-dependencies
 			${_darling_swift_depfile_command}
 			${_darling_swift_depfile_args}
@@ -277,7 +298,7 @@ endfunction()
 # directories, which are searched first. With OBJECT_PER_SOURCE, <Module>_OBJECT has one object for each source, in
 # their order, to link one module into several libraries.
 function(add_darling_swift_object module)
-	cmake_parse_arguments(SWIFTOBJ "PROGRAM;OBJECT_PER_SOURCE" "MODULE_SUBDIR" "SOURCES;FLAGS;MODULES;SUBDIR_MODULES" ${ARGN})
+	cmake_parse_arguments(SWIFTOBJ "PROGRAM;OBJECT_PER_SOURCE;INTERFACE" "MODULE_SUBDIR" "SOURCES;FLAGS;MODULES;SUBDIR_MODULES" ${ARGN})
 	if (NOT SWIFT_TOOLCHAIN_FOUND OR NOT BUILD_TARGET_64BIT)
 		return()
 	endif()
@@ -318,7 +339,11 @@ function(add_darling_swift_object module)
 			list(APPEND subdir_flags -I "${DARLING_SWIFT_MODULE_DIR}/${subdir}/${arch}")
 			list(APPEND module_deps "${DARLING_SWIFT_MODULE_DIR}/${subdir}/${arch}/${dep}.swiftmodule")
 		endforeach()
-		_darling_swift_compile("${module}.${arch}" objects_${arch} ${per_source}
+		set(interface)
+		if (SWIFTOBJ_INTERFACE)
+			_darling_swift_interface(interface ${module} ${arch})
+		endif()
+		_darling_swift_compile("${module}.${arch}" objects_${arch} ${per_source} ${interface}
 			OBJECT "${CMAKE_CURRENT_BINARY_DIR}/${module}.${arch}.swift.o"
 			MODULE "${output_dir}/${module}.swiftmodule" SOURCES ${sources} DEPENDS ${module_deps}
 			COMMON
@@ -333,13 +358,16 @@ function(add_darling_swift_object module)
 			COMMENT "Compiling the Swift module ${module} for ${arch}")
 		set_source_files_properties(${objects_${arch}} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 	endforeach()
+	if (SWIFTOBJ_INTERFACE)
+		_darling_swift_install_interface(${module} /usr/lib/swift)
+	endif()
 	_darling_swift_fat_objects("${module}" objects objects ${swift_archs})
 	set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
 	set(${module}_OBJECT ${objects} PARENT_SCOPE)
 endfunction()
 
 function(add_darling_swift_library module)
-	cmake_parse_arguments(SWIFTLIB "FRAMEWORK;PRIVATE_FRAMEWORK;NO_LIBRARY_EVOLUTION" "INSTALL_NAME" "SOURCES;FLAGS;MODULES;WEAK_MODULES;OBJECTS;LINK_FLAGS;NATIVE_SOURCES;NATIVE_FLAGS;LIBRARIES" ${ARGN})
+	cmake_parse_arguments(SWIFTLIB "FRAMEWORK;PRIVATE_FRAMEWORK;NO_LIBRARY_EVOLUTION;INTERFACE" "INSTALL_NAME" "SOURCES;FLAGS;MODULES;WEAK_MODULES;OBJECTS;LINK_FLAGS;NATIVE_SOURCES;NATIVE_FLAGS;LIBRARIES" ${ARGN})
 
 	if (NOT SWIFT_TOOLCHAIN_FOUND)
 		message(FATAL_ERROR "add_darling_swift_library(${module}) needs the Swift toolchain")
@@ -401,7 +429,11 @@ function(add_darling_swift_library module)
 		foreach(dep IN LISTS SWIFTLIB_MODULES SWIFTLIB_WEAK_MODULES)
 			list(APPEND module_deps "${module_dir}/${dep}.swiftmodule")
 		endforeach()
-		_darling_swift_compile("${module}.${arch}" objects_${arch}
+		set(interface)
+		if (SWIFTLIB_INTERFACE)
+			_darling_swift_interface(interface ${module} ${arch})
+		endif()
+		_darling_swift_compile("${module}.${arch}" objects_${arch} ${interface}
 			OBJECT "${CMAKE_CURRENT_BINARY_DIR}/swift${module}.${arch}.swift.o"
 			MODULE "${module_dir}/${module}.swiftmodule" SOURCES ${sources} DEPENDS ${module_deps}
 			COMMON
@@ -501,5 +533,12 @@ function(add_darling_swift_library module)
 		InstallSymlink("Versions/Current/${module}" "${CMAKE_INSTALL_PREFIX}/${framework_root}/${module}")
 	else()
 		install(TARGETS swift${module} DESTINATION libexec/darling/usr/lib/swift)
+	endif()
+	if (SWIFTLIB_INTERFACE AND SWIFTLIB_SOURCES)
+		if (SWIFTLIB_FRAMEWORK)
+			_darling_swift_install_interface(${module} "${framework_path}/Modules")
+		else()
+			_darling_swift_install_interface(${module} /usr/lib/swift)
+		endif()
 	endif()
 endfunction()

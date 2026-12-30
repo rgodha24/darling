@@ -23,7 +23,7 @@
 	<key>DisplayName</key>
 	<string>Darling 13.5</string>
 	<key>MaximumDeploymentTarget</key>
-	<string>13.5.99</string>
+	<string>26.4.99</string>
 	<key>MinimalDisplayName</key>
 	<string>13.5</string>
 	<key>MinimumSupportedToolsVersion</key>

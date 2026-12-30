@@ -157,24 +157,59 @@ LIBSYSTEM_NAMES = ("System", "c", "dbm", "dl", "info", "m", "mx.A", "mx", "poll"
 
 
 def _link_runtime(dst_root, runtime_root):
-    """Give the linker the libraries: usr/lib and the binary of each framework are links into the runtime."""
+    """Give the linker the libraries: relative links into the runtime at the paths the linker looks for."""
 
     def link(relative, target=None):
         dst = os.path.join(dst_root, relative)
         if not os.path.lexists(dst):
+            _ensure_dir(os.path.dirname(dst))
             os.symlink(os.path.relpath(os.path.join(runtime_root, target or relative), os.path.dirname(dst)), dst)
 
+    def link_libraries(directory):
+        if not os.path.isdir(os.path.join(runtime_root, directory)):
+            return
+        for name in sorted(os.listdir(os.path.join(runtime_root, directory))):
+            # The SDK has Swift interfaces of its own in this directory.
+            if name == "swift":
+                link_libraries(f"{directory}/{name}")
+            else:
+                link(f"{directory}/{name}")
+
+    def link_frameworks(directory, names):
+        for framework in sorted(names):
+            path = f"{directory}/{framework}"
+            name = framework[: -len(".framework")]
+            link(f"{path}/{name}")
+            versions = os.path.join(runtime_root, path, "Versions")
+            for version in sorted(os.listdir(versions)) if os.path.isdir(versions) else ():
+                if version == "Current":
+                    continue
+                # ld looks up a library that another one re-exports by its install name.
+                if os.path.exists(os.path.join(versions, version, name)):
+                    link(f"{path}/Versions/{version}/{name}")
+                nested = f"{path}/Versions/{version}/Frameworks"
+                if os.path.isdir(os.path.join(runtime_root, nested)):
+                    link_frameworks(nested, _frameworks(os.path.join(runtime_root, nested)))
+                    if os.path.isdir(os.path.join(dst_root, nested)):
+                        link(f"{path}/Frameworks", os.path.join(dst_root, nested))
+
     _ensure_dir(os.path.join(dst_root, "usr/lib"))
-    libraries = os.listdir(os.path.join(runtime_root, "usr/lib"))
-    for name in sorted(libraries):
-        link(f"usr/lib/{name}")
-    if LIBSYSTEM in libraries:
+    link_libraries("usr/lib")
+    if os.path.lexists(os.path.join(runtime_root, "usr/lib", LIBSYSTEM)):
         for name in LIBSYSTEM_NAMES:
             link(f"usr/lib/lib{name}.dylib", f"usr/lib/{LIBSYSTEM}")
     frameworks = "System/Library/Frameworks"
-    for name in sorted(os.listdir(os.path.join(dst_root, frameworks))):
-        if name.endswith(".framework"):
-            link(f"{frameworks}/{name}/{name[:-len('.framework')]}")
+    link_frameworks(
+        frameworks,
+        set(_frameworks(os.path.join(dst_root, frameworks)))
+        | set(_frameworks(os.path.join(runtime_root, frameworks))),
+    )
+
+
+def _frameworks(directory):
+    if not os.path.isdir(directory):
+        return []
+    return [name for name in os.listdir(directory) if name.endswith(".framework")]
 
 
 def main(argv=None):

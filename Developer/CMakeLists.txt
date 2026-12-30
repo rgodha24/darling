@@ -23,4 +23,7 @@ if (DARLING_BUILD_MACHO)
 	string(CONFIGURE "${_darling_sdk_install_code}" _darling_sdk_install_code @ONLY)
 	install(CODE "${_darling_sdk_install_code}")
 	InstallSymlink("MacOSX.sdk" "${DARLING_CLT_SDKS}/MacOSX13.5.sdk")
+	# Tools read the version of the system the SDK is for (xcrun --show-sdk-build-version) from here.
+	InstallSymlink("../../../../../../../../System/Library/CoreServices/SystemVersion.plist"
+		"${DARLING_CLT_SDKS}/MacOSX.sdk/System/Library/CoreServices/SystemVersion.plist")
 endif()

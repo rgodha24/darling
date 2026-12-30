@@ -3,6 +3,16 @@
   "DisplayName": "Darling 13.5",
   "MinimalDisplayName": "13.5",
   "Version": "13.5",
-  "MaximumDeploymentTarget": "13.5.99",
-  "DefaultProperties": {"PLATFORM_NAME": "macosx"}
+  "MaximumDeploymentTarget": "26.4.99",
+  "DefaultProperties": {"PLATFORM_NAME": "macosx"},
+  "VersionMap": {
+    "macOS_iOSMac": {
+      "10.15": "13.1", "11.0": "14.0", "12.0": "15.0", "13.0": "16.0", "14.0": "17.0", "15.0": "18.0",
+      "26.0": "26.0", "26.4": "26.4"
+    },
+    "iOSMac_macOS": {
+      "13.1": "10.15", "14.0": "11.0", "15.0": "12.0", "16.0": "13.0", "17.0": "14.0", "18.0": "15.0",
+      "26.0": "26.0", "26.4": "26.4"
+    }
+  }
 }
