@@ -18,28 +18,34 @@
 */
 
 #import <SpriteKit/SKTexture.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SKTexture
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)init
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    self = [super init];
+    if (self) {
+        _size = CGSizeZero;
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)initWithData:(NSData *)data size:(CGSize)size
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    self = [self init];
+    if (self) {
+        _data = [data copy];
+        _size = size;
+    }
+    return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (void)dealloc
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    [_data release];
+    [super dealloc];
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    DarlingStubForwardInvocation(self, anInvocation);
-}
+- (CGSize)size { return _size; }
 
 @end

@@ -17,8 +17,16 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <SpriteKit/SKNode.h>
 
-@interface SKShapeNode : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface SKShapeNode : SKNode {
+    CGFloat _radius;
+}
+
+- (instancetype)initWithCircleOfRadius:(CGFloat)radius;
 
 @end
+
+NS_ASSUME_NONNULL_END

@@ -18,28 +18,29 @@
 */
 
 #import <SpriteKit/SKScene.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SKScene
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)init
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    return [self initWithSize:CGSizeZero];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)initWithSize:(CGSize)size
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    self = [super init];
+    if (self) {
+        _size = size;
+    }
+    return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
-}
+- (CGSize)size { return _size; }
+- (void)setSize:(CGSize)size { _size = size; }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
+- (CGRect)frame
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    return CGRectMake(0, 0, _size.width, _size.height);
 }
 
 @end

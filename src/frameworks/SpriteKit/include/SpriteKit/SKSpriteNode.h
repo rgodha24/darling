@@ -17,8 +17,27 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <SpriteKit/SKNode.h>
+#import <SpriteKit/SKTexture.h>
+#import <AppKit/AppKit.h>
 
-@interface SKSpriteNode : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface SKSpriteNode : SKNode {
+    CGSize _size;
+    CGPoint _anchorPoint;
+    NSColor *_color;
+    SKTexture *_texture;
+}
+
+- (instancetype)initWithTexture:(nullable SKTexture *)texture;
+- (instancetype)initWithColor:(nullable NSColor *)color size:(CGSize)size NS_DESIGNATED_INITIALIZER;
+
+@property (nonatomic) CGSize size;
+@property (nonatomic) CGPoint anchorPoint;
+@property (nonatomic, copy, nullable) NSColor *color;
+@property (nonatomic, strong, nullable) SKTexture *texture;
 
 @end
+
+NS_ASSUME_NONNULL_END

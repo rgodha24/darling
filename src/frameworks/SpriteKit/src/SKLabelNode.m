@@ -21,6 +21,29 @@
 #import <darling-stub-forwarding.h>
 
 @implementation SKLabelNode
+- (instancetype)initWithText:(nullable NSString *)text
+{
+    self = [super init];
+    if (self)
+        _text = [text copy];
+    return self;
+}
+
+- (void)dealloc
+{
+    [_text release];
+    [super dealloc];
+}
+
+- (nullable NSString *)text { return _text; }
+- (void)setText:(nullable NSString *)text
+{
+    if (_text != text) {
+        [_text release];
+        _text = [text copy];
+    }
+}
+
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

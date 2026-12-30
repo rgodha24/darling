@@ -18,28 +18,75 @@
 */
 
 #import <SpriteKit/SKSpriteNode.h>
-#import <darling-stub-forwarding.h>
 
 @implementation SKSpriteNode
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)init
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    self = [super init];
+    if (self) {
+        _size = CGSizeZero;
+        _anchorPoint = CGPointMake(0.5, 0.5);
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)initWithTexture:(nullable SKTexture *)texture
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    self = [self init];
+    if (self) {
+        _texture = [texture retain];
+        if (texture != nil) {
+            _size = [texture size];
+        }
+    }
+    return self;
 }
 
-+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)initWithColor:(nullable NSColor *)color size:(CGSize)size
 {
-    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+    self = [self init];
+    if (self) {
+        _color = [color copy];
+        _size = size;
+        _anchorPoint = CGPointMake(0.5, 0.5);
+    }
+    return self;
 }
 
-+ (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)dealloc
 {
-    DarlingStubForwardInvocation(self, anInvocation);
+    [_color release];
+    [_texture release];
+    [super dealloc];
+}
+
+- (CGSize)size { return _size; }
+- (void)setSize:(CGSize)size { _size = size; }
+- (CGPoint)anchorPoint { return _anchorPoint; }
+- (void)setAnchorPoint:(CGPoint)anchorPoint { _anchorPoint = anchorPoint; }
+- (nullable NSColor *)color { return _color; }
+- (nullable SKTexture *)texture { return _texture; }
+- (void)setTexture:(nullable SKTexture *)texture
+{
+    if (_texture != texture) {
+        [_texture release];
+        _texture = [texture retain];
+    }
+}
+
+- (void)setColor:(nullable NSColor *)color
+{
+    if (_color != color) {
+        [_color release];
+        _color = [color copy];
+    }
+}
+
+- (CGRect)contentFrame
+{
+    return CGRectMake(-_anchorPoint.x * _size.width, -_anchorPoint.y * _size.height,
+        _size.width, _size.height);
 }
 
 @end

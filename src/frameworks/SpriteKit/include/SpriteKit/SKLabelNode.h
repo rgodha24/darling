@@ -17,8 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <SpriteKit/SKNode.h>
 
-@interface SKLabelNode : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface SKLabelNode : SKNode {
+    NSString *_text;
+}
+
+- (instancetype)initWithText:(nullable NSString *)text;
+
+@property (nonatomic, copy, nullable) NSString *text;
 
 @end
+
+NS_ASSUME_NONNULL_END

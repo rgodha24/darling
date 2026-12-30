@@ -19,6 +19,18 @@
 
 #include <Foundation/Foundation.h>
 
-@interface SKTexture : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface SKTexture : NSObject {
+    NSData *_data;
+    CGSize _size;
+}
+
+- (instancetype)init;
+- (instancetype)initWithData:(NSData *)data size:(CGSize)size;
+
+- (CGSize)size;
 
 @end
+
+NS_ASSUME_NONNULL_END

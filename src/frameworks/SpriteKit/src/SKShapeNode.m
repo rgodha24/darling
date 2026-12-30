@@ -21,6 +21,14 @@
 #import <darling-stub-forwarding.h>
 
 @implementation SKShapeNode
+- (instancetype)initWithCircleOfRadius:(CGFloat)radius
+{
+    self = [super init];
+    if (self)
+        _radius = radius;
+    return self;
+}
+
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

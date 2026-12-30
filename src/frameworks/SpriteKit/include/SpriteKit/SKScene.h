@@ -17,8 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <SpriteKit/SKNode.h>
 
-@interface SKScene : NSObject
+NS_ASSUME_NONNULL_BEGIN
+
+@interface SKScene : SKNode {
+    CGSize _size;
+}
+
+- (instancetype)initWithSize:(CGSize)size NS_DESIGNATED_INITIALIZER;
+
+@property (nonatomic) CGSize size;
 
 @end
+
+NS_ASSUME_NONNULL_END
