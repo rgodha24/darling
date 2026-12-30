@@ -18,6 +18,8 @@ static void listPackages(bool plist, std::regex* re);
 static void listFiles(const char* packageId, ListMode mode);
 static void showPackageInfo(const char* packageId, bool plist);
 
+bool main_pkgutil_flat(int argc, char** argv, int& status);
+
 int main_pkgutil(int argc, char** argv)
 {
 	const char* volume = "/";
@@ -47,6 +49,10 @@ int main_pkgutil(int argc, char** argv)
 	
 	try
 	{
+		int status;
+		if (main_pkgutil_flat(argc, argv, status))
+			return status;
+
 		while (true)
 		{
 			int c, option_index;
@@ -181,7 +187,14 @@ void showHelp()
 			"\t--files pkgId          List files installed by package 'pkgId'.\n"
 			"\t--forget pkgId         Remove package 'pkgId' from installer's database.\n"
 			"\t--pkg-info pkgId       Show installation information on package 'pkgId'.\n"
-			"\t--pkg-info-plist pkgId Show installation information on package 'pkgId' in plist format.\n";
+			"\t--pkg-info-plist pkgId Show installation information on package 'pkgId' in plist format.\n"
+			"\t--expand pkg dir       Unpack the flat package 'pkg' into the new directory 'dir'.\n"
+			"\t--expand-full pkg dir  The same, with the content of the payloads.\n"
+			"\t--flatten dir pkg      Make a flat package of an unpacked one (--force replaces 'pkg').\n"
+			"\t--flatten-full dir pkg The same, with the content of the payloads.\n"
+			"\t--bom pkg              Extract the bills of materials to /tmp and print their paths.\n"
+			"\t--payload-files pkg    List the files that the package installs.\n"
+			"\t--check-signature pkg  Check the signature of the package and print its certificates.\n";
 	exit(1);
 }
 

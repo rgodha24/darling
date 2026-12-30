@@ -112,6 +112,7 @@ private:
 	std::shared_ptr<PackageInfoXml> loadPackageInfo();
 	void mkParentDirs(const char *fileName, mode_t mode);
 	void extractPayload(const char* payloadFileName, std::string destinationDir);
+	void applyAttributes(const std::string& attributeFile);
 	int installPayload(const char* subdir = "");
 	std::string getSubdirFilePath(const char* fileName);
 	std::string effectiveInstallLocation() const;

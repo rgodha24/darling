@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <iostream>
 #include <ostream>
+#include <copyfile.h>
 #include <cstring>
 #include <sstream>
 #include <errno.h>
@@ -1204,6 +1205,7 @@ void Installer::extractPayload(const char* payloadFileName, std::string destinat
 	std::string path, name;
 	std::shared_ptr<Reader> cpioFile;
 	std::unique_ptr<CPIOArchive> cpio;
+	std::vector<std::string> attributeFiles;
 	struct stat st;
 	
 	path = getSubdirFilePath(payloadFileName);
@@ -1281,8 +1283,36 @@ void Installer::extractPayload(const char* payloadFileName, std::string destinat
 		{
 			extractFile(cpioFile, path.c_str(), &st);
 			applyMtime(path.c_str(), st, 0);
+			if (path.compare(path.rfind('/') + 1, 2, "._") == 0)
+				attributeFiles.push_back(path);
 		}
 	}
+	
+	for (const std::string& file : attributeFiles)
+		applyAttributes(file);
+}
+
+// An archive has the extended attributes of dir/name in the AppleDouble file dir/._name
+void Installer::applyAttributes(const std::string& attributeFile)
+{
+	std::string owner = attributeFile;
+	unsigned char magic[4] = {};
+	
+	owner.erase(owner.rfind('/') + 1, 2);
+	if (::access(owner.c_str(), F_OK) != 0)
+		return;
+	int fd = ::open(attributeFile.c_str(), O_RDONLY | O_NOFOLLOW);
+	if (fd < 0)
+		return;
+	ssize_t length = ::read(fd, magic, sizeof(magic));
+	::close(fd);
+	if (length != sizeof(magic) || memcmp(magic, "\x00\x05\x16\x07", sizeof(magic)) != 0)
+		return;
+	
+	if (::copyfile(attributeFile.c_str(), owner.c_str(), nullptr, COPYFILE_UNPACK | COPYFILE_XATTR | COPYFILE_NOFOLLOW) != 0)
+		warn("cannot set the extended attributes of " + owner + ": " + strerror(errno));
+	else
+		::unlink(attributeFile.c_str());
 }
 
 bool Installer::isSafeArchivePath(const std::string& name)

@@ -6,6 +6,9 @@ int main_lsbom(int argc, char** argv);
 int main_installer(int argc, char** argv);
 int main_uninstaller(int argc, char** argv);
 int main_pkgutil(int argc, char** argv);
+int main_pkgbuild(int argc, char** argv);
+int main_productbuild(int argc, char** argv);
+int main_productsign(int argc, char** argv);
 
 int main(int argc, char** argv)
 {
@@ -19,6 +22,12 @@ int main(int argc, char** argv)
 		return main_uninstaller(argc, argv);
 	else if (strcmp(pname, "pkgutil") == 0)
 		return main_pkgutil(argc, argv);
+	else if (strcmp(pname, "pkgbuild") == 0)
+		return main_pkgbuild(argc, argv);
+	else if (strcmp(pname, "productbuild") == 0)
+		return main_productbuild(argc, argv);
+	else if (strcmp(pname, "productsign") == 0)
+		return main_productsign(argc, argv);
 	else
 		return main_installer(argc, argv);
 }

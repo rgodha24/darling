@@ -63,14 +63,25 @@ add_darling_executable(installer
 	src/main-installer.cpp
 	src/main-uninstaller.cpp
 	src/main-pkgutil.cpp
+	src/main-pkgutil-flat.cpp
+	src/main-pkgbuild.mm
+	src/main-productbuild.mm
+	src/build/Package.cpp
+	src/build/PackageBuilder.mm
+	src/build/PackageSignature.cpp
 )
 
-target_link_libraries(installer z lzma bz2 xml2 cxx CoreFoundation Foundation)
+set_source_files_properties(src/build/Package.cpp PROPERTIES
+	COMPILE_FLAGS "-I${CMAKE_SOURCE_DIR}/src/external/libarchive/libarchive/libarchive")
+target_link_libraries(installer z lzma bz2 xml2 cxx xar archive CoreFoundation Foundation Security)
 install(TARGETS installer RUNTIME DESTINATION libexec/darling/usr/bin)
 
 set(BINARY_PACKAGING_MODE ON)
 InstallSymlink(installer libexec/darling/usr/bin/uninstaller)
 InstallSymlink(installer libexec/darling/usr/bin/pkgutil)
+InstallSymlink(installer libexec/darling/usr/bin/pkgbuild)
+InstallSymlink(installer libexec/darling/usr/bin/productbuild)
+InstallSymlink(installer libexec/darling/usr/bin/productsign)
 # installer(8) and pkgutil(1) live in /usr/sbin on macOS
 InstallSymlink(../bin/installer libexec/darling/usr/sbin/installer)
 InstallSymlink(../bin/pkgutil libexec/darling/usr/sbin/pkgutil)
