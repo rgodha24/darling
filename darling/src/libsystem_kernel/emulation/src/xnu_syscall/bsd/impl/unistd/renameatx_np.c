@@ -11,6 +11,7 @@
 #include <darling/emulation/linux_premigration/vchroot_expand.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/stat/id_paths.h>
 #include <darling/emulation/xnu_syscall/bsd/helper/xattr/appledouble.h>
+#include "case_rename.h"
 #include <darling/emulation/xnu_syscall/bsd/helper/dot_name.h>
 
 extern char* strcpy(char* dst, const char* src);
@@ -161,6 +162,9 @@ long sys_renameatx_np(int fromfd, const char* from, int tofd, const char* to, un
 		return darling_refuse_dot_name(vc.dfd, vc.path);
 	if (darling_last_component_dots(to))
 		return darling_refuse_dot_name(vc2.dfd, vc2.path);
+
+	if (!(flags & DARWIN_RENAME_SWAP))
+		darling_respell_case_rename(vc.path, vc2.path, sizeof(vc2.path), to);
 
 	if (linux_flags == 0)
 	{
