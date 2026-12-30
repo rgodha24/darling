@@ -27,6 +27,10 @@ if (COMPONENT_cli)
 
 	add_darling_executable(systemsetup systemsetup.c)
 	install(TARGETS systemsetup DESTINATION libexec/darling/usr/sbin)
+
+	add_darling_executable(networksetup networksetup.c)
+	target_link_libraries(networksetup CoreFoundation SystemConfiguration)
+	install(TARGETS networksetup DESTINATION libexec/darling/usr/sbin)
 endif()
 
 if (COMPONENT_gui)
