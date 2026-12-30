@@ -3,5 +3,103 @@ framework module IOKit [extern_c] [system] {
   header "IOReturn.h"
   header "IOMessage.h"
   header "IOKitLib.h"
+  header "IOKitKeys.h"
+  header "IOBSD.h"
+  header "IOCFPlugIn.h"
+  header "IOCFSerialize.h"
+  header "IOCFUnserialize.h"
+  header "IOCFBundle.h"
+  header "IODataQueueClient.h"
+  header "IODataQueueShared.h"
   export *
+
+  module hid {
+    header "hid/IOHIDLib.h"
+    header "hid/IOHIDManager.h"
+    header "hid/IOHIDDevice.h"
+    header "hid/IOHIDElement.h"
+    header "hid/IOHIDQueue.h"
+    header "hid/IOHIDTransaction.h"
+    header "hid/IOHIDValue.h"
+    header "hid/IOHIDKeys.h"
+    header "hid/IOHIDDeviceKeys.h"
+    header "hid/IOHIDBase.h"
+    header "hid/IOHIDUsageTables.h"
+    header "hid/IOHIDDevicePlugIn.h"
+    header "hid/IOHIDEventSystemClient.h"
+    header "hid/IOHIDServiceClient.h"
+    export *
+  }
+
+  module hidsystem {
+    header "hidsystem/IOHIDLib.h"
+    header "hidsystem/IOHIDShared.h"
+    header "hidsystem/IOHIDTypes.h"
+    header "hidsystem/IOHIDParameter.h"
+    header "hidsystem/IOLLEvent.h"
+    header "hidsystem/ev_keymap.h"
+    header "hidsystem/event_status_driver.h"
+    export *
+  }
+
+  module ps {
+    header "ps/IOPowerSources.h"
+    header "ps/IOPSKeys.h"
+    export *
+  }
+
+  module pwr_mgt {
+    header "pwr_mgt/IOPMLib.h"
+    header "pwr_mgt/IOPMLibDefs.h"
+    header "pwr_mgt/IOPM.h"
+    header "pwr_mgt/IOPMKeys.h"
+    export *
+  }
+
+  module graphics {
+    header "graphics/IOGraphicsLib.h"
+    header "graphics/IOGraphicsTypes.h"
+    header "graphics/IOFramebufferShared.h"
+    export *
+  }
+
+  module serial {
+    header "serial/IOSerialKeys.h"
+    header "serial/ioss.h"
+    export *
+  }
+
+  module usb {
+    header "usb/IOUSBLib.h"
+    header "usb/USB.h"
+    header "usb/USBSpec.h"
+    header "usb/AppleUSBDefinitions.h"
+    header "usb/IOUSBHostFamilyDefinitions.h"
+    export *
+  }
+
+  module network {
+    header "network/IOEthernetInterface.h"
+    header "network/IOEthernetController.h"
+    header "network/IONetworkInterface.h"
+    header "network/IONetworkController.h"
+    header "network/IONetworkStats.h"
+    header "network/IONetworkMedium.h"
+    header "network/IOEthernetStats.h"
+    export *
+  }
+
+  module storage {
+    header "storage/IOMedia.h"
+    header "storage/IOStorageDeviceCharacteristics.h"
+    header "storage/IOStorageProtocolCharacteristics.h"
+    header "storage/IOBlockStorageDriver.h"
+    header "storage/IOBlockStorageDevice.h"
+    header "storage/IOCDMedia.h"
+    header "storage/IODVDMedia.h"
+    header "storage/IOBDMedia.h"
+    header "storage/IOPartitionScheme.h"
+    header "storage/IOStorageCardCharacteristics.h"
+    export *
+  }
 }

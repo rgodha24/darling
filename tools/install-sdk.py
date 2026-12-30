@@ -375,6 +375,12 @@ def main(argv=None):
         help="Root of the runtime whose libraries the SDK links to (relative links)",
     )
     parser.add_argument(
+        "--cxx-headers",
+        action="append",
+        default=[],
+        help="Directory with headers of the C++ library, for usr/include/c++/v1 (repeatable)",
+    )
+    parser.add_argument(
         "--tbd",
         action="store_true",
         help="Write .tbd linker stubs for the runtime's dylibs into the SDK",
@@ -392,6 +398,9 @@ def main(argv=None):
     for overlay in args.overlay:
         if os.path.isdir(overlay):
             _install_tree(overlay, args.dst, [], stats)
+
+    for headers in args.cxx_headers:
+        _install_tree(headers, os.path.join(args.dst, "usr/include/c++/v1"), ["CMakeLists.txt"], stats)
 
     _module_maps(args.dst)
     _hide_framework_internals(args.dst)

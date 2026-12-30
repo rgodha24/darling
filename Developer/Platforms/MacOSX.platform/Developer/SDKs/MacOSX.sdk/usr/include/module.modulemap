@@ -3214,3 +3214,8 @@ module MachO [system] [extern_c] {
   header "_DarlingMachO.h"
   export *
 }
+
+module notify [system] [extern_c] {
+  header "notify.h"
+  export *
+}

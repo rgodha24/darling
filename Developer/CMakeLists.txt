@@ -15,6 +15,8 @@ if (DARLING_BUILD_MACHO)
 				--exclude-prefix usr/lib
 				--runtime-root "$ENV{DESTDIR}@CMAKE_INSTALL_PREFIX@/libexec/darling"
 				--overlay "@CMAKE_BINARY_DIR@/@DARLING_CLT_SDK_SRC@"
+				--cxx-headers "@CMAKE_SOURCE_DIR@/src/external/libcxx/include"
+				--cxx-headers "@CMAKE_SOURCE_DIR@/src/external/libcxxabi/include"
 				--tbd
 			RESULT_VARIABLE _sdk_rc)
 		if(NOT _sdk_rc STREQUAL "0")
