@@ -1369,10 +1369,12 @@ bool MachOFile::canBePlacedInDyldCache(const char* path, void (^failureReason)(c
         if ( cmd->cmd == LC_LAZY_LOAD_DYLIB )
             hasLazyLoad = true;
     });
+#if !defined(DARLING) || !BUILDING_UPDATE_DYLD_CACHE_BUILDER // this builder can keep the layout of such a dylib
     if ( !hasExtraInfo ) {
         retval = false;
         failureReason("Missing split seg info");
     }
+#endif
     if ( !hasDyldInfo && !hasExportTrie ) {
         retval = false;
         failureReason("Old binary, missing dyld info or export trie");

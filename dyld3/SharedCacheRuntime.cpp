@@ -467,7 +467,7 @@ static bool preflightCacheFile(const SharedCacheOptions& options, SharedCacheLoa
     for (unsigned i = 1; i != (cache->header.mappingCount - 1); ++i) {
         if ( ((fileMappings[i].address + fileMappings[i].size) > fileMappings[i + 1].address)
           || ((fileMappings[i].fileOffset + fileMappings[i].size) != fileMappings[i + 1].fileOffset)
-          || (fileMappings[i].maxProt != (VM_PROT_READ|VM_PROT_WRITE)) ) {
+          || ((fileMappings[i].maxProt != (VM_PROT_READ|VM_PROT_WRITE)) && (fileMappings[i].maxProt != (VM_PROT_READ|VM_PROT_EXECUTE))) ) {
             results->errorMessage = "shared cache data mappings are invalid";
             ::close(fd);
             return false;
@@ -1161,7 +1161,8 @@ static bool mapCachePrivate(const SharedCacheOptions& options, SharedCacheLoadIn
         verboseSharedCacheMappings(info.mappings, info.mappingsCount);
     }
 #if defined(DARLING) && defined(__arm64__)
-    if (success)
+    // The libraries of this system, which a locally built cache is made of, read the native TLS slot themselves.
+    if ( success && !results->loadAddress->header.locallyBuiltCache )
         success = translateDarlingCacheTSD(info, &results->errorMessage);
 #endif
 #if defined(DARLING)
@@ -1464,8 +1465,8 @@ bool loadDyldCache(const SharedCacheOptions& options, SharedCacheLoadInfo* resul
     results->slide              = 0;
     results->errorMessage       = nullptr;
 
-#if TARGET_OS_SIMULATOR
-    // simulator only supports mmap()ing cache privately into process
+#if TARGET_OS_SIMULATOR || defined(DARLING)
+    // simulator only supports mmap()ing cache privately into process, and so does Linux, which has no shared region
     return mapCachePrivate(options, results);
 #else
     if ( options.forcePrivate ) {

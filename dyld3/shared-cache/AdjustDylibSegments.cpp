@@ -179,7 +179,13 @@ Adjustor<P>::Adjustor(uint64_t cacheBaseAddress, dyld3::MachOAnalyzer* mh, const
                 canHaveMissingSplitSeg = true;
         }
 #endif
-        if ( !canHaveMissingSplitSeg )
+        // a dylib whose segments keep their distances has no references to adjust, only pointers
+        bool sameSlide = true;
+        for (unsigned i=0; i < _segSlides.size(); ++i) {
+            if ( (i != _linkeditSegIndex) && (_segSlides[i] != _segSlides[0]) )
+                sameSlide = false;
+        }
+        if ( !canHaveMissingSplitSeg && !sameSlide )
             _diagnostics.error("missing LC_SEGMENT_SPLIT_INFO in %s", _dylibID);
     }
 
@@ -1406,7 +1412,13 @@ void Adjustor<P>::adjustRebaseChains(CacheBuilder::ASLR_Tracker& aslrTracker)
                     }
                     break;
                 case DYLD_CHAINED_PTR_64_OFFSET:
-                    _diagnostics.error("unhandled 64-bit chained fixup format %d in %s", _chainedFixupsFormat, _dylibID);
+                    // only look at rebases
+                    if ( fixupLoc->generic64.rebase.bind == 0 ) {
+                        // the target is an offset from the start of the dylib
+                        uint64_t rebaseTargetInDylib = _segOrigStartAddresses[0] + fixupLoc->generic64.rebase.target;
+                        convertGeneric64RebaseToIntermediate(fixupLoc, aslrTracker, slideForOrigAddress(rebaseTargetInDylib));
+                        aslrTracker.add(fixupLoc);
+                    }
                     break;
                 default:
                     _diagnostics.error("unsupported chained fixup format %d", segInfo->pointer_format);

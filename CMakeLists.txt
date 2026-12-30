@@ -8,6 +8,8 @@ endif(COMMAND cmake_policy)
 
 include (darling_exe)
 
+add_subdirectory(darling/update_dyld_shared_cache)
+
 # Dynamic loading, shared-cache ObjC/selector hash lookups (libdyld) and
 # Mach-O trie/fixup processing (dyld) run on every process start and dlopen,
 # and C++ templates/hash loops are several times slower at -O0. Keep

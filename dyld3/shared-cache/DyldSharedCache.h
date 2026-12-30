@@ -494,7 +494,7 @@ public:
     // The most mappings we could generate.
     // For now its __TEXT, __DATA_CONST, __DATA_DIRTY, __DATA, __LINKEDIT,
     // and optionally also __AUTH, __AUTH_CONST, __AUTH_DIRTY
-    static const uint32_t MaxMappings = 8;
+    static const uint32_t MaxMappings = 40;
 
 private:
     // Returns a variable of type "const T" which corresponds to the header field with the given unslid address

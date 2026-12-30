@@ -243,7 +243,7 @@ void DyldSharedCache::forEachRegion(void (^handler)(const void* content, uint64_
         return;
     if ( header.mappingOffset > 1024 )
         return;
-    if ( header.mappingCount > 20 )
+    if ( header.mappingCount > MaxMappings )
         return;
     if ( header.mappingOffset <= __offsetof(dyld_cache_header, mappingWithSlideOffset) ) {
         const dyld_cache_mapping_info* mappings = (dyld_cache_mapping_info*)((char*)this + header.mappingOffset);
@@ -426,7 +426,8 @@ void DyldSharedCache::forEachImageTextSegment(void (^handler)(uint64_t loadAddre
 bool DyldSharedCache::addressInText(uint32_t cacheOffset, uint32_t* imageIndex) const
 {
     const dyld_cache_mapping_info* mappings = (dyld_cache_mapping_info*)((char*)this + header.mappingOffset);
-    if ( cacheOffset > mappings[0].size )
+    // dylibs without split seg info have their text between the data mappings
+    if ( cacheOffset >= mappings[header.mappingCount - 1].address - mappings[0].address )
         return false;
     uint64_t targetAddr = mappings[0].address + cacheOffset;
     // walk imageText table and call callback for each entry

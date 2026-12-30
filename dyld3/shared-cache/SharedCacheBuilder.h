@@ -104,6 +104,7 @@ private:
     void        parseCoalescableSegments(IMPCaches::SelectorMap& selectorMap, IMPCaches::HoleMap& selectorsHoleMap);
     void        assignSegmentAddresses();
     void        assignMultipleDataSegmentAddresses(uint64_t& addr, uint32_t totalProtocolDefCount);
+    void        assignFixedLayoutSegmentAddresses(uint64_t& addr, uint64_t& nextRegionFileOffset);
 
     uint64_t    dataRegionsTotalSize() const;
     uint64_t    dataRegionsSizeInUse() const;

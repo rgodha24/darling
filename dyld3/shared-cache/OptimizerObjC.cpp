@@ -1015,6 +1015,7 @@ template <typename P> static inline void emitIMPCaches(ContentAccessor& cacheAcc
     inlinedSelectorsEnd = optRWData;
 }
 
+#ifndef DARLING // see optimizeObjC()
 template <typename P>
 void doOptimizeObjC(DyldSharedCache* cache, bool forProduction, CacheBuilder::ASLR_Tracker& aslrTracker,
                     CacheBuilder::LOH_Tracker& lohTracker, const CacheBuilder::CacheCoalescedText& coalescedText,
@@ -1605,6 +1606,7 @@ void doOptimizeObjC(DyldSharedCache* cache, bool forProduction, CacheBuilder::AS
         diag.verbose("  Optimized %lld LDR LOHs\n", lohLDRCount);
     }
 }
+#endif
 
 
 } // anon namespace
@@ -1622,6 +1624,10 @@ size_t IMPCaches::sizeForImpCacheWithCount(int count) {
 
 void SharedCacheBuilder::optimizeObjC(bool impCachesSuccess, const std::vector<const IMPCaches::Selector*> & inlinedSelectors)
 {
+#ifdef DARLING
+    // This builder writes an older layout of the runtime tables than the one libobjc reads (objc_opt::VERSION). A cache without
+    // tables is valid: the runtime then registers selectors, classes and protocols by itself.
+#else
     if ( _archLayout->is64 )
         doOptimizeObjC<Pointer64<LittleEndian>>((DyldSharedCache*)_readExecuteRegion.buffer,
             _options.optimizeStubs,
@@ -1644,6 +1650,7 @@ void SharedCacheBuilder::optimizeObjC(bool impCachesSuccess, const std::vector<c
             _objcReadOnlyBufferSizeAllocated,
             _objcReadWriteBuffer, _objcReadWriteBufferSizeAllocated,
             _objcReadWriteFileOffset, _sortedDylibs, inlinedSelectors, impCachesSuccess, _timeRecorder);
+#endif
 }
 
 static uint32_t hashTableSize(uint32_t maxElements, uint32_t perElementData)

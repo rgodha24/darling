@@ -3793,7 +3793,8 @@ bool MachOAnalyzer::canBePlacedInDyldCache(const char* path, void (^failureReaso
 
     if ( hasChainedFixups() ) {
         // Chained fixups assumes split seg v2.  This is true for now as chained fixups is arm64e only
-        return this->isSplitSegV2();
+        // (without any split seg info only a builder that keeps the layout of the dylib gets here).
+        return !this->isSplitSegV1();
     }
 
     if ( !(isArch("x86_64") || isArch("x86_64h")) )

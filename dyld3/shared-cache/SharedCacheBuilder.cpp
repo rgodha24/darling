@@ -33,7 +33,9 @@
 #include <mach/mach_vm.h>
 #include <mach/mach_time.h>
 #include <mach/shared_region.h>
+#ifndef DARLING
 #include <apfs/apfs_fsctl.h>
+#endif
 #include <iostream>
 
 #include <CommonCrypto/CommonHMAC.h>
@@ -1118,6 +1120,10 @@ void SharedCacheBuilder::build(const std::vector<LoadedMachO>& dylibs,
             dyldCache->header.maxSlide = (_archLayout->sharedMemoryStart + _archLayout->sharedMemorySize) - (_readOnlyRegion.unslidLoadAddress + _readOnlyRegion.sizeInUse);
     }
 
+    // without slide info the cache only works at the address it was built for
+    if ( !_options.cacheSupportsASLR )
+        dyldCache->header.maxSlide = 0;
+
     // mark if any input dylibs were built with chained fixups
     dyldCache->header.builtFromChainedFixups = _someDylibsUsedChainedFixups;
 
@@ -1388,7 +1394,8 @@ void SharedCacheBuilder::writeCacheHeader()
     // fill in header
     dyld_cache_header* dyldCacheHeader = (dyld_cache_header*)_readExecuteRegion.buffer;
     memcpy(dyldCacheHeader->magic, magic.c_str(), 16);
-    dyldCacheHeader->mappingOffset        = sizeof(dyld_cache_header);
+    // the fields after mappingWithSlideCount belong to split caches, which this builder does not make
+    dyldCacheHeader->mappingOffset        = offsetof(dyld_cache_header, dylibsPBLStateArrayAddrUnused);
     dyldCacheHeader->mappingCount         = mappingCount;
     dyldCacheHeader->mappingWithSlideOffset = (uint32_t)(dyldCacheHeader->mappingOffset + mappingCount*sizeof(dyld_cache_mapping_and_slide_info));
     dyldCacheHeader->mappingWithSlideCount  = mappingCount;
@@ -1897,6 +1904,8 @@ void SharedCacheBuilder::assignMultipleDataSegmentAddresses(uint64_t& addr, uint
                 dylibIndex = dirtyDataSortIndexes[dylibIndex];
 
             DylibInfo& dylib = _sortedDylibs[dylibIndex];
+            if ( !dylib.input->mappedFile.mh->hasSplitSeg() )
+                continue; // see assignFixedLayoutSegmentAddresses()
             const std::vector<SegmentType>& dylibSegmentTypes = segmentTypes[dylibIndex];
             const uint64_t textSegVmAddr = textSegVmAddrs[dylibIndex];
 
@@ -2051,6 +2060,8 @@ void SharedCacheBuilder::assignMultipleDataSegmentAddresses(uint64_t& addr, uint
             addr = align((addr + _archLayout->sharedRegionPadding), _archLayout->sharedRegionAlignP2);
     }
 
+    assignFixedLayoutSegmentAddresses(addr, nextRegionFileOffset);
+
     // Sanity check that we didn't put the same segment in 2 different ranges
     for (DylibInfo& dylib : _sortedDylibs) {
         std::unordered_set<uint64_t> seenSegmentIndices;
@@ -2061,6 +2072,66 @@ void SharedCacheBuilder::assignMultipleDataSegmentAddresses(uint64_t& addr, uint
                 return;
             }
             seenSegmentIndices.insert(segmentInfo.srcSegmentIndex);
+        }
+    }
+}
+
+// The code of a dylib without split seg info can't be adjusted to a new distance between its __TEXT and its __DATA. Such a
+// dylib keeps its layout: its segments (but __LINKEDIT, which code does not refer to) are moved together, into one read-execute
+// and one read-write region of its own.
+void SharedCacheBuilder::assignFixedLayoutSegmentAddresses(uint64_t& addr, uint64_t& nextRegionFileOffset)
+{
+    for (DylibInfo& dylib : _sortedDylibs) {
+        const dyld3::MachOAnalyzer* mh = dylib.input->mappedFile.mh;
+        if ( mh->hasSplitSeg() )
+            continue;
+
+        addr = align(addr, _archLayout->sharedRegionAlignP2);
+        const uint64_t baseAddr = addr;
+        __block uint64_t textSegVmAddr = 0;
+        __block std::vector<Region> regions;
+        mh->forEachSegment(^(const dyld3::MachOFile::SegmentInfo& segInfo, bool& stop) {
+            if ( strcmp(segInfo.segName, "__TEXT") == 0 )
+                textSegVmAddr = segInfo.vmAddr;
+            if ( strcmp(segInfo.segName, "__LINKEDIT") == 0 )
+                return;
+            const uint64_t segAddr   = baseAddr + (segInfo.vmAddr - textSegVmAddr);
+            const bool     writable  = (segInfo.protections & VM_PROT_WRITE) != 0;
+            const uint32_t prot      = writable ? (VM_PROT_READ | VM_PROT_WRITE) : (VM_PROT_READ | VM_PROT_EXECUTE);
+            if ( regions.empty() || (regions.back().initProt != prot) ) {
+                Region region;
+                region.buffer               = (uint8_t*)_fullAllocatedBuffer + segAddr - _archLayout->sharedMemoryStart;
+                region.bufferSize           = 0;
+                region.sizeInUse            = 0;
+                region.unslidLoadAddress    = segAddr;
+                region.cacheFileOffset      = regions.empty() ? nextRegionFileOffset : (regions.back().cacheFileOffset + regions.back().sizeInUse);
+                region.name                 = writable ? "__DATA" : "__TEXT";
+                region.initProt             = prot;
+                region.maxProt              = prot;
+                regions.push_back(region);
+            }
+            Region& region = regions.back();
+            const uint64_t offsetInRegion = segAddr - region.unslidLoadAddress;
+            region.bufferSize = align(offsetInRegion + segInfo.vmSize, _archLayout->sharedRegionAlignP2);
+            region.sizeInUse  = region.bufferSize;
+
+            const size_t copySize = std::min((size_t)segInfo.fileSize, (size_t)segInfo.sizeOfSections);
+            SegmentMappingInfo loc;
+            loc.srcSegment             = (uint8_t*)mh + segInfo.vmAddr - textSegVmAddr;
+            loc.segName                = segInfo.segName;
+            loc.dstSegment             = region.buffer + offsetInRegion;
+            loc.dstCacheUnslidAddress  = segAddr;
+            loc.dstCacheFileOffset     = (uint32_t)(region.cacheFileOffset + offsetInRegion);
+            loc.dstCacheSegmentSize    = (uint32_t)(writable ? segInfo.sizeOfSections : align(segInfo.sizeOfSections, 12));
+            loc.dstCacheFileSize       = (uint32_t)(writable ? copySize : loc.dstCacheSegmentSize);
+            loc.copySegmentSize        = (uint32_t)copySize;
+            loc.srcSegmentIndex        = segInfo.segIndex;
+            dylib.cacheLocation.push_back(loc);
+        });
+        for (const Region& region : regions) {
+            _dataRegions.push_back(region);
+            nextRegionFileOffset = region.cacheFileOffset + region.sizeInUse;
+            addr                 = region.unslidLoadAddress + region.sizeInUse;
         }
     }
 }
@@ -2095,6 +2166,8 @@ void SharedCacheBuilder::assignSegmentAddresses()
     _readExecuteRegion.cacheFileOffset      = 0;
     __block uint64_t addr = _readExecuteRegion.unslidLoadAddress + startOffset; // header
     for (DylibInfo& dylib : _sortedDylibs) {
+        if ( !dylib.input->mappedFile.mh->hasSplitSeg() )
+            continue; // see assignFixedLayoutSegmentAddresses()
         __block uint64_t textSegVmAddr = 0;
         dylib.input->mappedFile.mh->forEachSegment(^(const dyld3::MachOFile::SegmentInfo& segInfo, bool& stop) {
             if ( strcmp(segInfo.segName, "__TEXT") == 0 )
