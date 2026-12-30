@@ -227,6 +227,64 @@ static int kernel_minor = -1;
 static unsigned int inherited_nofile[2];
 static bool have_inherited_nofile = false;
 
+// Tells Linux where the arguments and the environment end now that mldr's own strings are gone from them. Otherwise
+// /proc/<pid>/cmdline and environ, which kern.procargs2 reads, go on with one empty string per byte that was removed.
+//
+// PR_SET_MM_MAP needs no privilege, but takes all of the bounds at once, so the others are read back from
+// /proc/self/stat (proc_pid_stat(5)). A kernel built without CONFIG_CHECKPOINT_RESTORE refuses it; the bounds then stay.
+static void set_string_bounds(const struct load_results* lr)
+{
+	unsigned long long field[53] = { 0 };
+	char stat[1024];
+
+	if (lr->argc == 0 || lr->envc == 0)
+		return;
+
+	int fd = open("/proc/self/stat", O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		return;
+	ssize_t length = read(fd, stat, sizeof(stat) - 1);
+	close(fd);
+	if (length <= 0)
+		return;
+	stat[length] = '\0';
+
+	// the fields after the command name, which is in parentheses, are numbered from 3
+	char* next = strrchr(stat, ')');
+	if (next == NULL)
+		return;
+	next += 2;
+	for (int i = 3; i <= 51; ++i)
+	{
+		char* end = strchr(next, ' ');
+		if (end == NULL)
+			return;
+		field[i] = strtoull(next, NULL, 10);
+		next = end + 1;
+	}
+
+	const char* last_argument = lr->argv[lr->argc - 1];
+	const char* last_variable = lr->envp[lr->envc - 1];
+	struct prctl_mm_map map = {
+		.start_code = field[26],
+		.end_code = field[27],
+		.start_stack = field[28],
+		.start_data = field[45],
+		.end_data = field[46],
+		.start_brk = field[47],
+		.brk = (uintptr_t) sbrk(0),
+		.arg_start = field[48],
+		.arg_end = (uintptr_t) last_argument + strlen(last_argument) + 1,
+		.env_start = field[50],
+		.env_end = (uintptr_t) last_variable + strlen(last_variable) + 1,
+		.exe_fd = -1,
+	};
+	// only ever shorter: strings that are not in one piece are not described by these bounds
+	if (map.arg_end <= map.arg_start || map.arg_end > field[49] || map.env_end <= map.env_start || map.env_end > field[51])
+		return;
+	prctl(PR_SET_MM, PR_SET_MM_MAP, &map, sizeof(map), 0);
+}
+
 int main(int argc, char** argv, char** envp)
 {
 	void** sp;
@@ -314,8 +372,7 @@ int main(int argc, char** argv, char** envp)
 	// NOTE: this code assumes that the current argv array points to contiguous strings.
 	//       this is not necessarily true, although AFAIK this is always true on Linux.
 	// also note: we do it this way (moving the string contents in addition to the pointers)
-	//            so that Linux sees our modified argv array without having to use PR_SET_MM_ARG_START
-	//            and PR_SET_MM_ARG_END (since those require CAP_SYS_RESOURCE)
+	//            so that Linux sees our modified argv array also where set_string_bounds() can do nothing
 
 	--mldr_load_results.argc;
 
@@ -384,6 +441,8 @@ int main(int argc, char** argv, char** envp)
 			memcpy(mldr_load_results.envp[i], "__DARLING_SYSTEM_ROOT", sizeof("__DARLING_SYSTEM_ROOT") - 1);
 		}
 	}
+
+	set_string_bounds(&mldr_load_results);
 
 	// Before any of the program's code runs, and before the apple vector is built because
 	// that tells dyld the outcome; it needs the darlingserver connection, and it must be
