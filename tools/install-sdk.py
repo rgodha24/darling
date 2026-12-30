@@ -233,8 +233,19 @@ def _module_maps(dst_root):
         for framework in sorted(_frameworks(inside)):
             name = framework[: -len(".framework")]
             path = os.path.join(inside, framework)
-            if os.path.isfile(os.path.join(path, "Headers", f"{name}.h")) and not os.path.isdir(os.path.join(path, "Modules")):
+            headers = os.path.join(path, "Headers")
+            if os.path.isdir(os.path.join(path, "Modules")):
+                continue
+            if os.path.isfile(os.path.join(headers, f"{name}.h")):
                 text += module(path, name, "  ")
+            elif os.path.isdir(headers) and any(header.endswith(".h") for header in os.listdir(headers)):
+                text += (
+                    f"  framework module {name} [extern_c] [system] {{\n"
+                    f'    umbrella "."\n'
+                    f"    export *\n"
+                    f"    module * {{ export * }}\n"
+                    f"  }}\n"
+                )
         return text
 
     frameworks = os.path.join(dst_root, "System/Library/Frameworks")
