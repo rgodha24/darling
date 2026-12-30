@@ -70,16 +70,16 @@ int main(void)
 	begin(2); putPointer(2, "a"); putPointer(2, "b"); check("two annotated", "x %{public}s y %{private}s", "x a y b", 0);
 	begin(2); putPointer(2, "ok"); putPointer(4, &plain); check("%% then %s %@", "100%% %s %@", "100% ok <Stub: ", 1);
 	begin(2); putCount(3); putPointer(2, "hello");  check("%.*s text", "%.*s", "hel", 0);
-	begin(3); putScalar32(5); putCount(3); putPointer(2, "hello"); check("%*.*s clang", "%*.*s", "hel", 0);
-	begin(3); putCount(5); putCount(3); putPointer(2, "hello"); check("%*.*s counts", "%*.*s", "hel", 0);
+	begin(3); putScalar32(5); putCount(3); putPointer(2, "hello"); check("%*.*s clang", "%*.*s", "  hel", 0);
+	begin(3); putCount(5); putCount(3); putPointer(2, "hello"); check("%*.*s counts", "%*.*s", "  hel", 0);
 	begin(2); putScalar32(5); putPointer(2, "hello"); check("%*s width", "%*s", "hello", 0);
-	begin(2); putScalar32(5); putScalar32(42);      check("%*d width", "%*d", "42", 0);
+	begin(2); putScalar32(5); putScalar32(42);      check("%*d width", "%*d", "   42", 0);
 	begin(3); putScalar32(5); putCount(3); putPointer(3, bytes); check("%*.*P", "%*.*P", "<010203>", 0);
 	begin(1); putPointer(5, wide);                  check("%S wide_string type", "%S", "hi", 0);
 	begin(0);                                       check("trailing %", "100%", "100%", 0);
 	begin(1); putItem(0, "A", 1);                   check("%c 1-byte", "%c", "A", 0);
 	begin(1); putScalar32('B');                     check("%c 4-byte", "%c", "B", 0);
-	begin(3); putScalar32(42); putScalar32(7); putDouble(1.5); check("%d %u %f", "%d %u %.1f", "42 7 1.500000", 0);
+	begin(3); putScalar32(42); putScalar32(7); putDouble(1.5); check("%d %u %f", "%d %u %.1f", "42 7 1.5", 0);
 
 	if (failures)
 		return 1;

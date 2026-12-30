@@ -218,7 +218,7 @@ int main(void)
 	check("%.*s", "%.*s", "hel", 0, 0);
 
 	begin(3); putScalar32(5); putCount(3); putPointer(2, "hello");
-	check("%*.*s", "%*.*s", "hel", 0, 0);
+	check("%*.*s", "%*.*s", "  hel", 0, 0);
 
 	// Precision star on numeric specifiers (%.*d and %*.*f)
 	begin(3); putScalar32(3); putScalar32(42); putPointer(2, "ok");

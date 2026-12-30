@@ -25,6 +25,7 @@
  */
 
 #include <ctype.h>
+#include <limits.h>
 #include <errno.h>
 #include "os_log_s.h"
 #include "libtrace_assert.h"
@@ -75,6 +76,7 @@ OS_ENUM(os_log_buffer_item_type, uint8_t,
 	os_log_buffer_item_type_objc,
 	os_log_buffer_item_type_wide_string,
 	os_log_buffer_item_type_errno,
+	os_log_buffer_item_type_mask,
 );
 
 static bool readScalar(const void* buffer, uint8_t length, uint64_t* outScalar) {
@@ -118,6 +120,12 @@ static bool readBufferItemHeader(
 
 	if (bufferSize - *bufferIndex < size) {
 		return false;
+	}
+
+	// %{mask.<name>}: the name precedes the items of its argument. No mask is applied.
+	if ((header >> 4) == os_log_buffer_item_type_mask) {
+		*bufferIndex += size;
+		return readBufferItemHeader(buffer, bufferSize, bufferIndex, outType, outPrivacy, outSize);
 	}
 
 	*outType = (os_log_buffer_item_type_t)(header >> 4);
@@ -237,25 +245,33 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 		bool seenDot = false;
 		bool hasWidthStar = false;
 		bool hasPrecStar = false;
-		// skip these, for now
-		// TODO: implement these
-		while (
-			formatString[formatIndex] == '-'    ||
-			formatString[formatIndex] == '+'    ||
-			formatString[formatIndex] == ' '    ||
-			formatString[formatIndex] == '#'    ||
-			formatString[formatIndex] == '0'    ||
-			formatString[formatIndex] == '.'    ||
-			formatString[formatIndex] == '*'    ||
-			isdigit((unsigned char)formatString[formatIndex])
-		) {
+		// The conversions that format a number get the flags, the width and the precision as "%<flags>*.*".
+		char numberFormat[16] = "%";
+		size_t flagCount = 0;
+		int width = 0;
+		int precision = -1;
+		while (strchr("-+ #0", formatString[formatIndex]) != NULL && formatString[formatIndex] != '\0') {
+			if (strchr(numberFormat + 1, formatString[formatIndex]) == NULL) {
+				numberFormat[++flagCount] = formatString[formatIndex];
+			}
+			formatIndex++;
+		}
+		bool leftAligned = strchr(numberFormat + 1, '-') != NULL;
+		strcat(numberFormat, "*.*");
+		while (formatString[formatIndex] == '.' || formatString[formatIndex] == '*' || isdigit((unsigned char)formatString[formatIndex])) {
 			if (formatString[formatIndex] == '.') {
 				seenDot = true;
+				precision = 0;
 			} else if (formatString[formatIndex] == '*') {
 				if (seenDot) {
 					hasPrecStar = true;
 				} else {
 					hasWidthStar = true;
+				}
+			} else {
+				int *value = seenDot ? &precision : &width;
+				if (*value < 100000) {
+					*value = *value * 10 + (formatString[formatIndex] - '0');
 				}
 			}
 			formatIndex++;
@@ -298,6 +314,13 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 		libtrace_assert(argsSeen < argCount, "Too many format specifiers in os_log string (expected %d)", argCount);
 
 		if (hasWidthStar && (itemType == os_log_buffer_item_type_scalar || itemType == os_log_buffer_item_type_count)) {
+			uint64_t value = 0;
+			readScalar(&buffer[bufferIndex], itemSize, &value);
+			width = (int)value;
+			if (width < 0) {
+				leftAligned = true;
+				width = width == INT_MIN ? 0 : -width;
+			}
 			bufferIndex += itemSize;
 			if (!readBufferItemHeader(buffer, bufferSize, &bufferIndex, &itemType, &privacy, &itemSize)) {
 				break;
@@ -307,9 +330,12 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 		uint64_t maxLength = SIZE_MAX;
 		if (hasPrecStar && formatString[formatIndex] != 'P') {
 			if (itemType == os_log_buffer_item_type_count || itemType == os_log_buffer_item_type_scalar) {
+				uint64_t value = 0;
+				libtrace_assert(readScalar(&buffer[bufferIndex], itemSize, &value), "failed to read the precision from buffer");
 				if (formatString[formatIndex] == 's' || formatString[formatIndex] == 'S') {
-					libtrace_assert(readScalar(&buffer[bufferIndex], itemSize, &maxLength), "failed to read maximum string length from buffer");
+					maxLength = value;
 				}
+				precision = (int)value;
 				bufferIndex += itemSize;
 				if (!readBufferItemHeader(buffer, bufferSize, &bufferIndex, &itemType, &privacy, &itemSize)) {
 					break;
@@ -497,9 +523,11 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 			if (privacy == privacy_setting_unset) privacy = privacy_setting_public;
 		} else if (formatString[formatIndex] == 'd' || formatString[formatIndex] == 'i') {
 			uint64_t integer = 0;
+			strcat(numberFormat, "lld");
 
 			if (readExpectedScalar(buffer, &bufferIndex, itemType, itemSize, 0, false, &integer, &formattedArgument, &formattedArgumentNeedsFree)) {
-				if (asprintf(&formattedArgument, "%lld", (long long)(int64_t)integer) < 0) {
+				int unusedBits = 64 - itemSize * 8;
+				if (asprintf(&formattedArgument, numberFormat, width, precision, (long long)((int64_t)(integer << unusedBits) >> unusedBits)) < 0) {
 					formattedArgument = NULL;
 				}
 			}
@@ -507,10 +535,11 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 			if (privacy == privacy_setting_unset) privacy = privacy_setting_public;
 		} else if (formatString[formatIndex] == 'u' || formatString[formatIndex] == 'o' || formatString[formatIndex] == 'x' || formatString[formatIndex] == 'X') {
 			uint64_t integer = 0;
-			char format[] = { '%', 'l', 'l', formatString[formatIndex], '\0' };
+			char conversion[] = { 'l', 'l', formatString[formatIndex], '\0' };
+			strcat(numberFormat, conversion);
 
 			if (readExpectedScalar(buffer, &bufferIndex, itemType, itemSize, 0, false, &integer, &formattedArgument, &formattedArgumentNeedsFree)) {
-				if (asprintf(&formattedArgument, format, (unsigned long long)integer) < 0) {
+				if (asprintf(&formattedArgument, numberFormat, width, precision, (unsigned long long)integer) < 0) {
 					formattedArgument = NULL;
 				}
 			}
@@ -529,11 +558,12 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 		} else if (formatString[formatIndex] == 'f' || formatString[formatIndex] == 'F' || formatString[formatIndex] == 'e' || formatString[formatIndex] == 'E' || formatString[formatIndex] == 'g' || formatString[formatIndex] == 'G' || formatString[formatIndex] == 'a' || formatString[formatIndex] == 'A') {
 			uint64_t raw = 0;
 			double decimal = 0.0;
-			char format[] = { '%', formatString[formatIndex], '\0' };
+			char conversion[] = { formatString[formatIndex], '\0' };
+			strcat(numberFormat, conversion);
 
 			if (readExpectedScalar(buffer, &bufferIndex, itemType, itemSize, sizeof(double), false, &raw, &formattedArgument, &formattedArgumentNeedsFree)) {
 				memcpy(&decimal, &raw, sizeof(decimal));
-				if (asprintf(&formattedArgument, format, decimal) < 0) {
+				if (asprintf(&formattedArgument, numberFormat, width, precision, decimal) < 0) {
 					formattedArgument = NULL;
 				}
 			}
@@ -562,7 +592,10 @@ char *os_log_decode_buffer(const char *formatString, uint8_t *buffer, uint32_t b
 #if OS_LOG_PRIVACY
 		if (privacy == privacy_setting_public) {
 #endif
+			size_t padding = (size_t)width > formattedArgumentLength ? (size_t)width - formattedArgumentLength : 0;
+			for (size_t i = 0; i < padding && !leftAligned; i++) sbuf_putc(sbuf, ' ');
 			sbuf_bcat(sbuf, formattedArgument, formattedArgumentLength * sizeof(char));
+			for (size_t i = 0; i < padding && leftAligned; i++) sbuf_putc(sbuf, ' ');
 #if OS_LOG_PRIVACY
 		} else {
 			sbuf_cat(sbuf, "<private>");

@@ -40,6 +40,11 @@ int main(void)
 	os_log(log, "prec [%.*s] done", 3, "abcdefgh");
 	os_log(log, "pair %d %% %d", 1, 2);
 	os_log(log, "tail 100%%");
+	os_log(log, "negative [%d] [%+d] [%-5d] [%05d]", -7, 7, 7, 7);
+	os_log(log, "hex [%#x] [%08x]", 41, 41);
+	os_log(log, "double [%.2f] [%.*f] [%8.1f]", 2.5, 3, 2.5, 2.5);
+	os_log(log, "string [%{public}6s] [%{public}-6s]", "abc", "abc");
+	os_log(log, "masked [%{private, mask.hash}s] %d", "secret", 5);
 
 	fflush(stderr);
 	dup2(saved, 2);
@@ -56,9 +61,15 @@ int main(void)
 	}
 
 	check(strstr(buf, "pct % then public-arg end") != NULL, "%% prints a percent sign and the next %s keeps its own argument");
-	check(strstr(buf, "width [    42] done") != NULL || strstr(buf, "width [42] done") != NULL, "%*d consumes its width item and prints the value");
+	check(strstr(buf, "width [    42] done") != NULL, "%*d applies its width");
 	check(strstr(buf, "prec [abc] done") != NULL, "%.*s limits the string to the precision");
 	check(strstr(buf, "pair 1 % 2") != NULL, "%d %% %d keeps both arguments in order");
 	check(strstr(buf, "tail 100%") != NULL, "a trailing %% prints one percent sign");
+	check(strstr(buf, "negative [-7] [+7] [7    ] [00007]") != NULL, "signed integers and the flags +, - and 0");
+	check(strstr(buf, "hex [0x29] [00000029]") != NULL, "%#x and %08x");
+	check(strstr(buf, "double [2.50] [2.500] [     2.5]") != NULL, "the precision of a floating point number");
+	check(strstr(buf, "string [   abc] [abc   ]") != NULL, "the width of a string");
+	const char* masked = strstr(buf, "masked [");
+	check(masked != NULL && strstr(masked, "invalid") == NULL && strstr(masked, "] 5") != NULL, "a mask does not take the argument's place");
 	return fail;
 }
