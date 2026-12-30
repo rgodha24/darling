@@ -2085,7 +2085,7 @@ void DarlingServer::Call::SetTracer::processCall() {
 			if (!targetProcess->setTracerProcess(tracerProcess)) {
 				// again, not negated because this isn't an internal error;
 				// simply indicates there was already a tracer set for the target
-				code = EPERM;
+				code = EBUSY;
 			}
 		}
 	} else {

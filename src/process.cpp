@@ -2077,12 +2077,12 @@ void DarlingServer::Process::notifyDead() {
 	// keep ourselves alive until the duct-taped context is done
 	_selfReference = shared_from_this();
 
-	// the processes this one traced the classic way die with it
+	// the processes this one traces die with it, as in exit1() of XNU
 	for (auto& process: processRegistry().copyEntries()) {
 		bool mine = false;
 		{
 			std::shared_lock lock(process->_rwlock);
-			mine = process->_classicTraced && !process->_tracerProcess.owner_before(weak_from_this()) && !weak_from_this().owner_before(process->_tracerProcess);
+			mine = !process->_tracerProcess.owner_before(weak_from_this()) && !weak_from_this().owner_before(process->_tracerProcess);
 		}
 		if (mine) {
 			::kill(process->id(), SIGKILL);
